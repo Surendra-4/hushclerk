@@ -1,19 +1,29 @@
 import type { License } from './api';
 import { fromBase64Url, toBase64Url } from './base64';
 import { SIGNATURE_LENGTH } from './ecdsa';
-import { malformed } from './license-error';
+import { LicenseError, malformed } from './license-error';
 import { decodePayload, encodePayload } from './payload';
 
 /** Names the format and its version: a change to the payload or the signature gets a new prefix. */
 const PREFIX = 'ODT1';
 
 /**
- * What a long string picks up between a mail and the clipboard: spaces and line breaks of every
- * kind where it was wrapped (`\s` includes the no-break space), and format characters nobody
- * sees (`\p{Cf}`: zero-width breaks, soft hyphens, direction marks). None of them can occur in a
- * key, so dropping them changes nothing that was signed.
+ * Everything a key is not made of. A long string picks such things up between a mail and the
+ * clipboard: spaces and line breaks where it was wrapped, characters nobody sees (zero-width
+ * breaks, soft hyphens, direction marks), the ">" of a forwarded mail, the frame a terminal draws.
+ * None of them can occur in a key, so dropping them changes nothing that was signed.
  */
-const INVISIBLE = /[\s\p{Cf}]+/gu;
+const NOT_OF_A_KEY = /[^A-Za-z0-9._-]+/g;
+
+/** How many characters the signature takes in base64url, which is written without padding. */
+const SIGNATURE_CHARACTERS = Math.ceil((SIGNATURE_LENGTH * 4) / 3);
+
+/**
+ * A key wherever it stands in what was pasted: after "Your key:", inside quotation marks, before
+ * the full stop that ends a sentence. The signature has a fixed length, so what follows it is not
+ * taken for a part of the key. Sticky, to be tried at each place the prefix is found.
+ */
+const KEY = new RegExp(`${PREFIX}\\.([A-Za-z0-9_-]+)\\.([A-Za-z0-9_-]{${SIGNATURE_CHARACTERS}})`, 'y');
 
 export interface ParsedKey {
   license: License;
@@ -35,24 +45,12 @@ export function signedKey(unsigned: string, signature: Uint8Array): string {
   return `${unsigned}.${toBase64Url(signature)}`;
 }
 
-/**
- * Reads a pasted key and checks everything about it except its signature and its expiry.
- * Throws LicenseError 'malformed'.
- */
-export function parseLicenseKey(key: string): ParsedKey {
-  const [prefix, payload, signature, ...extra] = key.replace(INVISIBLE, '').split('.');
-  if (prefix !== PREFIX) throw malformed(`A license key starts with "${PREFIX}."`);
-  if (payload === undefined || signature === undefined || extra.length > 0) {
-    throw malformed('A license key has three parts separated by dots');
-  }
-
+/** Reads the two parts of a key. Throws LicenseError 'malformed' unless both are in order. */
+function readParts(payload: string, signature: string): ParsedKey {
   const payloadBytes = fromBase64Url(payload);
   if (payloadBytes === undefined) throw malformed('The payload is not base64url');
   const signatureBytes = fromBase64Url(signature);
   if (signatureBytes === undefined) throw malformed('The signature is not base64url');
-  if (signatureBytes.length !== SIGNATURE_LENGTH) {
-    throw malformed(`The signature must be ${SIGNATURE_LENGTH} bytes long`);
-  }
 
   let json: string;
   try {
@@ -62,7 +60,31 @@ export function parseLicenseKey(key: string): ParsedKey {
   }
   return {
     license: decodePayload(json),
-    signed: new TextEncoder().encode(`${prefix}.${payload}`),
+    signed: new TextEncoder().encode(`${PREFIX}.${payload}`),
     signature: signatureBytes,
   };
+}
+
+/**
+ * Reads a pasted key and checks everything about it except its signature and its expiry. What
+ * was pasted around the key, or got into it on the way, is passed over.
+ * Throws LicenseError 'malformed' when no whole key is found.
+ */
+export function parseLicenseKey(key: string): ParsedKey {
+  const text = key.replace(NOT_OF_A_KEY, '');
+  const start = `${PREFIX}.`;
+  let problem = malformed(`A license key is "${start}", a payload, a dot and a signature of ${SIGNATURE_CHARACTERS} characters`);
+  // The words around a key may name the prefix too ("a key starts with ODT1."), so each place counts.
+  for (let at = text.indexOf(start); at !== -1; at = text.indexOf(start, at + 1)) {
+    KEY.lastIndex = at;
+    const found = KEY.exec(text);
+    if (found === null) continue;
+    try {
+      return readParts(found[1] ?? '', found[2] ?? '');
+    } catch (error) {
+      if (!(error instanceof LicenseError)) throw error;
+      problem = error;
+    }
+  }
+  throw problem;
 }

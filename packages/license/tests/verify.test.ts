@@ -106,6 +106,22 @@ describe('a genuine key', () => {
   ])('is accepted when a mail client has left it %s', async (_how, mangle) => {
     expect(await verify(mangle(weekKey))).toEqual(WEEK_PASS);
   });
+
+  it.each<[string, (key: string) => string]>([
+    ['in quotation marks', (key) => `"${key}"`],
+    ['in angle brackets', (key) => `<${key}>`],
+    ['in the backticks of a code sample', (key) => `\`${key}\``],
+    ['with words around it', (key) => `Your key: ${key} (thank you)`],
+    ['before the full stop that ends a sentence', (key) => `The key is ${key}.`],
+    ['before a full stop with the next sentence run on', (key) => `${key}.Thanks`],
+    ['with the quote marks of a forwarded mail', (key) => `> ${key.replace(/.{60}/g, '$&\n> ')}`],
+    ['with the frame a terminal draws where it wraps', (key) => `│ ${key.replace(/.{70}/g, '$& │\n│ ')} │`],
+    ['after a sentence that names the prefix', (key) => `A key starts with "ODT1." Here is yours: ${key}`],
+    ['with padding after its signature', (key) => `${key}==`],
+    ['with more letters run on after it', (key) => `${key}AAAA`],
+  ])('is found when it was pasted %s', async (_how, paste) => {
+    expect(await verify(paste(weekKey))).toEqual(WEEK_PASS);
+  });
 });
 
 describe('keys sold in the past', () => {
@@ -186,20 +202,15 @@ describe('a malformed key', () => {
     ['is ordinary text', () => 'please unlock everything'],
     ['has lost its prefix', (key) => key.slice('ODT1.'.length)],
     ['has its prefix in lower case', (key) => key.replace('ODT1', 'odt1')],
-    ['has text in front of its prefix', (key) => `Key:${key}`],
-    ['is wrapped in quotation marks', (key) => `"${key}"`],
-    ['is wrapped in angle brackets', (key) => `<${key}>`],
-    ['carries the quote marks of a forwarded mail', (key) => key.replace(/.{60}/g, '$&\n> ')],
     ['has lost its signature', (key) => key.slice(0, key.lastIndexOf('.'))],
     ['has an empty signature', (key) => key.slice(0, key.lastIndexOf('.') + 1)],
     ['has an empty payload', (key) => `ODT1..${signatureOf(key)}`],
-    ['has a fourth part', (key) => `${key}.AAAA`],
     ['uses other separators', (key) => key.replaceAll('.', ':')],
     ['has lost its last character', (key) => key.slice(0, -1)],
     ['has lost its last two characters', (key) => key.slice(0, -2)],
-    ['has four characters too many', (key) => `${key}AAAA`],
-    ['has a padded signature', (key) => `${key}==`],
-    ['has a padded payload', (key) => key.replace(/\.(?=[^.]*$)/, '=.')],
+    ['is cut off in the middle', (key) => key.slice(0, 120)],
+    ['ends in the ellipsis of a line that was cut', (key) => `${key.slice(0, 100)}…`],
+    ['has only the words around it', () => 'Your key: (thank you)'],
     ['has a character from outside base64 in it', (key) => key.replace(/\.[\w-]/, '.*')],
   ])('is turned down when it %s', async (_how, damage) => {
     await expectLicenseError(verify(damage(weekKey)), 'malformed');
