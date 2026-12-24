@@ -13,13 +13,20 @@ import { LINK_ADDRESS_ATTRIBUTE } from './attributes';
 /** Finds the links of a message in its frame. */
 export const LINKS = `a[${LINK_ADDRESS_ATTRIBUTE}]`;
 
-/** Whether this browser calls a listener that the page has put on `doc`. */
+/** Whether this browser calls a listener that the page has put on the document of a frame, once that is known. */
+let heard: boolean | undefined;
+
+/** Tries it on `doc`, the first time it is asked: Safari prints an error for every listener it does not call. */
 function isHeard(doc: Document): boolean {
-  let heard = false;
-  doc.addEventListener('probe', () => {
-    heard = true;
-  });
-  doc.dispatchEvent(new Event('probe'));
+  if (heard === undefined) {
+    heard = false;
+    const listener = (): void => {
+      heard = true;
+    };
+    doc.addEventListener('probe', listener);
+    doc.dispatchEvent(new Event('probe'));
+    doc.removeEventListener('probe', listener);
+  }
   return heard;
 }
 
@@ -38,7 +45,18 @@ export function listenForLinks(doc: Document, follow: (link: HTMLElement) => voi
     const link = (event.target as Element | null)?.closest<HTMLElement>(LINKS) ?? null;
     if (link !== null) follow(link);
   };
-  doc.addEventListener('click', answer);
+  // Selecting words of a link with the mouse ends in a click on it, which is not meant for the link.
+  // Words that were selected before do not count: a click on a picture leaves them selected.
+  const selected = (): string => doc.getSelection()?.toString() ?? '';
+  let selectedBefore = '';
+  doc.addEventListener('mousedown', () => {
+    selectedBefore = selected();
+  });
+  doc.addEventListener('click', (event) => {
+    const now = selected();
+    // A screen reader presses a link without the mouse: such a click has no count.
+    if (event.detail === 0 || now === '' || now === selectedBefore) answer(event);
+  });
   doc.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.repeat) answer(event);
   });

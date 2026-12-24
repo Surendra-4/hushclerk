@@ -7,6 +7,8 @@ import { LINKS } from './frame-links';
 
 /** One rectangle of a link, in pixels of the frame's document. A link broken over two lines has two. */
 export interface LinkArea {
+  /** Tells it from every other, and stays the same when the links are measured again. */
+  key: string;
   link: HTMLElement;
   address: string;
   /** What the link says. Null for every rectangle of a link after its first, so that it is said once. */
@@ -66,16 +68,18 @@ export function linkAreas(doc: Document): LinkArea[] {
   const view = doc.defaultView;
   if (view === null) return [];
   const areas: LinkArea[] = [];
-  for (const link of doc.querySelectorAll<HTMLElement>(LINKS)) {
+  for (const [number, link] of doc.querySelectorAll<HTMLElement>(LINKS).entries()) {
     const address = link.getAttribute(LINK_ADDRESS_ATTRIBUTE) ?? '';
     const kept: DOMRect[] = [];
     // A picture or larger type inside a link reaches beyond the box of the link itself.
     for (const element of [link, ...link.querySelectorAll('*')]) {
       for (const box of element.getClientRects()) {
         if (kept.some((other) => holds(other, box)) || !isOnTop(link, box)) continue;
+        const key = `${number}.${kept.length}`;
         const label = kept.length === 0 ? wordsOf(link, view).replace(/\s+/g, ' ').trim() || address : null;
+        const { left, top, width, height } = box;
+        areas.push({ key, link, address, label, left, top, width, height, layer: 0 });
         kept.push(box);
-        areas.push({ link, address, label, left: box.left, top: box.top, width: box.width, height: box.height, layer: 0 });
       }
     }
   }

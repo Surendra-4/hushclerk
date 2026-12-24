@@ -238,13 +238,29 @@
 }
 
 .mail-reading {
+  display: flex;
+  flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
 }
 
 .mail-message {
-  block-size: 100%;
+  flex: 1;
+  min-block-size: 0;
   font-size: var(--text-control);
+}
+
+/*
+ * A message that was all in view until the link bar took room from the pane scrolls without a
+ * scroll bar: one that came now would make the message narrower and break its lines anew.
+ */
+.mail-message[data-was-whole] {
+  scrollbar-width: none;
+}
+
+/* The same for Safari before 18.2. */
+.mail-message[data-was-whole]::-webkit-scrollbar {
+  display: none;
 }
 
 .mail-message > .empty {
@@ -340,21 +356,14 @@
 }
 
 /*
- * Where a link in the message leads, before anything is opened: a bar at the foot of the message,
- * or of the window while that ends first. The dock takes no room, so the message does not move
- * when the bar comes and goes.
+ * Where a link in the message leads, before anything is opened: a bar at the foot of the pane, or of
+ * the window while that ends first. The pane gives it the room from its lower end, so nothing on
+ * screen moves when the bar comes, and the message still scrolls to its last line above it.
  */
-.mail-link-dock {
+.mail-link {
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
-  block-size: 0;
-}
-
-.mail-link {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
@@ -411,9 +420,9 @@
 }
 
 /*
- * The frame that shows an HTML body, with covers over its links that take their clicks. Script
- * sizes the two together to the document inside and, when that is wider than the pane, draws them
- * smaller; one too wide even then scrolls sideways in this box.
+ * The frame that shows an HTML body, and in a browser that needs them the covers over its links.
+ * Script sizes them together to the document inside and, when that is wider than the pane, draws
+ * them smaller; one too wide even then scrolls sideways in this box.
  */
 .mail-frame-box {
   position: relative;
@@ -517,7 +526,7 @@
 
   /* The message is as long as it is, and the page scrolls. */
   .mail-message {
-    block-size: auto;
+    flex: none;
     overflow: visible;
   }
 
@@ -539,17 +548,14 @@
    * At the foot of the window here, in the look of the bar that rides there for a tool's action. At
    * the foot of a short message it would cover the words that were just tapped.
    */
-  .mail-link-dock {
+  .mail-link {
     position: fixed;
     inset-inline: 0;
+    padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
   }
 
   .mail-link,
   .mail-link:focus-visible {
     border-radius: var(--r-lg) var(--r-lg) 0 0;
-  }
-
-  .mail-link {
-    padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
   }
 }

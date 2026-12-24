@@ -19,7 +19,7 @@ export interface LinkBarProps {
 /**
  * Where a link in the message leads, shown before anything is opened. Only the visitor opens it.
  *
- * The bar lies at the foot of the message without moving it, so the second click of a double click
+ * The bar comes at the foot of the message without moving it, so the second click of a double click
  * meets the link again. A link at the foot itself has the bar come over it: for that case "Open in a
  * new tab" waits a moment before it can be pressed.
  */
@@ -52,45 +52,43 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
   };
 
   return (
-    <div class="mail-link-dock">
-      <div
-        ref={bar}
-        class="mail-link"
-        role="group"
-        tabIndex={-1}
-        aria-label="Link in this message"
-        aria-describedby={words}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') onClose();
-        }}
-      >
-        <p id={words} class="mail-link-text">
-          This link goes to <span class="mail-link-address">{address}</span>
-        </p>
-        <div class="toolbar">
-          {web && (
-            <Button
-              size="sm"
-              icon="external"
-              href={address}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={unlessTooSoon}
-              // The middle button of the mouse opens a link too, with an event of its own.
-              onAuxClick={unlessTooSoon}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && event.repeat) event.preventDefault();
-              }}
-            >
-              Open in a new tab
-            </Button>
-          )}
-          <Button size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>
-            {copied ? 'Copied' : 'Copy address'}
+    <div
+      ref={bar}
+      class="mail-link"
+      role="group"
+      tabIndex={-1}
+      aria-label="Link in this message"
+      aria-describedby={words}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
+      <p id={words} class="mail-link-text">
+        This link goes to <span class="mail-link-address">{address}</span>
+      </p>
+      <div class="toolbar">
+        {web && (
+          <Button
+            size="sm"
+            icon="external"
+            href={address}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={unlessTooSoon}
+            // The middle button of the mouse opens a link too, with an event of its own.
+            onAuxClick={unlessTooSoon}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && event.repeat) event.preventDefault();
+            }}
+          >
+            Open in a new tab
           </Button>
-        </div>
-        <Button size="sm" variant="ghost" iconOnly icon="x" aria-label="Close" class="mail-link-close" onClick={onClose} />
+        )}
+        <Button size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>
+          {copied ? 'Copied' : 'Copy address'}
+        </Button>
       </div>
+      <Button size="sm" variant="ghost" iconOnly icon="x" aria-label="Close" class="mail-link-close" onClick={onClose} />
     </div>
   );
 }

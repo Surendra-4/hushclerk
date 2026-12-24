@@ -462,6 +462,8 @@ const LINKS_MESSAGE = linkMessage(
     '.pile { position: relative; height: 70px }',
     '.big { position: absolute; left: 0; top: 0; width: 400px; height: 60px; background: #eeeeee }',
     '.small { position: absolute; left: 10px; top: 10px; z-index: 1 }',
+    '.under { position: absolute; left: 0; top: 10px; white-space: nowrap }',
+    '.over { position: absolute; left: 180px; top: 0; width: 220px; height: 60px; background: #eeeeee }',
     '.area { height: 90px; overflow: auto }',
     '.gone { display: none }',
     '.sub { visibility: hidden } .menu:hover .sub { visibility: visible }',
@@ -472,6 +474,7 @@ const LINKS_MESSAGE = linkMessage(
     '<div class="cut-off"><a href="https://northwind.example/unseen">Nobody sees this</a></div>',
     '<div><a id="lucia" href="mailto:lucia@contoso.example">Write to Lucia</a></div>',
     '<div class="pile"><a id="small" class="small" href="https://northwind.example/small">Small</a><a id="big" class="big" href="https://northwind.example/big"></a></div>',
+    '<div class="pile"><a class="under" href="https://northwind.example/under">A link whose end lies under another</a><a id="over" class="over" href="https://northwind.example/over"></a></div>',
     `<div class="area"><a id="near" href="https://northwind.example/near">Near</a>${gap(300)}<a id="deep" href="https://northwind.example/deep">Deep</a></div>`,
     '<p><a id="split" href="https://good.example&#9;.evil.example/path">Not what it seems</a></p>',
     '<div class="menu" id="menu">Hover here<div class="sub"><a id="sub" href="https://northwind.example/sub">Shown by the mouse</a></div></div>',
@@ -499,7 +502,7 @@ for (const { way, covered } of WAYS) {
 
     // For the keyboard and by ear. In the text a link is a link among the words around it; over it, a cover says the same.
     if (covered) {
-      await expect(covers(page)).toHaveCount(9);
+      await expect(covers(page)).toHaveCount(11);
       await expect(covers(page).nth(0)).toHaveAccessibleName(/^the report on the third quarter the report/);
       await expect(covers(page).nth(1)).toHaveAccessibleName('Northwind logo Our front page');
       await expect(covers(page).nth(2)).toHaveAccessibleName('Write to Lucia');
@@ -542,6 +545,17 @@ for (const { way, covered } of WAYS) {
     const open = linkBar(page).getByRole('link', { name: 'Open in a new tab' });
     await expect(open).toHaveAttribute('href', 'https://good.example.evil.example/path');
 
+    // Where a link hides the end of another, the one in sight answers, and a cover says so beforehand.
+    const over = await placeInMessage(page, '#over');
+    const hidden = { x: over.x - 95, y: over.y - 8 };
+    await page.mouse.move(hidden.x, hidden.y);
+    if (covered) {
+      const tooltip = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('title'), hidden);
+      expect(tooltip).toBe('https://northwind.example/over');
+    }
+    await page.mouse.click(hidden.x, hidden.y);
+    await expectLinkTo(page, 'https://northwind.example/over');
+
     // A link that a rule of the message shows under the mouse. No cover can be put over it in time.
     if (!covered) {
       const menu = await placeInMessage(page, '#menu');
@@ -581,9 +595,16 @@ for (const { way, covered } of WAYS) {
     await expect.poll(notesInSight).toBe(true);
     await expect(linkBar(page)).toHaveCount(0);
 
-    // In a narrower pane the words are elsewhere, and so is what answers for them.
+    // In a narrower pane the words are elsewhere, and so is what answers for them. A bar that was open
+    // meanwhile still gives the focus back to its link.
+    await clickInMessage(page, '#lucia');
+    await expectLinkTo(page, 'mailto:lucia@contoso.example');
+    const lastCover = covered ? await covers(page).last().getAttribute('style') : null;
     await page.setViewportSize({ width: 1000, height: 800 });
     await expect.poll(async () => (await look()).height).toBeGreaterThan(wide.height);
+    if (lastCover !== null) await expect(covers(page).last()).not.toHaveAttribute('style', lastCover);
+    await linkBar(page).getByRole('button', { name: 'Close' }).click();
+    expect(await focusedLink(page)).toBe('mailto:lucia@contoso.example');
     await expect(async () => {
       await clickInMessage(page, '#long', 'last');
       await expect(linkBar(page)).toContainText('https://northwind.example/long', { timeout: 1000 });
@@ -612,7 +633,7 @@ for (const { way, covered } of WAYS) {
     // The first line, where the bar once came between the two clicks and took the second.
     const top = await placeInMessage(page, '#n0');
     await page.mouse.dblclick(top.x, top.y);
-    await expectLinkTo(page, 'https://northwind.example/0');
+    await expect(bar).toContainText('https://northwind.example/0');
     await page.mouse.click(top.x, top.y);
     await expectLinkTo(page, 'https://northwind.example/0');
 
@@ -625,6 +646,13 @@ for (const { way, covered } of WAYS) {
     expect(await scrolled()).toEqual(at);
     const [barBox, paneBox] = [await bar.boundingBox(), await reading(page).boundingBox()];
     expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeCloseTo((paneBox?.y ?? 0) + (paneBox?.height ?? 0), 0);
+
+    // With the bar open the message still scrolls to its end, and the last line answers above the bar.
+    const last = await placeInMessage(page, '#n59');
+    expect(last.y).toBeLessThan((await bar.boundingBox())?.y ?? 0);
+    await page.mouse.click(last.x, last.y);
+    await expectLinkTo(page, 'https://northwind.example/59');
+    await placeInMessage(page, '#n30');
 
     // A line at the foot has the bar come over it, with the way out right under the mouse. The
     // window hears each click last: it notes whether the click would have opened a tab, and lets none do so.
@@ -665,6 +693,84 @@ for (const { way, covered } of WAYS) {
     expect(errors).toEqual([]);
   });
 }
+
+/**
+ * Draws the mouse from one place to another with its button down. Chromium is told by itself: while
+ * a button is down, Playwright's own mouse waits there for a timer in every frame, and in a frame
+ * that can run no script none ever goes off.
+ */
+async function drawMouse(page: Page, browserName: string, from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> {
+  if (browserName !== 'chromium') {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+    return;
+  }
+  const browser = await page.context().newCDPSession(page);
+  const send = async (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number, y: number): Promise<void> => {
+    await browser.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  };
+  await send('mousePressed', from.x, from.y);
+  for (let step = 1; step <= 5; step++) await send('mouseMoved', from.x + ((to.x - from.x) * step) / 5, to.y);
+  await send('mouseReleased', to.x, to.y);
+}
+
+test('words of a link can be selected and copied, and words selected elsewhere keep no link from answering', async ({ page, browserName }) => {
+  const errors = watchForErrors(page);
+  await openLoose(
+    page,
+    linkMessage('Words to copy', '', [
+      '<p>Before <a id="words" href="https://northwind.example/words">several linked words to select</a> and after.</p>',
+      '<p><a href="https://northwind.example/picture"><img src="cid:logo@northwind.example" alt="Northwind logo" width="48" height="48"></a></p>',
+      '<p id="other">Other words of the message.</p>',
+    ]),
+  );
+  const selected = (): Promise<string> =>
+    page.evaluate(() => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
+      return frame?.contentDocument?.getSelection()?.toString() ?? '';
+    });
+
+  // Drawing the mouse over words of the link selects them, and calls no bar that would take the focus from them.
+  const words = await placeInMessage(page, '#words');
+  await drawMouse(page, browserName, { x: words.x - 60, y: words.y }, { x: words.x + 40, y: words.y });
+  const chosen = await selected();
+  expect('several linked words to select').toContain(chosen);
+  expect(chosen.length).toBeGreaterThan(5);
+  await expect(linkBar(page)).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+c');
+  const filter = page.getByRole('searchbox', { name: 'Filter messages by sender or subject' });
+  await filter.focus();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(filter).toHaveValue(chosen);
+
+  // A click on them is a click on the link again. One on a picture leaves words selected elsewhere as they are, and counts.
+  await clickInMessage(page, '#words');
+  await expectLinkTo(page, 'https://northwind.example/words');
+  await page.keyboard.press('Escape');
+  const other = await placeInMessage(page, '#other');
+  await drawMouse(page, browserName, { x: other.x - 60, y: other.y }, { x: other.x - 200, y: other.y });
+  expect((await selected()).length).toBeGreaterThan(5);
+  await clickInMessage(page, 'img');
+  await expectLinkTo(page, 'https://northwind.example/picture');
+  expect(errors).toEqual([]);
+});
+
+test('a message that takes its height from its window is shown whole', async ({ page }) => {
+  // Seen in much marketing mail. The frame takes its height from the message, so neither would ever say how tall it is.
+  const lines = Array.from({ length: 40 }, (_, n) => `<p id="p${n}">Line ${n}</p>`);
+  await openLoose(page, linkMessage('Full height', 'html, body { height: 100% !important; overflow: auto }', [...lines, '<a href="https://northwind.example/end">The end</a>']));
+  await clickInMessage(page, 'a');
+  await expectLinkTo(page, 'https://northwind.example/end');
+  const heights = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
+    const doc = frame?.contentDocument;
+    return { frame: frame?.offsetHeight ?? 0, message: doc?.documentElement.scrollHeight ?? 0, lines: doc?.getElementById('p39')?.offsetTop ?? 0 };
+  });
+  expect(heights.frame).toBe(heights.message);
+  expect(heights.frame).toBeGreaterThan(heights.lines);
+});
 
 test('the filter finds messages by sender or subject, and what it finds can be ticked at once', async ({ page }) => {
   const errors = watchForErrors(page);

@@ -1,4 +1,6 @@
+import type { TargetedPointerEvent } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { LINK_ADDRESS_ATTRIBUTE } from './body/attributes';
 import { linkAreas, linkAt } from './body/link-areas';
 import type { LinkArea } from './body/link-areas';
 
@@ -22,6 +24,9 @@ export function LinkCovers({ frame, width, onFollow }: LinkCoversProps) {
   const [areas, setAreas] = useState<LinkArea[]>([]);
   const group = useRef<HTMLDivElement>(null);
   const delay = useRef(0);
+  // For a bar that is closed after the links have been measured again.
+  const latest = useRef(areas);
+  latest.current = areas;
 
   useEffect(() => {
     const doc = frame.contentDocument;
@@ -34,26 +39,34 @@ export function LinkCovers({ frame, width, onFollow }: LinkCoversProps) {
   // A message can have a thousand links: they are drawn again when they have moved, and only then.
   const covers = useMemo(
     () =>
-      areas.map((area, index) => {
-        const { address, label, left, top, width, height, layer } = area;
+      areas.map((area) => {
+        const { key, address, label, left, top, width, height, layer } = area;
         const cover = {
           class: 'mail-link-cover',
           title: address,
           style: { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, zIndex: layer },
+          // The tooltip names what a click would follow, which can be another link that hides a part of this one.
+          onPointerMove: (event: TargetedPointerEvent<HTMLElement>): void => {
+            const link = linkAt(frame, event.clientX, event.clientY);
+            event.currentTarget.title = link?.getAttribute(LINK_ADDRESS_ATTRIBUTE) ?? '';
+          },
+          onPointerLeave: (event: TargetedPointerEvent<HTMLElement>): void => {
+            event.currentTarget.title = address;
+          },
           onClick: (event: MouseEvent): void => {
             // A key has no place on the screen, and counts no clicks.
             const link = event.detail === 0 ? area.link : linkAt(frame, event.clientX, event.clientY);
             if (link === null) return;
             onFollow(link, () => {
-              const first = areas.findIndex((other) => other.link === link);
+              const first = latest.current.findIndex((other) => other.link === link);
               (group.current?.children[first] as HTMLElement | undefined)?.focus({ preventScroll: true });
             });
           },
         };
         return label === null ? (
-          <span key={index} {...cover} aria-hidden="true" />
+          <span key={key} {...cover} aria-hidden="true" />
         ) : (
-          <button key={index} {...cover} type="button" role="link" tabIndex={0} aria-label={label} />
+          <button key={key} {...cover} type="button" role="link" tabIndex={0} aria-label={label} />
         );
       }),
     [areas],

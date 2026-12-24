@@ -65,6 +65,14 @@ function dress(frame: HTMLIFrameElement, sheets: readonly string[]): void {
     }
   }
 
+  // The frame is made as tall as its document. One that took its height from the frame in turn, as mail
+  // with "html, body { height: 100% }" does, would be cut short.
+  for (const { style } of [doc.documentElement, doc.body]) {
+    style.setProperty('height', 'auto', 'important');
+    style.setProperty('min-height', '0', 'important');
+    style.setProperty('max-height', 'none', 'important');
+  }
+
   const page = getComputedStyle(frame);
   const defaults =
     `html { color: ${page.color}; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; ` +

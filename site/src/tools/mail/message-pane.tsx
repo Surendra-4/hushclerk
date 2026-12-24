@@ -127,24 +127,36 @@ export interface MessagePaneProps {
   onBack: () => void;
 }
 
+/** The link bar, while it is open. */
+interface OpenBar {
+  link: FollowedLink;
+  /** Whether the pane showed the whole message before the bar took room from it. */
+  wasWhole: boolean;
+}
+
 /**
  * The reading pane: the open message with its subject as the heading, who it is from and to, its
  * attachments, and its body. A message that cannot be read says so here, in place of an empty one.
  */
 export function MessagePane({ store, reading, onBack }: MessagePaneProps) {
   const pane = useRef<HTMLDivElement>(null);
-  const [link, setLink] = useState<FollowedLink | null>(null);
+  const [bar, setBar] = useState<OpenBar | null>(null);
   const id = reading.kind === 'none' ? null : reading.kind === 'shown' ? reading.message.id : reading.summary.id;
 
   // Each message starts at its top and without a link, whatever was scrolled to or clicked in the one before.
   useLayoutEffect(() => {
     pane.current?.scrollTo({ top: 0 });
-    setLink(null);
+    setBar(null);
   }, [id]);
+
+  const follow = (link: FollowedLink): void => {
+    const isWhole = pane.current !== null && pane.current.scrollHeight <= pane.current.clientHeight;
+    setBar((open) => ({ link, wasWhole: open?.wasWhole ?? isWhole }));
+  };
 
   return (
     <div class="mail-reading" aria-label="Message" role="region">
-      <div ref={pane} class="mail-message scroll">
+      <div ref={pane} class="mail-message scroll" data-was-whole={bar?.wasWhole ? '' : undefined}>
         {reading.kind !== 'none' && (
           <div class="mail-back">
             <Button size="sm" variant="ghost" icon="arrow-left" onClick={onBack}>
@@ -173,14 +185,14 @@ export function MessagePane({ store, reading, onBack }: MessagePaneProps) {
           </div>
         )}
         {/* Keyed, so that a recipient list unfolded in one message starts folded in the next. */}
-        {reading.kind === 'shown' && <Shown key={reading.message.id} store={store} message={reading.message} onFollow={setLink} />}
+        {reading.kind === 'shown' && <Shown key={reading.message.id} store={store} message={reading.message} onFollow={follow} />}
       </div>
-      {link !== null && (
+      {bar !== null && (
         <LinkBar
-          link={link}
+          link={bar.link}
           onClose={() => {
-            setLink(null);
-            link.focusBack();
+            setBar(null);
+            bar.link.focusBack();
           }}
         />
       )}
