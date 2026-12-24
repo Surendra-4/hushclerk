@@ -20,6 +20,12 @@ const BAND_TEXT_INSET = 1.75;
 /** About the width of one character of an Activity ID at the table's text size, in rem. */
 const CHARACTER_WIDTH = 0.53;
 const CELL_PADDING = 0.5;
+/**
+ * The width of a Start or Finish column, in rem. The longest date it can hold is an actual one in
+ * May on a critical activity, "28-May-26 A" in bold. That takes 5.65rem, and up to 5.9rem where the
+ * browser fits letters to whole pixels and the page is zoomed out; the padding takes 1rem more.
+ */
+const DATE_WIDTH = 7;
 
 /** Where the arrow that opens a band begins, in rem from the edge of its cell. */
 export function arrowInset(level: number): number {
@@ -47,11 +53,12 @@ export function tableColumns(depth: number, longestId: number): TableColumn[] {
   const idWidth = Math.ceil((idInset(depth) + idRoom + CELL_PADDING) * 4) / 4;
   return [
     { key: 'id', header: 'Activity ID', width: idWidth },
-    { key: 'name', header: 'Activity Name', width: { min: 10 } },
+    // Narrow enough at its least that a WBS of four levels still shows its dates beside the chart in the widest workspace.
+    { key: 'name', header: 'Activity Name', width: { min: 9 } },
     { key: 'original', header: 'Original Duration', width: 4.25, align: 'end' },
     { key: 'remaining', header: 'Remaining Duration', width: 5, align: 'end' },
-    { key: 'start', header: 'Start', width: 6.5 },
-    { key: 'finish', header: 'Finish', width: 6.5 },
+    { key: 'start', header: 'Start', width: DATE_WIDTH },
+    { key: 'finish', header: 'Finish', width: DATE_WIDTH },
     { key: 'float', header: 'Total Float', width: 3.75, align: 'end' },
     { key: 'percent', header: '% Complete', width: 4.75, align: 'end' },
   ];

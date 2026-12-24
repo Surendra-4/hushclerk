@@ -14,6 +14,8 @@
 
 .brand {
   display: inline-flex;
+  /* In a header short of room the mark would shrink to a dot before anything else gave way. */
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   color: var(--ink);
@@ -81,6 +83,28 @@
 
   .site-menu-button {
     display: inline-flex;
+  }
+}
+
+/* On a small phone the header holds the name, an active licence and the menu only when they stand closer. */
+@media (width < 24rem) {
+  .site-header > .container {
+    gap: var(--space-2);
+  }
+
+  .site-header-end {
+    gap: var(--space-1);
+  }
+
+  .site-header-end .licence-button[data-size='sm'] {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* On the smallest the button has room for its words alone, which say what its icon does. */
+@media (width < 21.5rem) {
+  .site-header-end .licence-button > .icon {
+    display: none;
   }
 }
 
@@ -216,7 +240,7 @@
 /* Two lists side by side, each as tall as what it says. */
 .split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--space-6);
   align-items: start;
 }
@@ -260,7 +284,7 @@
 }
 
 .ticks[data-columns='2'] {
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   column-gap: var(--space-10);
   max-inline-size: 60rem;
   margin-inline: auto;
@@ -499,6 +523,12 @@
   gap: var(--space-3);
 }
 
+/* A link here can be a whole sentence, which on a phone takes two lines. */
+.link-list > .btn {
+  text-align: center;
+  white-space: normal;
+}
+
 .price-table {
   inline-size: 100%;
   border: 1px solid var(--line);
@@ -667,7 +697,7 @@
 /* Statements that need no icon: each stands on its own line under a rule. */
 .plain-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: var(--space-5) var(--space-10);
   max-inline-size: 60rem;
   margin-inline: auto;

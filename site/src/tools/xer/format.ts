@@ -26,6 +26,9 @@ export function formatDateCell(time: number | null, mark: DateMark): string {
   return mark === 'actual' ? `${date} A` : mark === 'constrained' ? `${date}*` : date;
 }
 
+/** A date as the two functions above write it, with its mark. In brackets, so that a text can be split at its dates. */
+export const WRITTEN_DATE = /(\d\d-[A-Z][a-z]{2}-\d\d(?: A\b|\*)?)/;
+
 /** From one date to another, as a planner would say it. Empty when either is missing. */
 export function formatSpan(start: number | null, finish: number | null): string {
   return start === null || finish === null ? '' : `${formatDate(start)} to ${formatDate(finish)}`;

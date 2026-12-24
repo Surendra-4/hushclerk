@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
+import { focusWithRing } from './focus-with-ring';
 
 export interface DialogProps {
   open: boolean;
@@ -21,6 +22,7 @@ export interface DialogProps {
 export function Dialog({ open, onClose, title, children, footer }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
+  const escaped = useRef(false);
   const titleId = useId();
 
   useLayoutEffect(() => {
@@ -47,7 +49,15 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps) 
       ref={dialog}
       class="dialog"
       aria-labelledby={titleId}
-      onClose={onClose}
+      onCancel={() => {
+        escaped.current = true;
+      }}
+      onClose={() => {
+        // The focus is back on what opened the dialog by now. After the Escape key it shows its ring.
+        if (escaped.current) focusWithRing(document.activeElement);
+        escaped.current = false;
+        onClose();
+      }}
       // The press has to start on the backdrop too: selecting text with a drag that ends outside
       // the dialog must not close it.
       onPointerDown={(event) => {

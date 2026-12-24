@@ -319,7 +319,7 @@ A hybrid that leans flat. Containers are defined by a 1px line on white, and ban
 
 ## Shapes
 
-Friendly rounded rectangles on a fixed ladder: small parts such as chips, menu items and the focus ring at 6px, controls at 10px, cards, panels, dialogs and the workspace at 14px, and the drop panel alone at 24px. Tool tiles are rounded squares (12px on a 48px tile, 8px on a 32px tile). Full rounding is kept for things that are pills or circles by nature: badges, the switch, the progress bar, numbered step circles, the spinner. Small controls step down to 8px, and the inner option of a segmented control to 7px so it nests in its 10px trough.
+Friendly rounded rectangles on a fixed ladder: small parts such as chips, menu items and the focus ring at 6px, controls at 10px, cards, panels, dialogs and the workspace at 14px, and the drop panel alone at 24px. Tool tiles are rounded squares (12px on a 48px tile, 8px on a 32px tile). Full rounding is kept for things that are pills or circles by nature: badges, the switch, the progress bar, numbered step circles, the spinner. Small controls step down to 8px, and the inner option of a segmented control to 7px so it nests in its 10px trough. One exception to the 6px ring: a table that scrolls in its own box and is worked with the arrow keys. Its ring is drawn by the box around it, 2px wide, inside the edge and above the header and rows, and takes that box's corners.
 
 Borders are 1px and solid. Dashes mean "drop here" and nothing else: a 2px white dashed line inset 12px inside the drop panel, turning solid when a file is over it, and a 1.5px dashed border on the compact drop target inside a workspace.
 

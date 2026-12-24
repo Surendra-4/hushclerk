@@ -49,16 +49,20 @@ describe('tableColumns', () => {
   });
 
   it('lets the name take the room that is left', () => {
-    expect(tableColumns(3, 5)[1].width).toEqual({ min: 10 });
+    expect(tableColumns(3, 5)[1].width).toEqual({ min: 9 });
   });
 });
 
 describe('startingTableWidth', () => {
-  // With a 7 rem first column the columns end at 112, 272, 340, 420, 524, 628, 688 and 764 pixels.
+  // With a 7 rem first column the columns end at 112, 256, 324, 404, 516, 628, 688 and 764 pixels.
   const columns = tableColumns(3, 5);
 
   it('shows the columns up to Finish beside the chart in a wide view', () => {
     expect(startingTableWidth(columns, 928, 16)).toBe(628);
+  });
+
+  it('shows the dates of a WBS one level deeper in the same view', () => {
+    expect(startingTableWidth(tableColumns(4, 5), 928, 16)).toBe(640);
   });
 
   it('shows every column when the chart still has room', () => {
@@ -66,11 +70,11 @@ describe('startingTableWidth', () => {
   });
 
   it('never ends between Start and Finish', () => {
-    expect(startingTableWidth(columns, 812, 16)).toBe(420);
+    expect(startingTableWidth(columns, 812, 16)).toBe(404);
   });
 
   it('ends after the name in a narrower view', () => {
-    expect(startingTableWidth(columns, 592, 16)).toBe(272);
+    expect(startingTableWidth(columns, 592, 16)).toBe(256);
   });
 
   it('gives each pane half of a view too narrow for two columns and a chart', () => {
@@ -79,7 +83,7 @@ describe('startingTableWidth', () => {
 
   it('follows the size of the text', () => {
     // At 20 pixels to the rem the columns up to Finish are 785 pixels wide, and no longer fit.
-    expect(startingTableWidth(columns, 928, 20)).toBe(525);
+    expect(startingTableWidth(columns, 928, 20)).toBe(505);
   });
 });
 

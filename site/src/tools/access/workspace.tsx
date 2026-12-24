@@ -1,6 +1,6 @@
 import { pickFiles } from '@odt/app-kit';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
-import { Button, counted, FileTypeTag, Notice, PageDropTarget } from '../../ui';
+import { Button, counted, FileTypeTag, focusWithRing, Notice, PageDropTarget } from '../../ui';
 import { ExportPanel } from './export-panel';
 import { ACCEPT, DROP_LABEL } from './open-panel';
 import type { AccessStore, Stage } from './store';
@@ -27,9 +27,8 @@ export function Workspace({ store, stage, unlockPrompt }: WorkspaceProps) {
   // the list is not drawn and the drop-down stands in for it.
   useEffect(() => {
     const list = workspace.current?.querySelector<HTMLElement>('[role="listbox"]') ?? null;
-    const pick = workspace.current?.querySelector<HTMLElement>('select') ?? null;
-    const drawn = list !== null && list.offsetParent !== null;
-    (drawn ? list : pick)?.focus({ preventScroll: true });
+    if (list !== null && list.offsetParent !== null) list.focus({ preventScroll: true });
+    else focusWithRing(workspace.current?.querySelector('select'));
   }, [database]);
 
   const openAnother = async (): Promise<void> => {

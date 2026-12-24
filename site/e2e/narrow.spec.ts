@@ -1,0 +1,74 @@
+import { fileURLToPath } from 'node:url';
+import type { Page } from '@playwright/test';
+import { routes } from '../src/config/routes';
+import { sampleMbox } from './fixtures/mail/sample-mail';
+import { mintTestLicence } from './helpers/licence';
+import { expect, test } from './helpers/test';
+
+const fixture = (path: string): string => fileURLToPath(new URL(`./fixtures/${path}`, import.meta.url));
+
+/** How far the page itself scrolls sideways, in pixels. What scrolls in a box of its own does not count. */
+const sideways = (page: Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test.describe('on the narrowest phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  // An active licence makes the header as wide as it gets.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript((key) => localStorage.setItem('odt.license', key), await mintTestLicence(['all']));
+  });
+
+  test('no page scrolls sideways', async ({ page }) => {
+    const wide: Record<string, number> = {};
+    for (const path of [...routes, '/no-such-page/']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await expect(page.getByRole('button', { name: 'Licence active' })).toBeVisible();
+      const over = await sideways(page);
+      if (over > 0) wide[path] = over;
+    }
+    expect(wide).toEqual({});
+  });
+
+  for (const [path, file, shown] of [
+    ['/batch-replace/', fixture('replace/Company files/Letters/Offer letter.docx'), '1 file'],
+    ['/access-to-excel/', fixture('access/every-type.accdb'), 'every-type.accdb'],
+    ['/mbox-viewer/', { name: 'Mail.mbox', mimeType: 'application/mbox', buffer: Buffer.from(sampleMbox()) }, 'Mail.mbox'],
+    ['/xer-viewer/', fixture('xer/synthetic.xer'), 'Critical path'],
+    ['/payslip-splitter/', fixture('payslip/payroll.pdf'), 'Split by employee'],
+  ] as const) {
+    test(`${path} does not scroll sideways with a file open`, async ({ page }) => {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
+      const chooser = page.waitForEvent('filechooser');
+      await page.getByRole('button', { name: /^Choose (a file|files)$/ }).click();
+      await (await chooser).setFiles(file);
+      await expect(page.getByRole('heading', { name: shown, exact: true })).toBeVisible();
+      expect(await sideways(page)).toBe(0);
+    });
+  }
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('Escape closes the menu of the header and shows that its button has the focus', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const button = page.getByRole('button', { name: 'Menu', exact: true });
+    const menu = page.locator('#site-menu');
+
+    await button.click();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+    await expect(page.locator('.site-menu-button:focus-visible')).toHaveCount(1);
+
+    // From inside the menu as well. Safari's Tab key passes links by, so the focus is put on one.
+    await button.click();
+    await menu.getByRole('link').first().focus();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(page.locator('.site-menu-button:focus-visible')).toHaveCount(1);
+  });
+});

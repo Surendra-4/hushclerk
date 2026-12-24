@@ -193,53 +193,55 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const selectedIsDrawn = selected !== null && view !== null && selected >= view.first && selected < view.end;
 
   return (
-    <div
-      ref={scroller}
-      class="grid scroll"
-      role="grid"
-      tabIndex={0}
-      aria-label={label}
-      aria-rowcount={rowCount + 1}
-      aria-activedescendant={selectedIsDrawn ? `${id}-${selected}` : undefined}
-      style={
-        box === null ? undefined : { '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }
-      }
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-      onKeyDown={onKeyDown}
-    >
-      <div ref={head} class="grid-head" role="row" aria-rowindex={1}>
-        {columns.map((column) => (
-          <div
-            key={column.key}
-            class="grid-cell"
-            role="columnheader"
-            data-align={column.align === 'end' ? 'end' : undefined}
-          >
-            {column.header}
-          </div>
-        ))}
-      </div>
+    <div class="focus-frame grid-frame">
       <div
-        class="grid-canvas"
-        role="rowgroup"
-        style={metrics === null ? undefined : { height: `${canvasHeight(metrics)}px` }}
-        onClick={(event) => {
-          const index = rowUnder(event);
-          if (index !== undefined) select(index);
-        }}
-        onDblClick={(event) => {
-          const index = rowUnder(event);
-          if (index !== undefined) onActivate?.(index);
-        }}
+        ref={scroller}
+        class="grid scroll"
+        role="grid"
+        tabIndex={0}
+        aria-label={label}
+        aria-rowcount={rowCount + 1}
+        aria-activedescendant={selectedIsDrawn ? `${id}-${selected}` : undefined}
+        style={
+          box === null ? undefined : { '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }
+        }
+        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+        onKeyDown={onKeyDown}
       >
-        <div ref={sizer} class="grid-row" data-sizer="" aria-hidden="true">
-          <div class="grid-cell">&nbsp;</div>
+        <div ref={head} class="grid-head" role="row" aria-rowindex={1}>
+          {columns.map((column) => (
+            <div
+              key={column.key}
+              class="grid-cell"
+              role="columnheader"
+              data-align={column.align === 'end' ? 'end' : undefined}
+            >
+              {column.header}
+            </div>
+          ))}
         </div>
-        {view !== null && (
-          <div class="grid-window" role="presentation" style={{ translate: `0 ${view.offset}px` }}>
-            {rows}
+        <div
+          class="grid-canvas"
+          role="rowgroup"
+          style={metrics === null ? undefined : { height: `${canvasHeight(metrics)}px` }}
+          onClick={(event) => {
+            const index = rowUnder(event);
+            if (index !== undefined) select(index);
+          }}
+          onDblClick={(event) => {
+            const index = rowUnder(event);
+            if (index !== undefined) onActivate?.(index);
+          }}
+        >
+          <div ref={sizer} class="grid-row" data-sizer="" aria-hidden="true">
+            <div class="grid-cell">&nbsp;</div>
           </div>
-        )}
+          {view !== null && (
+            <div class="grid-window" role="presentation" style={{ translate: `0 ${view.offset}px` }}>
+              {rows}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

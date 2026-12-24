@@ -6,6 +6,7 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { DataGrid } from '../../ui/data-grid';
 import type { GridColumn } from '../../ui/data-grid';
+import { focusWithRing } from '../../ui/focus-with-ring';
 import { counted, formatCount } from '../../ui/format-count';
 import { Icon } from '../../ui/icon';
 import { Notice } from '../../ui/notice';
@@ -97,7 +98,7 @@ export function ReviewStep() {
     const step = document.getElementById(ANCHOR);
     step?.scrollIntoView({ block: 'start' });
     // Where a page waits for a decision, the choice for the first of them is the next thing to do.
-    step?.querySelector<HTMLElement>('.payslip-page select')?.focus({ preventScroll: true });
+    focusWithRing(step?.querySelector('.payslip-page select'));
   }, [found]);
 
   if (current === null || found === null) {

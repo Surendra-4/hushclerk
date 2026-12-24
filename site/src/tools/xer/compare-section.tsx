@@ -4,6 +4,7 @@ import type { GridColumn } from '../../ui/data-grid';
 import { Dropzone } from '../../ui/dropzone';
 import { useLicence } from '../../ui/licence-store';
 import { Notice } from '../../ui/notice';
+import { DatedText } from './dated-text';
 import { LockBadge } from './lock-badge';
 import type { ChangeRow } from './protocol';
 import { ACCEPT } from './schedule-bar';
@@ -77,14 +78,20 @@ function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }
   return (
     <>
       <div class="xer-versions">
-        <p class="side-note">{versionSentence('Earlier', state.earlierName, summary.earlier)}</p>
-        <p class="side-note">{versionSentence('Later', state.laterName, summary.later)}</p>
+        <p class="side-note">
+          <DatedText text={versionSentence('Earlier', state.earlierName, summary.earlier)} />
+        </p>
+        <p class="side-note">
+          <DatedText text={versionSentence('Later', state.laterName, summary.later)} />
+        </p>
       </div>
       <div class="xer-summary" role="status">
         {state.swapped && <p>The file you added is the later version, so it is now the schedule on show.</p>}
         {order !== null && <p>{order}</p>}
         {unrelated !== null && <p>{unrelated}</p>}
-        <p>{finishSentence(summary)}</p>
+        <p>
+          <DatedText text={finishSentence(summary)} />
+        </p>
         <p>{slippedSentence(summary)}</p>
         <p>{addedDeletedSentence(summary)}</p>
       </div>

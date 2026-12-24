@@ -222,99 +222,101 @@ export function ScheduleView() {
     metrics === null || measured === null ? undefined : canvasHeight(metrics) + measured.stageHeight - measured.bodyHeight;
 
   return (
-    <div
-      ref={scroller}
-      class="xer-view"
-      role="treegrid"
-      tabIndex={0}
-      aria-label="Activities"
-      aria-rowcount={rowCount + 1}
-      aria-colcount={columns.length}
-      aria-activedescendant={selectedIsDrawn ? rowElementId(id, chosen) : undefined}
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-      onKeyDown={onKeyDown}
-      onFocus={(event) => {
-        if (event.target === event.currentTarget && event.currentTarget.matches(':focus-visible')) setKeyboard(true);
-      }}
-      onBlur={() => setKeyboard(false)}
-      onPointerDown={() => setKeyboard(false)}
-    >
-      <div class="xer-extent" style={extentHeight === undefined ? undefined : { blockSize: `${extentHeight}px` }}>
-        <div class="xer-stage" style={tableWidth === null ? undefined : { '--xer-table-width': `${tableWidth}px` }}>
-          <div
-            ref={table}
-            class="grid xer-table"
-            style={{ '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }}
-          >
-            <ActivityTable
-              id={id}
-              columns={columns}
-              bodyHeight={measured?.bodyHeight ?? 0}
-              first={first}
-              end={end}
-              places={drawn}
-              firstRowTop={firstRowTop}
-            />
-          </div>
-          <div
-            ref={divider}
-            class="xer-divider"
-            role="separator"
-            tabIndex={0}
-            aria-orientation="vertical"
-            aria-label="Width of the table"
-            aria-valuemin={0}
-            aria-valuemax={measured === null ? undefined : Math.round(measured.width)}
-            aria-valuenow={tableWidth === null ? undefined : Math.round(tableWidth)}
-            onPointerDown={(event) => {
-              if (tableWidth === null) return;
-              dividerDrag.current = { pointer: event.pointerId, startX: event.clientX, startWidth: tableWidth };
-              event.currentTarget.setPointerCapture(event.pointerId);
-              event.currentTarget.dataset.dragging = '';
-            }}
-            onPointerMove={(event) => {
-              const held = dividerDrag.current;
-              if (held !== null && held.pointer === event.pointerId) moveDivider(held.startWidth + event.clientX - held.startX);
-            }}
-            onPointerUp={(event) => {
-              dividerDrag.current = null;
-              delete event.currentTarget.dataset.dragging;
-            }}
-            onPointerCancel={(event) => {
-              dividerDrag.current = null;
-              delete event.currentTarget.dataset.dragging;
-            }}
-            onKeyDown={(event) => {
-              if (tableWidth === null || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-              event.preventDefault();
-              moveDivider(tableWidth + (event.key === 'ArrowLeft' ? -DIVIDER_STEP : DIVIDER_STEP));
-            }}
-          />
-          <div class="xer-chart-box">
-            {measured !== null && (
-              <GanttChart
-                rowHeight={measured.rowHeight}
-                headHeight={measured.headHeight}
-                bodyHeight={measured.bodyHeight}
+    <div class="focus-frame">
+      <div
+        ref={scroller}
+        class="xer-view"
+        role="treegrid"
+        tabIndex={0}
+        aria-label="Activities"
+        aria-rowcount={rowCount + 1}
+        aria-colcount={columns.length}
+        aria-activedescendant={selectedIsDrawn ? rowElementId(id, chosen) : undefined}
+        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+        onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          if (event.target === event.currentTarget && event.currentTarget.matches(':focus-visible')) setKeyboard(true);
+        }}
+        onBlur={() => setKeyboard(false)}
+        onPointerDown={() => setKeyboard(false)}
+      >
+        <div class="xer-extent" style={extentHeight === undefined ? undefined : { blockSize: `${extentHeight}px` }}>
+          <div class="xer-stage" style={tableWidth === null ? undefined : { '--xer-table-width': `${tableWidth}px` }}>
+            <div
+              ref={table}
+              class="grid xer-table"
+              style={{ '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }}
+            >
+              <ActivityTable
+                id={id}
+                columns={columns}
+                bodyHeight={measured?.bodyHeight ?? 0}
                 first={first}
                 end={end}
+                places={drawn}
                 firstRowTop={firstRowTop}
-                describedRow={keyboard ? chosen : null}
-                api={chart}
               />
+            </div>
+            <div
+              ref={divider}
+              class="xer-divider"
+              role="separator"
+              tabIndex={0}
+              aria-orientation="vertical"
+              aria-label="Width of the table"
+              aria-valuemin={0}
+              aria-valuemax={measured === null ? undefined : Math.round(measured.width)}
+              aria-valuenow={tableWidth === null ? undefined : Math.round(tableWidth)}
+              onPointerDown={(event) => {
+                if (tableWidth === null) return;
+                dividerDrag.current = { pointer: event.pointerId, startX: event.clientX, startWidth: tableWidth };
+                event.currentTarget.setPointerCapture(event.pointerId);
+                event.currentTarget.dataset.dragging = '';
+              }}
+              onPointerMove={(event) => {
+                const held = dividerDrag.current;
+                if (held !== null && held.pointer === event.pointerId) moveDivider(held.startWidth + event.clientX - held.startX);
+              }}
+              onPointerUp={(event) => {
+                dividerDrag.current = null;
+                delete event.currentTarget.dataset.dragging;
+              }}
+              onPointerCancel={(event) => {
+                dividerDrag.current = null;
+                delete event.currentTarget.dataset.dragging;
+              }}
+              onKeyDown={(event) => {
+                if (tableWidth === null || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+                event.preventDefault();
+                moveDivider(tableWidth + (event.key === 'ArrowLeft' ? -DIVIDER_STEP : DIVIDER_STEP));
+              }}
+            />
+            <div class="xer-chart-box">
+              {measured !== null && (
+                <GanttChart
+                  rowHeight={measured.rowHeight}
+                  headHeight={measured.headHeight}
+                  bodyHeight={measured.bodyHeight}
+                  first={first}
+                  end={end}
+                  firstRowTop={firstRowTop}
+                  describedRow={keyboard ? chosen : null}
+                  api={chart}
+                />
+              )}
+            </div>
+            {rowCount === 0 && filtering.value && (
+              <div class="xer-empty">
+                <EmptyState
+                  icon="search"
+                  title="No activity matches"
+                  text={noMatchSentence(search.value, statuses.value.length, criticalOnly.value)}
+                >
+                  <Button onClick={clearFilter}>Show every activity</Button>
+                </EmptyState>
+              </div>
             )}
           </div>
-          {rowCount === 0 && filtering.value && (
-            <div class="xer-empty">
-              <EmptyState
-                icon="search"
-                title="No activity matches"
-                text={noMatchSentence(search.value, statuses.value.length, criticalOnly.value)}
-              >
-                <Button onClick={clearFilter}>Show every activity</Button>
-              </EmptyState>
-            </div>
-          )}
         </div>
       </div>
     </div>

@@ -228,7 +228,9 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   const cover = page.getByRole('img', { name: 'Page 1 of the payroll PDF' });
   await expect(cover).toBeVisible();
   expect(await inkIn(cover)).toBeGreaterThan(50);
+  // That is where the keyboard goes, and a ring shows it, though the button was pressed with the mouse.
   await expect(page.getByLabel('This page belongs to')).toBeFocused();
+  await expect(page.locator('select:focus-visible')).toHaveCount(1);
 
   await page.getByLabel('This page belongs to').selectOption({ label: LEFT_OUT });
   await expect(page.getByText('12 payslips found for 12 employees.', { exact: true })).toBeVisible();

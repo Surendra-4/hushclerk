@@ -8,6 +8,7 @@ import type { Activity, ConstraintType, Project, XerFile } from '@odt/xer';
 import type { Download, FileChooser, Locator, Page } from '@playwright/test';
 import { xerViewer } from '../src/content/xer-viewer';
 import { GENERATED_BAND_COUNT, generatedActivityId, generatedXer } from '../src/tools/xer/test-support/generated-schedule';
+import { tableOf, xerDate, xerText } from '../src/tools/xer/test-support/xer-text';
 import { timelineSpan } from '../src/tools/xer/time-scale';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
@@ -106,6 +107,67 @@ function laterVersion(): Buffer {
   return Buffer.from(edited.join('\r\n'), 'latin1');
 }
 
+/** The fixture with one name, "Земляные работы", in Windows-1251, which nothing in the file announces. */
+function russianVersion(): Buffer {
+  const cyrillic = Buffer.from([0xc7, 0xe5, 0xec, 0xeb, 0xff, 0xed, 0xfb, 0xe5, 0x20, 0xf0, 0xe0, 0xe1, 0xee, 0xf2, 0xfb]);
+  const [before, after] = fixtureBytes.toString('latin1').split('Remblais\t');
+  return Buffer.concat([Buffer.from(before, 'latin1'), cyrillic, Buffer.from(`\t${after}`, 'latin1')]);
+}
+
+/**
+ * A schedule whose actual dates fall in every month of a year: for each month an activity in
+ * progress that is critical, and one that is complete. No name of a month is as wide as another.
+ */
+function everyMonthXer(): string {
+  const at = (month: number, day: number): string => xerDate(Date.UTC(2026, month, day, 8));
+  const dataDate = at(12, 4);
+  const shared = { proj_id: 1, wbs_id: 10, task_type: 'TT_Task', target_drtn_hr_cnt: 80 };
+  const activities = Array.from({ length: 12 }, (_, month) => [
+    {
+      ...shared,
+      task_id: 100 + month,
+      task_code: `P${month + 1}`,
+      task_name: 'In progress',
+      status_code: 'TK_Active',
+      remain_drtn_hr_cnt: 8,
+      total_float_hr_cnt: 0,
+      act_start_date: at(month, 28),
+      act_end_date: null,
+      early_start_date: dataDate,
+      early_end_date: at(12, 28),
+    },
+    {
+      ...shared,
+      task_id: 200 + month,
+      task_code: `C${month + 1}`,
+      task_name: 'Complete',
+      status_code: 'TK_Complete',
+      remain_drtn_hr_cnt: 0,
+      total_float_hr_cnt: null,
+      act_start_date: at(month, 20),
+      act_end_date: at(month, 28),
+      early_start_date: null,
+      early_end_date: null,
+    },
+  ]).flat();
+  return xerText([
+    tableOf('PROJECT', [
+      {
+        proj_id: 1,
+        proj_short_name: 'YEAR',
+        last_recalc_date: dataDate,
+        critical_path_type: 'CT_TotFloat',
+        critical_drtn_hr_cnt: 0,
+        export_flag: 'Y',
+      },
+    ]),
+    tableOf('PROJWBS', [
+      { wbs_id: 10, proj_id: 1, seq_num: 0, proj_node_flag: 'Y', wbs_short_name: 'YEAR', wbs_name: 'A year of work', parent_wbs_id: null },
+    ]),
+    tableOf('TASK', activities),
+  ]);
+}
+
 function watchForErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (message) => {
@@ -175,6 +237,10 @@ async function shownRows(page: Page, count: number): Promise<string[][]> {
   for (let index = 0; index < count; index++) rows.push(await rowCells(page, index));
   return rows;
 }
+
+/** Over how many lines each of the texts is broken. */
+const linesOf = (texts: Locator): Promise<number[]> =>
+  texts.evaluateAll((all) => all.map((text) => text.getClientRects().length));
 
 interface Colour {
   red: number;
@@ -452,6 +518,28 @@ test('bands collapse, the search and the status filters find activities, and the
   expect(errors).toEqual([]);
 });
 
+// The console is left out of this one: Playwright's own stylesheet for a picture is refused by the page's policy in WebKit.
+test('the ring of the focused schedule lies over its header', async ({ page }) => {
+  await openFixture(page);
+  await rowCells(page, 0);
+  /** A sliver of the header along its top edge. */
+  const headerEdge = async () => {
+    const box = await table(page).boundingBox();
+    if (box === null) throw new Error('The table is not on screen');
+    return page.screenshot({ clip: { x: box.x + 40, y: box.y, width: 40, height: 2 } });
+  };
+
+  // The view has the focus from the start, and shows no ring until it is reached with a key.
+  await expect(table(page)).toBeFocused();
+  // The page moves as the tool takes it over; the picture waits for that to end.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const atRest = await headerEdge();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(table(page)).toBeFocused();
+  expect(atRest.equals(await headerEdge())).toBe(false);
+});
+
 test('what a licence adds is in view without one, and says so when it is used', async ({ page }) => {
   const errors = watchForErrors(page);
   await openFixture(page);
@@ -484,6 +572,13 @@ test('what a licence adds is in view without one, and says so when it is used', 
   await panel.getByRole('button', { name: 'PDF', exact: true }).click();
   await panel.getByRole('button', { name: 'Download PDF' }).click();
   await expect(panel.getByRole('heading', { name: 'Export the schedule' })).toBeVisible();
+
+  // The dialog that Escape closes gives the focus back to its opener, with a ring to show it.
+  const enter = panel.getByRole('button', { name: 'Enter a licence key' });
+  await enter.click();
+  await page.keyboard.press('Escape');
+  await expect(enter).toBeFocused();
+  await expect(panel.locator('button:focus-visible')).toHaveText('Enter a licence key');
 
   expect(downloads).toBe(0);
   expect(errors).toEqual([]);
@@ -550,6 +645,8 @@ test('with a licence the critical path is marked, two versions are compared and 
   await expect(panel.getByText('Later version: synthetic-update.xer, project DEPOT, data date 23-Mar-26.')).toBeVisible();
   await expect(panel.getByText('The file you added is the later version, so it is now the schedule on show.')).toBeVisible();
   await expect(panel.getByText(/^The finish moved 2 days later.*: from 07-Apr-26 to 09-Apr-26\.$/)).toBeVisible();
+  // No date in these sentences is broken over two lines: a data date in each version, and both finishes.
+  expect(await linesOf(panel.locator('.xer-versions .xer-date, .xer-summary .xer-date'))).toEqual([1, 1, 1, 1]);
   await expect(panel.getByText('1 activity finishes later than before, and none earlier.')).toBeVisible();
   await expect(panel.getByText('1 activity was added and 1 was deleted.')).toBeVisible();
   await expect(facts(page).first()).toHaveText('Data date 23-Mar-26');
@@ -619,6 +716,36 @@ test('with a licence the critical path is marked, two versions are compared and 
   expect(errors).toEqual([]);
 });
 
+test('every date is shown whole, with its mark, in every month and in bold', async ({ page }) => {
+  const errors = watchForErrors(page);
+  await openTool(page);
+  await chooseFile(page, chooseButton(page), named('year.xer', everyMonthXer()));
+  await expect(table(page)).toHaveAttribute('aria-rowcount', '26');
+
+  const panel = side(page);
+  await panel.getByRole('button', { name: 'Download Excel workbook' }).click();
+  await unlock(page);
+  await panel.getByRole('switch', { name: 'Mark critical activities' }).check();
+  await expect(table(page).locator('[data-critical]')).toHaveCount(12);
+
+  const dates = table(page).locator('[data-row] > [role="gridcell"]').filter({ hasText: /^\d\d-[A-Z][a-z]{2}-\d\d A$/ });
+  // The start of all 24 activities and the finish of the 12 that are complete.
+  await expect(dates).toHaveCount(36);
+  const spare = await dates.evaluateAll((cells) =>
+    cells.map((cell) => {
+      const text = document.createRange();
+      text.selectNodeContents(cell);
+      const { paddingLeft, paddingRight } = getComputedStyle(cell);
+      const room = cell.getBoundingClientRect().width - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
+      return room - text.getBoundingClientRect().width;
+    }),
+  );
+  // Fractions of a pixel are enough to cut a date short, and browsers differ by up to 4 pixels.
+  expect(Math.min(...spare)).toBeGreaterThan(4);
+
+  expect(errors).toEqual([]);
+});
+
 test('a file that cannot be read is turned away in a plain sentence', async ({ page }) => {
   const errors = watchForErrors(page);
   await openTool(page);
@@ -658,13 +785,8 @@ test('a file that cannot be read is turned away in a plain sentence', async ({ p
 
 test('names in another alphabet are put right by choosing the encoding', async ({ page }) => {
   const errors = watchForErrors(page);
-  // "Земляные работы" in Windows-1251, which nothing in the file announces.
-  const cyrillic = Buffer.from([0xc7, 0xe5, 0xec, 0xeb, 0xff, 0xed, 0xfb, 0xe5, 0x20, 0xf0, 0xe0, 0xe1, 0xee, 0xf2, 0xfb]);
-  const [before, after] = fixtureBytes.toString('latin1').split('Remblais\t');
-  const russian = Buffer.concat([Buffer.from(before, 'latin1'), cyrillic, Buffer.from(`\t${after}`, 'latin1')]);
-
   await openTool(page);
-  await chooseFile(page, chooseButton(page), named('russian.xer', russian));
+  await chooseFile(page, chooseButton(page), named('russian.xer', russianVersion()));
   const name = activityRow(page, 'A1080').getByRole('gridcell').nth(1);
   await expect(name).toHaveText('Çåìëÿíûå ðàáîòû');
   await expect(schedule(page).getByText('Names are probably in the wrong letters')).toBeVisible();
@@ -784,6 +906,48 @@ test.describe('on a phone', () => {
     const action = side(page).getByRole('button', { name: 'Download Excel workbook' });
     await action.scrollIntoViewIfNeeded();
     await expect(action).toBeInViewport();
+
+    expect(errors).toEqual([]);
+  });
+
+  test('the note on a bar stays inside the chart, with its dates whole', async ({ page }) => {
+    const errors = watchForErrors(page);
+    const depot = projectOf(fixture, 'DEPOT');
+    await openFixture(page);
+    await shownRows(page, expectedRows(depot).length);
+    const { across, down } = await chartPlaces(page, depot);
+
+    // Bars at the start, in the middle and at the end of the chart.
+    for (const [activityId, time] of [
+      ['A1010', '2026-03-04 12:00'],
+      ['A1020', '2026-03-17 12:00'],
+      ['A1030', '2026-03-22 12:00'],
+      ['A1080', '2026-04-05 12:00'],
+    ]) {
+      await chart(page).hover({ position: { x: across(at(time)), y: down(activityId) } });
+      await expect(tip(page)).toContainText(activityId);
+      const note = await tip(page).boundingBox();
+      const box = await chart(page).boundingBox();
+      if (note === null || box === null) throw new Error('The chart is not on screen');
+      expect(note.x).toBeGreaterThanOrEqual(box.x);
+      expect(note.x + note.width).toBeLessThanOrEqual(box.x + box.width);
+      expect(await linesOf(tip(page).locator('.xer-date'))).toEqual([1, 1]);
+    }
+
+    expect(errors).toEqual([]);
+  });
+
+  test('the list of encodings stays inside its notice, and the notice inside the workspace', async ({ page }) => {
+    const errors = watchForErrors(page);
+    await openTool(page);
+    await chooseFile(page, chooseButton(page), named('russian.xer', russianVersion()));
+    const encoding = schedule(page).getByRole('combobox', { name: 'Text encoding' });
+    await expect(encoding).toBeVisible();
+    const [list, notice, workspace] = await encoding.evaluate((select) =>
+      [select, select.closest('.notice'), select.closest('.workspace-main')].map((box) => box?.getBoundingClientRect().right ?? Number.NaN),
+    );
+    expect(list).toBeLessThan(notice);
+    expect(notice).toBeLessThan(workspace);
 
     expect(errors).toEqual([]);
   });

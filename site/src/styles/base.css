@@ -12,6 +12,8 @@ html {
   line-height: 1.6;
   color: var(--ink);
   background: var(--bg);
+  /* Safari knows this one by its prefixed name only. */
+  -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
   scroll-padding-top: calc(var(--header) + var(--space-4));
@@ -159,6 +161,33 @@ table {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
   overscroll-behavior: contain;
+}
+
+/*
+ * The box around a table that scrolls in itself and is worked with the arrow keys. An outline on
+ * the scroller, inside the edge because a workspace clips what lies outside it, is painted under
+ * the header that stays in view and under the rows. So the box draws the ring, on a layer above
+ * them. The outline stays beneath it, in the same place, for a browser that does not know :has().
+ */
+.focus-frame {
+  position: relative;
+  isolation: isolate;
+}
+
+.focus-frame > :focus-visible {
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+
+.focus-frame:has(> :focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* Above the header (1) and the note on a chart (2). */
+  z-index: 3;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
 }
 
 .sr-only {

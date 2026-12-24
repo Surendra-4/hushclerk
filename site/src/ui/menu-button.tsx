@@ -2,6 +2,7 @@ import type { TargetedKeyboardEvent, TargetedToggleEvent } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Button } from './button';
 import type { ButtonSize, ButtonVariant } from './button';
+import { focusWithRing } from './focus-with-ring';
 import { Icon } from './icon';
 import type { IconName } from './icons';
 
@@ -107,6 +108,12 @@ export function MenuButton({ label, icon, iconOnly = false, variant, size, items
       case 'End':
         next = all.length - 1;
         break;
+      case 'Escape':
+        // The browser would close the menu and return the focus by itself, but not everywhere with a ring.
+        event.preventDefault();
+        focusWithRing(button.current);
+        menu.current?.hidePopover();
+        return;
       default:
         return;
     }

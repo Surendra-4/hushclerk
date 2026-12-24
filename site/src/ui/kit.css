@@ -24,18 +24,21 @@
   }
 }
 
-/* DataGrid: a scroll box that holds the header and a canvas as tall as the whole table. */
+/*
+ * DataGrid: a scroll box that holds the header and a canvas as tall as the whole table, in a frame
+ * that draws its focus ring. The ring takes the corners of the box the table was put in.
+ */
+.grid-frame {
+  block-size: 100%;
+  border-radius: inherit;
+}
+
 .grid {
   block-size: 100%;
   /* A parent with no height of its own would otherwise let the grid grow to its full length. */
   max-block-size: 100dvh;
   /* The table takes the width it is given and scrolls inside it: its columns never widen the page. */
   contain: inline-size;
-}
-
-/* The ring goes inside the box: a workspace clips what lies outside its edge. */
-.grid:focus-visible {
-  outline-offset: -2px;
 }
 
 /* The header and every row share one set of column tracks, which keeps the cells in line. */

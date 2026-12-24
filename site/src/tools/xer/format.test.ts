@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysInWords, formatDate, formatDateCell, formatDays, formatPercent, formatSpan } from './format';
+import { WRITTEN_DATE, daysInWords, formatDate, formatDateCell, formatDays, formatPercent, formatSpan } from './format';
 
 const at = (year: number, month: number, day: number, hour = 0): number => Date.UTC(year, month - 1, day, hour);
 
@@ -25,6 +25,20 @@ describe('formatDateCell', () => {
 
   it('leaves a missing date empty', () => {
     expect(formatDateCell(null, 'actual')).toBe('');
+  });
+});
+
+describe('WRITTEN_DATE', () => {
+  it('splits a text at its dates, each with its mark', () => {
+    const start = formatDateCell(at(2026, 3, 2), 'actual');
+    const finish = formatDateCell(at(2026, 5, 28), 'constrained');
+    expect(`Start ${start}, finish ${finish}`.split(WRITTEN_DATE)).toEqual(['Start ', '02-Mar-26 A', ', finish ', '28-May-26*', '']);
+    expect(`${formatSpan(at(2026, 1, 5), at(2027, 12, 18))}.`.split(WRITTEN_DATE)).toEqual(['', '05-Jan-26', ' to ', '18-Dec-27', '.']);
+  });
+
+  it('leaves the word after a date out of it, and a text without dates whole', () => {
+    expect('Moved to 07-Apr-26 After all'.split(WRITTEN_DATE)).toEqual(['Moved to ', '07-Apr-26', ' After all']);
+    expect('project A-12-Mar, no data date'.split(WRITTEN_DATE)).toEqual(['project A-12-Mar, no data date']);
   });
 });
 

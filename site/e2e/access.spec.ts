@@ -184,6 +184,29 @@ test('a database opens to its tables, and its rows read as the engine reads them
   expect(errors).toEqual([]);
 });
 
+// The console is left out of this one: Playwright's own stylesheet for a picture is refused by the page's policy in WebKit.
+test('the ring of the focused grid lies over its header', async ({ page }) => {
+  await openTool(page);
+  await chooseFile(page, chooseButton(page), SCHOOL);
+  const grid = gridOf(page, 'Attendance');
+  await gridRow(grid, 0);
+  /** A sliver of the header along its top edge. */
+  const headerEdge = async () => {
+    const box = await grid.boundingBox();
+    if (box === null) throw new Error('The grid is not on screen');
+    return page.screenshot({ clip: { x: box.x + 40, y: box.y, width: 40, height: 2 } });
+  };
+
+  // The keyboard starts in the list of tables, and the Tab key goes on to the rows.
+  await expect(tableList(page)).toBeFocused();
+  // The page moves as the tool takes it over; the picture waits for that to end.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const atRest = await headerEdge();
+  await page.keyboard.press('Tab');
+  await expect(grid).toBeFocused();
+  expect(atRest.equals(await headerEdge())).toBe(false);
+});
+
 test('a table exports to Excel and to CSV, and the downloads hold what the engine exports', async ({ page }) => {
   const errors = watchForErrors(page);
   const school = await engine(SCHOOL);
@@ -472,6 +495,9 @@ test.describe('on a phone', () => {
     await expect(tableList(page)).toBeHidden();
     const pick = page.getByLabel('Table', { exact: true });
     await expect(pick).toHaveValue('Attendance');
+    // The keyboard starts there, and a ring shows it, though the file was chosen with the mouse.
+    await expect(pick).toBeFocused();
+    await expect(page.locator('select:focus-visible')).toHaveCount(1);
     await expect(pick.locator('option')).toHaveText(
       tableEntries(school).map((entry) =>
         entry.kind === 'table'

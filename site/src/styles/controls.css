@@ -20,6 +20,8 @@
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
+  /* Safari knows this one by its prefixed name only. */
+  -webkit-user-select: none;
   user-select: none;
   transition:
     background-color var(--fast) var(--ease),
@@ -229,10 +231,13 @@
   color: var(--ink-3);
 }
 
-/* iOS zooms the page when a field with text under 16px takes focus. */
+/* iOS zooms the page when a field with text under 16px takes focus. The small sizes are named here
+   too: their own rule is more specific than the plain classes. */
 @media (pointer: coarse) {
   .input,
+  .input[data-size='sm'],
   .select,
+  .select[data-size='sm'],
   .textarea {
     font-size: 1rem;
   }
@@ -351,6 +356,14 @@
   background: var(--bg);
   color: var(--ink);
   box-shadow: var(--shadow-1);
+}
+
+/* On the narrowest phones three options do not fit on one line, and each may take two. */
+@media (width < 23rem) {
+  .segmented > button {
+    line-height: 1.25;
+    white-space: normal;
+  }
 }
 
 .badge {

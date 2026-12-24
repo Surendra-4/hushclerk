@@ -1,4 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
+import { DatedText } from './dated-text';
 import { formatDateCell, formatDays, formatPercent, formatSpan } from './format';
 import type { ActivityRow, Row } from './protocol';
 import { markCritical } from './store';
@@ -6,6 +7,8 @@ import { STATUS_NAMES } from './words';
 
 /** Distance between the pointer, or a row, and the note that describes its bar. */
 const GAP = 10;
+/** The closest the note comes to the side of the chart, in pixels. The stylesheet leaves as much when it limits the width. */
+const EDGE = 4;
 
 /** A bar that is being described, and where. Lengths are pixels from the chart's top left corner. */
 export interface Tip {
@@ -54,7 +57,9 @@ function Activity({ row }: { row: ActivityRow }) {
       <strong>
         {row.activityId} {row.name}
       </strong>
-      <span>{dates(row)}</span>
+      <span>
+        <DatedText text={dates(row)} />
+      </span>
       <span>{progress(row)}</span>
       {markCritical.value && row.critical && <span class="xer-tip-critical">Critical</span>}
     </>
@@ -63,14 +68,20 @@ function Activity({ row }: { row: ActivityRow }) {
 
 /**
  * Says what a bar of the chart is: the activity's ID, name, dates and float, a band's name and
- * span, or the dates the earlier version had. It sits beside the pointer, on whichever side has
- * room, and takes no clicks.
+ * span, or the dates the earlier version had. It opens beside the pointer, on the side with more
+ * room, and takes no clicks. A note wider than that room moves back over the pointer's column until
+ * it is inside the chart; it lies above or below the row, so it never covers the bar it describes.
  */
 export function ChartTip({ pointed, fallback, width, height, rowHeight }: ChartTipProps) {
   const tip = pointed.value ?? fallback;
   if (tip === null) return null;
   const { row, version, x, rowTop } = tip;
-  const across = x < width / 2 ? { insetInlineStart: `${x + GAP}px` } : { insetInlineEnd: `${width - x + GAP}px` };
+  // The room beside the pointer. A percentage in `translate` is a share of the note's own width.
+  const room = Math.max(x, width - x) - GAP - EDGE;
+  const across =
+    x < width / 2
+      ? { insetInlineStart: `${x + GAP}px`, translate: `min(0px, ${room}px - 100%)` }
+      : { insetInlineEnd: `${width - x + GAP}px`, translate: `max(0px, 100% - ${room}px)` };
   const down =
     rowTop < height * 0.6
       ? { insetBlockStart: `${rowTop + rowHeight + GAP / 2}px` }
@@ -81,7 +92,9 @@ export function ChartTip({ pointed, fallback, width, height, rowHeight }: ChartT
       {version === 'earlier' && row.earlier !== undefined ? (
         <>
           <strong>{row.kind === 'activity' ? `${row.activityId} ${row.name}` : row.name}</strong>
-          <span>Earlier version: {formatSpan(row.earlier.start, row.earlier.finish)}</span>
+          <span>
+            <DatedText text={`Earlier version: ${formatSpan(row.earlier.start, row.earlier.finish)}`} />
+          </span>
         </>
       ) : row.kind === 'activity' ? (
         <Activity row={row} />
@@ -89,7 +102,9 @@ export function ChartTip({ pointed, fallback, width, height, rowHeight }: ChartT
         <>
           <strong>{row.name}</strong>
           <span>{row.code}</span>
-          <span>{formatSpan(row.start, row.finish)}</span>
+          <span>
+            <DatedText text={formatSpan(row.start, row.finish)} />
+          </span>
         </>
       )}
     </div>

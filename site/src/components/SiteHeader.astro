@@ -56,3 +56,18 @@ const links = [
     }
   </nav>
 </header>
+
+<script>
+  import { focusWithRing } from '../ui/focus-with-ring';
+
+  const button = document.querySelector('.site-menu-button');
+  const menu = document.getElementById('site-menu');
+
+  // The browser closes the menu on Escape by itself, but does not show everywhere that the button has the focus.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || menu?.matches(':popover-open') !== true) return;
+    event.preventDefault();
+    focusWithRing(button);
+    menu.hidePopover();
+  });
+</script>

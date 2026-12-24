@@ -1,6 +1,7 @@
 import { Button } from '../../ui/button';
 import { Check, Switch } from '../../ui/check';
 import { useLicence } from '../../ui/licence-store';
+import { DatedText } from './dated-text';
 import { formatSpan } from './format';
 import { LockBadge } from './lock-badge';
 import {
@@ -44,7 +45,7 @@ function ChainList({ listed }: { listed: Chain }) {
                   {link.activityId} {link.name}
                 </span>
                 <span class="xer-link-dates">
-                  {formatSpan(link.start, link.finish)}
+                  <DatedText text={formatSpan(link.start, link.finish)} />
                   {link.outlineIndex === null && ', in another project of this file'}
                 </span>
               </button>

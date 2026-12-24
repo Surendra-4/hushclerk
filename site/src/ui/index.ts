@@ -24,6 +24,7 @@ export { Field, Select, TextArea, TextInput } from './field';
 export type { FieldProps, SelectProps, TextAreaProps, TextInputProps } from './field';
 export { FileTypeTag } from './file-type-tag';
 export type { FileTypeTagProps } from './file-type-tag';
+export { focusWithRing } from './focus-with-ring';
 export { counted, formatCount } from './format-count';
 export type { GridColumnWidth } from './grid-window';
 export { Icon } from './icon';
