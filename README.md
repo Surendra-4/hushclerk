@@ -134,7 +134,8 @@ Two that a buyer is likely to meet:
 - A licence key cannot be revoked, and nothing stops a buyer from passing one on.
 - In Safari older than the WebKit fix of November 2026, links in a mail message are worked through
   buttons laid over them. A link that a message only shows or moves while the mouse is over it
-  cannot be clicked there. Newer Safari, Chrome and Firefox use the links in the text itself.
+  cannot be clicked there, and the words of a link cannot be selected with the mouse. Newer Safari,
+  Chrome and Firefox use the links in the text itself.
 
 ## Checks on real files
 
