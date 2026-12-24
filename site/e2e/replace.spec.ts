@@ -8,6 +8,7 @@ import { createZip, openZip } from '@odt/zip';
 import type { ZipArchive } from '@odt/zip';
 import type { Download, FileChooser, Locator, Page } from '@playwright/test';
 import { freeFileLimit } from '../src/content/pricing';
+import { seePlans } from '../src/content/shared';
 import { foundSentence, replacedSentence } from '../src/tools/replace/words';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
@@ -294,6 +295,9 @@ test('more files than the free limit need a licence, and the first ones go throu
   // Previewing was free. Replacing this many files is not, and the panel says how many there are.
   await page.getByRole('button', { name: 'Replace and download' }).click();
   await expect(page.getByRole('heading', { name: `This job changes ${changing.length} files` })).toBeVisible();
+  // The way to the pricing page leads the panel, and takes the focus from the button that has gone.
+  const settings = page.getByRole('complementary', { name: 'Changes and options' });
+  await expect(settings.getByRole('link', { name: seePlans })).toBeFocused();
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: `Download the first ${freeFileLimit} files` }).click();
@@ -310,7 +314,7 @@ test('more files than the free limit need a licence, and the first ones go throu
   for (const path of changing.slice(freeFileLimit)) {
     expect(notChanged).toContainEqual([
       path,
-      `This file has matches but was not changed: without a licence a job changes up to ${freeFileLimit} files.`,
+      `This file has matches but was not changed: without a paid plan a job changes up to ${freeFileLimit} files.`,
     ]);
   }
   await expect(
@@ -320,7 +324,7 @@ test('more files than the free limit need a licence, and the first ones go throu
   // With a licence key the same preview goes through whole.
   await page.getByRole('button', { name: 'Enter a licence key' }).click();
   const dialog = page.getByRole('dialog', { name: 'Licence key' });
-  await dialog.getByRole('textbox', { name: 'Licence key' }).fill(await mintTestLicence(['replace']));
+  await dialog.getByRole('textbox', { name: 'Licence key' }).fill(await mintTestLicence(['all'], 'month'));
   await dialog.getByRole('button', { name: 'Use this key' }).click();
   await expect(dialog.getByText('Key accepted')).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).click();
@@ -334,7 +338,7 @@ test('more files than the free limit need a licence, and the first ones go throu
     reports[FOLDER_FILES.indexOf(path)].matches.map((match) => changeLine(path, match)),
   );
   expect(await reportLines(whole, 'changes.csv', ['File', 'Where', 'Found', 'Replaced with'])).toEqual(allWritten);
-  expect((await reportLines(whole, 'not-changed.csv', ['File', 'Reason'])).join('\n')).not.toContain('licence');
+  expect((await reportLines(whole, 'not-changed.csv', ['File', 'Reason'])).join('\n')).not.toContain('paid plan');
   for (const path of changing) {
     expect((await scanned(await whole.blob(path), basename(path), rules)).matches).toEqual([]);
   }

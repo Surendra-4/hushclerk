@@ -55,14 +55,16 @@ For Batch Replace specifically: Word, PowerPoint and Excel replace in one file a
 
 - No backend and no network calls from any tool. Every engine must work with the network unplugged once the page has loaded.
 - Minimal resources: static hosting, small page weight, heavy libraries loaded only on the tool page that needs them.
-- Pricing model, from the owner's brief; the amounts are intentions, not final prices:
-  - Batch Replace: free for up to 3 files, then about $19–29 one-time, or a $5 pass for one week.
-  - Access to Excel: viewing free, about $19 one-time for full export of big databases.
-  - Mailbox converter: browsing free, about $29 one-time for bulk export.
-  - P6 schedule viewer: viewing free, about $49 one-time for export and comparison.
-  - PayslipSplit: splitting free, about Rs 999 a year in India or $29 abroad for per-employee passwords.
+- Pricing model, decided by the owner on 2026-12-25 after research into comparable sites; the amounts stay provisional until the owner confirms them:
+  - Every tool keeps its free part: Batch Replace up to 3 files, Access viewing and small exports, mail reading, schedule viewing, payslip splitting.
+  - One paid plan unlocks the rest on all five tools. It is sold in three lengths, each a single payment that does not renew: 7 days ($7, Rs 349), one month ($12, Rs 599), one year ($79, Rs 3,499).
+  - Two currencies only: rupees for visitors in India, US dollars for everyone else, never both. India is told from the browser's time zone, with no network request, and a small switch corrects a wrong guess.
+  - It is not a subscription and is never called one: nothing renews, so there is nothing to cancel. The words are "plan" and, for the short one, "pass".
+  - The earlier model (a one-time licence per tool) is gone. The key format still accepts a lifetime key, for keys the owner hands out.
+- Why this model (the research of 2026-12-25, in brief): all 13 comparable file-tool sites checked sell one plan for every tool; typical prices are $6-12 a month and $36-79 a year, with India at about half the dollar price where a site localises it (iLovePDF Rs 500 and Rs 2,900 against $9 and $60). Short passes are established for one-off jobs (Sejda sells 7 days for $5), and three of the five tools are bought for a single job. Automatic renewals fail often in India (press reports citing payments-network data put failed auto-debits at 55-90% across banks), and with no server each renewal would need a new key, so single payments suit both the buyers and the design.
+- Still open on the selling side: the payment provider (the research favours a merchant of record that takes UPI and rupees in India and cards in dollars abroad), and how a key with an end date is made at the moment of purchase: by a small function that signs and emails it, or by hand at first.
 - Known limits to state plainly wherever they apply: legacy .doc/.xls/.ppt files and password-protected documents are not processed; scanned payroll PDFs without a text layer cannot be split automatically.
-- Undecided: payment provider and checkout flow, final prices, domain, and how licence keys reach buyers.
+- Undecided: payment provider and checkout flow, final prices, whether the domain is registered, and how licence keys reach buyers.
 - To test before launch (owner's note): password-protected payslips must be checked on Android and iPhone PDF apps, some of which reject strongly encrypted files.
 
 ## Brand Commitments

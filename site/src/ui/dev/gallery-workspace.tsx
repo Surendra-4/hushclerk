@@ -128,7 +128,7 @@ export function WorkspaceGallery() {
               <UnlockPanel
                 product="replace"
                 title="Replace in all 97 files"
-                text="The first 3 files are free. A licence covers every file in this job and in every later one."
+                text="The first 3 files are free. A paid plan covers every file in this job."
                 action={{ label: 'Download the first 3 files', onSelect: () => {} }}
               />
             </div>

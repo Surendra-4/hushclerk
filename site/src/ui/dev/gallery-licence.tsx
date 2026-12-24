@@ -13,7 +13,7 @@ const DAY = 86_400;
 interface Samples {
   lifetime: License;
   otherTool: License;
-  weekPass: License;
+  month: License;
   lapsedPass: License;
 }
 
@@ -21,12 +21,12 @@ interface Samples {
 function samplesAt(now: number): Samples {
   const bought = now - 2 * DAY;
   return {
-    lifetime: { id: 'K7QD-2MHW-R4TX', products: ['replace'], plan: 'lifetime', issuedAt: bought, expiresAt: null },
+    lifetime: { id: 'K7QD-2MHW-R4TX', products: ['all'], plan: 'lifetime', issuedAt: bought, expiresAt: null },
     otherTool: { id: '8QMA-71TT-C0PX', products: ['access'], plan: 'lifetime', issuedAt: bought, expiresAt: null },
-    weekPass: { id: 'W3LP-6YNC-A0HB', products: ['replace'], plan: 'week', issuedAt: bought, expiresAt: bought + 7 * DAY },
+    month: { id: 'W3LP-6YNC-A0HB', products: ['all'], plan: 'month', issuedAt: bought, expiresAt: bought + 30 * DAY },
     lapsedPass: {
       id: 'J4XD-9R2W-KK31',
-      products: ['replace'],
+      products: ['all'],
       plan: 'week',
       issuedAt: now - 10 * DAY,
       expiresAt: now - 3 * DAY,
@@ -60,35 +60,25 @@ export function LicenceGallery() {
     <Section title="Licence">
       <Specimen
         title="UnlockPanel, as this page has it"
-        note="Connected to the stored key, as a tool uses it. It draws nothing once the key unlocks the product. A buy button appears for each plan that has a checkout address; none is configured on the dev server. The header's licence button opens the same dialog."
+        note="Connected to the stored key, as a tool uses it. It draws nothing once the key unlocks the product. The price is in rupees where the device is on Indian time and in US dollars elsewhere. The header's licence button opens the same dialog."
       >
         <div class="kit-side">
           <UnlockPanel
             product="replace"
             title="Replace in all 97 files"
-            text="The first 3 files are free. A licence covers every file in this job and in every later one."
+            text="The first 3 files are free. A paid plan covers every file in this job."
             action={{ label: 'Download the first 3 files', onSelect: () => {} }}
           />
         </div>
       </Specimen>
 
       <div class="kit-columns">
-        <Specimen title="UnlockPanel with two plans">
-          <UnlockPanelView
-            product="replace"
-            title="Replace in all 97 files"
-            text="The first 3 files are free. A licence covers every file in this job and in every later one."
-            action={{ label: 'Download the first 3 files', onSelect: () => {} }}
-            stored={noKey}
-          />
-        </Specimen>
-        <Specimen title="With a price for India and one for elsewhere">
+        <Specimen title="Without a free action">
           <div data-tool="payslip">
             <UnlockPanelView
               product="payslip"
               title="Put a password on every payslip"
-              text="Splitting is free. A licence adds a password of its own to each employee's file."
-              action={{ label: 'Download without passwords', onSelect: () => {} }}
+              text="Splitting is free. A paid plan adds a password of its own to each employee's file."
               stored={noKey}
             />
           </div>
@@ -98,7 +88,7 @@ export function LicenceGallery() {
             <UnlockPanelView
               product="mail"
               title="Export the whole mailbox"
-              text="Reading the mailbox is free. A licence exports every folder at once."
+              text="Reading the mailbox is free. A paid plan exports every folder at once."
               stored={{ license: null, expired: false, available: false }}
             />
           </div>
@@ -109,7 +99,7 @@ export function LicenceGallery() {
               <UnlockPanelView
                 product="replace"
                 title="Replace in all 97 files"
-                text="The first 3 files are free. A licence covers every file in this job and in every later one."
+                text="The first 3 files are free. A paid plan covers every file in this job."
                 stored={{ license: samples.otherTool, expired: false, available: true }}
               />
             </Specimen>
@@ -117,7 +107,7 @@ export function LicenceGallery() {
               <UnlockPanelView
                 product="replace"
                 title="Replace in all 97 files"
-                text="The first 3 files are free. A licence covers every file in this job and in every later one."
+                text="The first 3 files are free. A paid plan covers every file in this job."
                 stored={{ license: samples.lapsedPass, expired: true, available: true }}
               />
             </Specimen>
@@ -171,8 +161,8 @@ export function LicenceGallery() {
                 report="accepted"
               />
             </Specimen>
-            <Specimen title="An active pass">
-              <LicenceFormView {...idle} stored={{ license: samples.weekPass, expired: false, available: true }} />
+            <Specimen title="An active plan">
+              <LicenceFormView {...idle} stored={{ license: samples.month, expired: false, available: true }} />
             </Specimen>
             <Specimen title="A stored key that has run out">
               <LicenceFormView {...idle} stored={{ license: samples.lapsedPass, expired: true, available: true }} />

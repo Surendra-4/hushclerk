@@ -12,7 +12,7 @@ const PRODUCTS: Record<Product, true> = {
   all: true,
 };
 
-const PLANS: Record<LicensePlan, true> = { lifetime: true, year: true, week: true };
+const PLANS: Record<LicensePlan, true> = { lifetime: true, year: true, month: true, week: true };
 
 /**
  * 9999-12-31T23:59:59Z. Later dates cannot be written with a four-digit year, and a timestamp

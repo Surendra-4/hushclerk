@@ -101,7 +101,8 @@ describe('license mint', { concurrent: true, timeout: TIMEOUT }, () => {
   });
 
   it.each<[string, string, number | null]>([
-    ['--plan year', '365 days', 365],
+    ['--plan month', '31 days', 31],
+    ['--plan year', '366 days', 366],
     ['--plan lifetime', 'for ever', null],
     ['--plan week --days 30', '30 days', 30],
     ['--plan year --days 1', '1 day', 1],
@@ -249,6 +250,7 @@ describe('license', { concurrent: true, timeout: TIMEOUT }, () => {
     expect(help.stdout).toContain('Usage: npx tsx packages/license/scripts/license.ts <command>');
     expect(help.stdout).toContain('keygen --out <private-key-file>');
     expect(help.stdout).toContain('mint --key <private-key-file>');
+    expect(help.stdout).toContain('week (7 days), month (31 days), year (366 days) or lifetime');
     expect(help.stdout).toContain('inspect <license-key>');
     expect(help.stdout).toContain('Exit status:');
   });
@@ -264,7 +266,7 @@ describe('license', { concurrent: true, timeout: TIMEOUT }, () => {
       'mint with an unknown product',
       ['mint', '--key', 'seller.key', '--product', 'pdf', '--plan', 'week'],
     ],
-    ['mint with an unknown plan', [...MINT, '--plan', 'month']],
+    ['mint with an unknown plan', [...MINT, '--plan', 'day']],
     ['mint with --days 0', [...MINT, '--plan', 'week', '--days', '0']],
     ['mint with --days that is not a number', [...MINT, '--plan', 'week', '--days', 'seven']],
     ['mint with --days past the year 9999', [...MINT, '--plan', 'year', '--days', '9999999']],

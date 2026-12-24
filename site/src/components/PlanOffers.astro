@@ -1,0 +1,24 @@
+---
+import { currencies, formatPrice, offers, paymentTerms, provisionalLabel } from '../content/pricing';
+import BuyLink from './BuyLink.astro';
+---
+
+<div class="price-table">
+  {
+    offers.map((offer) => (
+      <div class="price-row" data-plan={offer.plan}>
+        <h3>{offer.name}</h3>
+        {currencies.map((currency) => (
+          <p data-currency={currency}>
+            <span class="price-amount">{formatPrice(offer.prices[currency])}</span>
+            {offer.prices[currency].provisional && <span class="badge">{provisionalLabel}</span>}
+          </p>
+        ))}
+        <p>{paymentTerms(offer)}</p>
+        {currencies.map((currency) => (
+          <BuyLink offer={offer} currency={currency} />
+        ))}
+      </div>
+    ))
+  }
+</div>

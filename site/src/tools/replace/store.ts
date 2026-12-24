@@ -46,7 +46,7 @@ const NOT_ADDED: Note = {
 const NOT_WRITTEN =
   'This file could not be changed. It may have been moved, renamed or changed since you added it; add it again.';
 
-const HELD = `This file has matches but was not changed: without a licence a job changes up to ${counted(freeFileLimit, 'file')}.`;
+const HELD = `This file has matches but was not changed: without a paid plan a job changes up to ${counted(freeFileLimit, 'file')}.`;
 
 const NO_ENGINE = 'The tool could not start. Check your internet connection, reload this page and add your files again.';
 

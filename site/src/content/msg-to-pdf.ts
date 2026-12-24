@@ -1,5 +1,4 @@
 import { pageLink } from './page-link';
-import { offers } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /msg-to-pdf/. */
@@ -79,8 +78,9 @@ export const msgToPdf: ToolPageCopy = {
       answer: 'Yes. Add the file and open it. Reading is free.',
     },
     {
-      question: 'Which licence do I need?',
-      answer: 'The Mailbox Converter licence. One licence covers .msg files, .olm archives and .mbox files.',
+      question: 'Which plan do I need?',
+      answer:
+        'There is one paid plan, and it covers every tool on this site, .olm archives and .mbox files included. You choose only how long it lasts: 7 days, one month or one year.',
     },
   ],
   free: {
@@ -89,13 +89,12 @@ export const msgToPdf: ToolPageCopy = {
   },
   paid: {
     summary: 'Bulk conversion to PDF',
-    text: 'Converting in bulk is covered by the Mailbox Converter licence, a one-time purchase that also covers .olm and .mbox files.',
-    offers: offers.mail,
+    text: 'A paid plan converts a whole folder of emails at once, one PDF per message, and saves the attachments as separate files.',
   },
   labels: {
     privacy: 'Your emails stay on this computer. Nothing is uploaded.',
     emptyState: 'Outlook .msg files, or the folder that holds them',
-    unlockPrompt: 'Reading is free. Converting in bulk needs a licence.',
+    unlockPrompt: 'Reading is free. Converting in bulk needs a paid plan.',
   },
   related: {
     heading: 'Other mail files',

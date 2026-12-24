@@ -8,7 +8,7 @@ import { FindSection } from './find-section';
 import { unlockAsked } from './store';
 import type { PaidFeature } from './store';
 
-/** What a licence adds, named for the control the visitor reached for. */
+/** What a plan adds, named for the control the visitor reached for. */
 const UNLOCK_TITLES: Readonly<Record<PaidFeature, string>> = {
   critical: 'See the critical path',
   compare: 'Compare two versions',
@@ -16,7 +16,7 @@ const UNLOCK_TITLES: Readonly<Record<PaidFeature, string>> = {
 };
 
 /**
- * Where the unlock panel appears once the visitor has reached for something a licence adds. It is
+ * Where the unlock panel appears once the visitor has reached for something a plan adds. It is
  * brought into view and given the focus, since the control that asked for it may be far from it.
  */
 function UnlockSlot({ text }: { text: string }) {
@@ -40,7 +40,7 @@ function UnlockSlot({ text }: { text: string }) {
 }
 
 export interface SidePanelProps {
-  /** Said in the unlock panel: what is free and what a licence covers. */
+  /** Said in the unlock panel: what is free and what a plan covers. */
   unlockPrompt: string;
 }
 

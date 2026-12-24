@@ -830,7 +830,7 @@ test('an export stops at the free limit without a licence, and takes everything 
   await expect(side.getByRole('heading', { name: `Export all ${messages(inbox.messageCount)}` })).toBeVisible();
   await expect(
     side.getByText(
-      `${olmConverter.labels.unlockPrompt} This export has ${messages(inbox.messageCount)}. Without a licence an export stops at ${FREE_EXPORT_LIMIT}.`,
+      `${olmConverter.labels.unlockPrompt} This export has ${messages(inbox.messageCount)}. Without a plan an export stops at ${FREE_EXPORT_LIMIT}.`,
     ),
   ).toBeVisible();
 
@@ -882,10 +882,10 @@ test('an export stops at the free limit without a licence, and takes everything 
     `${inboxPath}/2024-03-20 1500 - ${LUNCH_MESSAGE.subject}.eml`,
   ]);
 
-  // With a key for the mail tool the limit is gone, without the archive being opened again.
+  // With the key of a plan the limit is gone, without the archive being opened again.
   await side.getByRole('button', { name: 'Whole mailbox' }).click();
   await expect(side.getByRole('heading', { name: `Export all ${messages(mailbox.messageCount)}` })).toBeVisible();
-  await enterLicence(page, await mintTestLicence(['mail']));
+  await enterLicence(page, await mintTestLicence(['all'], 'month'));
   await expect(side.getByRole('heading', { name: /^Export all/ })).toHaveCount(0);
 
   // The whole mailbox as one mbox file for each folder.
@@ -954,7 +954,7 @@ test('an export under way can be cancelled, and the mailbox stays open', async (
   await openTool(page, '/olm-converter/');
   await chooseFiles(page, page.getByRole('button', { name: 'Choose a file' }), [picked('Long.olm', await bytesOf(archive))]);
   const side = exportPanel(page);
-  await enterLicence(page, await mintTestLicence(['mail']));
+  await enterLicence(page, await mintTestLicence(['all'], 'month'));
   await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'PDF files' });
   let downloads = 0;
   page.on('download', () => downloads++);

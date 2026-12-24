@@ -106,20 +106,8 @@
   white-space: nowrap;
 }
 
-/* The prices in an unlock panel: one line for each way to buy, the amount first. */
-.unlock-prices {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.unlock-prices p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-2);
-}
-
-.unlock-prices strong {
+/* The starting price in an unlock panel. */
+.unlock-price strong {
   color: var(--ink);
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
@@ -145,7 +133,7 @@
   color: var(--success);
 }
 
-/* The pricing page's key entry, set under the list that explains how a licence works. */
+/* The pricing page's key entry, set under the list that explains how a licence key works. */
 .licence-panel {
   max-inline-size: var(--measure);
   margin: var(--space-10) auto 0;

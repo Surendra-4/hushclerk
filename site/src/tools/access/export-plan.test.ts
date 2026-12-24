@@ -77,13 +77,13 @@ describe('the free limit', () => {
 
   it('says how large the tables over the limit are', () => {
     expect(limitFacts([fees])).toBe(
-      'Fees has 48,210 rows. Without a licence an export stops at 1,000 rows per table.',
+      'Fees has 48,210 rows. Without a plan an export stops at 1,000 rows per table.',
     );
     expect(limitFacts([fees, marks])).toBe(
-      'Fees has 48,210 rows and Marks has 3,300. Without a licence an export stops at 1,000 rows per table.',
+      'Fees has 48,210 rows and Marks has 3,300. Without a plan an export stops at 1,000 rows per table.',
     );
     expect(limitFacts(tablesOverLimit(school))).toBe(
-      'Fees has 48,210 rows, and 2 other tables have more than 1,000. Without a licence an export stops at 1,000 rows per table.',
+      'Fees has 48,210 rows, and 2 other tables have more than 1,000. Without a plan an export stops at 1,000 rows per table.',
     );
   });
 });

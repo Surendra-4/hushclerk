@@ -16,7 +16,7 @@ import './xer.css';
 export interface XerViewerProps {
   /** What the drop panel asks for, in the page's words. */
   prompt: string;
-  /** Said where the free part ends: what is free and what a licence covers. */
+  /** Said where the free part ends: what is free and what a plan covers. */
   unlockPrompt: string;
 }
 

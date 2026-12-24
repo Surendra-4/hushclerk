@@ -57,7 +57,7 @@ export function ColourGallery() {
             </div>
             <UnlockPanelView
               product={tool.id}
-              title="With a licence"
+              title="With a paid plan"
               text="The whole job, in one go."
               stored={{ license: null, expired: false, available: true }}
             />

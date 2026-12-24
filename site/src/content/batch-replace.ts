@@ -1,4 +1,4 @@
-import { freeFileLimit, offers } from './pricing';
+import { freeFileLimit } from './pricing';
 import { privacyLine } from './shared';
 import type { ToolPageCopy } from './types';
 
@@ -102,13 +102,12 @@ export const batchReplace: ToolPageCopy = {
   },
   paid: {
     summary: `More than ${freeFileLimit} files`,
-    text: `A licence lifts the ${freeFileLimit}-file limit, so a folder of 130 documents goes through as one job. Pay once and keep it, or take a one-week pass for a single project.`,
-    offers: offers.replace,
+    text: `A paid plan lifts the ${freeFileLimit}-file limit, so a folder of 130 documents goes through as one job.`,
   },
   labels: {
     privacy: privacyLine,
     emptyState: 'Word, PowerPoint and Excel files, or a whole folder',
-    unlockPrompt: `Free for up to ${freeFileLimit} files. More than that needs a licence.`,
+    unlockPrompt: `Free for up to ${freeFileLimit} files. More than that needs a paid plan.`,
   },
 };
 

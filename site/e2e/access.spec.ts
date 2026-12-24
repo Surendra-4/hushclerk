@@ -289,7 +289,7 @@ test('without a licence an export stops at the free limit and says so; a licence
   await expect(side.getByRole('heading', { name: 'Export every row' })).toBeVisible();
   await expect(
     side.getByText(
-      `${accessToExcel.labels.unlockPrompt} Attendance has 1,485 rows. Without a licence an export stops at 1,000 rows per table.`,
+      `${accessToExcel.labels.unlockPrompt} Attendance has 1,485 rows. Without a plan an export stops at 1,000 rows per table.`,
     ),
   ).toBeVisible();
 
@@ -324,11 +324,11 @@ test('without a licence an export stops at the free limit and says so; a licence
   await expect(dialog.getByText('Key accepted')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(side.getByRole('button', { name: 'Download the first 1,000 rows of each table' })).toBeVisible();
-  await expect(side.getByText('Your one-time licence for Batch Replace does not cover this tool.')).toBeVisible();
+  await expect(side.getByText('Your lifetime licence for Batch Replace does not cover this tool.')).toBeVisible();
 
   // A key for this tool takes the limit away, without the database being opened again.
   await side.getByRole('button', { name: 'Enter a licence key' }).click();
-  await dialog.getByRole('textbox').fill(await mintTestLicence(['access']));
+  await dialog.getByRole('textbox').fill(await mintTestLicence(['all'], 'month'));
   await dialog.getByRole('button', { name: 'Use this key' }).click();
   await expect(dialog.getByText('Key accepted')).toBeVisible();
   await page.keyboard.press('Escape');

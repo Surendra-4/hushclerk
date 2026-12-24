@@ -1,5 +1,6 @@
 import type { License } from '@odt/license';
 import { describe, expect, it } from 'vitest';
+import { offers } from '../content/pricing';
 import { hasExpired, licenceSentence, otherToolSentence, refusalSentence } from './licence-words';
 
 /** Seconds since the epoch for a moment given as the local clock shows it, so the tests read the same in any time zone. */
@@ -16,7 +17,7 @@ const during = new Date(2026, 11, 28);
 const after = new Date(2027, 0, 2);
 
 describe('hasExpired', () => {
-  it('never ends a one-time licence', () => {
+  it('never ends a lifetime licence', () => {
     expect(hasExpired(lifetime, new Date(9999, 0, 1))).toBe(false);
   });
 
@@ -27,43 +28,43 @@ describe('hasExpired', () => {
 });
 
 describe('licenceSentence', () => {
-  it('says that a one-time licence has no end date', () => {
+  it('says that a lifetime licence has no end date', () => {
     expect(licenceSentence(lifetime, during)).toBe(
-      'Your one-time licence for Batch Replace is active. It has no end date.',
+      'Your lifetime licence for Batch Replace is active. It has no end date.',
     );
   });
 
   it('says until when a pass runs', () => {
     expect(licenceSentence(weekPass, during)).toBe(
-      'Your one-week pass for Batch Replace is active until 14:30 on 31 December 2026.',
+      'Your 7-day pass for Batch Replace is active until 14:30 on 31 December 2026.',
     );
   });
 
   it('says when a pass ran out', () => {
     expect(licenceSentence(weekPass, after)).toBe(
-      'Your one-week pass for Batch Replace expired at 14:30 on 31 December 2026.',
+      'Your 7-day pass for Batch Replace expired at 14:30 on 31 December 2026.',
     );
   });
 
-  it('names a yearly licence as the pricing page does', () => {
-    const year: License = { ...weekPass, products: ['payslip'], plan: 'year', expiresAt: local(2027, 12, 24, 9, 5) };
-    expect(licenceSentence(year, during)).toBe(
-      'Your one-year licence for PayslipSplit is active until 09:05 on 24 December 2027.',
+  it.each(offers)('names the $plan plan as the pricing page does', ({ plan, name }) => {
+    const bought: License = { ...weekPass, products: ['all'], plan, expiresAt: local(2027, 12, 24, 9, 5) };
+    expect(licenceSentence(bought, during)).toBe(
+      `Your ${name.toLowerCase()} for every tool is active until 09:05 on 24 December 2027.`,
     );
   });
 
   it('lists several tools in the order the site lists them', () => {
     expect(licenceSentence({ ...lifetime, products: ['xer', 'replace'] }, during)).toBe(
-      'Your one-time licence for Batch Replace and Schedule Viewer is active. It has no end date.',
+      'Your lifetime licence for Batch Replace and Schedule Viewer is active. It has no end date.',
     );
     expect(licenceSentence({ ...lifetime, products: ['mail', 'access', 'replace'] }, during)).toBe(
-      'Your one-time licence for Batch Replace, Access to Excel and Mailbox Converter is active. It has no end date.',
+      'Your lifetime licence for Batch Replace, Access to Excel and Mailbox Converter is active. It has no end date.',
     );
   });
 
   it('says every tool for a key that names them all', () => {
     expect(licenceSentence({ ...lifetime, products: ['all'] }, during)).toBe(
-      'Your one-time licence for every tool is active. It has no end date.',
+      'Your lifetime licence for every tool is active. It has no end date.',
     );
   });
 });
@@ -71,7 +72,7 @@ describe('licenceSentence', () => {
 describe('otherToolSentence', () => {
   it('says which tool the key was bought for', () => {
     expect(otherToolSentence({ ...lifetime, products: ['access'] })).toBe(
-      'Your one-time licence for Access to Excel does not cover this tool.',
+      'Your lifetime licence for Access to Excel does not cover this tool.',
     );
   });
 });
@@ -84,7 +85,7 @@ describe('refusalSentence', () => {
 
   it('says what an expired key was for and when it ran out', () => {
     expect(refusalSentence('expired', weekPass)).toBe(
-      'This key has run out: the one-week pass for Batch Replace expired at 14:30 on 31 December 2026.',
+      'This key has run out: the 7-day pass for Batch Replace expired at 14:30 on 31 December 2026.',
     );
   });
 

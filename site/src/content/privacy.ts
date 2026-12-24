@@ -39,6 +39,7 @@ export const privacy: PrivacyCopy = {
       'Every page carries a Content-Security-Policy that lets it connect only to this site’s own address. You can read the policy in the page source, and your browser enforces it.',
       'The site is static files with no backend, so no address accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, and nothing leave while a job runs.',
       'A licence key is verified in the browser against a public key that ships with the site (ECDSA P-256 with SHA-256), and it is kept in the browser’s local storage. There is no licence server.',
+      'Prices are shown in rupees or US dollars by the time zone your device is set to. The page reads it in your browser and sends it nowhere. If you choose the other currency, that choice is kept in the browser’s local storage too.',
     ],
   },
   boundary: {

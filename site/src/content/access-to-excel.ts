@@ -1,4 +1,3 @@
-import { offers } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /access-to-excel/. */
@@ -99,12 +98,11 @@ export const accessToExcel: ToolPageCopy = {
   },
   paid: {
     summary: 'Full export of big databases',
-    text: 'A one-time licence exports a big database in full, to Excel or CSV.',
-    offers: offers.access,
+    text: 'A paid plan exports a big database in full, to Excel or CSV.',
   },
   labels: {
     privacy: 'Your database stays on this computer. Nothing is uploaded.',
     emptyState: 'An Access database: an .accdb or .mdb file',
-    unlockPrompt: 'Viewing is free. Exporting a big database in full needs a licence.',
+    unlockPrompt: 'Viewing is free. Exporting a big database in full needs a paid plan.',
   },
 };

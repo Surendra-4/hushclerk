@@ -12,7 +12,12 @@ export const testKeyFile = fileURLToPath(new URL('../../.tmp/test-licence-keys.j
 const DAY = 86_400;
 
 /** How long each plan runs, in seconds. A lifetime licence has no end. */
-const planLength: Record<LicensePlan, number | null> = { lifetime: null, year: 365 * DAY, week: 7 * DAY };
+const planLength: Record<LicensePlan, number | null> = {
+  lifetime: null,
+  year: 365 * DAY,
+  month: 30 * DAY,
+  week: 7 * DAY,
+};
 
 /**
  * A licence key that the site under test accepts, for the given tools ('all' for every tool).

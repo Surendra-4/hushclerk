@@ -7,7 +7,7 @@
 
 export type ProductId = 'replace' | 'access' | 'mail' | 'xer' | 'payslip';
 
-export type LicensePlan = 'lifetime' | 'year' | 'week';
+export type LicensePlan = 'lifetime' | 'year' | 'month' | 'week';
 
 export interface License {
   /** Unique id of this key, for support requests. */

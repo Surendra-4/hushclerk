@@ -143,7 +143,7 @@ function Gaps() {
   );
 }
 
-/** The paid part: a password on each payslip. Without a licence the switch shows what a licence adds. */
+/** The paid part: a password on each payslip. Without a licence the switch shows what a plan adds. */
 export function PasswordsPanel({ unlockPrompt }: PasswordsPanelProps) {
   const wanted = wantsPasswords.value;
   return (

@@ -1,5 +1,4 @@
 import { pageLink } from './page-link';
-import { offers } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /olm-converter/. */
@@ -92,13 +91,12 @@ export const olmConverter: ToolPageCopy = {
   },
   paid: {
     summary: 'Bulk export',
-    text: 'A one-time licence exports the mailbox in bulk: EML, MBOX or a PDF per message, with the attachments and the spreadsheet index. The same licence covers .mbox and .msg files.',
-    offers: offers.mail,
+    text: 'A paid plan exports the mailbox in bulk: EML, MBOX or a PDF per message, with the attachments and the spreadsheet index.',
   },
   labels: {
     privacy: 'Your mailbox stays on this computer. Nothing is uploaded.',
     emptyState: 'An Outlook for Mac archive: an .olm file',
-    unlockPrompt: 'Reading is free. Exporting in bulk needs a licence.',
+    unlockPrompt: 'Reading is free. Exporting in bulk needs a paid plan.',
   },
   related: {
     heading: 'Other mail files',

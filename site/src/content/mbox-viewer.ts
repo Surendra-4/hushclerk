@@ -1,5 +1,4 @@
 import { pageLink } from './page-link';
-import { offers } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /mbox-viewer/. */
@@ -91,13 +90,12 @@ export const mboxViewer: ToolPageCopy = {
   },
   paid: {
     summary: 'Bulk export',
-    text: 'Exporting in bulk is covered by the Mailbox Converter licence, a one-time purchase that also covers .olm and .msg files.',
-    offers: offers.mail,
+    text: 'A paid plan exports your mail in bulk: EML, MBOX or a PDF per message, with the attachments and the spreadsheet index.',
   },
   labels: {
     privacy: 'Your mail stays on this computer. Nothing is uploaded.',
     emptyState: 'An .mbox file, such as the one from Google Takeout',
-    unlockPrompt: 'Reading is free. Exporting in bulk needs a licence.',
+    unlockPrompt: 'Reading is free. Exporting in bulk needs a paid plan.',
   },
   related: {
     heading: 'Other mail files',

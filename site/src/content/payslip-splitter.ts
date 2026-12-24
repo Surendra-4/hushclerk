@@ -1,4 +1,3 @@
-import { offers } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /payslip-splitter/. */
@@ -97,12 +96,11 @@ export const payslipSplitter: ToolPageCopy = {
   },
   paid: {
     summary: 'A password on every payslip',
-    text: 'A one-year licence protects each file with that employee’s own password. Where the list has no usable password for someone, the tool stops and asks: you fix the list, or you choose to send those payslips without a password. None goes out unprotected by accident.',
-    offers: offers.payslip,
+    text: 'A paid plan protects each file with that employee’s own password. Where the list has no usable password for someone, the tool stops and asks: you fix the list, or you choose to send those payslips without a password. None goes out unprotected by accident.',
   },
   labels: {
     privacy: 'Your payroll file stays on this computer. Nothing is uploaded.',
     emptyState: 'The payroll PDF first, then the employee list',
-    unlockPrompt: 'Splitting is free. A password on each payslip needs a licence.',
+    unlockPrompt: 'Splitting is free. A password on each payslip needs a paid plan.',
   },
 };

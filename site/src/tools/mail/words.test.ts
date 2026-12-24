@@ -108,8 +108,8 @@ describe('an export in words', () => {
     expect(exportLabel('attachments', 46)).toBe('Export the attachments of 46 messages');
   });
 
-  it('says where an export without a licence stops', () => {
-    expect(limitFacts(1204)).toBe('This export has 1,204 messages. Without a licence an export stops at 25.');
+  it('says where an export without a plan stops', () => {
+    expect(limitFacts(1204)).toBe('This export has 1,204 messages. Without a plan an export stops at 25.');
   });
 
   it('says how many messages were exported, how many were not, and where the reasons are', () => {

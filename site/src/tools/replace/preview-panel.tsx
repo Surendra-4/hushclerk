@@ -48,7 +48,7 @@ function DoneNotice({ done }: { done: Finished }) {
         {done.held > 0 && (
           <p>
             {counted(done.held, 'more file')} with matches {done.held === 1 ? 'was' : 'were'} not changed: without a
-            licence a job changes up to {counted(freeFileLimit, 'file')}.
+            paid plan a job changes up to {counted(freeFileLimit, 'file')}.
           </p>
         )}
       </Notice>

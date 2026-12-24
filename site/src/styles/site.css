@@ -331,7 +331,7 @@
   color: var(--ink-2);
 }
 
-/* What is free, and under it what a licence adds: two rows, each as tall as what it says. */
+/* What is free, and under it what the paid plan adds: two rows, each as tall as what it says. */
 .price-box {
   display: grid;
   max-inline-size: 54rem;
@@ -378,7 +378,8 @@
   color: var(--ink-2);
 }
 
-.price-amount {
+.price-amount,
+.price-from strong {
   color: var(--ink);
   font-size: 2.25rem;
   font-weight: 700;
@@ -387,25 +388,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.price-term {
-  color: var(--ink-2);
-  font-size: var(--text-control);
-}
-
-.price-term .badge {
-  margin-inline-start: var(--space-2);
-}
-
-.price-offers {
-  display: grid;
-  gap: var(--space-4);
-}
-
-/* Beside what is free there is room for two prices on one line. */
-.price-side .price-offers {
+/* The starting price in words, with the amount standing out of the sentence. */
+.price-from {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-10);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
 }
 
 .price-actions {
@@ -427,10 +415,32 @@
   }
 }
 
-/* A price shown in dollars or rupees. The page picks one from the visitor's time zone. */
-[data-region='in'] [data-price='usd'],
-:root:not([data-region='in']) [data-price='inr'] {
+/*
+ * Whatever is said or sold in one currency is in the page once for each, and the other one is gone:
+ * not drawn, not read out and not reached with the Tab key. The page is marked by config/currency.ts,
+ * and one that no script has marked shows dollars.
+ */
+:root[data-currency='INR'] [data-currency='USD'],
+:root:not([data-currency='INR']) [data-currency='INR'] {
   display: none;
+}
+
+.currency-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin-block-end: var(--space-6);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+/* Without scripts the button could do nothing. */
+@media (scripting: none) {
+  .currency-switch > .btn {
+    display: none;
+  }
 }
 
 .tool-grid {
@@ -539,10 +549,15 @@
 
 .price-row {
   display: grid;
-  grid-template-columns: minmax(12rem, 1.2fr) minmax(8rem, 1fr) minmax(10rem, 1.3fr) minmax(16rem, 1.6fr);
+  grid-template-columns: minmax(12rem, 1fr) minmax(10rem, 1fr) minmax(10rem, 1.3fr);
   gap: var(--space-6);
   align-items: center;
   padding: var(--space-5) var(--space-6);
+}
+
+/* A plan: its name, its price, the terms and the button that buys it. */
+.price-row[data-plan] {
+  grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 1.4fr) minmax(12rem, 1.6fr) minmax(12rem, 1.2fr);
 }
 
 .price-row + .price-row {
@@ -563,13 +578,9 @@
   font-size: var(--text-control);
 }
 
-.price-row strong {
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
 @media (width < 54rem) {
-  .price-row {
+  .price-row,
+  .price-row[data-plan] {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
   }
@@ -749,8 +760,13 @@
   letter-spacing: 0;
 }
 
-.price-row-offers .price-amount {
+.price-row .price-amount {
+  margin-inline-end: var(--space-3);
   font-size: var(--text-xl);
+}
+
+.price-row > .btn {
+  justify-self: start;
 }
 
 @media (width < 62rem) {

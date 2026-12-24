@@ -64,6 +64,10 @@
   --r-md: 10px;
   --r-lg: 14px;
   --r-xl: 24px;
+  /* Small controls, and the inner option of a segmented control's neighbours. */
+  --r-control-sm: 8px;
+  /* Pills and circles: badges, the switch, the progress bar. */
+  --r-full: 999px;
 
   --shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
   --shadow-2: 0 2px 4px rgb(16 24 40 / 5%), 0 12px 24px -6px rgb(16 24 40 / 12%);
@@ -77,6 +81,8 @@
 
   --page: 70rem;
   --page-wide: 82rem;
+  /* The drop panel's width, which everything under a tool page's hero keeps to. */
+  --stage: 60rem;
   --measure: 44rem;
   --gutter: 1.5rem;
   --header: 4rem;

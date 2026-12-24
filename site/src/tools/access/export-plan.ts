@@ -102,7 +102,7 @@ export function limitedDownloadLabel(tableCount: number, limit: number = FREE_RO
 }
 
 /**
- * Why a licence is asked for, as facts: how many rows the tables over the limit have, and where
+ * Why a plan is asked for, as facts: how many rows the tables over the limit have, and where
  * an export stops without one. `over` is what `tablesOverLimit` gave, and is not empty.
  */
 export function limitFacts(over: readonly TableInfo[], limit: number = FREE_ROWS_PER_TABLE): string {
@@ -111,5 +111,5 @@ export function limitFacts(over: readonly TableInfo[], limit: number = FREE_ROWS
   let sizes = `${largest.name} has ${rows(largest)} rows`;
   if (over.length === 2) sizes += ` and ${second.name} has ${rows(second)}`;
   if (over.length > 2) sizes += `, and ${formatCount(over.length - 1)} other tables have more than ${formatCount(limit)}`;
-  return `${sizes}. Without a licence an export stops at ${formatCount(limit)} rows per table.`;
+  return `${sizes}. Without a plan an export stops at ${formatCount(limit)} rows per table.`;
 }

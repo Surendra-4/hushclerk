@@ -15,7 +15,13 @@ import {
 } from './helpers';
 
 const PRODUCTS = ['replace', 'access', 'mail', 'xer', 'payslip', 'all'] as const;
-const PLANS = ['lifetime', 'year', 'week'] as const;
+/** Every plan, with the days its keys run. A lifetime key has no end. */
+const PLANS = [
+  ['lifetime', null],
+  ['year', 365],
+  ['month', 30],
+  ['week', 7],
+] as const;
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 let seller: LicenseKeyPair;
@@ -80,8 +86,8 @@ describe('the browser entry', () => {
 });
 
 describe('a genuine key', () => {
-  it.each(PLANS)('for a %s plan gives back the license it was minted from', async (plan) => {
-    const expiresAt = plan === 'lifetime' ? null : ISSUED + (plan === 'year' ? 365 : 7) * DAY;
+  it.each(PLANS)('for a %s plan gives back the license it was minted from', async (plan, days) => {
+    const expiresAt = days === null ? null : ISSUED + days * DAY;
     for (const products of everyProductSet()) {
       const id = `${plan}:${products.join('+')}`;
       const license: License = { id, products, plan, issuedAt: ISSUED, expiresAt };
@@ -264,7 +270,7 @@ describe('a malformed key', () => {
     ['a product named like a built-in property', fields({ pr: ['toString'] })],
     ['a product that is not text', fields({ pr: [null] })],
     ['a product list inside a list', fields({ pr: [['mail']] })],
-    ['a plan it does not know', fields({ pl: 'month' })],
+    ['a plan it does not know', fields({ pl: 'day' })],
     ['a plan in capitals', fields({ pl: 'Week' })],
     ['a plan named like a built-in property', fields({ pl: 'constructor' })],
     ['a plan that is not text', fields({ pl: 7 })],
@@ -279,6 +285,7 @@ describe('a malformed key', () => {
     ['an expiry in milliseconds', fields({ ex: (ISSUED + 7 * DAY) * 1000 })],
     ['an expiry that is true', fields({ ex: true })],
     ['a week plan that never expires', fields({ ex: null })],
+    ['a month plan that never expires', fields({ pl: 'month', ex: null })],
     ['a year plan that never expires', fields({ pl: 'year', ex: null })],
     ['a lifetime plan that expires', fields({ pl: 'lifetime' })],
     ['a field it does not know', fields({ note: 'gift' })],

@@ -162,11 +162,11 @@ function inkIn(picture: Locator): Promise<number> {
   });
 }
 
-/** Enters a licence for PayslipSplit through the panel that asks for one. */
+/** Enters the key of a one-month plan through the panel that asks for one. */
 async function enterLicence(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Enter a licence key' }).click();
   const dialog = page.getByRole('dialog', { name: 'Licence key' });
-  await dialog.getByRole('textbox', { name: 'Licence key' }).fill(await mintTestLicence(['payslip'], 'year'));
+  await dialog.getByRole('textbox', { name: 'Licence key' }).fill(await mintTestLicence(['all'], 'month'));
   await dialog.getByRole('button', { name: 'Use this key' }).click();
   await expect(dialog.getByText('Key accepted')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -355,8 +355,8 @@ test('passwords need a licence, and with one each payslip opens only with its ow
   // Without a licence the switch shows what a licence adds, and the split stays free.
   await lockSwitch(page).check();
   await expect(page.getByRole('heading', { name: 'A password on every payslip' })).toBeVisible();
-  await expect(page.getByText('Splitting is free. A password on each payslip needs a licence.')).toBeVisible();
-  await expect(page.getByText('12 payslips will be written without passwords: locking them needs a licence.')).toBeVisible();
+  await expect(page.getByText('Splitting is free. A password on each payslip needs a paid plan.')).toBeVisible();
+  await expect(page.getByText('12 payslips will be written without passwords: locking them needs a paid plan.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeEnabled();
 
   await enterLicence(page);

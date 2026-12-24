@@ -130,7 +130,7 @@ function ButtonGallery() {
               Download ZIP
             </Button>
             <Button block href="/pricing/">
-              See what a licence adds
+              See plans and prices
               <Icon name="arrow-right" size={16} />
             </Button>
           </div>

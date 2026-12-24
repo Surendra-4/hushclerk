@@ -43,20 +43,24 @@ export interface Price {
   provisional: boolean;
 }
 
-/** A licence a visitor can buy for one tool. */
+/** The plans a visitor can buy. A licence key can also be for a lifetime, but that is not on sale. */
+export type PlanOnSale = Exclude<LicensePlan, 'lifetime'>;
+
+/** The paid plan in one of the lengths it is sold in. It covers every tool. */
 export interface Offer {
-  plan: LicensePlan;
-  price: Price;
-  /** Charged in India in place of `price`, for a tool that has two prices. */
-  indiaPrice?: Price;
+  plan: PlanOnSale;
+  /** What is bought, as a heading: "One-month plan". */
+  name: string;
+  /** How long it lasts. Reads after an amount: "$12 for one month". */
+  length: string;
+  prices: Record<Currency, Price>;
 }
 
-/** How a plan is worded beside its price. The two parts never repeat each other, so they can stand together. */
-export interface PlanWords {
-  /** What is bought. */
-  name: string;
-  /** How it is paid for, or how long it lasts. Reads after the name or after the amount: "$19 paid once". */
-  term: string;
+/** The line that says which currency the prices are in, and the button beside it. */
+export interface CurrencyWords {
+  shown: string;
+  /** What a press of the button does: it changes to the other currency. */
+  change: string;
 }
 
 /** One side of a tool's pricing: what is free, or what is paid. */
@@ -67,14 +71,10 @@ export interface Tier {
   text: string;
 }
 
-export interface PaidTier extends Tier {
-  /** Taken from pricing.ts, the only place an amount is written. */
-  offers: readonly Offer[];
-}
-
+/** What a tool does free and what the paid plan adds to it. What the plan costs is in pricing.ts. */
 export interface ToolPricing {
   free: Tier;
-  paid: PaidTier;
+  paid: Tier;
 }
 
 /** A link from one tool page to another. */
@@ -134,9 +134,11 @@ export interface PricingCopy {
   navLabel: string;
   headline: string;
   support: string;
+  /** Over the list of the tools. */
+  toolsHeading: string;
   /** Each tool's free and paid part, as its own page states them. */
   tools: Record<ProductId, ToolPricing>;
-  /** How a licence works, one fact per item. */
+  /** How a licence key works, one fact per item. */
   licensing: Section<string>;
   questions: Section<Question>;
 }

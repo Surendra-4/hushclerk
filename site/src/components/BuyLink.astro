@@ -1,0 +1,26 @@
+---
+import { checkoutUrl } from '../config/checkout';
+import { buyLabel, notOnSale } from '../content/pricing';
+import type { Currency, Offer } from '../content/types';
+
+interface Props {
+  offer: Offer;
+  /** The visitors this link is for: those who see their prices in this currency. */
+  currency: Currency;
+}
+
+const { offer, currency } = Astro.props;
+const address = checkoutUrl(offer.plan, currency);
+---
+
+{
+  address === undefined ? (
+    <p class="side-note" data-currency={currency}>
+      {notOnSale}
+    </p>
+  ) : (
+    <a class="btn" data-variant="primary" data-currency={currency} href={address}>
+      {buyLabel(offer)}
+    </a>
+  )
+}

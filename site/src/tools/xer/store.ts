@@ -57,7 +57,7 @@ export type Stage =
   /** The workspace. */
   | { kind: 'open' };
 
-/** The features a licence adds. */
+/** The features a plan adds. */
 export type PaidFeature = 'critical' | 'compare' | 'export';
 
 export type ComparisonState =

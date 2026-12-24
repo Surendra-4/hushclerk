@@ -1,15 +1,15 @@
 ---
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
-import OfferActions from '../components/OfferActions.astro';
-import Offers from '../components/Offers.astro';
 import type { Tool } from '../config/tools';
-import { headings, offlineCheck, startFree } from '../content/shared';
+import { pricesAreProvisional, provisionalLabel } from '../content/pricing';
+import { headings, offlineCheck, planFacts, seePlans, startFree } from '../content/shared';
 import type { ToolPageCopy } from '../content/types';
+import { StartingPrice } from '../ui/starting-price';
 import BaseLayout from './BaseLayout.astro';
 
 interface Props {
-  /** The tool the page belongs to, which gives it its colour and its licence. */
+  /** The tool the page belongs to, which gives it its colour. */
   tool: Tool;
   copy: ToolPageCopy;
 }
@@ -103,9 +103,15 @@ const { tool, copy } = Astro.props;
         </div>
         <div class="price-side" data-paid>
           <h2>{headings.paid}</h2>
-          <Offers offers={copy.paid.offers} />
-          <p>{copy.paid.text}</p>
-          <OfferActions product={tool.id} offers={copy.paid.offers} />
+          <p class="price-from">
+            <StartingPrice />
+            {pricesAreProvisional && <span class="badge">{provisionalLabel}</span>}
+          </p>
+          <p>{copy.paid.text} {planFacts}</p>
+          <div class="price-actions">
+            <a class="btn" data-variant="primary" href="/pricing/">{seePlans}</a>
+            <a class="btn" href="/pricing/#licence"><Icon name="key" size={16} />Enter a licence key</a>
+          </div>
         </div>
       </div>
     </div>

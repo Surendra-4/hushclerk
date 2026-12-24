@@ -79,7 +79,7 @@ describe('mintLicenseKey', () => {
     ['no products', { products: [] }],
     ['a product that does not exist', { products: ['mail', 'pdf'] }],
     ['products that are not a list', { products: 'all' }],
-    ['a plan that does not exist', { plan: 'month' }],
+    ['a plan that does not exist', { plan: 'day' }],
     ['an issue time in milliseconds', { issuedAt: ISSUED * 1000 }],
     ['an issue time with a fraction', { issuedAt: ISSUED + 0.5 }],
     ['an issue time that is not a number', { issuedAt: Number.NaN }],
@@ -87,6 +87,7 @@ describe('mintLicenseKey', () => {
     ['an expiry given as a date', { expiresAt: at(ISSUED + 7 * DAY) }],
     ['an expiry left undefined', { expiresAt: undefined }],
     ['a week plan without an expiry', { expiresAt: null }],
+    ['a month plan without an expiry', { plan: 'month', expiresAt: null }],
     ['a year plan without an expiry', { plan: 'year', expiresAt: null }],
     ['a lifetime plan with an expiry', { plan: 'lifetime' }],
   ])('refuses to sign a license with %s', async (_what, changes) => {

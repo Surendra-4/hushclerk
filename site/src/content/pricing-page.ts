@@ -13,11 +13,12 @@ export const pricingPage: PricingCopy = {
   meta: {
     title: `${site.name} pricing: what is free and what is paid`,
     description:
-      'Every tool opens your own files and shows you the result free. A licence covers the bulk job or the export. It is a key you paste in, with no account.',
+      'Every tool opens your files and shows you the result free. One paid plan covers the bulk job and the export in all five, for 7 days, one month or one year.',
   },
   navLabel: 'Pricing',
   headline: 'Looking is free. The full job is paid.',
-  support: `Every tool shows you the result on your own files before it asks for money. A licence covers the rest of the job: more than ${freeFileLimit} files, a complete export, a password on every payslip.`,
+  support: `Every tool shows you the result on your own files before it asks for money. One paid plan covers the rest of the job in all five: more than ${freeFileLimit} files, a complete export, a password on every payslip.`,
+  toolsHeading: 'What is free, and what a plan adds',
   tools: {
     replace: batchReplace,
     access: accessToExcel,
@@ -26,12 +27,12 @@ export const pricingPage: PricingCopy = {
     payslip: payslipSplitter,
   },
   licensing: {
-    heading: 'How a licence works',
+    heading: 'How a licence key works',
     items: [
-      'A licence is a key: a line of text that you paste into the site.',
+      'A plan comes as a licence key: a line of text that you paste into the site.',
       'Your browser checks the key by itself and remembers it, so there is no account and you paste it once.',
-      'Each licence is for one tool. The Mailbox Converter licence covers .olm, .mbox and .msg files alike.',
-      'A one-time licence has no end date. A one-week pass works for a week, and a one-year licence for a year.',
+      'The one key covers all five tools, whichever page you paste it into.',
+      'The key says when your plan ends. After that the tools go back to their free part, and you can buy again.',
     ],
   },
   questions: {
@@ -40,7 +41,7 @@ export const pricingPage: PricingCopy = {
       {
         question: 'Do I need an account?',
         answer:
-          'No. The site has no accounts. A licence is a key that you paste into the tool, and your browser remembers it.',
+          'No. The site has no accounts. A plan comes as a licence key that you paste into the tool, and your browser remembers it.',
       },
       {
         question: 'Can I see a tool work on my own files before I pay?',
@@ -50,7 +51,17 @@ export const pricingPage: PricingCopy = {
       {
         question: 'Is it a subscription?',
         answer:
-          'Four of the five tools are a single payment with no end date. PayslipSplit is licensed by the year, and Batch Replace also has a one-week pass for a single project.',
+          'No. Each plan is a single payment for 7 days, one month or one year. Nothing renews by itself, so you are charged again only if you buy again.',
+      },
+      {
+        question: 'What happens when a plan ends?',
+        answer:
+          'The tools go back to their free part. Every file you have downloaded is yours and keeps working, and you can buy a plan again when the next job comes up.',
+      },
+      {
+        question: 'Which currency are the prices in?',
+        answer:
+          'Rupees if your device is set to Indian time, and US dollars anywhere else. The switch beside the prices changes it, and your browser remembers your choice.',
       },
       {
         question: 'Does entering a key send my files anywhere?',

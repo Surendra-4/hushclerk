@@ -180,14 +180,14 @@ export function ActionPanel({ unlockPrompt }: ActionPanelProps) {
   const step = running?.name ?? (done !== null ? 'done' : ready ? (awaitingLicence.value ? 'unlock' : 'ready') : 'preview');
 
   // A step takes the button that was pressed away with it. The focus then goes to the next
-  // step's first button, unless the visitor has meanwhile put it somewhere else on the page.
+  // step's first action, unless the visitor has meanwhile put it somewhere else on the page.
   const lastStep = useRef(step);
   useEffect(() => {
     if (lastStep.current === step) return;
     lastStep.current = step;
     const focused = document.activeElement;
     if (focused !== null && focused !== document.body && panel.current?.contains(focused) !== true) return;
-    panel.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    panel.current?.querySelector<HTMLElement>('a[href], button:not(:disabled)')?.focus({ preventScroll: true });
     // The licence prompt is too tall to ride along at the foot of a narrow window: there it ends
     // the workspace, so it is brought into view when it appears. Beside the files it already is.
     if (panel.current?.querySelector('.unlock') != null) {

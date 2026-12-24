@@ -1,11 +1,12 @@
 import type { License, LicenseErrorCode, LicensePlan } from '@odt/license';
 import { tools } from '../config/tools';
 
-/** The plans as the pricing page names them. */
+/** What a key was bought as, in the pricing page's own words. A lifetime key is not on sale: the seller hands it out. */
 const planNames: Record<LicensePlan, string> = {
-  lifetime: 'one-time licence',
-  year: 'one-year licence',
-  week: 'one-week pass',
+  lifetime: 'lifetime licence',
+  year: 'one-year plan',
+  month: 'one-month plan',
+  week: '7-day pass',
 };
 
 /** Said wherever a key could be entered on a page that cannot check one. */
@@ -31,7 +32,7 @@ function clockTime(seconds: number): string {
   return `${time} on ${day}`;
 }
 
-/** What was bought: "one-week pass for Batch Replace". */
+/** What was bought: "7-day pass for every tool". */
 function purchase(license: License): string {
   return `${planNames[license.plan]} for ${toolNames(license.products)}`;
 }

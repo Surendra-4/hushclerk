@@ -72,9 +72,9 @@ test('a key that is damaged, foreign or out of date is turned down in plain word
   await useKey(dialog, foreign);
   await expect(refusal).toContainText('This key was not issued for this site');
 
-  await useKey(dialog, await mintTestLicence(['replace'], 'week', new Date(Date.now() - 30 * DAY)));
+  await useKey(dialog, await mintTestLicence(['all'], 'week', new Date(Date.now() - 30 * DAY)));
   await expect(refusal).toContainText(
-    /This key has run out: the one-week pass for Batch Replace expired at \d\d:\d\d on \d{1,2} \w+ \d{4}\./,
+    /This key has run out: the 7-day pass for every tool expired at \d\d:\d\d on \d{1,2} \w+ \d{4}\./,
   );
 
   await expect(dialog.getByText('Licence active')).toHaveCount(0);
@@ -82,7 +82,8 @@ test('a key that is damaged, foreign or out of date is turned down in plain word
 });
 
 test('a good key is accepted at once, says what it unlocks, and is remembered', async ({ page }) => {
-  const key = await mintTestLicence(['replace']);
+  const key = await mintTestLicence(['all'], 'month');
+  const active = /^Your one-month plan for every tool is active until \d\d:\d\d on \d{1,2} \w+ \d{4}\.$/;
   await page.goto('/');
   const dialog = await openDialog(page);
 
@@ -90,7 +91,7 @@ test('a good key is accepted at once, says what it unlocks, and is remembered', 
   await useKey(dialog, `${key.slice(0, 60)}\n${key.slice(60)} `);
 
   await expect(dialog.getByText('Key accepted')).toBeVisible();
-  await expect(dialog.getByText('Your one-time licence for Batch Replace is active. It has no end date.')).toBeVisible();
+  await expect(dialog.getByText(active)).toBeVisible();
   await expect(dialog.getByRole('textbox')).toHaveValue('');
   expect(await storedKey(page)).not.toBeNull();
 
@@ -101,9 +102,7 @@ test('a good key is accepted at once, says what it unlocks, and is remembered', 
   await expect(headerButton(page, 'Licence active')).toBeVisible();
 
   await page.goto('/pricing/');
-  await expect(
-    page.locator('#licence').getByText('Your one-time licence for Batch Replace is active. It has no end date.'),
-  ).toBeVisible();
+  await expect(page.locator('#licence').getByText(active)).toBeVisible();
 });
 
 test('a pass says until when it runs, and a key that has run out does not replace it', async ({ page }) => {
@@ -111,11 +110,11 @@ test('a pass says until when it runs, and a key that has run out does not replac
   const dialog = await openDialog(page);
 
   await useKey(dialog, await mintTestLicence(['all'], 'week'));
-  const active = dialog.getByText(/Your one-week pass for every tool is active until \d\d:\d\d on \d{1,2} \w+ \d{4}\./);
+  const active = dialog.getByText(/Your 7-day pass for every tool is active until \d\d:\d\d on \d{1,2} \w+ \d{4}\./);
   await expect(active).toBeVisible();
 
-  await useKey(dialog, await mintTestLicence(['replace'], 'year', new Date(Date.now() - 400 * DAY)));
-  await expect(dialog.getByRole('alert')).toContainText('This key has run out: the one-year licence for Batch Replace');
+  await useKey(dialog, await mintTestLicence(['all'], 'year', new Date(Date.now() - 400 * DAY)));
+  await expect(dialog.getByRole('alert')).toContainText('This key has run out: the one-year plan for every tool');
   await expect(active).toBeVisible();
 });
 
@@ -124,9 +123,10 @@ test('a key entered on the pricing page unlocks the whole site, and can be remov
   const panel = page.locator('#licence');
   await expect(headerButton(page, 'Licence key')).toBeVisible();
 
+  // A key of the kinds that are not on sale: for some of the tools, and with no end.
   await useKey(panel, await mintTestLicence(['mail', 'xer']));
   await expect(
-    panel.getByText('Your one-time licence for Mailbox Converter and Schedule Viewer is active. It has no end date.'),
+    panel.getByText('Your lifetime licence for Mailbox Converter and Schedule Viewer is active. It has no end date.'),
   ).toBeVisible();
   await expect(headerButton(page, 'Licence active')).toBeVisible();
 

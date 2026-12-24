@@ -17,8 +17,8 @@ Commands:
   mint --key <private-key-file> --product <product>[,<product>...] --plan <plan> [--days <n>]
       Print a new license key.
         product   replace, access, mail, xer, payslip, or all for every tool
-        plan      week (7 days), year (365 days) or lifetime (never expires)
-        --days    how long a week or year key lasts, in place of 7 or 365 days
+        plan      week (7 days), month (31 days), year (366 days) or lifetime (never expires)
+        --days    how long the key lasts, in place of the days of its plan
 
   inspect <license-key> [--public <public-key>]
       Show what a key grants and, given the public key, whether it is genuine.
@@ -30,7 +30,9 @@ Exit status:
 
 const SECONDS_PER_DAY = 86_400;
 
-const DEFAULT_DAYS = { week: 7, year: 365 } as const;
+// A month and a year are sold by those names, so a key never ends before the calendar does:
+// the longest month has 31 days, and a year with a leap day has 366.
+const DEFAULT_DAYS = { week: 7, month: 31, year: 366 } as const;
 
 /** Crockford's base32 has no I, L, O or U, so an id read out loud is not mistaken for digits. */
 const ID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -110,7 +112,7 @@ async function mint(args: string[]): Promise<number> {
   const keyFile = required(values.key, '--key <private-key-file>');
   const products = productList(required(values.product, '--product'));
   const plan = required(values.plan, '--plan');
-  if (!isPlan(plan)) throw new UsageError(`Unknown plan "${plan}": choose week, year or lifetime`);
+  if (!isPlan(plan)) throw new UsageError(`Unknown plan "${plan}": choose week, month, year or lifetime`);
   const days = daysToLive(plan, values.days);
 
   const privateKey = await readFile(keyFile, 'utf8');

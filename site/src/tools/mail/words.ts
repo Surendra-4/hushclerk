@@ -241,9 +241,9 @@ export function exportLabel(format: ExportFormat, count: number): string {
   }
 }
 
-/** The numbers beside the unlock prompt: how large the export is and where it stops without a licence. */
+/** The numbers beside the unlock prompt: how large the export is and where it stops without a plan. */
 export function limitFacts(count: number): string {
-  return `This export has ${messages(count)}. Without a licence an export stops at ${FREE_EXPORT_LIMIT}.`;
+  return `This export has ${messages(count)}. Without a plan an export stops at ${FREE_EXPORT_LIMIT}.`;
 }
 
 /** How far an export has got: "412 of 1,204 messages". */

@@ -300,11 +300,11 @@ async function download(page: Page, button: Locator): Promise<{ name: string; pa
   return { name: saved.suggestedFilename(), path, file: new Blob([await readFile(path)]) };
 }
 
-/** Enters a licence for this tool through the unlock panel, as a visitor who has just bought one would. */
+/** Enters the key of a one-month plan through the unlock panel, as a visitor who has just bought one would. */
 async function unlock(page: Page): Promise<void> {
   await side(page).getByRole('button', { name: 'Enter a licence key' }).click();
   const dialog = page.getByRole('dialog', { name: 'Licence key' });
-  await dialog.getByRole('textbox').fill(await mintTestLicence(['xer']));
+  await dialog.getByRole('textbox').fill(await mintTestLicence(['all'], 'month'));
   await dialog.getByRole('button', { name: 'Use this key' }).click();
   await expect(dialog.getByText('Key accepted')).toBeVisible();
   await page.keyboard.press('Escape');

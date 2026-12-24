@@ -72,7 +72,7 @@ function readySentence(current: SplitPlan): string {
     return `${payslips}: ${formatCount(locked)} locked, ${formatCount(count - locked)} unlocked on purpose.`;
   }
   return wantsPasswords.value && !licensed.value
-    ? `${payslips} without passwords: locking them needs a licence.`
+    ? `${payslips} without passwords: locking them needs a paid plan.`
     : `${payslips}, one PDF for each employee.`;
 }
 

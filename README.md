@@ -4,13 +4,16 @@ Office-file tools that run in the visitor's browser. A file is opened and change
 own computer and is never uploaded. The site is static: there is no backend, no account and no
 database.
 
-| Tool | Pages | Free | Needs a licence |
+| Tool | Pages | Free | With the paid plan |
 |---|---|---|---|
 | Batch Replace | `/batch-replace/` | Up to 3 files | More than 3 files |
 | Access to Excel | `/access-to-excel/` | Viewing, and exports of up to 1,000 rows per table | Exporting a big database in full |
 | Mailbox Converter | `/olm-converter/`, `/mbox-viewer/`, `/msg-to-pdf/` | Reading, and exports of up to 25 messages | Bulk export |
 | Schedule Viewer | `/xer-viewer/` | Activity table and Gantt chart | Export, critical path, comparing two versions |
 | PayslipSplit | `/payslip-splitter/` | Splitting | A password on each payslip |
+
+One paid plan covers all five tools. It is sold in three lengths, 7 days, one month and one year, each
+a single payment that does not renew. When a plan ends, the tools go back to their free part.
 
 `PRODUCT.md` says who the product is for and what it promises. `DESIGN.md` records the design
 system as built.
@@ -52,11 +55,11 @@ npm run e2e -w site        # browser tests against a production build
 
 The browser tests run in Chromium, Firefox and WebKit, which is Safari's engine. They need the three
 browsers once (`npx playwright install`, and on Linux `npx playwright install-deps` as root). They
-build the site with a licence key pair made for the run, so they can test the paid features without
-a real key. Some of them check the output with `qpdf`, `pdfinfo` and `pdftotext`, and skip where
-those are missing. `E2E_WORKERS` sets how many tests run at once (2 unless set), and `E2E_PORT` the
-port the built site is served on, so that two runs can share a machine. `--project=webkit` runs one
-browser.
+build the site with a licence key pair made for the run and with checkout addresses that lead nowhere,
+so they can test the paid features and the buy buttons without a real key or a shop. Some of them
+check the output with `qpdf`, `pdfinfo` and `pdftotext`, and skip where those are missing.
+`E2E_WORKERS` sets how many tests run at once (2 unless set), and `E2E_PORT` the port the built site
+is served on, so that two runs can share a machine. `--project=webkit` runs one browser.
 
 `npm run shot -w site -- /pricing/` saves screenshots of a page.
 
@@ -68,26 +71,39 @@ All are read when the site is built.
 |---|---|
 | `SITE_URL` | The public address, for the sitemap and canonical links. |
 | `PUBLIC_LICENSE_PUBLIC_KEY` | The public half of the seller's key pair. Without it no licence key is accepted. |
-| `PUBLIC_CHECKOUT_<PRODUCT>_<PLAN>` | Where the buy button for that licence leads, for example `PUBLIC_CHECKOUT_REPLACE_LIFETIME`. Products: `REPLACE`, `ACCESS`, `MAIL`, `XER`, `PAYSLIP`. Plans: `LIFETIME`, `YEAR`, `WEEK`. While one is unset, the site says licences are not on sale yet. |
+| `PUBLIC_CHECKOUT_WEEK_USD`, `PUBLIC_CHECKOUT_WEEK_INR` | Where the buy button of the 7-day pass leads, for a visitor who pays in US dollars and for one who pays in rupees. While one is unset, the site tells those visitors that the plan is not on sale yet. |
+| `PUBLIC_CHECKOUT_MONTH_USD`, `PUBLIC_CHECKOUT_MONTH_INR` | The same for the one-month plan. |
+| `PUBLIC_CHECKOUT_YEAR_USD`, `PUBLIC_CHECKOUT_YEAR_INR` | The same for the one-year plan. |
 
 Prices are written in one place, `site/src/content/pricing.ts`, and are marked provisional until the
 owner confirms them.
 
+A visitor sees rupees where their device is set to Indian time and US dollars everywhere else, and a
+button on the pricing page changes it. `site/src/config/currency.ts` holds that rule. Every price is in
+the page in both currencies, and a script in the head marks the page with one of them before anything
+is painted: CSS hides the other. Nothing is looked up.
+
 ## Licences
 
-A licence key is a signed note that says which tools it opens and until when. The site checks the
-signature in the browser, so nothing is looked up on a server.
+A buyer gets the plan as a licence key: a signed note that says which tools it opens and until when.
+The site checks the signature in the browser, so nothing is looked up on a server.
 
 ```sh
 # Once: make the seller's key pair. Do this on your own machine and keep the file out of the repository.
 npx tsx packages/license/scripts/license.ts keygen --out ~/hushclerk-licence.key
 
-# For each sale: print a key.
-npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key --product replace --plan lifetime
+# For each sale: print a key for the plan that was bought.
+npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key --product all --plan week   # 7 days
+npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key --product all --plan month  # 31 days
+npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key --product all --plan year   # 366 days
 
 # Read what a key grants.
 npx tsx packages/license/scripts/license.ts inspect <key> --public <public-key>
 ```
+
+The days count from the moment the key is made. `--days` sets another number of them. A key can also be
+made for some of the tools only, or with `--plan lifetime` for one that never ends. Neither is on sale,
+but the site accepts both.
 
 `keygen` prints the public key; build the site with it as `PUBLIC_LICENSE_PUBLIC_KEY`. Whoever holds
 the private key file can make keys for every tool, so it never goes on a shared server or into git

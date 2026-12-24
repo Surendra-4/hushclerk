@@ -10,10 +10,21 @@ import { mboxViewer } from './mbox-viewer';
 import { msgToPdf } from './msg-to-pdf';
 import { olmConverter } from './olm-converter';
 import { payslipSplitter } from './payslip-splitter';
-import { planWords, provisionalLabel, provisionalNote, regionLabels } from './pricing';
+import {
+  buyLabel,
+  currencies,
+  currencyWords,
+  formatPrice,
+  notOnSale,
+  offers,
+  paymentTerms,
+  provisionalLabel,
+  provisionalNote,
+  startingOffer,
+} from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import { headings, offlineCheck, privacyLine, startFree } from './shared';
+import { headings, offlineCheck, planFacts, privacyLine, seePlans, startFree } from './shared';
 import type { PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
 
@@ -35,7 +46,7 @@ interface Line {
   text: string;
 }
 
-/** Every string under `value`. Offers are passed over: they hold plan and currency codes, not words. */
+/** Every string under `value`. */
 function linesIn(value: unknown, path: string): Line[] {
   if (typeof value === 'string') return [{ path, text: value }];
   if (Array.isArray(value)) {
@@ -43,9 +54,7 @@ function linesIn(value: unknown, path: string): Line[] {
     return items.flatMap((item, index) => linesIn(item, `${path}[${index}]`));
   }
   if (typeof value !== 'object' || value === null) return [];
-  return Object.entries(value as Record<string, unknown>)
-    .filter(([key]) => key !== 'offers')
-    .flatMap(([key, item]) => linesIn(item, `${path}.${key}`));
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, item]) => linesIn(item, `${path}.${key}`));
 }
 
 const lines = Object.entries({
@@ -54,8 +63,19 @@ const lines = Object.entries({
   // Its `tools` repeat the free and paid parts of the tool pages.
   pricingPage: { ...pricingPage, tools: undefined },
   privacy,
-  shared: { headings, privacyLine, offlineCheck, startFree },
-  pricing: { planWords, regionLabels, provisionalLabel, provisionalNote },
+  shared: { headings, privacyLine, offlineCheck, startFree, planFacts, seePlans },
+  pricing: {
+    offers: offers.map((offer) => ({
+      name: offer.name,
+      length: offer.length,
+      terms: paymentTerms(offer),
+      buy: buyLabel(offer),
+    })),
+    currencyWords,
+    notOnSale,
+    provisionalLabel,
+    provisionalNote,
+  },
 }).flatMap(([name, value]) => linesIn(value, name));
 
 /** The lines `fault` finds, as "path: text", so that a failure names the words to change. */
@@ -132,9 +152,47 @@ describe('voice', () => {
   it('spells licence the British way', () => {
     expect(offenders(({ text }) => /\blicenses?\b/i.test(text))).toEqual([]);
   });
+
+  it('sells a plan, and never calls it a subscription outside the question that asks', () => {
+    expect(offenders(({ path, text }) => /subscri/i.test(text) && !path.endsWith('.question'))).toEqual([]);
+  });
+
+  it('keeps the word licence for the key, and for what P6 needs', () => {
+    expect(offenders(({ text }) => /(?<!P6 )\blicences?\b(?! (?:key|server)\b)/i.test(text))).toEqual([]);
+  });
+});
+
+describe('offers', () => {
+  it('are the three lengths of the plan, each longer one dearer, in both currencies', () => {
+    expect(offers.map(({ plan }) => plan)).toEqual(['week', 'month', 'year']);
+    for (const currency of currencies) {
+      const amounts = offers.map(({ prices }) => prices[currency].amount);
+      expect(amounts).toEqual(amounts.toSorted((a, b) => a - b));
+      expect(startingOffer.prices[currency].amount).toBe(amounts[0]);
+    }
+  });
+
+  it('are priced in the currency each price is listed under', () => {
+    for (const { prices } of offers) {
+      expect(currencies.map((currency) => prices[currency].currency)).toEqual(currencies);
+    }
+  });
+
+  it('say beside the buy button that the payment is single, how long it lasts and that it does not renew', () => {
+    expect(offers.map(paymentTerms)).toEqual([
+      'A single payment for 7 days. It does not renew.',
+      'A single payment for one month. It does not renew.',
+      'A single payment for one year. It does not renew.',
+    ]);
+  });
 });
 
 describe('prices', () => {
+  it('are written as their own country writes them', () => {
+    expect(formatPrice({ amount: 1250, currency: 'USD', provisional: false })).toBe('$1,250');
+    expect(formatPrice({ amount: 125000, currency: 'INR', provisional: false })).toBe('₹1,25,000');
+  });
+
   it('are written in pricing.ts and nowhere in the prose', () => {
     expect(offenders(({ text }) => /[$₹€£]\s?\d|\bRs\.? ?\d/.test(text))).toEqual([]);
   });

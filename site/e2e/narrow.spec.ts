@@ -49,6 +49,27 @@ test.describe('on the narrowest phone', () => {
   }
 });
 
+test.describe('on the narrowest phone, without a licence', () => {
+  // The longest amount is one in rupees.
+  test.use({ viewport: { width: 320, height: 640 }, timezoneId: 'Asia/Kolkata' });
+
+  test('the plans, a price box and an unlock panel fit', async ({ page }) => {
+    await page.goto('/pricing/', { waitUntil: 'networkidle' });
+    expect(await sideways(page)).toBe(0);
+
+    await page.goto('/xer-viewer/', { waitUntil: 'networkidle' });
+    expect(await sideways(page)).toBe(0);
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Choose a file' }).click();
+    await (await chooser).setFiles(fixture('xer/synthetic.xer'));
+    await page.getByRole('switch', { name: 'Mark critical activities' }).click();
+    const panel = page.locator('.unlock');
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+    expect(await sideways(page)).toBe(0);
+  });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 

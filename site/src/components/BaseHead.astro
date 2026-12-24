@@ -1,5 +1,7 @@
 ---
+import { createHash } from 'node:crypto';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
+import { currencyScript } from '../config/currency';
 import { site } from '../config/site';
 
 interface Props {
@@ -9,10 +11,16 @@ interface Props {
 
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
+
+// This script has to run here, before the first paint, so Astro is not asked to bundle it. Astro adds
+// only the hashes of what it bundles to the page's policy, and the policy refuses any other script.
+const markCurrency = currencyScript();
+Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(markCurrency).digest('base64')}`);
 ---
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script is:inline set:html={markCurrency} />
 <title>{title}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />

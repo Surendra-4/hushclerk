@@ -1,8 +1,9 @@
 ---
 import type { ProductId } from '@odt/license';
+import CurrencySwitch from '../components/CurrencySwitch.astro';
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
-import Offers from '../components/Offers.astro';
+import PlanOffers from '../components/PlanOffers.astro';
 import { tools } from '../config/tools';
 import { pricingPage } from '../content/pricing-page';
 import { headings } from '../content/shared';
@@ -22,7 +23,17 @@ const rows = tools.map((tool) => ({ tool, pricing: pricingPage.tools[tool.id as 
 
   <section class="section" data-flush>
     <div class="container">
-      <h2 class="sr-only">Prices by tool</h2>
+      <h2 class="sr-only">Plans</h2>
+      <CurrencySwitch />
+      <PlanOffers />
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container">
+      <div class="section-head">
+        <h2>{pricingPage.toolsHeading}</h2>
+      </div>
       <div class="price-table">
         {
           rows.map(({ tool, pricing }) => (
@@ -40,9 +51,6 @@ const rows = tools.map((tool) => ({ tool, pricing: pricingPage.tools[tool.id as 
               <div>
                 <h3>{headings.paid}</h3>
                 <p>{pricing.paid.summary}</p>
-              </div>
-              <div class="price-row-offers">
-                <Offers offers={pricing.paid.offers} />
               </div>
             </div>
           ))

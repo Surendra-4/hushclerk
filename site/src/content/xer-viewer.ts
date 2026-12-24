@@ -1,4 +1,3 @@
-import { offers } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /xer-viewer/. */
@@ -22,7 +21,7 @@ export const xerViewer: ToolPageCopy = {
     },
     {
       title: 'Export or compare',
-      text: 'With a licence you can export to Excel or PDF, show the critical path, and compare two versions of the schedule.',
+      text: 'With a paid plan you can export to Excel or PDF, show the critical path, and compare two versions of the schedule.',
     },
   ],
   handles: [
@@ -30,7 +29,7 @@ export const xerViewer: ToolPageCopy = {
     'The activity table, grouped by WBS',
     'A Gantt chart of the schedule',
     'Start and finish dates, durations and float for every activity',
-    'With a licence: export to Excel or PDF, the critical path, and a comparison of two versions',
+    'With a paid plan: export to Excel or PDF, the critical path, and a comparison of two versions',
   ],
   limits: [
     'It is a viewer: it cannot edit the schedule or save a new .xer file.',
@@ -69,11 +68,11 @@ export const xerViewer: ToolPageCopy = {
     {
       question: 'Does it show the critical path?',
       answer:
-        'With a licence, yes, by the definition of critical that the project itself uses in P6. The free view already shows the float of every activity.',
+        'With a paid plan, yes, by the definition of critical that the project itself uses in P6. The free view already shows the float of every activity.',
     },
     {
       question: 'Can I export or print the schedule?',
-      answer: 'With a licence you can export it to Excel or to PDF. Viewing on screen is free.',
+      answer: 'With a paid plan you can export it to Excel or to PDF. Viewing on screen is free.',
     },
     {
       question: 'How does the comparison of two versions work?',
@@ -92,12 +91,11 @@ export const xerViewer: ToolPageCopy = {
   },
   paid: {
     summary: 'Export, critical path and comparison',
-    text: 'A one-time licence adds export to Excel or PDF, the critical path, and a comparison of two versions of a schedule.',
-    offers: offers.xer,
+    text: 'A paid plan adds export to Excel or PDF, the critical path, and a comparison of two versions of a schedule.',
   },
   labels: {
     privacy: 'Your schedule stays on this computer. Nothing is uploaded.',
     emptyState: 'A Primavera P6 schedule: a .xer file',
-    unlockPrompt: 'Viewing is free. Export, the critical path and comparison need a licence.',
+    unlockPrompt: 'Viewing is free. Export, the critical path and comparison need a paid plan.',
   },
 };
