@@ -13,14 +13,28 @@ export type ImageJudge = (address: string) => ImageVerdict;
  */
 const EMBEDDED_BITMAP = /^data:image\/(?:png|jpe?g|gif|webp|bmp|avif|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+=*$/i;
 
-/**
- * Where a link's address is kept in the frame's document, in place of an href. A link there leads
- * nowhere by itself: the page puts a button of its own over it (see link-areas.ts).
- */
-export const LINK_ADDRESS_ATTRIBUTE = 'data-href';
-
 /** An address with a network scheme, or one that borrows the scheme of the page ("//host/x", "\\host\x"). */
 const ON_THE_INTERNET = /^(?:(?:https?|ftp):|[\\/]{2})/i;
+
+/** Addresses a link may carry: web pages, mail and phone links, and places in the message itself. */
+const LINK_ADDRESS = /^(?:https?:|mailto:|tel:|#)/i;
+
+/**
+ * The address a link leads to, or null when it may lead nowhere. It is written as the browser reads
+ * it, so that what the visitor is shown is what would open: a browser leaves tabs and line breaks
+ * out of an address, and "https://good.example<tab>.evil.example" opens good.example.evil.example.
+ */
+export function linkAddress(written: string): string | null {
+  const address = written.trim();
+  if (!LINK_ADDRESS.test(address)) return null;
+  if (address.startsWith('#')) return address;
+  try {
+    return new URL(address).href;
+  } catch {
+    // Not an address a browser could open either.
+    return null;
+  }
+}
 
 function percentDecoded(text: string): string {
   try {

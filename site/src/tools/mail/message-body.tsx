@@ -1,13 +1,15 @@
 import type { MailMessage } from '@odt/mail/model';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Button, Icon } from '../../ui';
-import { FRAME_SANDBOX, STYLE_ATTRIBUTE, assembleBody } from './body/body-document';
+import { Icon } from '../../ui';
+import { LINK_ADDRESS_ATTRIBUTE, STYLE_ATTRIBUTE } from './body/attributes';
+import { FRAME_SANDBOX, assembleBody } from './body/body-document';
 import type { BodyDocument } from './body/body-document';
 import { parseDeclarationText } from './body/css';
-import { linkAreas } from './body/link-areas';
-import type { LinkArea } from './body/link-areas';
+import { LINKS, listenForLinks } from './body/frame-links';
+import { openScrollAreas } from './body/link-areas';
 import { purifyHtml } from './body/purify';
-import { LINK_ADDRESS_ATTRIBUTE } from './body/urls';
+import type { FollowedLink } from './link-bar';
+import { LinkCovers } from './link-covers';
 import type { MailStore } from './store';
 
 /** Picture types a message's own pictures are shown as. Anything else stays an attachment to save. */
@@ -69,7 +71,10 @@ function dress(frame: HTMLIFrameElement, sheets: readonly string[]): void {
     `font-size: ${page.fontSize}; line-height: 1.5; overflow-wrap: break-word } ` +
     `body { margin: 0; padding: ${page.getPropertyValue('--space-4')} } ` +
     // A link has no href here, so it is given the look of one. ":where" lets any rule of the message win.
-    `:where(a[${LINK_ADDRESS_ATTRIBUTE}]) { color: ${page.getPropertyValue('--accent-ink')}; text-decoration: underline } ` +
+    `:where(${LINKS}) { color: ${page.getPropertyValue('--accent-ink')}; text-decoration: underline; cursor: pointer } ` +
+    // Where the focus is has to be seen whatever the message says.
+    `${LINKS}:focus-visible { outline: 2px solid ${page.getPropertyValue('--accent')} !important; ` +
+    `outline-offset: 2px !important; border-radius: ${page.getPropertyValue('--r-sm')} } ` +
     `blockquote { margin-inline: 0; padding-inline-start: ${page.getPropertyValue('--space-3')}; ` +
     `border-inline-start: 2px solid ${page.getPropertyValue('--line-strong')} }`;
   try {
@@ -125,69 +130,11 @@ function fit(box: HTMLElement, scaled: HTMLElement, doc: Document): void {
   box.style.height = `${Math.ceil(height * Math.min(scale, 1))}px`;
 }
 
-interface LinkBarProps {
-  address: string;
-  onClose: () => void;
-}
-
-/** Where a link in the message leads, shown before anything is opened. Only the visitor opens it. */
-function LinkBar({ address, onClose }: LinkBarProps) {
-  const [copied, setCopied] = useState(false);
-  const bar = useRef<HTMLDivElement>(null);
-  const web = /^https?:/i.test(address);
-
-  useEffect(() => {
-    setCopied(false);
-    bar.current?.querySelector<HTMLElement>('a, button')?.focus();
-  }, [address]);
-
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(address);
-      setCopied(true);
-    } catch {
-      // The browser refused the clipboard. The address is on screen and can be selected by hand.
-    }
-  };
-
-  return (
-    <div ref={bar} class="mail-link" role="group" aria-label="Link in this message">
-      <p class="mail-link-text">
-        This link goes to <span class="mail-link-address">{address}</span>
-      </p>
-      <div class="toolbar">
-        {web && (
-          <Button size="sm" icon="external" href={address} target="_blank" rel="noopener noreferrer">
-            Open in a new tab
-          </Button>
-        )}
-        <Button size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy address'}
-        </Button>
-        <Button size="sm" variant="ghost" iconOnly icon="x" aria-label="Close" onClick={onClose} />
-      </div>
-    </div>
-  );
-}
-
-interface LinkCoverProps {
-  area: LinkArea;
-  onFollow: (address: string) => void;
-}
-
-/** Lies over one rectangle of a link in the frame and takes its clicks. The first of a link takes the keyboard too. */
-function LinkCover({ area, onFollow }: LinkCoverProps) {
-  const { address, label, left, top, width, height } = area;
-  const style = { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` };
-  const onClick = (): void => onFollow(address);
-  if (label === null) return <span class="mail-link-cover" style={style} aria-hidden="true" onClick={onClick} />;
-  return <button type="button" class="mail-link-cover" style={style} aria-label={label} onClick={onClick} />;
-}
-
 interface HtmlBodyProps {
   message: MailMessage;
   html: string;
   store: MailStore;
+  onFollow: (link: FollowedLink) => void;
 }
 
 /**
@@ -195,11 +142,12 @@ interface HtmlBodyProps {
  * and shown in a frame that can run nothing and load nothing but the pictures the message
  * brought with it.
  */
-function HtmlBody({ message, html, store }: HtmlBodyProps) {
+function HtmlBody({ message, html, store, onFollow }: HtmlBodyProps) {
   const [body, setBody] = useState<BodyDocument | 'unsafe' | null>(null);
-  const [dressed, setDressed] = useState(false);
-  const [links, setLinks] = useState<LinkArea[]>([]);
-  const [link, setLink] = useState<string | null>(null);
+  // How the links are answered, once the frame's document has its styles: in the text, or through covers over them.
+  const [answered, setAnswered] = useState<'in-text' | 'through-covers' | null>(null);
+  const [hasLinks, setHasLinks] = useState(false);
+  const [width, setWidth] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   // As wide as the box, and of no height whatever the message.
   const ruler = useRef<HTMLDivElement>(null);
@@ -230,22 +178,23 @@ function HtmlBody({ message, html, store }: HtmlBodyProps) {
     };
   }, [message, html, store]);
 
-  // The frame's document changes size with the pane, never by itself: nothing in it can run.
+  // The frame is fitted anew for every width of the pane. A message that a rule of its own makes
+  // longer under the mouse is not followed: until the mouse leaves, it scrolls in the frame.
   useLayoutEffect(() => {
     const doc = frame.current?.contentDocument;
-    if (!dressed || box.current === null || ruler.current === null || scaled.current === null || !doc) return;
+    if (answered === null || box.current === null || ruler.current === null || scaled.current === null || !doc) return;
     const [outer, inner] = [box.current, scaled.current];
     // Sized before it is observed: its height can bring the pane a scroll bar, which takes from the width.
     fit(outer, inner, doc);
     // Called once at the start, and then for every new width.
     const observer = new ResizeObserver(() => {
       fit(outer, inner, doc);
-      setLinks(linkAreas(doc));
+      setWidth(outer.clientWidth);
     });
     // Not the box itself: `fit` changes its height, which a browser reports as an error when the box is observed.
     observer.observe(ruler.current);
     return () => observer.disconnect();
-  }, [dressed]);
+  }, [answered]);
 
   if (body === null) return <div class="mail-body-wait skeleton" aria-hidden="true" />;
   if (body === 'unsafe') {
@@ -262,10 +211,24 @@ function HtmlBody({ message, html, store }: HtmlBodyProps) {
     );
   }
 
-  const follow = (address: string): void => {
-    const doc = frame.current?.contentDocument;
-    if (!address.startsWith('#')) setLink(address);
-    else if (doc) showPlace(doc, address);
+  const follow = (link: HTMLElement, focusBack: () => void): void => {
+    const address = link.getAttribute(LINK_ADDRESS_ATTRIBUTE) ?? '';
+    if (address.startsWith('#')) showPlace(link.ownerDocument, address);
+    else onFollow({ address, focusBack });
+  };
+
+  const show = (loaded: HTMLIFrameElement): void => {
+    const doc = loaded.contentDocument;
+    if (doc === null) return;
+    try {
+      dress(loaded, body.styleSheets);
+    } finally {
+      // Shown however the styling went: the markup in the frame is clean with or without it.
+      const heard = listenForLinks(doc, (link) => follow(link, () => link.focus({ preventScroll: true })));
+      if (!heard) openScrollAreas(doc);
+      setHasLinks(doc.querySelector(LINKS) !== null);
+      setAnswered(heard ? 'in-text' : 'through-covers');
+    }
   };
 
   return (
@@ -276,32 +239,22 @@ function HtmlBody({ message, html, store }: HtmlBodyProps) {
           Images from the internet are not loaded.
         </p>
       )}
-      {link !== null && <LinkBar address={link} onClose={() => setLink(null)} />}
-      <div ref={box} class="mail-frame-box" data-ready={dressed ? '' : undefined}>
+      <div ref={box} class="mail-frame-box" data-ready={answered === null ? undefined : ''}>
         <div ref={ruler} />
         <div ref={scaled} class="mail-frame-scaled">
           <iframe
             ref={frame}
             class="mail-frame"
             title="Message body"
+            // With nothing in it to focus, the frame would be a stop of the Tab key at which nothing happens.
+            tabIndex={hasLinks && answered === 'in-text' ? undefined : -1}
             sandbox={FRAME_SANDBOX}
             referrerpolicy="no-referrer"
             srcdoc={body.srcdoc}
-            onLoad={(event) => {
-              try {
-                dress(event.currentTarget, body.styleSheets);
-              } finally {
-                // Shown however the styling went: the markup in the frame is clean with or without it.
-                setDressed(true);
-              }
-            }}
+            onLoad={(event) => show(event.currentTarget)}
           />
-          {links.length > 0 && (
-            <div role="group" aria-label="Links in this message">
-              {links.map((area, index) => (
-                <LinkCover key={index} area={area} onFollow={follow} />
-              ))}
-            </div>
+          {answered === 'through-covers' && frame.current !== null && (
+            <LinkCovers frame={frame.current} width={width} onFollow={follow} />
           )}
         </div>
       </div>
@@ -312,12 +265,14 @@ function HtmlBody({ message, html, store }: HtmlBodyProps) {
 export interface MessageBodyProps {
   message: MailMessage;
   store: MailStore;
+  /** The visitor clicked a link that leads out of the message. */
+  onFollow: (link: FollowedLink) => void;
 }
 
 /** The body of a message: its HTML when it has any, otherwise its text with the line breaks it was written with. */
-export function MessageBody({ message, store }: MessageBodyProps) {
+export function MessageBody({ message, store, onFollow }: MessageBodyProps) {
   if (message.html !== null && message.html.trim() !== '') {
-    return <HtmlBody key={message.id} message={message} html={message.html} store={store} />;
+    return <HtmlBody key={message.id} message={message} html={message.html} store={store} onFollow={onFollow} />;
   }
   if (message.text !== null && message.text.trim() !== '') return <pre class="mail-text">{message.text}</pre>;
   return <p class="mail-body-note">This message has no text.</p>;

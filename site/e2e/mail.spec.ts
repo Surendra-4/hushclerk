@@ -70,18 +70,20 @@ function watchForErrors(page: Page): string[] {
 }
 
 /**
- * What the console holds after messages with `count` style attributes between them were opened:
- * nothing, but for one line each in WebKit. DOMPurify parses a message in a document that is never
- * shown, and WebKit alone holds the page's policy against the style attributes there. Nothing is
- * lost by it: the tool reads their text and applies it to the frame itself, which the tests see in
- * the colours on screen. A style refused on the page would be told in the same words, so the lines
- * are counted and not passed over.
+ * What the console holds once the figures message has been opened: nothing, but for one line in
+ * WebKit. DOMPurify parses a message in a document that is never shown, and WebKit alone holds the
+ * page's policy against a style attribute there. Nothing is lost by it: the tool reads the text of
+ * the attribute and applies it to the frame itself, which the tests see in the colours on screen.
+ *
+ * It is one line because the message has one style attribute, with no spaces around its value:
+ * DOMPurify would set a value it has trimmed again, and have it refused again. A style refused on
+ * the page would be told in the same words, and be a line too many.
  */
-function consoleAfterStyles(browserName: string, count: number): string[] {
+function consoleAfterFigures(browserName: string): string[] {
   const refused =
     "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src " +
     'directive of the Content Security Policy.';
-  return browserName === 'webkit' ? Array<string>(count).fill(refused) : [];
+  return browserName === 'webkit' ? [refused] : [];
 }
 
 /** Loads a mail page and waits until the tool has taken over from the page as the server drew it. */
@@ -177,38 +179,97 @@ async function expectLogo(page: Page): Promise<void> {
   await expect(async () => expect((await frameFacts(page)).logoWidth).toBe(48)).toPass();
 }
 
-/** The buttons that answer for the links of the open message, one for each link. */
-const links = (page: Page): Locator =>
-  reading(page).getByRole('group', { name: 'Links in this message' }).getByRole('button');
+/**
+ * Makes the browser treat the listeners that the page puts on the document of a message as Safari
+ * did before WebKit was corrected in November 2026: they are never called. The browsers that run
+ * these tests all call them, and Safari's visitors depend on what the tool does when they are not.
+ */
+async function deafenMessages(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentDocument');
+    Object.defineProperty(HTMLIFrameElement.prototype, 'contentDocument', {
+      ...own,
+      get(this: HTMLIFrameElement) {
+        const doc: Document | null = own?.get?.call(this);
+        if (doc !== null) doc.addEventListener = () => {};
+        return doc;
+      },
+    });
+  });
+}
+
+/** The two ways in which the links of a message are answered. See src/tools/mail/body/frame-links.ts. */
+const WAYS = [
+  { way: 'in the text', covered: false },
+  { way: 'through covers, as in Safari before the correction', covered: true },
+];
+
+/** What lies over the links of the open message where the page cannot listen inside it: one for each link. */
+const covers = (page: Page): Locator =>
+  reading(page).getByRole('group', { name: 'Links in this message' }).getByRole('link');
 
 /**
- * Clicks on what `selector` finds in the open message, on the first or the last line it is broken
- * over, with the mouse and where a visitor sees it.
+ * Brings what `selector` finds in the open message to the middle of the pane, and says where on the
+ * screen the first or the last line of it is once everything stands still.
  */
-async function clickInMessage(page: Page, selector: string, line: 'first' | 'last' = 'first'): Promise<void> {
-  await expect(links(page).first()).toBeVisible();
-  const spot = await page.evaluate(
-    ([selector, line]) => {
+async function placeInMessage(page: Page, selector: string, line: 'first' | 'last' = 'first'): Promise<{ x: number; y: number }> {
+  await expect(page.locator('.mail-frame-box')).toHaveAttribute('data-ready', '');
+  return page.evaluate(
+    async ([selector, line]) => {
+      const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
       const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
       const target = frame?.contentDocument?.querySelector(selector) ?? null;
       if (frame === null || target === null) throw new Error(`The message has no ${selector}`);
-      target.scrollIntoView({ block: 'center' });
-      const lines = [...target.getClientRects()];
-      const inner = line === 'first' ? lines[0] : lines[lines.length - 1];
-      const outer = frame.getBoundingClientRect();
-      const scale = outer.width / frame.offsetWidth;
-      return {
-        x: outer.left + (inner.left + inner.width / 2) * scale,
-        y: outer.top + (inner.top + inner.height / 2) * scale,
+      // The links answer once they are links in the text, or have their covers.
+      const answers = (): boolean =>
+        frame.contentDocument?.querySelector('a[role="link"]') !== null || document.querySelector('.mail-link-cover') !== null;
+      while (!answers()) await nextFrame();
+      const place = (): { x: number; y: number } => {
+        const lines = [...target.getClientRects()];
+        const inner = line === 'first' ? lines[0] : lines[lines.length - 1];
+        const outer = frame.getBoundingClientRect();
+        const scale = outer.width / frame.offsetWidth;
+        return {
+          x: outer.left + (inner.left + inner.width / 2) * scale,
+          y: outer.top + (inner.top + inner.height / 2) * scale,
+        };
       };
+      target.scrollIntoView({ block: 'center' });
+      let now = place();
+      for (let still = 0; still < 3; ) {
+        await nextFrame();
+        const next = place();
+        still = next.x === now.x && next.y === now.y ? still + 1 : 0;
+        now = next;
+      }
+      return now;
     },
     [selector, line] as const,
   );
-  await page.mouse.click(spot.x, spot.y);
 }
+
+/** Clicks with the mouse on what `selector` finds in the open message, where a visitor sees it. */
+async function clickInMessage(page: Page, selector: string, line: 'first' | 'last' = 'first'): Promise<void> {
+  const { x, y } = await placeInMessage(page, selector, line);
+  await page.mouse.click(x, y);
+}
+
+/** The address of the link that has the focus, be it in the message or a cover over it. */
+const focusedLink = (page: Page): Promise<string | null> =>
+  page.evaluate(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLIFrameElement) return active.contentDocument?.activeElement?.getAttribute('data-href') ?? null;
+    return active?.classList.contains('mail-link-cover') ? active.getAttribute('title') : null;
+  });
 
 /** The bar that shows where the link just clicked leads. */
 const linkBar = (page: Page): Locator => reading(page).getByRole('group', { name: 'Link in this message' });
+
+/** Waits until the bar shows `address` and has the focus, which is the last thing a click on a link brings about. */
+async function expectLinkTo(page: Page, address: string): Promise<void> {
+  await expect(linkBar(page).locator('.mail-link-address')).toHaveText(address);
+  await expect(linkBar(page)).toBeFocused();
+}
 
 /** The header of the open message, as label and value pairs. */
 async function shownFields(page: Page): Promise<Record<string, string>> {
@@ -343,9 +404,12 @@ test('an Outlook for Mac archive opens as an inbox that shows what the reader fi
   // Nothing in the message was asked for: not the pictures, not the style sheet, not the link.
   expect(requests.filter((url) => url.includes(TRACKER) || url.includes('northwind.example'))).toEqual([]);
 
-  // A plain-text message keeps its line breaks.
+  // A plain-text message keeps its line breaks. A link left open in the message before goes with it.
+  await clickInMessage(page, 'a');
+  await expectLinkTo(page, REPORT_LINK);
   const lunch = await mailbox.message(rows[1].id);
   await openRow(page, 1, LUNCH_MESSAGE.subject);
+  await expect(link).toHaveCount(0);
   expect(await reading(page).locator('pre').evaluate((element) => element.textContent)).toBe(lunch.text);
   expect(lunch.text).toContain('\n  - half past twelve');
 
@@ -373,101 +437,234 @@ test('an Outlook for Mac archive opens as an inbox that shows what the reader fi
   await folders(page).getByRole('button', { name: 'Drafts' }).click();
   await expect(page.getByRole('heading', { name: 'No messages' })).toBeVisible();
 
-  expect(errors).toEqual(consoleAfterStyles(browserName, 1));
+  expect(errors).toEqual(consoleAfterFigures(browserName));
 });
 
-/** A message whose links are the awkward ones: over several lines, a picture, one out of sight above another, a place further down. */
-const LINKS_MESSAGE: SampleMessage = {
-  subject: 'Links of every kind',
+const linkMessage = (subject: string, style: string, body: string[]): SampleMessage => ({
+  subject,
   from: FIGURES_MESSAGE.from,
   to: FIGURES_MESSAGE.to,
   sent: '2024-03-22T08:00:00',
-  html: [
-    '<html><head><style>a:link { color: #b00020; text-decoration: none } .cut-off { max-height: 0; overflow: hidden }</style></head><body>',
-    `<p>Please read <a id="long" href="https://northwind.example/long">${'the report on the third quarter '.repeat(12)}</a> today.</p>`,
-    '<p><a href="https://northwind.example/logo"><img src="cid:logo@northwind.example" alt="Northwind logo" width="48" height="48"></a></p>',
-    '<div class="cut-off"><a href="https://northwind.example/unseen">Nobody sees this</a></div>',
-    '<div><a id="lucia" href="mailto:lucia@contoso.example">Write to Lucia</a></div>',
-    '<p><a id="down" href="#notes">Go to the notes</a></p>',
-    '<table><tr><td height="2000">A long way</td></tr></table>',
-    '<p><a name="notes"></a><b id="there">The notes</b></p>',
-    '<table><tr><td height="2000">And further</td></tr></table>',
-    '</body></html>',
-  ].join('\r\n'),
+  html: `<html><head><style>${style}</style></head><body>\r\n${body.join('\r\n')}\r\n</body></html>`,
   attachments: [LOGO],
   labels: 'Inbox',
-};
-
-test('a link answers wherever its words are, and the message stays where it is', async ({ page, requests }) => {
-  const errors = watchForErrors(page);
-  await openTool(page, '/msg-to-pdf/');
-  await chooseFiles(page, page.getByRole('button', { name: 'Choose files' }), [picked('links.eml', emlOf(LINKS_MESSAGE, 0))]);
-  await openRow(page, 0, LINKS_MESSAGE.subject);
-
-  // By keyboard and by ear each link is one button, named by its words. The one nobody can see is not there.
-  await expect(links(page)).toHaveCount(4);
-  await expect(links(page).nth(0)).toHaveAccessibleName(/^the report on the third quarter/);
-  await expect(links(page).nth(1)).toHaveAccessibleName('Northwind logo');
-  await expect(links(page).nth(2)).toHaveAccessibleName('Write to Lucia');
-  await expect(links(page).nth(3)).toHaveAccessibleName('Go to the notes');
-
-  // What the message says about ":link" is seen on its links.
-  const look = (): Promise<{ colour: string; line: string; lines: number }> =>
-    page.evaluate(() => {
-      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
-      const link = frame?.contentDocument?.getElementById('long');
-      const style = link ? frame?.contentWindow?.getComputedStyle(link) : undefined;
-      return { colour: style?.color ?? '', line: style?.textDecorationLine ?? '', lines: link?.getClientRects().length ?? 0 };
-    });
-  const wide = await look();
-  expect(wide).toMatchObject({ colour: 'rgb(176, 0, 32)', line: 'none' });
-  expect(wide.lines).toBeGreaterThan(1);
-
-  const before = { asked: requests.length, history: await page.evaluate(() => history.length) };
-  const bar = linkBar(page);
-  await clickInMessage(page, '#long', 'first');
-  await expect(bar).toContainText('This link goes to https://northwind.example/long');
-  await clickInMessage(page, 'img');
-  await expect(bar).toContainText('This link goes to https://northwind.example/logo');
-  await clickInMessage(page, '#long', 'last');
-  await expect(bar).toContainText('This link goes to https://northwind.example/long');
-  await clickInMessage(page, '#lucia');
-  await expect(bar).toContainText('This link goes to mailto:lucia@contoso.example');
-  await bar.getByRole('button', { name: 'Close' }).click();
-
-  await links(page).nth(1).focus();
-  await page.keyboard.press('Enter');
-  await expect(bar).toContainText('This link goes to https://northwind.example/logo');
-  await bar.getByRole('button', { name: 'Close' }).click();
-
-  // A place in the message is gone to, and nothing is asked about it.
-  const notesInSight = (): Promise<boolean> =>
-    page.evaluate(() => {
-      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
-      const notes = frame?.contentDocument?.getElementById('there')?.getBoundingClientRect();
-      if (!frame || !notes) return false;
-      const top = frame.getBoundingClientRect().top + notes.top;
-      return top >= 0 && top + notes.height <= innerHeight;
-    });
-  expect(await notesInSight()).toBe(false);
-  await clickInMessage(page, '#down');
-  await expect.poll(notesInSight).toBe(true);
-  await expect(bar).toHaveCount(0);
-
-  // In a narrower pane the words are elsewhere, and so is what answers for them.
-  await page.setViewportSize({ width: 1000, height: 800 });
-  await expect.poll(async () => (await look()).lines).toBeGreaterThan(wide.lines);
-  await expect(async () => {
-    await clickInMessage(page, '#long', 'last');
-    await expect(bar).toContainText('This link goes to https://northwind.example/long', { timeout: 1000 });
-  }).toPass();
-
-  // After all that the frame still holds the message: no click made it, or the page, go anywhere.
-  expect(await page.evaluate(() => history.length)).toBe(before.history);
-  expect(await frameFacts(page)).toMatchObject({ address: 'about:srcdoc', links: [], sources: ['blob'] });
-  expect(requests.slice(before.asked)).toEqual([]);
-  expect(errors).toEqual([]);
 });
+
+/** A row of a table that takes `height` pixels, to put things further down. */
+const gap = (height: number): string => `<table><tr><td height="${height}">Nothing here</td></tr></table>`;
+
+/** The awkward links: over several lines, a picture, out of sight above another, over another, in an area that scrolls. */
+const LINKS_MESSAGE = linkMessage(
+  'Links of every kind',
+  [
+    'a:link { color: #b00020; text-decoration: none }',
+    '.cut-off { max-height: 0; overflow: hidden }',
+    '.pile { position: relative; height: 70px }',
+    '.big { position: absolute; left: 0; top: 0; width: 400px; height: 60px; background: #eeeeee }',
+    '.small { position: absolute; left: 10px; top: 10px; z-index: 1 }',
+    '.area { height: 90px; overflow: auto }',
+    '.gone { display: none }',
+    '.sub { visibility: hidden } .menu:hover .sub { visibility: visible }',
+  ].join(' '),
+  [
+    `<p>Please read <a id="long" href="https://northwind.example/long">${'the report on the <b>third</b> quarter '.repeat(12)}</a> today.</p>`,
+    '<div><a href="https://northwind.example/logo"><img src="cid:logo@northwind.example" alt="Northwind logo" width="48" height="48"> Our <span class="gone">secret</span><div>front page</div></a></div>',
+    '<div class="cut-off"><a href="https://northwind.example/unseen">Nobody sees this</a></div>',
+    '<div><a id="lucia" href="mailto:lucia@contoso.example">Write to Lucia</a></div>',
+    '<div class="pile"><a id="small" class="small" href="https://northwind.example/small">Small</a><a id="big" class="big" href="https://northwind.example/big"></a></div>',
+    `<div class="area"><a id="near" href="https://northwind.example/near">Near</a>${gap(300)}<a id="deep" href="https://northwind.example/deep">Deep</a></div>`,
+    '<p><a id="split" href="https://good.example&#9;.evil.example/path">Not what it seems</a></p>',
+    '<div class="menu" id="menu">Hover here<div class="sub"><a id="sub" href="https://northwind.example/sub">Shown by the mouse</a></div></div>',
+    '<p><a id="down" href="#notes">Go to the notes</a></p>',
+    gap(2000),
+    '<p><a name="notes"></a><b id="there">The notes</b></p>',
+    gap(2000),
+  ],
+);
+
+/** Opens one message by itself on the page for loose message files. */
+async function openLoose(page: Page, message: SampleMessage): Promise<void> {
+  await openTool(page, '/msg-to-pdf/');
+  await chooseFiles(page, page.getByRole('button', { name: 'Choose files' }), [picked('links.eml', emlOf(message, 0))]);
+  await openRow(page, 0, message.subject);
+}
+
+for (const { way, covered } of WAYS) {
+  test(`a link answers wherever its words are, and the message stays where it is: ${way}`, async ({ page, requests }) => {
+    const errors = watchForErrors(page);
+    if (covered) await deafenMessages(page);
+    await openLoose(page, LINKS_MESSAGE);
+    await placeInMessage(page, '#long');
+    const before = { asked: requests.length, history: await page.evaluate(() => history.length) };
+
+    // For the keyboard and by ear. In the text a link is a link among the words around it; over it, a cover says the same.
+    if (covered) {
+      await expect(covers(page)).toHaveCount(9);
+      await expect(covers(page).nth(0)).toHaveAccessibleName(/^the report on the third quarter the report/);
+      await expect(covers(page).nth(1)).toHaveAccessibleName('Northwind logo Our front page');
+      await expect(covers(page).nth(2)).toHaveAccessibleName('Write to Lucia');
+      await expect(covers(page).nth(4)).toHaveAccessibleName('https://northwind.example/big');
+    } else {
+      await expect(page.locator('.mail-link-cover')).toHaveCount(0);
+      const roles = await page.evaluate(() => {
+        const doc = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]')?.contentDocument;
+        return [...(doc?.querySelectorAll('a[data-href]') ?? [])].map((link) => `${link.getAttribute('role')} ${link.getAttribute('tabindex')}`);
+      });
+      expect(new Set(roles)).toEqual(new Set(['link 0']));
+    }
+
+    // What the message says about ":link" is seen on its links.
+    const look = (): Promise<{ colour: string; line: string; height: number }> =>
+      page.evaluate(() => {
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
+        const link = frame?.contentDocument?.getElementById('long');
+        const style = link ? frame?.contentWindow?.getComputedStyle(link) : undefined;
+        return { colour: style?.color ?? '', line: style?.textDecorationLine ?? '', height: link?.getBoundingClientRect().height ?? 0 };
+      });
+    const wide = await look();
+    expect(wide).toMatchObject({ colour: 'rgb(176, 0, 32)', line: 'none' });
+    expect(wide.height).toBeGreaterThan(60);
+
+    for (const [selector, line, address] of [
+      ['#long', 'first', 'https://northwind.example/long'],
+      ['img', 'first', 'https://northwind.example/logo'],
+      ['#long', 'last', 'https://northwind.example/long'],
+      ['#lucia', 'first', 'mailto:lucia@contoso.example'],
+      ['#small', 'first', 'https://northwind.example/small'],
+      ['#big', 'first', 'https://northwind.example/big'],
+      ['#deep', 'first', 'https://northwind.example/deep'],
+      ['#near', 'first', 'https://northwind.example/near'],
+      ['#split', 'first', 'https://good.example.evil.example/path'],
+    ] as const) {
+      await clickInMessage(page, selector, line);
+      await expectLinkTo(page, address);
+    }
+    const open = linkBar(page).getByRole('link', { name: 'Open in a new tab' });
+    await expect(open).toHaveAttribute('href', 'https://good.example.evil.example/path');
+
+    // A link that a rule of the message shows under the mouse. No cover can be put over it in time.
+    if (!covered) {
+      const menu = await placeInMessage(page, '#menu');
+      await page.mouse.move(menu.x, menu.y);
+      await clickInMessage(page, '#sub');
+      await expectLinkTo(page, 'https://northwind.example/sub');
+    }
+
+    // The Tab key goes from the attachment to the first link. The focus comes back to where the bar was called from.
+    await reading(page).getByTitle(`Save ${LOGO.name}`).focus();
+    await page.keyboard.press('Tab');
+    expect(await focusedLink(page)).toBe('https://northwind.example/long');
+    await page.keyboard.press('Tab');
+    expect(await focusedLink(page)).toBe('https://northwind.example/logo');
+    await page.keyboard.press('Enter');
+    await expectLinkTo(page, 'https://northwind.example/logo');
+    await page.keyboard.press('Escape');
+    await expect(linkBar(page)).toHaveCount(0);
+    expect(await focusedLink(page)).toBe('https://northwind.example/logo');
+    await clickInMessage(page, '#lucia');
+    await expectLinkTo(page, 'mailto:lucia@contoso.example');
+    await linkBar(page).getByRole('button', { name: 'Close' }).click();
+    await expect(linkBar(page)).toHaveCount(0);
+    expect(await focusedLink(page)).toBe('mailto:lucia@contoso.example');
+
+    // A place in the message is gone to, and nothing is asked about it.
+    const notesInSight = (): Promise<boolean> =>
+      page.evaluate(() => {
+        const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Message body"]');
+        const notes = frame?.contentDocument?.getElementById('there')?.getBoundingClientRect();
+        if (!frame || !notes) return false;
+        const top = frame.getBoundingClientRect().top + notes.top;
+        return top >= 0 && top + notes.height <= innerHeight;
+      });
+    expect(await notesInSight()).toBe(false);
+    await clickInMessage(page, '#down');
+    await expect.poll(notesInSight).toBe(true);
+    await expect(linkBar(page)).toHaveCount(0);
+
+    // In a narrower pane the words are elsewhere, and so is what answers for them.
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect.poll(async () => (await look()).height).toBeGreaterThan(wide.height);
+    await expect(async () => {
+      await clickInMessage(page, '#long', 'last');
+      await expect(linkBar(page)).toContainText('https://northwind.example/long', { timeout: 1000 });
+    }).toPass();
+
+    // After all that the frame still holds the message: no click made it, or the page, go anywhere.
+    expect(await page.evaluate(() => history.length)).toBe(before.history);
+    expect(await frameFacts(page)).toMatchObject({ address: 'about:srcdoc', links: [], sources: ['blob'] });
+    expect(requests.slice(before.asked)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test(`a second click on a link opens nothing, and the message does not move: ${way}`, async ({ page, requests }) => {
+    const errors = watchForErrors(page);
+    const tabs: Page[] = [];
+    page.context().on('page', (tab) => tabs.push(tab));
+    if (covered) await deafenMessages(page);
+    // The lines fill the pane from side to side, so that a link lies under every place the bar can take.
+    const lines = Array.from({ length: 60 }, (_, n) => `<a class="line" id="n${n}" href="https://northwind.example/${n}">Line ${n}</a>`);
+    await openLoose(page, linkMessage('Many lines', '.line { display: block; padding: 10px }', lines));
+    const asked = requests.length;
+    const bar = linkBar(page);
+    const scrolled = (): Promise<number[]> =>
+      page.evaluate(() => [document.querySelector('.mail-message')?.scrollTop ?? -1, window.scrollY]);
+
+    // The first line, where the bar once came between the two clicks and took the second.
+    const top = await placeInMessage(page, '#n0');
+    await page.mouse.dblclick(top.x, top.y);
+    await expectLinkTo(page, 'https://northwind.example/0');
+    await page.mouse.click(top.x, top.y);
+    await expectLinkTo(page, 'https://northwind.example/0');
+
+    // A line far down: the bar comes to the reader, at the foot of the pane, and nothing else moves.
+    const low = await placeInMessage(page, '#n40');
+    const at = await scrolled();
+    expect(at[0]).toBeGreaterThan(500);
+    await page.mouse.click(low.x, low.y);
+    await expectLinkTo(page, 'https://northwind.example/40');
+    expect(await scrolled()).toEqual(at);
+    const [barBox, paneBox] = [await bar.boundingBox(), await reading(page).boundingBox()];
+    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeCloseTo((paneBox?.y ?? 0) + (paneBox?.height ?? 0), 0);
+
+    // A line at the foot has the bar come over it, with the way out right under the mouse. The
+    // window hears each click last: it notes whether the click would have opened a tab, and lets none do so.
+    const exit = await bar.getByRole('link', { name: 'Open in a new tab' }).boundingBox();
+    const spot = { x: (exit?.x ?? 0) + (exit?.width ?? 0) / 2, y: (exit?.y ?? 0) + (exit?.height ?? 0) / 2 };
+    await page.evaluate(() => {
+      window.addEventListener('click', (event) => {
+        if ((event.target as Element).closest('.mail-link a') === null) return;
+        document.body.dataset.exit = event.defaultPrevented ? 'shut' : 'open';
+        event.preventDefault();
+      });
+    });
+    const body = page.locator('body');
+    // Tried again if a busy machine let half a second pass between the two clicks.
+    await expect(async () => {
+      await bar.getByRole('button', { name: 'Close' }).click();
+      await expect(bar).toHaveCount(0);
+      await page.mouse.dblclick(spot.x, spot.y);
+      await expect(body).toHaveAttribute('data-exit', 'shut', { timeout: 100 });
+    }).toPass();
+    await expect(async () => {
+      await page.mouse.click(spot.x, spot.y);
+      await expect(body).toHaveAttribute('data-exit', 'open', { timeout: 100 });
+    }).toPass();
+
+    // Enter held down until it repeats: the bar comes, and the key presses nothing in it.
+    await bar.getByRole('button', { name: 'Close' }).click();
+    await page.evaluate(() => delete document.body.dataset.exit);
+    await page.keyboard.down('Enter');
+    await expect(bar).toBeFocused();
+    for (let repeat = 0; repeat < 5; repeat++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(bar).toBeFocused();
+    await expect(body).not.toHaveAttribute('data-exit');
+
+    expect(tabs).toEqual([]);
+    expect(requests.slice(asked)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('the filter finds messages by sender or subject, and what it finds can be ticked at once', async ({ page }) => {
   const errors = watchForErrors(page);
@@ -735,7 +932,7 @@ test('a Google Takeout mbox opens under its labels, and exports each message onc
   await expect(page.getByText('1 file was left out')).toBeVisible();
   await expect(page.getByText('notes.mbox: not an mbox file')).toBeVisible();
 
-  expect(errors).toEqual(consoleAfterStyles(browserName, 1));
+  expect(errors).toEqual(consoleAfterFigures(browserName));
 });
 
 test('loose message files open as one list and convert to PDF', async ({ page, requests, browserName }) => {
@@ -784,7 +981,7 @@ test('loose message files open as one list and convert to PDF', async ({ page, r
   }
   await expect(side.getByText('3 messages were exported.')).toBeVisible();
 
-  expect(errors).toEqual(consoleAfterStyles(browserName, 1));
+  expect(errors).toEqual(consoleAfterFigures(browserName));
 });
 
 /** Real .msg files from the corpus on the build server, smallest first. */
@@ -888,7 +1085,7 @@ test('the whole job runs with the network switched off', async ({ page, context,
   await openRow(page, 1, LUNCH_MESSAGE.subject);
 
   expect(asked).toEqual([]);
-  expect(errors).toEqual(consoleAfterStyles(browserName, 1));
+  expect(errors).toEqual(consoleAfterFigures(browserName));
 });
 
 test('a file that is not mail is turned down with the reason, and the next one still opens', async ({ page }) => {
@@ -930,8 +1127,12 @@ test.describe('on a phone', () => {
     expect(frame?.width ?? Infinity).toBeLessThanOrEqual((box?.width ?? 0) + 1);
     expect(await fits()).toBe(true);
     // Its links answer where they are drawn, not where they would be at full size.
-    await clickInMessage(page, 'a');
-    await expect(linkBar(page)).toContainText(`This link goes to ${REPORT_LINK}`);
+    const { x, y } = await placeInMessage(page, 'a');
+    const scrolled = await page.evaluate(() => window.scrollY);
+    await page.mouse.click(x, y);
+    await expectLinkTo(page, REPORT_LINK);
+    await expect(linkBar(page)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
     await page.getByRole('button', { name: 'Back to the list' }).click();
     await expect(grid(page)).toBeVisible();
     await expect(grid(page)).toBeFocused();
@@ -941,6 +1142,6 @@ test.describe('on a phone', () => {
     expect(await shownRow(page, 0)).toEqual(rowText((await mailbox.list(projects?.id ?? '', 0, 1))[0]));
     await expect(exportPanel(page).getByRole('button', { name: 'Export 3 messages as EML' })).toBeVisible();
     expect(await fits()).toBe(true);
-    expect(errors).toEqual(consoleAfterStyles(browserName, 1));
+    expect(errors).toEqual(consoleAfterFigures(browserName));
   });
 });

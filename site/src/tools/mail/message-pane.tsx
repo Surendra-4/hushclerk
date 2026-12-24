@@ -1,7 +1,9 @@
 import { formatBytes } from '@odt/app-kit';
 import type { AttachmentInfo, MailAddress, MailMessage } from '@odt/mail/model';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button, counted, EmptyState, Notice } from '../../ui';
+import { LinkBar } from './link-bar';
+import type { FollowedLink } from './link-bar';
 import { MessageBody } from './message-body';
 import type { MailStore, Reading } from './store';
 import { addressText, fullDate } from './words';
@@ -91,9 +93,10 @@ function Attachments({ store, message }: AttachmentsProps) {
 interface ShownProps {
   store: MailStore;
   message: MailMessage;
+  onFollow: (link: FollowedLink) => void;
 }
 
-function Shown({ store, message }: ShownProps) {
+function Shown({ store, message, onFollow }: ShownProps) {
   return (
     <article class="mail-article">
       <header class="mail-head">
@@ -112,7 +115,7 @@ function Shown({ store, message }: ShownProps) {
         </dl>
         <Attachments store={store} message={message} />
       </header>
-      <MessageBody message={message} store={store} />
+      <MessageBody message={message} store={store} onFollow={onFollow} />
     </article>
   );
 }
@@ -130,44 +133,57 @@ export interface MessagePaneProps {
  */
 export function MessagePane({ store, reading, onBack }: MessagePaneProps) {
   const pane = useRef<HTMLDivElement>(null);
+  const [link, setLink] = useState<FollowedLink | null>(null);
   const id = reading.kind === 'none' ? null : reading.kind === 'shown' ? reading.message.id : reading.summary.id;
 
-  // Each message starts at its top, whatever was scrolled to in the one before.
-  useEffect(() => {
+  // Each message starts at its top and without a link, whatever was scrolled to or clicked in the one before.
+  useLayoutEffect(() => {
     pane.current?.scrollTo({ top: 0 });
+    setLink(null);
   }, [id]);
 
   return (
-    <div ref={pane} class="mail-message scroll" aria-label="Message" role="region">
-      {reading.kind !== 'none' && (
-        <div class="mail-back">
-          <Button size="sm" variant="ghost" icon="arrow-left" onClick={onBack}>
-            Back to the list
-          </Button>
-        </div>
+    <div class="mail-reading" aria-label="Message" role="region">
+      <div ref={pane} class="mail-message scroll">
+        {reading.kind !== 'none' && (
+          <div class="mail-back">
+            <Button size="sm" variant="ghost" icon="arrow-left" onClick={onBack}>
+              Back to the list
+            </Button>
+          </div>
+        )}
+        {reading.kind === 'none' && (
+          <EmptyState icon="mail" title="No message open" text="Choose a message in the list to read it here." />
+        )}
+        {reading.kind === 'loading' && (
+          <div class="mail-head" aria-busy="true">
+            <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
+            <p class="sr-only" role="status">
+              Opening the message
+            </p>
+            <div class="mail-body-wait skeleton" aria-hidden="true" />
+          </div>
+        )}
+        {reading.kind === 'failed' && (
+          <div class="mail-head">
+            <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
+            <Notice tone="danger" title={reading.problem.message}>
+              <p>{reading.problem.advice}</p>
+            </Notice>
+          </div>
+        )}
+        {/* Keyed, so that a recipient list unfolded in one message starts folded in the next. */}
+        {reading.kind === 'shown' && <Shown key={reading.message.id} store={store} message={reading.message} onFollow={setLink} />}
+      </div>
+      {link !== null && (
+        <LinkBar
+          link={link}
+          onClose={() => {
+            setLink(null);
+            link.focusBack();
+          }}
+        />
       )}
-      {reading.kind === 'none' && (
-        <EmptyState icon="mail" title="No message open" text="Choose a message in the list to read it here." />
-      )}
-      {reading.kind === 'loading' && (
-        <div class="mail-head" aria-busy="true">
-          <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
-          <p class="sr-only" role="status">
-            Opening the message
-          </p>
-          <div class="mail-body-wait skeleton" aria-hidden="true" />
-        </div>
-      )}
-      {reading.kind === 'failed' && (
-        <div class="mail-head">
-          <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
-          <Notice tone="danger" title={reading.problem.message}>
-            <p>{reading.problem.advice}</p>
-          </Notice>
-        </div>
-      )}
-      {/* Keyed, so that a recipient list unfolded in one message starts folded in the next. */}
-      {reading.kind === 'shown' && <Shown key={reading.message.id} store={store} message={reading.message} />}
     </div>
   );
 }

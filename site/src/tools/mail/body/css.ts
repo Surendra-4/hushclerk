@@ -8,7 +8,7 @@
  * letters), every quote and bracket closed, and every url() rewritten in quotes around an address
  * that was looked up or checked. Anything that does not fit is dropped, never repaired.
  */
-import { LINK_ADDRESS_ATTRIBUTE } from './urls';
+import { LINK_ADDRESS_ATTRIBUTE } from './attributes';
 import type { ImageJudge } from './urls';
 
 /** One declaration of a style attribute or of a rule. */
@@ -38,8 +38,11 @@ const UNSAFE_IN_VALUE = /[\\{}<>!]|\/\*|\*\//;
 /** The same for a selector or the condition of an @media rule, where "url(" has no business either. */
 const UNSAFE_IN_PRELUDE = /[\\<]|\/\*|\*\/|url\(/i;
 
-/** How a message's rules name its links. They have no href in the frame, so there these would match nothing. */
-const LINK_PSEUDO_CLASS = /:(?:any-)?link\b/gi;
+/**
+ * How a selector names links: ":link", ":any-link" and "[href", which would match nothing in the
+ * frame, where links have no href. Quoted text comes first, so that what stands in it is passed over.
+ */
+const LINK_IN_SELECTOR = /"[^"]*"|'[^']*'|:(?:(?:-webkit-|-moz-)?any-)?link(?![\w-])|(\[\s*)href(?=\s*[\]~|^$*=])/gi;
 
 /**
  * The functions a value may call besides url(): colours, arithmetic, gradients, transforms,
@@ -223,6 +226,14 @@ export function parseDeclarationText(text: string): Declaration[] {
   return split(text);
 }
 
+/** A selector with every mention of a link pointed at where the frame keeps its address. */
+function linksRenamed(selector: string): string {
+  return selector.replace(LINK_IN_SELECTOR, (found: string, bracket?: string) => {
+    if (bracket !== undefined) return `${bracket}${LINK_ADDRESS_ATTRIBUTE}`;
+    return found.startsWith(':') ? `[${LINK_ADDRESS_ATTRIBUTE}]` : found;
+  });
+}
+
 function judgedRules(text: string, judge: ImageJudge, nesting: number): CleanStyleSheet {
   const rules: string[] = [];
   let remote = 0;
@@ -248,8 +259,7 @@ function judgedRules(text: string, judge: ImageJudge, nesting: number): CleanSty
     } else {
       const inner = judgedDeclarations(body, judge);
       remote += inner.remote;
-      const selector = prelude.replace(LINK_PSEUDO_CLASS, `[${LINK_ADDRESS_ATTRIBUTE}]`);
-      if (inner.declarations.length > 0) rules.push(`${selector} { ${declarationText(inner.declarations)} }`);
+      if (inner.declarations.length > 0) rules.push(`${linksRenamed(prelude)} { ${declarationText(inner.declarations)} }`);
     }
   }
   return { css: rules.join(' '), remote };

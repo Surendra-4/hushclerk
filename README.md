@@ -132,6 +132,9 @@ Two that a buyer is likely to meet:
 - PDFs written by the mail and schedule tools show Latin, Greek, Cyrillic, Vietnamese and
   Devanagari text. Other scripts need more fonts in `site/src/ui/pdf-fonts.ts`.
 - A licence key cannot be revoked, and nothing stops a buyer from passing one on.
+- In Safari older than the WebKit fix of November 2026, links in a mail message are worked through
+  buttons laid over them. A link that a message only shows or moves while the mouse is over it
+  cannot be clicked there. Newer Safari, Chrome and Firefox use the links in the text itself.
 
 ## Checks on real files
 

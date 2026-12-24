@@ -87,7 +87,8 @@ const ENCRYPTED_PACKAGE = 'EncryptedPackage';
 
 const OFFICE_DOCUMENT = `${NS_OFFICE_RELATIONSHIPS}/officeDocument`;
 
-const extensionOf = (fileName: string): string => fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase();
+/** What follows the last dot of a name, in lower case. A name without one, such as "doc", has no extension. */
+const extensionOf = (fileName: string): string => /\.([^.]*)$/.exec(fileName)?.[1].toLowerCase() ?? '';
 
 /**
  * What the name alone says against a file: that it ends like one of the old formats. Undefined for

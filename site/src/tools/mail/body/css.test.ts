@@ -106,12 +106,25 @@ describe('a style block', () => {
     });
   });
 
-  it('finds the links of a message where the frame keeps them, whichever way a rule names them', () => {
-    const sheet = 'a:link, a:LINK:hover, .x :any-link { color: red } a:visited, .link { color: blue }';
-    expect(cleanStyleSheet(sheet, judge).css).toBe(
-      'a[data-href], a[data-href]:hover, .x [data-href] { color: red } a:visited, .link { color: blue }',
-    );
+  it.each([
+    ['a:link', 'a[data-href]'],
+    ['a:LINK:hover', 'a[data-href]:hover'],
+    ['.x :any-link', '.x [data-href]'],
+    ['a:-webkit-any-link', 'a[data-href]'],
+    ['a:not(:link)', 'a:not([data-href])'],
+    ['a[href]', 'a[data-href]'],
+    ['a[ HREF ^= "tel:"]', 'a[ data-href ^= "tel:"]'],
+    ['a:link[title=":link [href]"]', 'a[data-href][title=":link [href]"]'],
+  ])('finds the links of a message where the frame keeps them: %s', (selector, renamed) => {
+    expect(cleanStyleSheet(`${selector} { color: red }`, judge).css).toBe(`${renamed} { color: red }`);
   });
+
+  it.each(['a:visited', '.link', 'a:link-like', 'a[hreflang]', "a[title=':link']"])(
+    'leaves a selector alone that does not name links by their address: %s',
+    (selector) => {
+      expect(cleanStyleSheet(`${selector} { color: red }`, judge).css).toBe(`${selector} { color: red }`);
+    },
+  );
 
   it('leaves out imports, fonts and every other at-rule', () => {
     const sheet = `

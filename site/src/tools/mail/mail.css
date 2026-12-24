@@ -237,9 +237,13 @@
   color: var(--ink-3);
 }
 
-.mail-message {
+.mail-reading {
   min-inline-size: 0;
   min-block-size: 0;
+}
+
+.mail-message {
+  block-size: 100%;
   font-size: var(--text-control);
 }
 
@@ -335,14 +339,57 @@
   font-size: var(--text-xs);
 }
 
-/* Where a link in the message leads, before anything is opened. */
+/*
+ * Where a link in the message leads, before anything is opened: a bar at the foot of the message,
+ * or of the window while that ends first. The dock takes no room, so the message does not move
+ * when the bar comes and goes.
+ */
+.mail-link-dock {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  block-size: 0;
+}
+
 .mail-link {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--accent-line);
+  border-block-start: 1px solid var(--accent-line);
+  /* The corner of the workspace, inside its border. */
+  border-end-end-radius: calc(var(--r-lg) - 1px);
   background: var(--accent-soft);
+  box-shadow: var(--shadow-up);
   font-size: var(--text-sm);
+}
+
+/* The workspace cuts off what lies outside it, a ring as well. */
+.mail-link:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+  border-end-end-radius: calc(var(--r-lg) - 1px);
+}
+
+/* Last for the keyboard, at the end of the first line for the eye. */
+.mail-link-close {
+  grid-area: 1 / 2;
+  align-self: start;
+  margin-block-start: calc(-1 * var(--space-1));
+  margin-inline-end: calc(-1 * var(--space-2));
+}
+
+.mail-link > .toolbar {
+  grid-column: 1 / -1;
+}
+
+/* An address can run to thousands of characters. Where it leads stands at its start. */
+.mail-link-text {
+  max-block-size: 4.5lh;
+  overflow: auto;
 }
 
 .mail-link-address {
@@ -378,8 +425,12 @@
   visibility: hidden;
 }
 
+/* Out of the flow, where only the size it is drawn at counts: in it, the size it is laid out at would scroll too. */
 .mail-frame-scaled {
-  position: relative;
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  isolation: isolate;
   transform-origin: 0 0;
 }
 
@@ -466,6 +517,7 @@
 
   /* The message is as long as it is, and the page scrolls. */
   .mail-message {
+    block-size: auto;
     overflow: visible;
   }
 
@@ -473,7 +525,7 @@
     block-size: auto;
   }
 
-  .mail-workspace[data-view='list'] .mail-message,
+  .mail-workspace[data-view='list'] .mail-reading,
   .mail-workspace[data-view='message'] .mail-list,
   .mail-workspace[data-view='message'] .mail-folder-pick {
     display: none;
@@ -481,5 +533,23 @@
 
   .mail-back {
     display: block;
+  }
+
+  /*
+   * At the foot of the window here, in the look of the bar that rides there for a tool's action. At
+   * the foot of a short message it would cover the words that were just tapped.
+   */
+  .mail-link-dock {
+    position: fixed;
+    inset-inline: 0;
+  }
+
+  .mail-link,
+  .mail-link:focus-visible {
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+
+  .mail-link {
+    padding-block-end: max(var(--space-3), env(safe-area-inset-bottom));
   }
 }

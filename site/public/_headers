@@ -2,7 +2,7 @@
 # The policy in each page already keeps scripts, styles and connections on this origin; a header
 # also reaches the script files themselves and can forbid framing, which a page-level policy cannot.
 /*
-  Content-Security-Policy: connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'
+  Content-Security-Policy: connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()

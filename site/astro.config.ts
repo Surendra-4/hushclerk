@@ -32,8 +32,9 @@ export default defineConfig({
         "font-src 'self'",
         "connect-src 'self'",
         "worker-src 'self' blob:",
-        // A message preview is rendered in a sandboxed frame from a blob: or data: URL.
-        "frame-src 'self' blob: data:",
+        // No page is ever shown inside another. A mail message is, in a frame, but as text handed to
+        // it (srcdoc), which this does not govern. It stops a frame from being led anywhere else.
+        "frame-src 'none'",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'none'",

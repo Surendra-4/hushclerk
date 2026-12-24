@@ -159,6 +159,20 @@ describe('a message body', () => {
     );
   });
 
+  it.each([
+    ['a tab', 'https://good.example\t.evil.example/path', 'https://good.example.evil.example/path'],
+    ['a line break', 'https://good.example/a\nb', 'https://good.example/ab'],
+    ['spaces around it', '  https://good.example/  ', 'https://good.example/'],
+    ['a name before the host', 'https://good.example@evil.example/', 'https://good.example@evil.example/'],
+    ['letters of another alphabet', 'https://\u0430pple.example/', 'https://xn--pple-43d.example/'],
+  ])('keeps an address as a browser would open it, not as it was written: %s', (_what, written, address) => {
+    expect(shown(`<a href="${written}">x</a>`)).toBe(`<body><a data-href="${address}">x</a>`);
+  });
+
+  it('makes no link of an address that no browser could open', () => {
+    expect(shown('<a href="https://exa mple/">x</a><a href="java\tscript:alert(1)">y</a>')).toBe('<body><a>x</a><a>y</a>');
+  });
+
   it('does not let a message plant a link address or a style of its own where the page will look for them', () => {
     expect(shown('<p data-href="https://evil.example/" data-style="background: url(https://evil.example/x)">x</p>')).toBe(
       '<body><p>x</p>',

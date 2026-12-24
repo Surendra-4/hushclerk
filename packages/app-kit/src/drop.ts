@@ -55,7 +55,8 @@ async function collectEntries(entries: FileSystemEntry[], folder: string, into: 
  * each with its path from the dropped item down. System clutter is left out.
  *
  * Call it from the drop handler itself, before any `await`: the browser empties the DataTransfer
- * when the handler returns. Never rejects; what could not be read is listed in `unreadable`.
+ * when the handler returns. Never rejects; what a dropped folder holds that could not be read is
+ * listed in `unreadable`.
  * Takes `event.dataTransfer` as it is typed, null included (an event made by a script).
  */
 export async function filesFromDataTransfer(dataTransfer: DataTransfer | null): Promise<DroppedFiles> {

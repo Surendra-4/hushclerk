@@ -10,8 +10,9 @@
  * browser. The frame's sandbox and the policy written into the document are there for the case
  * that this reasoning has a hole.
  */
+import { LINK_ADDRESS_ATTRIBUTE, STYLE_ATTRIBUTE } from './attributes';
 import { cleanDeclarations, cleanStyleSheet, declarationText } from './css';
-import { LINK_ADDRESS_ATTRIBUTE, imageJudge } from './urls';
+import { imageJudge, linkAddress } from './urls';
 import type { ImageJudge } from './urls';
 
 /** The frame's `sandbox` value: no scripts, no forms, no pop-ups, no navigating the page around it. */
@@ -54,12 +55,6 @@ export const PLAIN_ATTRIBUTES: readonly string[] = [
 
 /** Attributes that are rewritten or checked before they are let through; see `attributeText`. */
 export const JUDGED_ATTRIBUTES: readonly string[] = ['background', 'href', 'name', 'src', 'style'];
-
-/** Where an element's cleaned style is kept until the page applies it. */
-export const STYLE_ATTRIBUTE = 'data-style';
-
-/** Addresses a link may carry: web pages, mail and phone links, and places in the message itself. */
-const LINK_ADDRESS = /^(?:https?:|mailto:|tel:|#)/i;
 
 /** Attributes whose address, when it points at the internet, counts as a picture that was not loaded. */
 const PICTURE_ATTRIBUTES = new Set(['background', 'lowsrc', 'poster', 'src', 'srcset']);
@@ -133,7 +128,8 @@ class BodyWriter {
       } else if (name === 'href' && element === 'a') {
         // No href, not even "#": in this frame that is the address of the page around it, and a browser
         // that followed it would put the site in the place of the message.
-        if (LINK_ADDRESS.test(value.trim())) text += attribute(LINK_ADDRESS_ATTRIBUTE, value.trim());
+        const address = linkAddress(value);
+        if (address !== null) text += attribute(LINK_ADDRESS_ATTRIBUTE, address);
       } else if (name === 'name' && element === 'a') {
         // Only an anchor may be named: a named picture or form would shadow the document's own properties.
         text += attribute(name, value);

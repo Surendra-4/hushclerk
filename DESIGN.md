@@ -362,7 +362,7 @@ Controls are plain and exact: they look like what they are, and their state is a
 
 ### Navigation
 - **Header links:** 15px medium, Second Ink, 36px tall with a 10px radius; Soft Grey on hover; the current tool's link sits on Accent Soft in Accent Ink, and stays lit on that tool's companion pages.
-- **Licence key:** a small default button at the end of the header; its key icon turns Success green once a licence is active.
+- **Licence key:** a small default button at the end of the header; its key icon turns Success green once a licence is active. On screens narrower than 344px the button shows its words without the icon, so that the header still fits.
 - **Narrow screens:** below 58rem the links become a floating menu of 36px items under an icon button.
 - **Footer:** a Soft Grey band with the wordmark, a short description and two link columns; links are Second Ink with no underline until hover.
 
@@ -371,6 +371,7 @@ Controls are plain and exact: they look like what they are, and their state is a
 - **Progress:** an 8px pill track in Sunken Grey filled with the accent, with a label and a tabular count above it.
 - **Dialog and menu:** white, Floating shadow; the dialog (14px radius, at most 32rem wide) has a Soft Grey footer for its actions.
 - **Unlock panel:** where the free part of a tool ends: an Accent Soft box with an Accent Line border (14px radius) holding a 16px heading, one sentence, one line per price with the amount first in Ink, then the actions, each the full width and stacked 8px apart, and one closing note in 14px Second Ink. One action is filled and leads: the free part ("Download the first 3 files") until licences are on sale, the buy button after, when the free part drops to a default button at the end. "Enter a licence key" sits under the leading action as a default button and opens the one dialog the site has. The panel appears in the side panel where the primary action sits.
+- **Link bar (mail):** what a link in a message leads to, shown before anything opens: the address in Ink with "Open in a new tab" and "Copy address" as small default buttons and a close button in the top corner, on Accent Soft with an Accent Line edge and the Cast Up shadow. It lies over the foot of the reading pane, or of the window on a phone, so the message never moves when it appears; a long address scrolls inside it.
 
 ### Drop panel (signature)
 The large panel a tool page opens with: at most 960px wide, at least 280px tall, 24px radius, filled with the tool's colour, with a dashed white line inset 12px. Centred inside: a 40px line icon, the extra-large white "Choose files" button (with "Choose a folder" beside it where a tool takes folders; the pair share one width and stack below 30rem), "or drop files here" at 16px medium, and the accepted types at 14px. With a file over it the panel darkens to Accent Hover, grows by 1% and its dashes turn solid. Once files are read the panel is replaced in place by the workspace, in a 220ms transition. Inside a workspace a compact version (Soft Grey, dashed Field Line border, 14px radius) adds more files, and dragging files anywhere over a working page covers it with an 88% accent veil so a drop anywhere lands.

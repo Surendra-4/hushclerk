@@ -45,7 +45,7 @@ describe('a file that cannot be processed', () => {
     expect(legacyFormatIssue(name)).toEqual(await refusal(blob(COMPOUND_FILE), name));
   });
 
-  it.each(['report.docx', 'notes.txt', 'report.doc.pdf'])('is not told from its name alone when it is %s', (name) => {
+  it.each(['report.docx', 'notes.txt', 'report.doc.pdf', 'doc', 'Pot'])('is not told from its name alone when it is %s', (name) => {
     expect(legacyFormatIssue(name)).toBeUndefined();
   });
 
