@@ -1,0 +1,12 @@
+From: =?ISO-8859-1?Q?J=F6rg_M=FCller?= <joerg@example.org>
+To: =?UTF-8?B?0JjQstCw0L0g0J/QtdGC0YDQvtCy?= <ivan@example.com>,
+ =?utf-8?q?Ren=C3=A9e?= <renee@example.com>
+Cc: =?Shift_JIS?B?k2OShg==?= <tanaka@example.jp>
+Subject: =?UTF-8?Q?=E2=9C=88_Flight?= =?UTF-8?Q?_itinerary_?=
+ =?ISO-8859-1?Q?f=FCr?= Mittwoch (ref =?US-ASCII?Q?A=5FB?=)
+Date: Thu, 14 Mar 2024 07:08:09 +0900 (JST)
+Message-ID: <words-1@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii
+
+Encoded words in every address header and in the subject.

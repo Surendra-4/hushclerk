@@ -1,0 +1,27 @@
+From: =?utf-8?q?Zo=C3=AB_M=C3=BCller?= <zoe@example.org>
+To: =?utf-8?q?J=C3=BCrgen_Gro=C3=9F?= <juergen@example.com>, team@example.com
+Subject: =?utf-8?b?UsOpdW5pb24gZOKAmcOpcXVpcGUg4oCU?= jeudi
+Date: Thu, 07 Mar 2024 08:00:00 +0100
+Message-ID: <alt-1@example.org>
+Cc: =?utf-8?q?S=C3=B8ren?= <soren@example.net>
+Reply-To: Bureau <bureau@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+La r=C3=A9union est =C3=A0 10 h =E2=80=94 salle =C2=AB Curie =C2=BB.
+
+--=_part_0_fixture_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Bonjour,</p><p>La r=C3=A9union est =C3=A0 <b>10&nbsp;h</b> =E2=
+=80=94 salle =C2=AB Curie =C2=BB.</p></body></html>
+
+--=_part_0_fixture_=--

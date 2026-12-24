@@ -1,0 +1,8 @@
+From: sloppy@example.net
+To: ravi@example.com
+Subject: Multipart without a boundary
+Date: Wed, 20 Mar 2024 11:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed
+
+This body was meant to have parts.

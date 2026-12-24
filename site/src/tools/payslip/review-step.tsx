@@ -1,0 +1,160 @@
+import type { PayslipAnalysis } from '@odt/payslip';
+import { pageNumbers } from '@odt/payslip/plan';
+import { useEffect, useRef } from 'preact/hooks';
+import { Badge } from '../../ui/badge';
+import { Button } from '../../ui/button';
+import { Chip } from '../../ui/chip';
+import { DataGrid } from '../../ui/data-grid';
+import type { GridColumn } from '../../ui/data-grid';
+import { counted, formatCount } from '../../ui/format-count';
+import { Icon } from '../../ui/icon';
+import { Notice } from '../../ui/notice';
+import { cellText } from './columns';
+import { PagePanel } from './page-panel';
+import { reviewSentence } from './review';
+import type { ReviewRow } from './review';
+import { Step } from './step';
+import {
+  activity,
+  analysis,
+  analysisStale,
+  columns,
+  employees,
+  fileNameOf,
+  leaveOutUndecided,
+  onlyFlagged,
+  review,
+  rows,
+  selectedKey,
+  selectRow,
+  setOnlyFlagged,
+  table,
+} from './store';
+import { MATCHED_BY } from './words';
+
+/** How many rows of the table are in view before it scrolls. */
+const ROWS_IN_VIEW = 9;
+const ANCHOR = 'payslip-check';
+
+/** The columns of the table. The ID has a column of its own only beside a name. */
+function gridColumns(): GridColumn<ReviewRow>[] {
+  const sheet = table.value;
+  const { name, id } = columns.value;
+  const names = fileNameOf.value;
+  const text = (row: ReviewRow, column: number | undefined): string =>
+    sheet === null || row.employee === null ? '' : cellText(sheet, row.employee, column);
+
+  return [
+    {
+      key: 'employee',
+      header: 'Employee',
+      width: { min: 10, grow: 2 },
+      cell: (row) => {
+        if (row.employee !== null) return text(row, name ?? id);
+        return row.leftOut ? 'Left out' : <Badge tone="warning">No one yet</Badge>;
+      },
+    },
+    ...(name !== undefined && id !== undefined
+      ? [{ key: 'id', header: 'ID', width: 5.5, cell: (row: ReviewRow) => text(row, id) }]
+      : []),
+    { key: 'pages', header: 'Pages', width: 4.5, cell: (row) => pageNumbers(row.pages) },
+    { key: 'matched', header: 'Matched by', width: 6.75, cell: (row) => (row.matched === null ? '' : MATCHED_BY[row.matched]) },
+    {
+      key: 'file',
+      header: 'File name',
+      width: { min: 14.5, grow: 3 },
+      cell: (row) => (row.employee === null ? '' : (names.get(row.employee) ?? '')),
+    },
+    {
+      key: 'check',
+      header: 'To check',
+      width: { min: 9.5, grow: 2 },
+      cell: (row) => {
+        if (row.notes.length === 0) return '';
+        const notes = row.notes.join(' ');
+        // The mark is for what the engine was unsure of. What the visitor decided has words alone.
+        return (
+          <span title={notes}>
+            {row.flag !== null && <Icon name="alert" size={16} />} {notes}
+          </span>
+        );
+      },
+    },
+  ];
+}
+
+/** Step three: who gets which pages, shown before anything is written, with the pages to check. */
+export function ReviewStep() {
+  const current = review.value;
+  const found = analysis.value;
+
+  // The button that finds the payslips sits beside or below the steps, so what it found is brought
+  // into view: once for each analysis, and not again when one that had lapsed stands once more.
+  const broughtIntoView = useRef<PayslipAnalysis | null>(null);
+  useEffect(() => {
+    if (found === null || broughtIntoView.current === found) return;
+    broughtIntoView.current = found;
+    const step = document.getElementById(ANCHOR);
+    step?.scrollIntoView({ block: 'start' });
+    // Where a page waits for a decision, the choice for the first of them is the next thing to do.
+    step?.querySelector<HTMLElement>('.payslip-page select')?.focus({ preventScroll: true });
+  }, [found]);
+
+  if (current === null || found === null) {
+    const waiting =
+      activity.value?.name === 'finding'
+        ? 'Reading the pages and matching them to the list.'
+        : analysisStale.value
+          ? 'The PDF or the list has changed since the payslips were found. Find them again.'
+          : 'Press “Find payslips” to see who gets which pages. Nothing is written before you have checked.';
+    return <Step number={3} title="Check the split" state="waiting" waiting={waiting} anchor={ANCHOR} />;
+  }
+
+  const waitingPages = current.undecided.length;
+  const flagged = current.rows.filter((row) => row.notes.length > 0).length;
+  const shown = rows.value;
+  const selected = shown.findIndex((row) => row.key === selectedKey.value);
+  const idsUnseen = columns.value.id !== undefined && !found.pages.some(({ reason }) => reason === 'id' || reason === 'id-and-name');
+
+  return (
+    <Step number={3} title="Check the split" state={waitingPages === 0 ? 'done' : 'open'} anchor={ANCHOR}>
+      <p class="payslip-found" role="status">
+        {reviewSentence(current, employees.value.length)}
+      </p>
+      {waitingPages > 0 && (
+        <Notice tone="warning" title={`${counted(waitingPages, 'page belongs', 'pages belong')} to no one yet`}>
+          <p>
+            Nothing is written until {waitingPages === 1 ? 'it is' : 'each of them is'} given to an employee or left
+            out. Choose its row, read the page under the table, and decide.
+          </p>
+          <div class="payslip-notice-actions">
+            <Button size="sm" onClick={leaveOutUndecided}>
+              {waitingPages === 1 ? 'Leave it out' : `Leave all ${formatCount(waitingPages)} out`}
+            </Button>
+          </div>
+        </Notice>
+      )}
+      {idsUnseen && (
+        <Notice tone="warning" title="No ID from the list was found on any page">
+          <p>Check in step 2 that the right column is chosen as the employee ID, then find the payslips again.</p>
+        </Notice>
+      )}
+      <div class="payslip-review-tools">
+        <Chip pressed={onlyFlagged.value} disabled={flagged === 0} onClick={() => setOnlyFlagged(!onlyFlagged.value)}>
+          Needs a look
+          <Badge>{formatCount(flagged)}</Badge>
+        </Chip>
+      </div>
+      <div class="payslip-table" style={{ blockSize: `calc(${Math.min(shown.length, ROWS_IN_VIEW) + 1} * 2.25rem + 2px)` }}>
+        <DataGrid
+          label="Who gets which pages"
+          columns={gridColumns()}
+          rows={shown}
+          selected={selected === -1 ? null : selected}
+          onSelect={(index) => selectRow(shown[index].key)}
+        />
+      </div>
+      <PagePanel />
+    </Step>
+  );
+}

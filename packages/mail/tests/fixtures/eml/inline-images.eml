@@ -1,0 +1,62 @@
+From: Design <design@example.org>
+To: ravi@example.com
+Subject: Logo proofs
+Date: Sat, 09 Mar 2024 09:00:00 -0500
+Message-ID: <inline-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: multipart/alternative; boundary="=_part_1_fixture_="
+
+--=_part_1_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+The proofs are in the HTML version.
+
+--=_part_1_fixture_=
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="=_part_2_fixture_="
+
+--=_part_2_fixture_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Proof:</p><img src=3D"cid:logo@fixture"><p>And a link, not an =
+image: cid-free.</p></body></html>
+
+--=_part_2_fixture_=
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="logo.png"
+Content-ID: <logo@fixture>
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--=_part_2_fixture_=
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="unused.png"
+Content-ID: <unused@fixture>
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--=_part_2_fixture_=--
+
+--=_part_1_fixture_=--
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="proofs.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=--

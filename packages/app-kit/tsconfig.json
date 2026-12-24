@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "tests", "browser-tests", "vitest.browser.config.ts"]
+}

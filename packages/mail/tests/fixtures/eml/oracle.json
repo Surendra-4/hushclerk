@@ -1,0 +1,1635 @@
+{
+ "plain-ascii": {
+  "subject": "Quarterly figures",
+  "from": {
+   "name": "Asha Verma",
+   "address": "asha@example.org"
+  },
+  "to": [
+   {
+    "name": "Ravi Kumar",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T04:50:30.000Z",
+  "messageId": "<plain-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Hello Ravi,\n\nThe figures are attached to my next mail.\n\nAsha\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "alternative": {
+  "subject": "Réunion d’équipe — jeudi",
+  "from": {
+   "name": "Zoë Müller",
+   "address": "zoe@example.org"
+  },
+  "to": [
+   {
+    "name": "Jürgen Groß",
+    "address": "juergen@example.com"
+   },
+   {
+    "name": "",
+    "address": "team@example.com"
+   }
+  ],
+  "cc": [
+   {
+    "name": "Søren",
+    "address": "soren@example.net"
+   }
+  ],
+  "bcc": [],
+  "replyTo": [
+   {
+    "name": "Bureau",
+    "address": "bureau@example.org"
+   }
+  ],
+  "date": "2024-03-07T07:00:00.000Z",
+  "messageId": "<alt-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Bonjour,\n\nLa réunion est à 10 h — salle « Curie ».\n",
+  "html": "<html><body><p>Bonjour,</p><p>La réunion est à <b>10&nbsp;h</b> — salle « Curie ».</p></body></html>\n",
+  "attachments": [],
+  "unverified": {}
+ },
+ "attachments": {
+  "subject": "Invoice and notes",
+  "from": {
+   "name": "",
+   "address": "accounts@example.org"
+  },
+  "to": [
+   {
+    "name": "Ravi Kumar",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-08T17:45:00.000Z",
+  "messageId": "<att-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Both files are attached.\n",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "invoice-2024-03.pdf",
+    "contentType": "application/pdf",
+    "size": 77,
+    "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": "notes.txt",
+    "contentType": "text/plain",
+    "size": 20,
+    "sha256": "6612d9c94c2da8d2544e1188348fc7baf717ffff1bacde51929a166404a41ffc",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": "€ rates – März.bin",
+    "contentType": "application/octet-stream",
+    "size": 10,
+    "sha256": "11d9b15d8b9bcaf324abddb2274e9bccaeac3b064fb1f0cb72f2216b2610b106",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "inline-images": {
+  "subject": "Logo proofs",
+  "from": {
+   "name": "Design",
+   "address": "design@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-09T14:00:00.000Z",
+  "messageId": "<inline-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "The proofs are in the HTML version.\n",
+  "html": "<html><body><p>Proof:</p><img src=\"cid:logo@fixture\"><p>And a link, not an image: cid-free.</p></body></html>\n",
+  "attachments": [
+   {
+    "fileName": "logo.png",
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "contentId": "logo@fixture",
+    "attachedSubject": null,
+    "inline": true
+   },
+   {
+    "fileName": "unused.png",
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "contentId": "unused@fixture",
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": "proofs.pdf",
+    "contentType": "application/pdf",
+    "size": 77,
+    "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "threading": {
+  "subject": "Re: Re: Site visit",
+  "from": {
+   "name": "",
+   "address": "ravi@example.com"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "asha@example.org"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-11T06:30:00.000Z",
+  "messageId": "<thread-3@example.com>",
+  "inReplyTo": "<thread-2@example.org>",
+  "references": [
+   "<thread-1@example.com>",
+   "<thread-2@example.org>"
+  ],
+  "text": "Confirmed.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "calendar-invite": {
+  "subject": "Invitation: Budget review",
+  "from": {
+   "name": "Asha Verma",
+   "address": "asha@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-12T06:30:00.000Z",
+  "messageId": "<cal-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "You are invited to: Budget review\n",
+  "html": "<html><body><p>You are invited to: <b>Budget review</b></p></body></html>\n",
+  "attachments": [
+   {
+    "fileName": null,
+    "contentType": "text/calendar",
+    "size": 110,
+    "sha256": "8e559d4b0eece46a62b7b8530b2c34f2b577c829c396b9636471cff8693d90a2",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {
+   "attachments.content": "The calendar part is handed over as UTF-8 text ending in one line break."
+  }
+ },
+ "lf-line-endings": {
+  "subject": "Saved with LF line ends",
+  "from": {
+   "name": "",
+   "address": "asha@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-13T23:59:59.000Z",
+  "messageId": "<lf-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "First line\nSecond line\n",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "lf.pdf",
+    "contentType": "application/pdf",
+    "size": 77,
+    "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "rfc2047-headers": {
+  "subject": "✈ Flight itinerary für Mittwoch (ref A_B)",
+  "from": {
+   "name": "Jörg Müller",
+   "address": "joerg@example.org"
+  },
+  "to": [
+   {
+    "name": "Иван Петров",
+    "address": "ivan@example.com"
+   },
+   {
+    "name": "Renée",
+    "address": "renee@example.com"
+   }
+  ],
+  "cc": [
+   {
+    "name": "田中",
+    "address": "tanaka@example.jp"
+   }
+  ],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-13T22:08:09.000Z",
+  "messageId": "<words-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Encoded words in every address header and in the subject.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "nested-message": {
+  "subject": "Fwd: delivery schedule",
+  "from": {
+   "name": "Asha Verma",
+   "address": "asha@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T09:00:00.000Z",
+  "messageId": "<nested-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "See the forwarded message.",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": null,
+    "contentType": "message/rfc822",
+    "size": null,
+    "sha256": null,
+    "contentId": null,
+    "attachedSubject": "Original: delivery schedule",
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "address-forms": {
+  "subject": "Address forms",
+  "from": {
+   "name": "Verma, Asha (Finance)",
+   "address": "asha@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "chair@example.com"
+   },
+   {
+    "name": "Vice Chair",
+    "address": "vice@example.com"
+   },
+   {
+    "name": "",
+    "address": "plain@example.com"
+   },
+   {
+    "name": "",
+    "address": "angle@example.com"
+   },
+   {
+    "name": "",
+    "address": "second-header@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [
+   {
+    "name": "",
+    "address": "hidden@example.com"
+   }
+  ],
+  "replyTo": [
+   {
+    "name": "",
+    "address": "replies@example.org"
+   },
+   {
+    "name": "Other",
+    "address": "other@example.org"
+   }
+  ],
+  "date": "2024-03-16T09:02:03.000Z",
+  "messageId": "<addresses-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Groups, quoted names and a repeated To header.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "comment-as-name": {
+  "subject": "Name in a comment",
+  "from": {
+   "name": "",
+   "address": "old-style@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "comment@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-16T02:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "from": "Python drops comments; mail clients show a comment after a bare address as the name.",
+   "to": "Python drops comments; mail clients show a comment after a bare address as the name."
+  }
+ },
+ "top-level-attachment": {
+  "subject": "Scan",
+  "from": {
+   "name": "",
+   "address": "scanner@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-17T11:11:11.000Z",
+  "messageId": "<scan-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": null,
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "scan.pdf",
+    "contentType": "application/pdf",
+    "size": 77,
+    "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "rfc2231-file-names": {
+  "subject": "Long file names",
+  "from": {
+   "name": "",
+   "address": "files@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-18T12:00:00.000Z",
+  "messageId": "<names-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Three ways to write a file name.",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "年次報告書 final v2.bin",
+    "contentType": "application/octet-stream",
+    "size": 9,
+    "sha256": "0dec6069d55174d6223c08b49a7cfc291aefc5cd366d7c8f7b0606325e92e6ea",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": "Отчёт.bin",
+    "contentType": "application/octet-stream",
+    "size": 12,
+    "sha256": "90b846f3fc009fce620b22f4e06cfd00dc0b3fae03ed77b139857ca742efccda",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": "only-a-name.bin",
+    "contentType": "application/octet-stream",
+    "size": 14,
+    "sha256": "0553d5aed1bc1fb0c9537d714e151d0d6587ec3952d76686cfab23c7f868aa77",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "no-date": {
+  "subject": "No Date header",
+  "from": {
+   "name": "",
+   "address": "nodate@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": null,
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Only the Received headers say when.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "date": "Python reads only the Date header; a mail client falls back to the newest Received header."
+  }
+ },
+ "bad-date": {
+  "subject": "Unreadable date",
+  "from": {
+   "name": "",
+   "address": "baddate@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": null,
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "missing-end-boundary": {
+  "subject": "Cut off before the end",
+  "from": {
+   "name": "",
+   "address": "cut@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-20T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "The text survived.",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "partial.bin",
+    "contentType": "application/octet-stream",
+    "size": 16,
+    "sha256": "e7e8b89c2721d290cc5f55425491ecd6831355e91063f20b39c22f9ec6a71f91",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "no-boundary-parameter": {
+  "subject": "Multipart without a boundary",
+  "from": {
+   "name": "",
+   "address": "sloppy@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-20T11:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": null,
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "text": "Python has no reading for the body of a multipart that could not be split."
+  }
+ },
+ "raw-latin1-headers": {
+  "subject": "Gr��e aus K�ln",
+  "from": {
+   "name": "J�rg M�ller",
+   "address": "joerg@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-21T09:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Schöne Grüße.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "subject": "Python leaves raw 8-bit header bytes undecoded.",
+   "from": "Python leaves raw 8-bit header bytes undecoded."
+  }
+ },
+ "raw-utf8-headers": {
+  "subject": "Отчёт за март ✔",
+  "from": {
+   "name": "Иван Петров",
+   "address": "ivan@example.com"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-21T09:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Отчёт готов.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "wrong-charset-label": {
+  "subject": "Mislabelled body",
+  "from": {
+   "name": "",
+   "address": "label@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-22T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "�Quoted� � costs �10.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "text": "Python decodes strictly as ASCII; browsers read US-ASCII as Windows-1252."
+  }
+ },
+ "unknown-charset-label": {
+  "subject": "Unknown charset",
+  "from": {
+   "name": "",
+   "address": "label@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-22T11:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": null,
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "text": "Python cannot decode a charset it does not know."
+  }
+ },
+ "header-garbage": {
+  "subject": "Headers end early",
+  "from": {
+   "name": "",
+   "address": "garbage@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": null,
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "this line is not a header\nX-After: never a header\n\nBody after the empty line.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "mixed-line-endings": {
+  "subject": "Mixed line endings",
+  "from": {
+   "name": "",
+   "address": "mixed@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-23T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "line with CRLF\nline with LF",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "mixed.bin",
+    "contentType": "application/octet-stream",
+    "size": 5,
+    "sha256": "d3a933a34d90b2703bbbfee80952ddfc33032f915d242ae6586e7f116d272e12",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "duplicate-headers": {
+  "subject": "The first subject",
+  "from": {
+   "name": "",
+   "address": "first@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-24T10:00:00.000Z",
+  "messageId": "<dup-1@example.net>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Of a repeated header the first is the one that counts.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "sloppy-base64": {
+  "subject": "Base64 with noise",
+  "from": {
+   "name": "",
+   "address": "sloppy@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-26T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Attachment follows.",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "spaced.bin",
+    "contentType": "application/octet-stream",
+    "size": 13,
+    "sha256": "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": "unpadded.bin",
+    "contentType": "application/octet-stream",
+    "size": 13,
+    "sha256": "315f5bdb76d078c43b8ac0064e4a0164612b1fce77c869345bfc94c75894edd3",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "sloppy-quoted-printable": {
+  "subject": "Quoted-printable with soft breaks",
+  "from": {
+   "name": "",
+   "address": "sloppy@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-26T11:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "A long line that was wrapped with a soft line break right here, then café, lowercase hex café, and an equals sign =.\nDone.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "quoted-printable-padding": {
+  "subject": "Quoted-printable with padding",
+  "from": {
+   "name": "",
+   "address": "sloppy@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-26T12:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Padded line:   \nKept blanks:  \nDone.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "text": "Python keeps blanks at the end of an encoded line; RFC 2045 6.7 has them deleted."
+  }
+ },
+ "sloppy-encoded-words": {
+  "subject": "こんにちは plain café",
+  "from": {
+   "name": "Анна",
+   "address": "anna@example.com"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-27T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Lowercase encodings, adjacent words and a charset nobody knows.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "truncated-attachment": {
+  "subject": "Invoice and notes",
+  "from": {
+   "name": "",
+   "address": "accounts@example.org"
+  },
+  "to": [
+   {
+    "name": "Ravi Kumar",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-08T17:45:00.000Z",
+  "messageId": "<att-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Both files are attached.\n",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "invoice-2024-03.pdf",
+    "contentType": "application/pdf",
+    "size": 37,
+    "sha256": "7fb4990b773014c1749e2aa62790fa49db671244dc7a9db0ee46ee3ac516eca6",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {
+   "attachments.content": "The file is cut inside the base64 text; how much of the last group decodes is the decoder's choice."
+  }
+ },
+ "nameless-parts": {
+  "subject": "Nameless parts",
+  "from": {
+   "name": "",
+   "address": "nameless@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-28T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Two files without names.",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": null,
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   },
+   {
+    "fileName": null,
+    "contentType": "application/x-custom",
+    "size": 6,
+    "sha256": "6d229884c1268bb0ab32d8da315d0fe52f9147228bd830a37bc9fb28a954940d",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "digest": {
+  "subject": "Digest, 2 messages",
+  "from": {
+   "name": "",
+   "address": "list@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-29T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": null,
+  "html": null,
+  "attachments": [
+   {
+    "fileName": null,
+    "contentType": "message/rfc822",
+    "size": null,
+    "sha256": null,
+    "contentId": null,
+    "attachedSubject": "First of the digest",
+    "inline": false
+   },
+   {
+    "fileName": null,
+    "contentType": "message/rfc822",
+    "size": null,
+    "sha256": null,
+    "contentId": null,
+    "attachedSubject": "Second of the digest",
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "format-flowed": {
+  "subject": "Flowed text",
+  "from": {
+   "name": "",
+   "address": "flowed@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-30T08:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "A paragraph that was wrapped by the sender with soft \nline breaks, which a reader joins again.\n> a quoted line that flows \n> on.\n space-stuffed line\n-- \nsignature\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {
+   "text": "Python does not join flowed lines (RFC 3676)."
+  }
+ },
+ "html-meta-charset": {
+  "subject": "HTML that names its own charset",
+  "from": {
+   "name": "",
+   "address": "html@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-30T09:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": null,
+  "html": "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=windows-1251\"></head><body><p>������, ���</p></body></html>\n",
+  "attachments": [],
+  "unverified": {
+   "html": "Python does not look inside the HTML for its charset."
+  }
+ },
+ "apple-mail-inline": {
+  "subject": "Picture between two paragraphs",
+  "from": {
+   "name": "",
+   "address": "apple@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-30T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Before the picture.\nAfter the picture.",
+  "html": null,
+  "attachments": [
+   {
+    "fileName": "photo.png",
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "contentId": null,
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {}
+ },
+ "cid-percent-encoded": {
+  "subject": "Percent-encoded cid link",
+  "from": {
+   "name": "",
+   "address": "outlook@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-30T11:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": null,
+  "html": "<html><body><img src=\"cid:image001.png%4001DA7F12.3456ABCD\"></body></html>",
+  "attachments": [
+   {
+    "fileName": "image001.png",
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "contentId": "image001.png@01DA7F12.3456ABCD",
+    "attachedSubject": null,
+    "inline": false
+   }
+  ],
+  "unverified": {
+   "attachments.inline": "The oracle looks for the content id as written, not percent-encoded."
+  }
+ },
+ "charset-iso-8859-1": {
+  "subject": "Größe und Maße",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-iso-8859-1@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Die Größe beträgt 5 m, die Maße stehen im Anhang.\nFrançais: déjà vu.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-iso-8859-2": {
+  "subject": "Zażółć gęślą jaźń",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-iso-8859-2@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Příliš žluťoučký kůň úpěl ďábelské ódy.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-iso-8859-15": {
+  "subject": "Prix en euros",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-iso-8859-15@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Le prix est de 15 € pour l'œuvre.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-windows-1252": {
+  "subject": "“Smart” quotes — and a dash",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-windows-1252@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "It’s priced at €20 — “final” offer…\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-windows-1251": {
+  "subject": "Счёт за март",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-windows-1251@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Здравствуйте!\nСчёт во вложении.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-koi8-r": {
+  "subject": "Привет из прошлого",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-koi8-r@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "Это письмо в кодировке КОИ-8.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-windows-1256": {
+  "subject": "مرحبا",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-windows-1256@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "هذه رسالة تجريبية.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-shift_jis": {
+  "subject": "会議のお知らせ",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-shift_jis@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "明日の会議は十時からです。\nよろしくお願いします。\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-iso-2022-jp": {
+  "subject": "見積書の送付",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-iso-2022-jp@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "見積書を添付いたします。\nご確認ください。\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-euc-kr": {
+  "subject": "회의 일정",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-euc-kr@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "내일 회의는 열 시에 시작합니다.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-gb2312": {
+  "subject": "会议通知",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-gb2312@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "明天的会议十点开始。\n请准时参加。\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "charset-big5": {
+  "subject": "會議通知",
+  "from": {
+   "name": "",
+   "address": "sender@example.org"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "reader@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-15T10:00:00.000Z",
+  "messageId": "<charset-big5@example.org>",
+  "inReplyTo": null,
+  "references": [],
+  "text": "明天的會議十點開始。\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-two-digit-year": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "1999-03-05T15:20:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-two-digit-year-2000s": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2004-03-05T10:20:30.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-no-seconds": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T10:20:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-no-weekday": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-06T11:29:59.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-lowercase": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T10:20:30.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-extra-blanks": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T10:20:30.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-minus-zero-zone": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T10:20:30.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ },
+ "date-obsolete-zone": {
+  "subject": "A way to write a date",
+  "from": {
+   "name": "",
+   "address": "dates@example.net"
+  },
+  "to": [
+   {
+    "name": "",
+    "address": "ravi@example.com"
+   }
+  ],
+  "cc": [],
+  "bcc": [],
+  "replyTo": [],
+  "date": "2024-03-05T17:20:30.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "references": [],
+  "text": "Body.\n",
+  "html": null,
+  "attachments": [],
+  "unverified": {}
+ }
+}

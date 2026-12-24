@@ -1,0 +1,46 @@
+import { test as base, expect } from '@playwright/test';
+
+/** Schemes whose content is already in the browser: fetching one sends nothing anywhere. */
+const LOCAL_SCHEMES = new Set(['about:', 'blob:', 'data:']);
+
+function leavesOrigin(url: string, origin: string): boolean {
+  const { protocol, origin: target } = new URL(url);
+  return !LOCAL_SCHEMES.has(protocol) && target !== origin;
+}
+
+interface Fixtures {
+  /** URL of every request and WebSocket the test's pages, frames and workers have opened so far. */
+  requests: readonly string[];
+}
+
+/**
+ * Playwright's `test` with the product's promise built in: everything a test's pages request is
+ * recorded, and the test fails if any of it went to an origin other than the site's own. Import
+ * `test` from here in every spec; nothing else is needed for the check to run.
+ *
+ * A request the Content-Security-Policy refuses never starts, so it is not recorded: it shows up
+ * as a console error instead.
+ */
+export const test = base.extend<Fixtures>({
+  requests: [
+    async ({ context, baseURL }, use) => {
+      if (baseURL === undefined) throw new Error('The same-origin check needs `use.baseURL` in the Playwright config');
+      const origin = new URL(baseURL).origin;
+      const urls: string[] = [];
+
+      context.on('request', (request) => urls.push(request.url()));
+      // A WebSocket handshake is not reported as a request.
+      context.on('page', (page) => page.on('websocket', (socket) => urls.push(socket.url())));
+
+      await use(urls);
+
+      expect(
+        urls.filter((url) => leavesOrigin(url, origin)),
+        `requests that left ${origin}`,
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };

@@ -1,0 +1,12 @@
+From: scanner@example.org
+To: ravi@example.com
+Subject: Scan
+Date: Sun, 17 Mar 2024 11:11:11 +0000
+Message-ID: <scan-1@example.org>
+MIME-Version: 1.0
+Content-Type: application/pdf; name="scan.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="scan.pdf"
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=

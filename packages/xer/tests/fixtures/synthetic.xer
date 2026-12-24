@@ -1,0 +1,146 @@
+ERMHDR	23.12	2026-03-16	Project	jdupont	José Dupont	dbxDatabaseNoName	Project Management	EUR
+%T	CURRTYPE
+%F	curr_id	curr_symbol	curr_short_name
+%R	1	€	EUR
+%T	MEMOTYPE
+%F	memo_type_id	seq_num	memo_type
+%R	50	10	Contraintes
+%R	51	20	Description
+%T	UDFTYPE
+%F	udf_type_id	table_name	udf_type_name	udf_type_label	logical_data_type	super_flag
+%R	900	TASK	user_field_900	Tronçon	FT_TEXT	N
+%R	901	TASK	user_field_901	Quantité	FT_FLOAT_2_DECIMALS	N
+%R	902	TASK	user_field_902	Livraison	FT_END_DATE	N
+%R	903	PROJECT	user_field_903	État	FT_STATICTYPE	N
+%R	904	PROJWBS	user_field_904	Responsable	FT_TEXT	N
+%R	905	PROJCOST	user_field_905	Facture	FT_TEXT	N
+%R	906	TASK	user_field_906	Rang	FT_INT	N
+%R	907	TASKRSRC	user_field_907	Marché	FT_MONEY	N
+%R	908	RSRC	user_field_908	Fournisseur	FT_TEXT	N
+%T	UMEASURE
+%F	unit_id	seq_num	unit_abbrev	unit_name
+%R	1	1	m3	Cubic metre
+%T	ROLES
+%F	role_id	parent_role_id	seq_num	role_name	role_short_name
+%R	400		1	Conducteur de travaux	CDT
+%T	PROJECT
+%F	proj_id	proj_short_name	clndr_id	critical_drtn_hr_cnt	last_recalc_date	plan_start_date	plan_end_date	scd_end_date	name_sep_char	critical_path_type	export_flag
+%R	100	DEPOT	3	8	2026-03-16 08:00	2026-03-02 08:00	2026-04-10 17:00	2026-04-07 16:00	.	CT_TotFloat	Y
+%R	200	ANNEX	2	0	2026-03-16 08:00	2026-03-16 08:00		2026-04-10 16:00	/	CT_DrivPath	Y
+%R	300	SUPPLY	1	0	2026-03-16 08:00	2026-02-02 08:00			.	CT_TotFloat	
+%T	CALENDAR
+%F	clndr_id	default_flag	clndr_name	proj_id	base_clndr_id	last_chng_date	clndr_type	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	rsrc_private	clndr_data
+%R	1	Y	Standard 5 jours			2026-01-05 00:00	CA_Base	8	40	172	2000	N	(0||CalendarData()(  (0||DaysOfWeek()(    (0||1()())    (0||2()(      (0||0(s|08:00|f|12:00)())      (0||1(s|13:00|f|17:00)())))    (0||3()(      (0||0(s|08:00|f|12:00)())      (0||1(s|13:00|f|17:00)())))    (0||4()(      (0||0(s|08:00|f|12:00)())      (0||1(s|13:00|f|17:00)())))    (0||5()(      (0||0(s|08:00|f|12:00)())      (0||1(s|13:00|f|17:00)())))    (0||6()(      (0||0(s|08:00|f|12:00)())      (0||1(s|13:00|f|17:00)())))    (0||7()())))  (0||VIEW(ShowTotal|Y)())  (0||Exceptions()(    (0||0(d|46109)(      (0||0(s|08:00|f|12:00)())))    (0||1(d|46115)())))))
+%R	2	N	6 jours – 10 h			2026-01-05 00:00	CA_Base	10	60	260	3000	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|07:00|f|12:00)())(0||1(f|18:00|s|13:00)())))(0||3()((0||0(s|07:00|f|12:00)())(0||1(f|18:00|s|13:00)())))(0||4()((0||0(s|07:00|f|12:00)())(0||1(f|18:00|s|13:00)())))(0||5()((0||0(s|07:00|f|12:00)())(0||1(f|18:00|s|13:00)())))(0||6()((0||0(s|07:00|f|12:00)())(0||1(f|18:00|s|13:00)())))(0||7()((0||0(s|07:00|f|12:00)())(0||1(f|18:00|s|13:00)())))))(0||Exceptions()())))
+%R	3	N	Remblais (jour)	100	1	2026-02-10 00:00	CA_Project	8	40	172	2000	N	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()((0||0(d|46101)((0||0(s|08:00|f|12:00)())))))))
+%R	4	N	24 h/24			2026-01-05 00:00	CA_Base	24	168	720	8760	N	(0||CalendarData()((0||DaysOfWeek()((0||1()((0||0(s|00:00|f|00:00)())))(0||2()((0||0(s|00:00|f|00:00)())))(0||3()((0||0(s|00:00|f|00:00)())))(0||4()((0||0(s|00:00|f|00:00)())))(0||5()((0||0(s|00:00|f|00:00)())))(0||6()((0||0(s|00:00|f|00:00)())))(0||7()((0||0(s|00:00|f|00:00)())))))(0||Exceptions()())))
+%T	SCHEDOPTIONS
+%F	schedoptions_id	proj_id	sched_outer_depend_type	sched_open_critical_flag	sched_lag_early_start_flag	sched_retained_logic	sched_float_type	sched_calendar_on_relationship_lag	sched_use_expect_end_flag	sched_progress_override
+%R	1	100	SD_Both	N	Y	Y	FT_FF	rcal_Predecessor	Y	N
+%R	2	200	SD_Both	Y	N	N	FT_SS	rcal_Successor	N	Y
+%T	PROJWBS
+%F	wbs_id	proj_id	seq_num	proj_node_flag	wbs_short_name	wbs_name	parent_wbs_id
+%R	1020	100	20	N	MEP	Réseaux & équipements	1000
+%R	1012	100	7	N	STR	Structure	1010
+%R	1011	100	5	N	FND	Fondations	1010
+%R	1010	100	10	N	CIV	Génie civil	1000
+%R	1000	100	100	Y	DEPOT	Dépôt de Saint-Élie – phase 1	9999
+%R	2000	200	200	Y	ANNEX	Annexe technique	9999
+%R	2010	200	10	N	A	Zone A	2000	one value too many
+%R	3000	300	300	Y	SUPPLY	Approvisionnements	9999
+%T	RSRC
+%F	rsrc_id	parent_rsrc_id	clndr_id	rsrc_name	rsrc_short_name	rsrc_type	unit_id
+%R	301	300	1	Coffreurs	LAB.COF	RT_Labor	
+%R	300		1	Main-d'œuvre	LAB	RT_Labor	
+%R	310		1	Pompe 50 m³/h	PUMP	RT_Equip	
+%R	320			Béton C30/37	CONC	RT_Mat	1
+%R	310		1	Pompe (doublon)	PUMP2	RT_Equip	
+%T	ACTVTYPE
+%F	actv_code_type_id	actv_short_len	seq_num	actv_code_type	proj_id	actv_code_type_scope
+%R	800	4	10	Zone		AS_Global
+%R	801	6	5	Lot	100	AS_Project
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	phys_complete_pct	complete_pct_type	task_type	duration_type	status_code	task_code	task_name	total_float_hr_cnt	free_float_hr_cnt	remain_drtn_hr_cnt	act_work_qty	remain_work_qty	target_work_qty	target_drtn_hr_cnt	target_equip_qty	act_equip_qty	remain_equip_qty	cstr_date	act_start_date	act_end_date	late_start_date	late_end_date	expect_end_date	early_start_date	early_end_date	restart_date	reend_date	target_start_date	target_end_date	rem_late_start_date	rem_late_end_date	cstr_type	suspend_date	resume_date	float_path	float_path_order	cstr_date2	cstr_type2	driving_path_flag	external_early_start_date	external_late_end_date	zz_future_field
+%R	501	100	1000	1	0	CP_Drtn	TT_Mile	DT_FixedDUR2	TK_Complete	A1000	Ordre de service			0	0	0	0	0	0	0	0		2026-03-02 08:00	2026-03-02 08:00				2026-03-16 08:00	2026-03-16 08:00			2026-03-02 08:00	2026-03-02 08:00										N			x
+%R	502	100	1011	1	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_Complete	A1010	Excavation – zone nord			0	0	0	0	40	0	0	0		2026-03-02 08:00	2026-03-06 17:00				2026-03-16 08:00	2026-03-16 08:00			2026-03-02 08:00	2026-03-06 17:00				2026-03-03 17:00	2026-03-05 08:00					N			x
+%R	503	100	1011	1	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_Active	A1020	Béton de propreté	0	0	24	0	0	0	80	0	0	0		2026-03-09 08:00		2026-03-16 08:00	2026-03-18 17:00		2026-03-16 08:00	2026-03-18 17:00	2026-03-16 08:00	2026-03-18 17:00	2026-03-09 08:00	2026-03-20 17:00	2026-03-16 08:00	2026-03-18 17:00				1	1			Y			x
+%R	504	100	1011	1	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	A1030	Fondations ""type B""	0	0	40	0	0	0	40	0	0	0				2026-03-19 08:00	2026-03-25 17:00	2026-03-25 17:00	2026-03-19 08:00	2026-03-25 17:00	2026-03-19 08:00	2026-03-25 17:00	2026-03-19 08:00	2026-03-25 17:00	2026-03-19 08:00	2026-03-25 17:00				1	2			Y			x
+%R	505	100	1011	4	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	A1040	Cure du béton	0	0	72	0	0	0	72	0	0	0				2026-03-27 17:00	2026-03-30 17:00		2026-03-27 17:00	2026-03-30 17:00	2026-03-27 17:00	2026-03-30 17:00	2026-03-27 17:00	2026-03-30 17:00	2026-03-27 17:00	2026-03-30 17:00				1	3			Y			x
+%R	506	100	1012	2	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	A1050	Coffrage	70	0	50	0	100	100	50	0	0	0				2026-03-28 17:00	2026-04-03 17:00		2026-03-19 17:00	2026-03-25 17:00	2026-03-19 17:00	2026-03-25 17:00	2026-03-19 17:00	2026-03-25 17:00	2026-03-28 17:00	2026-04-03 17:00								N			x
+%R	507	100	1012	1	0	CP_Phys	TT_Task	DT_FixedDUR2	TK_NotStart	A1060	Ferraillage	61	14	24	0	0	0	24	0	0	0	2026-03-23 08:00			2026-04-02 16:00	2026-04-07 16:00		2026-03-23 15:00	2026-03-26 15:00	2026-03-23 15:00	2026-03-26 15:00	2026-03-23 15:00	2026-03-26 15:00	2026-04-02 16:00	2026-04-07 16:00	CS_MSOA					2026-04-08 17:00	CS_MEOB	N			x
+%R	508	100	1012	1	0	CP_Drtn	TT_FinMile	DT_FixedDUR2	TK_NotStart	A1070	Contrôle des armatures	47	47	0	0	0	0	0	0	0	0				2026-04-07 16:00	2026-04-07 16:00		2026-03-30 08:00	2026-03-30 08:00	2026-03-30 08:00	2026-03-30 08:00	2026-03-30 08:00	2026-03-30 08:00	2026-04-07 16:00	2026-04-07 16:00								N			x
+%R	509	100	1020	3	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	A1080	Remblais	0	0	40	0	0	0	40	0	0	0	2026-04-10 16:00			2026-03-31 08:00	2026-04-07 16:00		2026-03-31 08:00	2026-04-07 16:00	2026-03-31 08:00	2026-04-07 16:00	2026-03-31 08:00	2026-04-07 16:00	2026-03-31 08:00	2026-04-07 16:00	CS_MEOB			1	4			Y			x
+%R	510	100	1000	1	0	CP_Drtn	TT_FinMile	DT_FixedDUR2	TK_NotStart	A1090	Réception du dépôt	0	0	0	0	0	0	0	0	0	0	2026-04-07 16:00			2026-04-07 16:00	2026-04-07 16:00		2026-04-07 16:00	2026-04-07 16:00	2026-04-07 16:00	2026-04-07 16:00	2026-04-07 16:00	2026-04-07 16:00	2026-04-07 16:00	2026-04-07 16:00	CS_MANDFIN			1	5			Y			x
+%R	511	100	1000	1	0	CP_Units	TT_LOE	DT_FixedDUR2	TK_Active	A1100	Encadrement de chantier	0	0	131	80	120	200	208	0	0	0		2026-03-02 08:00		2026-03-16 08:00	2026-04-07 16:00		2026-03-16 08:00	2026-04-07 16:00	2026-03-16 08:00	2026-04-07 16:00	2026-03-02 08:00	2026-04-07 16:00	2026-03-16 08:00	2026-04-07 16:00								N			x
+%R	512	100	1010	1	35	CP_Phys	TT_WBS	DT_FixedDUR2	TK_Active	A1110	Synthèse génie civil	n/a		131	0	0	0	216	0	0	0		2026-03-02 08:00					2026-03-16 08:00	2026-04-07 16:00	2026-03-16 08:00	2026-04-07 16:00	2026-03-02 08:00	2026-04-07 16:00										N			x
+%R	513	100	1099	1	0	CP_Phys	TT_Rsrc	DT_FixedDUR2	TK_NotStart	A1120	Pompage	6	6	16	0	0	0	16	16	0	16				2026-03-23 15:00	2026-03-25 15:00		2026-03-23 08:00	2026-03-24 17:00	2026-03-24 08:00	2026-03-25 17:00	2026-03-23 08:00	2026-03-24 17:00	2026-03-23 15:00	2026-03-25 15:00	CS_ALAP							N	2026-03-20 08:00		x
+%R	601	200	2010	2	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	B1000	Raccordement au réseau	0	0	20	0	0	0	20	0	0	0				2026-04-07 16:00	2026-04-09 16:00		2026-04-07 16:00	2026-04-09 16:00	2026-04-07 16:00	2026-04-09 16:00	2026-04-07 16:00	2026-04-09 16:00	2026-04-07 16:00	2026-04-09 16:00								Y			x
+%R	602	200	2010	2	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	B1010	Essais	0	0	10	0	0	0	10	0	0	0				2026-04-09 16:00	2026-04-10 16:00		2026-04-09 16:00	2026-04-10 16:00	2026-04-09 16:00	2026-04-10 16:00	2026-04-09 16:00	2026-04-10 16:00	2026-04-09 16:00	2026-04-10 16:00								Y			x
+%R	603	200	2000	2	0	CP_Drtn	TT_FinMile	DT_FixedDUR2	TK_NotStart	B1020	Réception de l'annexe	0	0	0	0	0	0	0	0	0	0				2026-04-10 16:00	2026-04-10 16:00		2026-04-10 16:00	2026-04-10 16:00	2026-04-10 16:00	2026-04-10 16:00	2026-04-10 16:00	2026-04-10 16:00	2026-04-10 16:00	2026-04-10 16:00								Y			x
+%R	604	200	2010	77	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_NotStart	B1030	Dossier des ouvrages exécutés	217	217	10	0	0	0	10	0	0	0				2026-04-09 16:00	2026-04-10 16:00		2026-03-16 08:00	2026-03-17 08:00	2026-03-16 08:00	2026-03-17 08:00	2026-03-16 08:00	2026-03-17 08:00	2026-04-09 16:00	2026-04-10 16:00								N			x
+%R	701	300	3000	1	0	CP_Drtn	TT_Task	DT_FixedDUR2	TK_Complete	S1000	Livraison des aciers			0	0	0	0	16	0	0	0		2026-02-19 08:00	2026-02-20 17:00				2026-03-16 08:00	2026-03-16 08:00			2026-02-19 08:00	2026-02-20 17:00										N		
+%T	ACTVCODE
+%F	actv_code_id	parent_actv_code_id	actv_code_type_id	actv_code_name	short_name	seq_num
+%R	8001		800	Nord	N	20
+%R	8002		800	Sud	S	10
+%R	8003	8001	800	Nord – travée 1	N1	1
+%R	8011		801	Génie civil	CIV	1
+%T	TASKMEMO
+%F	memo_id	task_id	memo_type_id	proj_id	task_memo
+%R	1	504	50	100	<HTML><HEAD><TITLE>Note</TITLE></HEAD><BODY><P>Acc&egrave;s par la rue nord.</P><P>Voir plan &quot;F-12&quot; &amp; note&nbsp;3.</P><!-- fin --></BODY></HTML>
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt	float_path	aref	arls
+%R	9001	502	501	100	100	PR_FS	0		2026-03-16 08:00	
+%R	9002	503	502	100	100	PR_FS	0		2026-03-16 08:00	
+%R	9003	504	503	100	100	PR_FS	0	1	2026-03-18 17:00	2026-03-19 08:00
+%R	9004	505	504	100	100	PR_FS	16	1	2026-03-27 17:00	2026-03-25 17:00
+%R	9005	506	504	100	100	PR_SS	8		2026-03-19 17:00	
+%R	9006	507	506	100	100	PR_FF	8		2026-03-23 15:00	
+%R	9007	508	507	100	100	PR_FS	0		2026-03-26 15:00	
+%R	9008	508	505	100	100	PR_SF	40		2026-03-29 09:00	
+%R	9009	509	505	100	100	PR_FS	0	1	2026-03-30 17:00	
+%R	9010	510	509	100	100	PR_FS	0	1	2026-04-07 16:00	
+%R	9011	510	508	100	100	PR_FS	0		2026-03-30 08:00	
+%R	9012	511	501	100	100	PR_SS	0		2026-03-16 08:00	
+%R	9013	511	510	100	100	PR_FF	0		2026-03-16 08:00	
+%R	9014	513	502	100	100	PR_FS	80		2026-03-20 17:00	
+%R	9015	507	513	100	100	PR_FS	-16		2026-03-23 08:00	
+%R	9016	601	510	200	100	PR_FS	0		2026-04-07 16:00	
+%R	9017	503	99999	100	555	PR_FS	0			
+%R	9018	602	601	200	200	PR_FS	0		2026-04-09 16:00	
+%R	9019	603	602	200	200	PR_FS	0		2026-04-10 16:00	
+%R	9020	603	604	200	200	PR_FS	0		2026-03-17 08:00	
+%R	9021	506	701	100	300	PR_FS	0		2026-03-16 08:00	
+%T	TASKRSRC
+%F	taskrsrc_id	task_id	proj_id	rsrc_id	role_id	remain_qty	target_qty	act_ot_qty	act_reg_qty	target_cost	act_reg_cost	act_ot_cost	remain_cost	act_start_date	act_end_date	restart_date	reend_date	target_start_date	target_end_date	rsrc_type
+%R	7001	506	100	301		100	100	0	0	4500.00	0	0	4500.00			2026-03-19 17:00	2026-03-25 17:00	2026-03-19 17:00	2026-03-25 17:00	RT_Labor
+%R	7002	503	100	320		9,5	30	1,5	20	3600	2400	180	1140	2026-03-09 08:00		2026-03-16 08:00	2026-03-18 17:00	2026-03-09 08:00	2026-03-20 17:00	
+%R	7003	511	100		400	120	200	0	80	0	0	0	0	2026-03-02 08:00						RT_Labor
+%R	7004	99999	100	310		1	1													RT_Equip
+%T	TASKACTV
+%F	task_id	actv_code_type_id	actv_code_id	proj_id
+%R	502	800	8003	100
+%R	503	800	8001	100
+%R	504	801	8011	100
+%R	99999	800	8002	100
+%R	506	800	8002	100
+%T	WBSMEMO
+%F	wbs_memo_id	proj_id	memo_type_id	wbs_id	wbs_memo
+%R	1	100	51	1000	<html><body>Dépôt – phase 1<br>Maître d'ouvrage : Ville de Saint-Élie</body></html>
+%R	2	100	51	1010	
+%T	UDFVALUE
+%F	udf_type_id	fk_id	proj_id	udf_date	udf_number	udf_text	udf_code_id
+%R	900	504	100			Travée 3	
+%R	901	504	100		12,5		
+%R	902	504	100	2026-03-24 00:00			
+%R	903	100	100			UDF_G3	
+%R	904	1011	100			M. Lefèvre	
+%R	905	1	100			F-2026-014	
+%R	906	505	100		3		
+%R	907	7001	100		4500		
+%R	908	320				Cimenterie de l'Est	
+%T	FUTURETBL
+%F	future_id	future_name
+%R	1	une table inconnue
+%R	2	que le lecteur ignore
+%E

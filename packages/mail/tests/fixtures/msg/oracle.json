@@ -1,0 +1,328 @@
+{
+ "attached-messages.msg": {
+  "class": "IPM.Note",
+  "subject": "FW: Site visit",
+  "sender": "Asha Verma <asha.verma@example.org>",
+  "date": null,
+  "messageId": "<forward-1@example.org>",
+  "inReplyTo": null,
+  "body": "See the attached message.\r\n",
+  "html": "<html><body>See the attached message.<br /></body></html>",
+  "htmlSource": "generated",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Finance",
+    "email": "finance@example.com",
+    "smtp": null
+   }
+  ],
+  "attachments": [
+   {
+    "kind": "MSG",
+    "name": "Site visit (12 KB)",
+    "contentId": null,
+    "contentType": null,
+    "size": null,
+    "sha256": null,
+    "message": {
+     "class": "IPM.Note",
+     "subject": "Site visit",
+     "sender": "Ravi Kumar",
+     "date": "2024-03-02T12:00:00.000Z",
+     "messageId": null,
+     "inReplyTo": null,
+     "body": "The plan is attached.\r\n",
+     "html": "<html><body><p>The plan is attached.</p></body></html>",
+     "htmlSource": "property",
+     "recipients": [
+      {
+       "type": 1,
+       "name": "Asha Verma",
+       "email": "asha.verma@example.org",
+       "smtp": null
+      },
+      {
+       "type": 2,
+       "name": "Meera Nair",
+       "email": "meera.nair@example.com",
+       "smtp": null
+      }
+     ],
+     "attachments": [
+      {
+       "kind": "DATA",
+       "name": "plan.pdf",
+       "contentId": null,
+       "contentType": "application/pdf",
+       "size": 77,
+       "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+       "message": null
+      },
+      {
+       "kind": "MSG",
+       "name": "Directions",
+       "contentId": null,
+       "contentType": null,
+       "size": null,
+       "sha256": null,
+       "message": {
+        "class": "IPM.Note",
+        "subject": "Directions",
+        "sender": "Meera Nair",
+        "date": "2024-03-01T09:00:00.000Z",
+        "messageId": null,
+        "inReplyTo": null,
+        "body": "Take the second exit.\r\n",
+        "html": "<html><body>Take the second exit.<br /></body></html>",
+        "htmlSource": "generated",
+        "recipients": [
+         {
+          "type": 1,
+          "name": "Asha Verma",
+          "email": "asha.verma@example.org",
+          "smtp": null
+         }
+        ],
+        "attachments": []
+       }
+      }
+     ]
+    }
+   },
+   {
+    "kind": "DATA",
+    "name": "outer.txt",
+    "contentId": null,
+    "contentType": null,
+    "size": 5,
+    "sha256": "560e3e12b1e0dafa161e62fb3327ad65c98b7cd53849b17c627e8d3e1d419d6a",
+    "message": null
+   }
+  ]
+ },
+ "clear-signed.msg": {
+  "class": "IPM.Note.SMIME.MultipartSigned",
+  "subject": "Signed contract",
+  "sender": "Asha Verma",
+  "date": "2024-03-08T17:45:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "body": "The signed text.",
+  "html": "<html><body>The signed text.</body></head>",
+  "htmlSource": "generated",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Ravi Kumar",
+    "email": "ravi@example.com",
+    "smtp": null
+   }
+  ],
+  "attachments": [
+   {
+    "kind": "SIGNED",
+    "name": "smime.p7s",
+    "contentId": null,
+    "contentType": "application/x-pkcs7-signature",
+    "size": 51,
+    "sha256": "d64f92a4470b031cb532b90f038c4c4798181dc293b7fca36bf75093f2077876",
+    "message": null
+   },
+   {
+    "kind": "SIGNED",
+    "name": "signed.pdf",
+    "contentId": null,
+    "contentType": "application/pdf",
+    "size": 77,
+    "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+    "message": null
+   }
+  ]
+ },
+ "exchange-received.msg": {
+  "class": "IPM.Note",
+  "subject": "Budget review",
+  "sender": "Asha Verma <asha.verma@example.org>",
+  "date": "2024-03-05T10:20:30.000Z",
+  "messageId": "<budget-1@example.org>",
+  "inReplyTo": null,
+  "body": "Dear Ravi,\r\n\r\nthe budget is attached.\r\n",
+  "html": "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"><style>p { margin: 0 }\n.q { color: #555 }</style></head><body lang=\"EN-GB\"><p>Dear Ravi, café – costs 5&nbsp;€ &amp; {braces} \\ backslash <b>bold</b><br><a href=\"https://example.org/a?b=1&amp;c=2\">a link</a><img src=\"cid:logo@fixture.example\" width=\"1\" height=\"1\"></p><p>日本語 and 😀 done</p></body></html>",
+  "htmlSource": "rtf",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Ravi Kumar",
+    "email": "ravi@example.com",
+    "smtp": "ravi@example.com"
+   },
+   {
+    "type": 1,
+    "name": "Meera Nair",
+    "email": "/O=EXAMPLE/OU=EXCHANGE ADMINISTRATIVE GROUP (FYDIBOHF23SPDLT)/CN=RECIPIENTS/CN=MEERA",
+    "smtp": null
+   },
+   {
+    "type": 2,
+    "name": "Team",
+    "email": "team@example.com",
+    "smtp": null
+   },
+   {
+    "type": 3,
+    "name": "'audit@example.com'",
+    "email": "audit@example.com",
+    "smtp": null
+   }
+  ],
+  "attachments": [
+   {
+    "kind": "DATA",
+    "name": "Budget 2024.pdf",
+    "contentId": null,
+    "contentType": "application/pdf",
+    "size": 77,
+    "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+    "message": null
+   },
+   {
+    "kind": "DATA",
+    "name": "logo.png",
+    "contentId": "logo@fixture.example",
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "message": null
+   }
+  ]
+ },
+ "legacy-cyrillic.msg": {
+  "class": "IPM.Note",
+  "subject": "\u0001\u0005RE: Ñ÷žò çà ìàðò",
+  "sender": "Èâàí Ïåòðîâ",
+  "date": "2002-03-15T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "body": "Çäðàâñòâóéòå!\r\nÑ÷žò âî âëîæåíèè.\r\n",
+  "html": "<html><body><p>Здравствуйте!</p></body></html>",
+  "htmlSource": "property",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Àííà Ñìèðíîâà",
+    "email": "anna@example.ru",
+    "smtp": null
+   }
+  ],
+  "attachments": [
+   {
+    "kind": "DATA",
+    "name": "ñ÷žò.txt",
+    "contentId": null,
+    "contentType": "text/plain",
+    "size": 10,
+    "sha256": "c915e75efad4196a18b4169f91cda4dfda6e49cfb0cbdd8dee403f9441602b5f",
+    "message": null
+   }
+  ]
+ },
+ "one-person-two-forms.msg": {
+  "class": "IPM.Note",
+  "subject": "One person, two forms",
+  "sender": "Asha Verma",
+  "date": "2024-03-11T10:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "body": "Body.\r\n",
+  "html": "<html><body>Body.<br /></body></html>",
+  "htmlSource": "generated",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Ravi Kumar",
+    "email": "ravi@example.com",
+    "smtp": null
+   }
+  ],
+  "attachments": []
+ },
+ "rich-text-draft.msg": {
+  "class": "IPM.Note",
+  "subject": "Draft in rich text",
+  "sender": null,
+  "date": null,
+  "messageId": null,
+  "inReplyTo": null,
+  "body": "Plain rich text\r\n",
+  "html": "<html><body>Plain rich text<br /></body></html>",
+  "htmlSource": "generated",
+  "recipients": [],
+  "attachments": []
+ },
+ "sent-html.msg": {
+  "class": "IPM.Note",
+  "subject": "Grüße aus Köln — 日本語",
+  "sender": "Zoë Müller",
+  "date": "2024-03-07T08:00:00.000Z",
+  "messageId": "<sent-1@example.org>",
+  "inReplyTo": "<orig-1@example.com>",
+  "body": "Hallo Jürgen,\r\n\r\nGrüße — 日本語.\r\n",
+  "html": "<html><body><p>Hallo Jürgen,</p><p>Grüße — 日本語.</p></body></html>",
+  "htmlSource": "property",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Jürgen Groß",
+    "email": "juergen@example.com",
+    "smtp": null
+   },
+   {
+    "type": 2,
+    "name": "juergen.zwei@example.com",
+    "email": "juergen.zwei@example.com",
+    "smtp": null
+   }
+  ],
+  "attachments": [
+   {
+    "kind": "DATA",
+    "name": "notes.txt",
+    "contentId": null,
+    "contentType": null,
+    "size": 20,
+    "sha256": "6612d9c94c2da8d2544e1188348fc7baf717ffff1bacde51929a166404a41ffc",
+    "message": null
+   },
+   {
+    "kind": "DATA",
+    "name": null,
+    "contentId": null,
+    "contentType": "image/png",
+    "size": 70,
+    "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+    "message": null
+   }
+  ]
+ },
+ "sent-on-behalf.msg": {
+  "class": "IPM.Note",
+  "subject": "On behalf of the director",
+  "sender": "Arjun Mehta <arjun.mehta@example.org>",
+  "date": "2024-03-11T09:00:00.000Z",
+  "messageId": null,
+  "inReplyTo": null,
+  "body": "Sent for Devika.\r\n",
+  "html": "<html><body>Sent for Devika.<br /></body></html>",
+  "htmlSource": "generated",
+  "recipients": [
+   {
+    "type": 1,
+    "name": "Ravi Kumar",
+    "email": "ravi@example.com",
+    "smtp": null
+   }
+  ],
+  "attachments": []
+ }
+}

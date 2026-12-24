@@ -1,0 +1,56 @@
+---
+import type { splitPhrase } from '../content/batch-replace';
+import Icon from './Icon.astro';
+
+interface Props {
+  copy: typeof splitPhrase;
+}
+
+const { copy } = Astro.props;
+---
+
+<section class="section">
+  <div class="container">
+    <div class="feature">
+      <div class="feature-text">
+        <h2>{copy.heading}</h2>
+        <p>{copy.text}</p>
+      </div>
+      <figure class="panel">
+        <figcaption class="demo-label">{copy.label}</figcaption>
+        <dl class="pieces-demo">
+          <div>
+            <dt>{copy.inFile}</dt>
+            <dd class="pieces">
+              {
+                copy.pieces.map((piece) => (
+                  <span class="piece" data-weight={piece.bold ? 'bold' : undefined}>
+                    <span>{piece.text}</span>
+                    <small>{piece.note}</small>
+                  </span>
+                ))
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>{copy.typed}</dt>
+            <dd class="demo-rule">
+              <span>{copy.find}</span>
+              <span class="demo-to">
+                <Icon name="arrow-right" size={16} />
+                <span>{copy.replace}</span>
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>{copy.result}</dt>
+            <dd>
+              <strong class="demo-result">{copy.replace}</strong>
+              <p class="side-note">{copy.note}</p>
+            </dd>
+          </div>
+        </dl>
+      </figure>
+    </div>
+  </div>
+</section>

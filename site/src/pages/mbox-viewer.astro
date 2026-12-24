@@ -1,0 +1,15 @@
+---
+import { toolById } from '../config/tools';
+import { mboxViewer } from '../content/mbox-viewer';
+import ToolPage from '../layouts/ToolPage.astro';
+import { MailTool } from '../tools/mail/mail-tool';
+---
+
+<ToolPage tool={toolById('mail')} copy={mboxViewer}>
+  <MailTool
+    client:load
+    kind="mbox"
+    prompt={mboxViewer.labels.emptyState}
+    unlockPrompt={mboxViewer.labels.unlockPrompt}
+  />
+</ToolPage>

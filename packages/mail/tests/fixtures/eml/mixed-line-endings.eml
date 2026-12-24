@@ -1,0 +1,18 @@
+From: mixed@example.net
+To: ravi@example.com
+Subject: Mixed line endings
+Date: Sat, 23 Mar 2024 10:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: text/plain
+
+line with CRLF
+line with LF
+--mix
+Content-Type: application/octet-stream; name="mixed.bin"
+Content-Transfer-Encoding: base64
+
+TUlYRUQ=
+--mix--

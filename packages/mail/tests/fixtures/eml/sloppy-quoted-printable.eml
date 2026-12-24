@@ -1,0 +1,11 @@
+From: sloppy@example.net
+To: ravi@example.com
+Subject: Quoted-printable with soft breaks
+Date: Tue, 26 Mar 2024 11:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+A long line that was wrapped with a soft line break right =
+here, then caf=C3=A9, lowercase hex caf=c3=a9, and an equals sign =3D.
+Done.

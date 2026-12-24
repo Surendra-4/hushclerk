@@ -1,0 +1,173 @@
+import { formatBytes } from '@odt/app-kit';
+import type { AttachmentInfo, MailAddress, MailMessage } from '@odt/mail/model';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Button, counted, EmptyState, Notice } from '../../ui';
+import { MessageBody } from './message-body';
+import type { MailStore, Reading } from './store';
+import { addressText, fullDate } from './words';
+
+/** Recipients shown before the rest are folded away. A message to a mailing list can name hundreds. */
+const RECIPIENTS_SHOWN = 6;
+
+interface AddressesProps {
+  label: string;
+  addresses: readonly MailAddress[];
+}
+
+/** One line of the header: who a message is from, or to. A long list starts folded. */
+function Addresses({ label, addresses }: AddressesProps) {
+  const [unfolded, setUnfolded] = useState(false);
+  if (addresses.length === 0) return null;
+  const shown = unfolded ? addresses : addresses.slice(0, RECIPIENTS_SHOWN);
+  const hidden = addresses.length - shown.length;
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>
+        {shown.map(addressText).join(', ')}
+        {hidden > 0 && (
+          <>
+            {' '}
+            <button type="button" class="mail-more" onClick={() => setUnfolded(true)}>
+              and {counted(hidden, 'more', 'more')}
+            </button>
+          </>
+        )}
+      </dd>
+    </>
+  );
+}
+
+interface AttachmentsProps {
+  store: MailStore;
+  message: MailMessage;
+}
+
+/** The files a message carries, as a row of named items. A click saves one. */
+function Attachments({ store, message }: AttachmentsProps) {
+  const [saving, setSaving] = useState<string | null>(null);
+  const [failed, setFailed] = useState<AttachmentInfo | null>(null);
+  if (message.attachments.length === 0) return null;
+
+  const save = async (attachment: AttachmentInfo): Promise<void> => {
+    setSaving(attachment.id);
+    setFailed(null);
+    try {
+      await store.saveAttachment(message, attachment);
+    } catch {
+      setFailed(attachment);
+    }
+    setSaving(null);
+  };
+
+  return (
+    <div class="mail-attachments">
+      <ul aria-label={counted(message.attachments.length, 'attachment', 'attachments')}>
+        {message.attachments.map((attachment) => (
+          <li key={attachment.id}>
+            <Button
+              size="sm"
+              icon="paperclip"
+              class="mail-attachment"
+              busy={saving === attachment.id}
+              title={`Save ${attachment.fileName || 'this attachment'}`}
+              onClick={() => void save(attachment)}
+            >
+              <span class="mail-attachment-name">{attachment.fileName || 'Unnamed attachment'}</span>
+              {attachment.size !== null && <span class="mail-attachment-size">{formatBytes(attachment.size)}</span>}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {failed !== null && (
+        <p class="field-error" role="alert">
+          {failed.fileName || 'The attachment'} could not be read from the file, so it was not saved.
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface ShownProps {
+  store: MailStore;
+  message: MailMessage;
+}
+
+function Shown({ store, message }: ShownProps) {
+  return (
+    <article class="mail-article">
+      <header class="mail-head">
+        <h3 class="mail-subject">{message.subject || '(no subject)'}</h3>
+        <dl class="mail-fields">
+          <Addresses label="From" addresses={message.from === null ? [] : [message.from]} />
+          <Addresses label="To" addresses={message.to} />
+          <Addresses label="Cc" addresses={message.cc} />
+          <Addresses label="Bcc" addresses={message.bcc} />
+          {message.date !== null && (
+            <>
+              <dt>Date</dt>
+              <dd>{fullDate(message.date)}</dd>
+            </>
+          )}
+        </dl>
+        <Attachments store={store} message={message} />
+      </header>
+      <MessageBody message={message} store={store} />
+    </article>
+  );
+}
+
+export interface MessagePaneProps {
+  store: MailStore;
+  reading: Reading;
+  /** The visitor asked for the list back, on a screen that shows the list and the message one at a time. */
+  onBack: () => void;
+}
+
+/**
+ * The reading pane: the open message with its subject as the heading, who it is from and to, its
+ * attachments, and its body. A message that cannot be read says so here, in place of an empty one.
+ */
+export function MessagePane({ store, reading, onBack }: MessagePaneProps) {
+  const pane = useRef<HTMLDivElement>(null);
+  const id = reading.kind === 'none' ? null : reading.kind === 'shown' ? reading.message.id : reading.summary.id;
+
+  // Each message starts at its top, whatever was scrolled to in the one before.
+  useEffect(() => {
+    pane.current?.scrollTo({ top: 0 });
+  }, [id]);
+
+  return (
+    <div ref={pane} class="mail-message scroll" aria-label="Message" role="region">
+      {reading.kind !== 'none' && (
+        <div class="mail-back">
+          <Button size="sm" variant="ghost" icon="arrow-left" onClick={onBack}>
+            Back to the list
+          </Button>
+        </div>
+      )}
+      {reading.kind === 'none' && (
+        <EmptyState icon="mail" title="No message open" text="Choose a message in the list to read it here." />
+      )}
+      {reading.kind === 'loading' && (
+        <div class="mail-head" aria-busy="true">
+          <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
+          <p class="sr-only" role="status">
+            Opening the message
+          </p>
+          <div class="mail-body-wait skeleton" aria-hidden="true" />
+        </div>
+      )}
+      {reading.kind === 'failed' && (
+        <div class="mail-head">
+          <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
+          <Notice tone="danger" title={reading.problem.message}>
+            <p>{reading.problem.advice}</p>
+          </Notice>
+        </div>
+      )}
+      {/* Keyed, so that a recipient list unfolded in one message starts folded in the next. */}
+      {reading.kind === 'shown' && <Shown key={reading.message.id} store={store} message={reading.message} />}
+    </div>
+  );
+}

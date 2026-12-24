@@ -1,0 +1,39 @@
+{
+  "name": "@odt/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 47321",
+    "build": "astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 47322",
+    "check": "astro check",
+    "e2e": "playwright test",
+    "shot": "tsx scripts/shot.ts"
+  },
+  "dependencies": {
+    "@astrojs/preact": "^6.1.7",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource/noto-sans": "^5.3.1",
+    "@odt/access": "*",
+    "@odt/app-kit": "*",
+    "@odt/license": "*",
+    "@odt/mail": "*",
+    "@odt/payslip": "*",
+    "@odt/replace": "*",
+    "@odt/sheets": "*",
+    "@odt/xer": "*",
+    "@odt/zip": "*",
+    "@preact/signals": "^2.5.1",
+    "astro": "^7.5.3",
+    "dompurify": "^3.5.2",
+    "pdfjs-dist": "^6.5.438",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
+    "typescript": "^6.0.3"
+  }
+}

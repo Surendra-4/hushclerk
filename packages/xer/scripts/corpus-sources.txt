@@ -1,0 +1,51 @@
+# Where the sample .xer files in packages/xer/corpus/ come from. fetch-corpus.sh reads this file.
+#
+# One public GitHub repository per line: repository | commit | license of the repository | what it holds.
+# Every .xer file of the repository at that commit is fetched. The files are test inputs only:
+# they stay on the machine that runs the tests and are never committed or shipped. "none" means
+# the repository states no license, which is one more reason they are not redistributed.
+#
+# Schedules exported from Primavera P6 for real projects, the files that matter most:
+chris-vaz/Primavera-Prodigy|876f56bab3b09a30b167234fab53a43fbf1d6ed1|none|a 4,093-activity baseline and its P6 19.12 update of the same job, 7.7 MB each
+MutahirAbbas/xer-checker|2296ee1da6aaf8442a2d2acab1c855a20caa45d1|none|a 16,146-activity schedule with 47,286 relationships (30 MB, the largest), and an expressway project
+JaiLaff/XER-Splitter|58a1000ed503576de967c578f10ac09807444c05|GPL-3.0|a 6,977-activity schedule written in Arabic (Windows-1256) with 124 calendars, and an airport terminal
+bhatticoder/XER-Parser|c195840ef4dd48e419f2384a2e35abf779f058cc|none|a hotel in four projects in one file, a convention centre, a small building
+CodeVision3000/P6-Viewer|c32dc4c46502adf8d8338ed1abac119aedf21f75|MIT|the same hotel file, an airport terminal, a hand-made sample without its end marker
+osama-ata/Alt-Ctrl-Proj|21c40b4a88045a3c292157ba8ccf6e361fb7644a|LGPL-2.1|a 3,353-activity building schedule from P6 6.2, and two files that are not XER at all
+Jaggelas/xer-parser|5c29416d9f84eb99b0ce3a213b9b35ce00ff17e8|MIT|a P6 23.12 export with notebooks and an external project it has relationships to
+topsienickturner-ship-it/xer-converter|82929e2b44b0828c7b408427a7635c25d22f8841|none|a P6 25.12 export with 43 tables, in UTF-8
+Taraxtix/xerParser|a7e7f932aa3fb4304211661d36a2f2f74843953c|none|two P6 8.2 exports of one small job, a week apart
+ibuilder/PHPSchedule|6d27cc1fcf35dd882c0c08592e72b54a4dd73577|none|a P6 export scheduled with progress override, with one date corrupted by hand
+ASHspace/PrimeveraXEREditor|9cb4f23fdf53ff5c65fec0f5cfe97d6b11820a61|none|a P6 20.12 export with level of effort activities
+#
+# Small schedules that pin down how P6 calculates, one behaviour per file. Those of MPXJ are P6
+# exports. The other three come from the test suites of projects that reimplement P6's scheduler and
+# compare themselves with it; their files carry P6's own columns but their origin is not stated.
+SamandSain/sam-scheduler|a70dd981c1778d7edc5a55327b392b12b773cdda|GPL-3.0|344 files with P6 15.2 to 25.12 headers: longest path, lag calendars, constraints, out-of-sequence progress
+nizarhamza/p6-mcp|e335f3f0bc0d13feb92ff8833a1ff437f581f809|Apache-2.0|107 files, one per scheduling rule: relationship types, calendars, activity types, progress
+ijd5004/totalfloat|19908265ff64a703c7bbaa68a1e12e3a9b907abd|Apache-2.0|54 generated files in P6's full layout: every constraint and relationship type, notebooks, two projects
+joniles/mpxj|f94c3de33bcbb7cb69bc3c18b7e93d418cc85c53|LGPL-2.1|the four lag-calendar options, an invalid calendar, percent complete types
+#
+# Files written by other tools and by hand. They are not what P6 writes, which is their use:
+# missing tables and fields, text keys, other date formats, damaged and truncated files.
+Rakart/xer-hero|b0a274fb379413e2277c29d4d04c982deb8839df|none|30 files made to break readers: a value with a line break, a zero-padded truncated copy, a file of zeros
+danafitkowski/cpp-lens-viewer|ec0f8301a0b17cdc818405110d18ab082cfd3ab0|MIT|53 hand-made files with text keys, among them one of 10,000 activities
+danafitkowski/cpp-lens-parser|7aab1dcab06ca49ec355eeb8f8c224d9f8532229|MIT|8 hand-made files with text keys
+awesome-aeco/p6xer-mcp-server|27fea4c117e98927521c49855b489a4eb09cc178|MIT|11 generated samples
+MatthewPaver/ProjectLens|b1fae53c30cf6bc9911c1979e2a0ce3d5e9a6e4a|MIT|9 generated samples, two without their end marker
+wllmtrng/p6-xer|1d0743c887c3ee9cad9dba3ab3690d11e272f85e|none|6 files with tags and tables no P6 writes, and tables after the end marker
+wllmtrng/p6flow|9dbe615d1d1ddd65d09e90793f97730027816fae|LGPL-3.0|one generated sample
+shamshirialireza/P6-MCP|bc12876fc0a1ff31e3b9d5253129fd2bca8e59f8|MIT|three generated samples, one malformed on purpose
+joaompfp/xerlock|36107a4b46246ae99f19590ae420a160cf12fbee|AGPL-3.0|three generated samples
+bededani22-art/planer-schedule-health|3f02857c983af09ccf829a00840fa89f4afea3ff|none|a generated baseline and two updates
+VitorMRodovalho/meridianiq|3e797489fc5f161fb5bf3af4356efbdfe57f2965|none|two generated samples with text keys
+serhataydilek/xer_parser|38e4aef0752ce4ba655c818e6a7ed73562bb49ca|none|two generated samples in UTF-8, with dates in three notations
+akhilkarthik/p6-schedule-visualizer|cadbac6ea1341759a6621582a61ecfff774ef6f2|none|one generated sample without calendars
+DaneshSelwal/verano6|ab2cfbb97aaeb5583b13704a0180a1ecba3227b9|MIT|one generated sample in UTF-8
+bhaules/ClaudeXerViewer|1ac3613d1f4894d65912abeda9a419f747805788|none|one generated sample
+wjwhitmire/drawworks|dc7c83a4f0a0a020b7b0e204e10ecc06ee330f46|MIT|one generated sample
+os-construction/construction-xer|d92b7450078186e692f3ee18070ed23946fdde2e|MIT|one generated sample with two projects
+koushik65/construction-schedule-automation|3cf7311eaa46a448be1aa95978b53a0003c9752a|none|one generated sample
+genz-ops/P6-Analyzer|417cbea6695685a8db6d28fb2e2a5158b90b1f7b|none|one generated sample
+Hammadraza2912/.XER-files-parsing-in-power-bi|f86ff790b83f4d09ac4da44dc5721b3fcfaad0d0|none|one tiny sample without its end marker
+MaximPetrovCode/XerParser-Node.js-MongoDB|5845dedf1edec6709476a3997b8d41f0d3bc4ad6|none|an empty file

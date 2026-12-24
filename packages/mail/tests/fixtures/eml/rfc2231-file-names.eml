@@ -1,0 +1,30 @@
+From: files@example.org
+To: ravi@example.com
+Subject: Long file names
+Date: Mon, 18 Mar 2024 12:00:00 +0000
+Message-ID: <names-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="names"
+
+--names
+Content-Type: text/plain
+
+Three ways to write a file name.
+--names
+Content-Type: application/octet-stream
+Content-Disposition: attachment;
+ filename*0*=UTF-8''%E5%B9%B4%E6%AC%A1%E5%A0%B1%E5%91%8A;
+ filename*1*=%E6%9B%B8%20final;
+ filename*2=" v2.bin"
+
+continued
+--names
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="=?UTF-8?B?0J7RgtGH0ZHRgi5iaW4=?="
+
+encoded word
+--names
+Content-Type: application/octet-stream; name="only-a-name.bin"
+
+name parameter
+--names--

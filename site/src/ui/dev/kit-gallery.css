@@ -1,0 +1,147 @@
+/* The gallery of the kit. The dev server serves it at /dev/kit/; a production build has no such page. */
+
+.kit-head {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  padding-block: var(--space-10) var(--space-8);
+}
+
+.kit-section {
+  padding-block: var(--space-10);
+  border-block-start: 1px solid var(--line);
+}
+
+.kit-section > .container > h2 {
+  margin-block-end: var(--space-8);
+}
+
+.kit-specimen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.kit-specimen + .kit-specimen,
+.kit-columns + .kit-specimen,
+.kit-specimen + .kit-columns,
+.kit-columns + .kit-columns {
+  margin-block-start: var(--space-10);
+}
+
+.kit-specimen > h3 {
+  font-size: var(--text-md);
+}
+
+.kit-note {
+  max-inline-size: var(--measure);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.kit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.kit-stack {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.kit-stack[data-fill] {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+
+.kit-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--space-8) var(--space-6);
+  align-items: start;
+}
+
+.kit-columns > .kit-specimen + .kit-specimen {
+  margin-block-start: 0;
+}
+
+/* The width of a workspace's side panel, where much of the kit ends up. */
+.kit-side {
+  inline-size: min(100%, 22.5rem);
+}
+
+.kit-on-accent {
+  padding: var(--space-5);
+  border-radius: var(--r-lg);
+  background: var(--accent);
+}
+
+.kit-box {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.kit-table {
+  block-size: 22rem;
+}
+
+/* Room for the header and three rows. */
+.kit-colour-table {
+  block-size: 9.5rem;
+}
+
+/* Room for the header and five rows. */
+.kit-waiting-table {
+  block-size: 14rem;
+}
+
+.kit-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-3) var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.kit-icons li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-icons .icon {
+  color: var(--ink);
+}
+
+.kit-colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.kit-colour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  justify-items: start;
+  min-inline-size: 0;
+}
+
+.kit-colour > h3 {
+  font-size: var(--text-md);
+}
+
+.kit-colour > .kit-on-accent,
+.kit-colour > .progress-block,
+.kit-colour > .notice,
+.kit-colour > .unlock,
+.kit-colour > .kit-box {
+  justify-self: stretch;
+}

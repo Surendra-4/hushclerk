@@ -1,0 +1,80 @@
+/** Lets everything the change set off (a re-render, the effects that follow it) reach the DOM. */
+const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+
+/** Stops following the workspace, when one is being followed. */
+let unfollow: (() => void) | undefined;
+
+/**
+ * Keeps --workspace-top on the hero equal to the distance from the top of the window to the top of
+ * the workspace, as the page scrolls, the window changes size or the tool redraws itself. The side
+ * panel takes its height from it: without it the panel is as tall as when it is pinned to the top,
+ * and at the top of the page, where it rests under the heading, its last control would lie below
+ * the window's edge.
+ */
+function followWorkspace(hero: HTMLElement): () => void {
+  let frame = 0;
+  let written = '';
+  const measure = (): void => {
+    frame = 0;
+    const top = hero.querySelector('.workspace')?.getBoundingClientRect().top;
+    const value = top === undefined ? '' : `${Math.max(0, Math.round(top))}px`;
+    if (value === written) return;
+    written = value;
+    if (value === '') hero.style.removeProperty('--workspace-top');
+    else hero.style.setProperty('--workspace-top', value);
+  };
+  const schedule = (): void => {
+    if (frame === 0) frame = requestAnimationFrame(measure);
+  };
+  // A tool that shows its workspace a moment after it starts working changes the hero's height then.
+  const redrawn = new ResizeObserver(schedule);
+  redrawn.observe(hero);
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  measure();
+  return () => {
+    redrawn.disconnect();
+    removeEventListener('scroll', schedule);
+    removeEventListener('resize', schedule);
+    cancelAnimationFrame(frame);
+    hero.style.removeProperty('--workspace-top');
+  };
+}
+
+/**
+ * Moves a tool page between its opening state, where the heading leads and the drop panel waits,
+ * and its working state, where the heading steps back and the tool takes the page. `apply` is
+ * where the tool swaps its own content: set the state that replaces the drop panel with the
+ * workspace, or the other way round on "Start over".
+ *
+ * The two changes are made together as one view transition where the browser has them, and at once
+ * where it does not, or when the page is in that state already. Resolves when the DOM has changed,
+ * which is before the animation ends.
+ */
+export async function setToolStage(state: 'empty' | 'working', apply?: () => void): Promise<void> {
+  const hero = document.querySelector<HTMLElement>('[data-tool-hero]');
+  // A page starts in its opening state without saying so.
+  const staged = hero?.getAttribute('data-state') ?? 'empty';
+
+  const change = async (): Promise<void> => {
+    hero?.setAttribute('data-state', state);
+    apply?.();
+    await settled();
+    unfollow?.();
+    unfollow = undefined;
+    if (state === 'working' && hero !== null) {
+      // The tool takes the window: it starts at the top, where its side panel has the most room.
+      hero.querySelector('.tool-stage')?.scrollIntoView({ block: 'start' });
+      unfollow = followWorkspace(hero);
+    }
+  };
+
+  if (staged === state || !('startViewTransition' in document)) return change();
+
+  const transition = document.startViewTransition(change);
+  // A transition is skipped when the tab is hidden or another one starts. The change is made all
+  // the same, so there is nothing to report.
+  transition.ready.catch(() => {});
+  transition.finished.catch(() => {});
+  return transition.updateCallbackDone;
+}

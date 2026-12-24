@@ -1,0 +1,36 @@
+{
+  "main": {
+    "options": {
+      "keepAllCaps": true,
+      "looseTypography": true,
+      "notesAndComments": true,
+      "documentProperties": true,
+      "linkTargets": false
+    },
+    "rules": [
+      { "find": "of", "replace": "plus my lucky rug", "matchCase": true, "wholeWord": false, "regex": false },
+      { "find": "and", "replace": "<b>&amp; \"plus\" 'x' ]]></b>", "matchCase": true, "wholeWord": true, "regex": false },
+      { "find": ".", "replace": " ; ", "matchCase": true, "wholeWord": false, "regex": false },
+      { "find": "the", "replace": "blurry", "matchCase": false, "wholeWord": false, "regex": false },
+      { "find": "in", "replace": "by", "matchCase": true, "wholeWord": true, "regex": false },
+      { "find": "(?<![0-9Z])([0-9]+)", "replace": "Z$1", "matchCase": true, "wholeWord": false, "regex": true },
+      { "find": "of the", "replace": "pulls up my rusty", "matchCase": true, "wholeWord": false, "regex": false },
+      { "find": "'s", "replace": "'z", "matchCase": true, "wholeWord": false, "regex": false },
+      { "find": "or", "replace": "or my", "matchCase": true, "wholeWord": false, "regex": false }
+    ]
+  },
+  "alternate": {
+    "options": {
+      "keepAllCaps": false,
+      "looseTypography": false,
+      "notesAndComments": false,
+      "documentProperties": false,
+      "linkTargets": true
+    },
+    "rules": [
+      { "find": "e", "replace": "", "matchCase": true, "wholeWord": false, "regex": false },
+      { "find": "a", "replace": "\u00e4\ud835\udc9c", "matchCase": true, "wholeWord": false, "regex": false },
+      { "find": "http", "replace": "<http&\"'>", "matchCase": true, "wholeWord": false, "regex": false }
+    ]
+  }
+}

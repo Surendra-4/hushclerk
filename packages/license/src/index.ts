@@ -1,0 +1,4 @@
+export type * from './api';
+export { entitles } from './entitles';
+export { LicenseError } from './license-error';
+export { verifyLicenseKey } from './verify';

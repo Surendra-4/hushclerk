@@ -1,0 +1,145 @@
+---
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon.astro';
+import OfferActions from '../components/OfferActions.astro';
+import Offers from '../components/Offers.astro';
+import type { Tool } from '../config/tools';
+import { headings, offlineCheck, startFree } from '../content/shared';
+import type { ToolPageCopy } from '../content/types';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  /** The tool the page belongs to, which gives it its colour and its licence. */
+  tool: Tool;
+  copy: ToolPageCopy;
+}
+
+const { tool, copy } = Astro.props;
+---
+
+<BaseLayout title={copy.meta.title} description={copy.meta.description} tool={tool.id}>
+  <section class="hero" data-tool-hero>
+    <div class="container" data-width="wide">
+      <h1>{copy.headline}</h1>
+      <p class="lead">{copy.support}</p>
+      <div class="tool-stage" id="tool">
+        <slot />
+      </div>
+      <p class="privacy-line"><Icon name="laptop-check" />{copy.labels.privacy} {offlineCheck}</p>
+    </div>
+  </section>
+
+  <slot name="after-hero" />
+
+  <section class="section" data-band>
+    <div class="container">
+      <div class="section-head">
+        <h2>{headings.steps}</h2>
+      </div>
+      <ol class="steps">
+        {
+          copy.steps.map((step) => (
+            <li class="step">
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="split">
+        <div class="panel">
+          <h2>{headings.handles}</h2>
+          <ul class="ticks">
+            {
+              copy.handles.map((item) => (
+                <li>
+                  <Icon name="check" />
+                  <span>{item}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div class="panel">
+          <h2>{headings.limits}</h2>
+          <ul class="ticks" data-tone="muted">
+            {
+              copy.limits.map((item) => (
+                <li>
+                  <Icon name="x" />
+                  <span>{item}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-band>
+    <div class="container">
+      <div class="section-head">
+        <h2>{headings.audience}</h2>
+      </div>
+      <ul class="plain-list">
+        {copy.audience.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="price-box">
+        <div class="price-side">
+          <h2>{headings.free}</h2>
+          <p>{copy.free.text}</p>
+          <a class="btn" href="#tool">{startFree}</a>
+        </div>
+        <div class="price-side" data-paid>
+          <h2>{headings.paid}</h2>
+          <Offers offers={copy.paid.offers} />
+          <p>{copy.paid.text}</p>
+          <OfferActions product={tool.id} offers={copy.paid.offers} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-band>
+    <div class="container">
+      <div class="section-head">
+        <h2>{headings.questions}</h2>
+      </div>
+      <Faq questions={copy.questions} />
+    </div>
+  </section>
+
+  {
+    copy.related !== undefined && (
+      <section class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>{copy.related.heading}</h2>
+          </div>
+          <div class="link-list">
+            {copy.related.items.map((link) => (
+              <a class="btn" data-size="lg" href={link.path}>
+                {link.text}
+                <Icon name="arrow-right" size={16} />
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+  <script>
+    import '../scripts/whole-typeface';
+  </script>
+</BaseLayout>

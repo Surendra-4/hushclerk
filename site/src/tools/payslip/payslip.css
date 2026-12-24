@@ -1,0 +1,331 @@
+/* PayslipSplit: what its screen needs beyond the shared controls, built from the same tokens. */
+
+.payslip-start-over {
+  margin-inline-start: auto;
+}
+
+.payslip-intake {
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+/* The groups that are switched off together while payslips are found or written. */
+.payslip-steps,
+.payslip-settings,
+.payslip-choice {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payslip-settings {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* The three steps, one under the other, all in view. */
+.payslip-step {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.payslip-step:last-child {
+  border-block-end: 0;
+}
+
+.payslip-step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.payslip-step-head h3 {
+  font-size: var(--text-lg);
+}
+
+.payslip-step-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.payslip-step[data-state='done'] .payslip-step-mark {
+  background: color-mix(in oklab, var(--success) 12%, white);
+  color: var(--success);
+}
+
+.payslip-step[data-state='waiting'] .payslip-step-mark {
+  background: var(--bg-sunken);
+  color: var(--ink-3);
+}
+
+.payslip-step[data-state='waiting'] h3 {
+  color: var(--ink-2);
+}
+
+.payslip-step-body {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.payslip-step-wait,
+.payslip-count {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+/* A file that was added: its type, its name, what is known of it, and the way to change it. */
+.payslip-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-soft);
+  font-size: var(--text-control);
+}
+
+.payslip-file .file-name {
+  flex: 1 1 8rem;
+}
+
+.payslip-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.payslip-list-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-6);
+}
+
+.payslip-list-setup > .field {
+  flex: 0 1 16rem;
+}
+
+.payslip-list-setup > .switch {
+  min-block-size: 2.5rem;
+}
+
+.payslip-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+}
+
+/* The first rows of the list, so the visitor sees which column is which. */
+.payslip-sample {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.payslip-sample table {
+  inline-size: 100%;
+  font-size: var(--text-sm);
+}
+
+.payslip-sample th,
+.payslip-sample td {
+  max-inline-size: 16rem;
+  padding: var(--space-2) var(--space-3);
+  overflow: hidden;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payslip-sample th {
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.payslip-sample th > .badge {
+  margin-inline-start: var(--space-2);
+}
+
+.payslip-sample tbody tr:last-child > td {
+  border-block-end: 0;
+}
+
+/* What was found, said first and in one sentence. */
+.payslip-found {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.payslip-notice-actions {
+  margin-block-start: var(--space-1);
+}
+
+.payslip-review-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.payslip-table {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.payslip-table .badge {
+  vertical-align: middle;
+}
+
+/* The mark on a row that a person should look at. */
+.payslip-table .icon {
+  display: inline-block;
+  color: var(--warning);
+  vertical-align: -0.2em;
+}
+
+/* One page of the PDF, wide enough to read the name on it. */
+.payslip-page {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.payslip-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.payslip-page-title {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.payslip-page-title > p {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.payslip-page-head > .field {
+  flex: 1 1 18rem;
+  max-inline-size: 24rem;
+}
+
+.payslip-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.payslip-page-view {
+  block-size: min(26rem, 70dvh);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+}
+
+.payslip-page-view > img {
+  inline-size: 100%;
+  min-inline-size: 40rem;
+}
+
+.payslip-page-view > .skeleton {
+  block-size: 100%;
+  border-radius: 0;
+}
+
+.payslip-page-fail {
+  padding: var(--space-5);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+/* The side panel. */
+.payslip-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.payslip-fields > .btn {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.payslip-example {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.payslip-example > strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.payslip-choice {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.payslip-choice > legend {
+  margin-block-end: var(--space-1);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.payslip-action {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.payslip-done {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+@media (width >= 40rem) {
+  /* The content of a step lines up with its title, clear of the number. */
+  .payslip-step-body {
+    padding-inline-start: calc(1.75rem + var(--space-3));
+  }
+}
+
+@media (width < 40rem) {
+  .payslip-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

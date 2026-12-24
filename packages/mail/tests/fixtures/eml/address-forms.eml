@@ -1,0 +1,12 @@
+From: "Verma, Asha (Finance)" <asha@example.org>
+To: Board: chair@example.com, Vice Chair <vice@example.com>;, plain@example.com,
+ <angle@example.com>
+To: second-header@example.com
+Cc: undisclosed-recipients:;
+Bcc: hidden@example.com
+Reply-To: replies@example.org, Other <other@example.org>
+Subject: Address forms
+Date: Sat, 16 Mar 2024 01:02:03 -0800
+Message-ID: <addresses-1@example.org>
+
+Groups, quoted names and a repeated To header.

@@ -1,0 +1,22 @@
+From: nameless@example.net
+To: ravi@example.com
+Subject: Nameless parts
+Date: Thu, 28 Mar 2024 10:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="nameless"
+
+--nameless
+Content-Type: text/plain
+
+Two files without names.
+--nameless
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+--nameless
+Content-Type: application/x-custom
+
+opaque
+--nameless--

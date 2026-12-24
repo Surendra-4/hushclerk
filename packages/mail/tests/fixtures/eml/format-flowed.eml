@@ -1,0 +1,14 @@
+From: flowed@example.net
+To: ravi@example.com
+Subject: Flowed text
+Date: Sat, 30 Mar 2024 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=us-ascii; format=flowed
+
+A paragraph that was wrapped by the sender with soft 
+line breaks, which a reader joins again.
+> a quoted line that flows 
+> on.
+ space-stuffed line
+-- 
+signature

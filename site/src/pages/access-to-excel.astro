@@ -1,0 +1,14 @@
+---
+import { toolById } from '../config/tools';
+import { accessToExcel } from '../content/access-to-excel';
+import ToolPage from '../layouts/ToolPage.astro';
+import { AccessTool } from '../tools/access/access-tool';
+---
+
+<ToolPage tool={toolById('access')} copy={accessToExcel}>
+  <AccessTool
+    client:load
+    prompt={accessToExcel.labels.emptyState}
+    unlockPrompt={accessToExcel.labels.unlockPrompt}
+  />
+</ToolPage>

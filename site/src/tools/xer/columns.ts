@@ -1,0 +1,94 @@
+/**
+ * The columns of the activity table, in the order P6 lists them, and how wide each is. Kept free
+ * of the DOM so that the widths can be tested.
+ */
+import type { GridColumnWidth } from '../../ui/grid-window';
+
+export interface TableColumn {
+  key: 'id' | 'name' | 'original' | 'remaining' | 'start' | 'finish' | 'float' | 'percent';
+  /** The column's title, as P6 writes it. */
+  header: string;
+  /** In rem. */
+  width: GridColumnWidth;
+  align?: 'end';
+}
+
+/** How much further in each level of the WBS begins, in rem. */
+const INDENT_STEP = 0.75;
+/** Where the name of an outermost band begins: after the cell's own padding and the arrow that opens the band. */
+const BAND_TEXT_INSET = 1.75;
+/** About the width of one character of an Activity ID at the table's text size, in rem. */
+const CHARACTER_WIDTH = 0.53;
+const CELL_PADDING = 0.5;
+
+/** Where the arrow that opens a band begins, in rem from the edge of its cell. */
+export function arrowInset(level: number): number {
+  return level * INDENT_STEP + CELL_PADDING / 2;
+}
+
+/**
+ * Where the Activity ID of an activity begins, in rem from the edge of its cell: under the name
+ * of the band it belongs to.
+ */
+export function idInset(level: number): number {
+  return level < 1 ? CELL_PADDING : (level - 1) * INDENT_STEP + BAND_TEXT_INSET;
+}
+
+/**
+ * The columns for a project. The first column is as wide as the deepest activity's indent and
+ * the longest Activity ID need together, so that no ID is cut off however deep the WBS goes.
+ *
+ * @param depth the level of the project's deepest activity
+ * @param longestId the number of characters in its longest Activity ID
+ */
+export function tableColumns(depth: number, longestId: number): TableColumn[] {
+  const idRoom = Math.min(Math.max(longestId, 6), 28) * CHARACTER_WIDTH;
+  // To the next quarter of a rem, so that the column does not change width for one character.
+  const idWidth = Math.ceil((idInset(depth) + idRoom + CELL_PADDING) * 4) / 4;
+  return [
+    { key: 'id', header: 'Activity ID', width: idWidth },
+    { key: 'name', header: 'Activity Name', width: { min: 10 } },
+    { key: 'original', header: 'Original Duration', width: 4.25, align: 'end' },
+    { key: 'remaining', header: 'Remaining Duration', width: 5, align: 'end' },
+    { key: 'start', header: 'Start', width: 6.5 },
+    { key: 'finish', header: 'Finish', width: 6.5 },
+    { key: 'float', header: 'Total Float', width: 3.75, align: 'end' },
+    { key: 'percent', header: '% Complete', width: 4.75, align: 'end' },
+  ];
+}
+
+function leastWidth(column: TableColumn): number {
+  return typeof column.width === 'number' ? column.width : column.width.min;
+}
+
+/**
+ * Where the table's pane may end to begin with, as a number of columns: after the name, after the
+ * durations, after the dates, or after the last column. It never ends between Start and Finish.
+ */
+const STOPS = [2, 4, 6, 8];
+/** What the chart is left with at the least, in rem and as a share of the view. */
+const LEAST_CHART = { rem: 17.5, share: 0.3 };
+
+/**
+ * How wide the table's pane starts out, in pixels: as many columns as leave the chart enough
+ * room, ending at one of the stops. In a view too narrow even for the first two columns, each
+ * pane gets half.
+ */
+export function startingTableWidth(columns: readonly TableColumn[], viewWidth: number, rem: number): number {
+  const limit = viewWidth - Math.max(LEAST_CHART.rem * rem, LEAST_CHART.share * viewWidth);
+  let fitting: number | undefined;
+  for (const stop of STOPS) {
+    const width = columns.slice(0, stop).reduce((sum, column) => sum + leastWidth(column) * rem, 0);
+    if (width <= limit) fitting = width;
+  }
+  return fitting === undefined ? Math.round(viewWidth / 2) : Math.ceil(fitting);
+}
+
+/** The narrowest either pane may be dragged to, in pixels. */
+export const NARROWEST_PANE = 96;
+
+/** The width of the table's pane, kept within what the view allows. */
+export function clampTableWidth(width: number, viewWidth: number, dividerWidth: number): number {
+  const widest = Math.max(NARROWEST_PANE, viewWidth - dividerWidth - NARROWEST_PANE);
+  return Math.min(Math.max(width, NARROWEST_PANE), widest);
+}

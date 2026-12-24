@@ -1,0 +1,11 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { KitGallery } from './kit-gallery';
+
+// The kit's gallery is for the people who build the tools. astro.config.ts adds its route to the
+// dev server only, so a production build never sees this file and ships none of it.
+---
+
+<BaseLayout title="The kit" description="Every shared component of the tools, in every state.">
+  <KitGallery client:load />
+</BaseLayout>

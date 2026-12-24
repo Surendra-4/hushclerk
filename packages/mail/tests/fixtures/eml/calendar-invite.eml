@@ -1,0 +1,35 @@
+From: Asha Verma <asha@example.org>
+To: ravi@example.com
+Subject: Invitation: Budget review
+Date: Tue, 12 Mar 2024 06:30:00 +0000
+Message-ID: <cal-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+You are invited to: Budget review
+
+--=_part_0_fixture_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+<html><body><p>You are invited to: <b>Budget review</b></p></body></html>
+
+--=_part_0_fixture_=
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+Content-Type: text/calendar; charset="utf-8"; method="REQUEST"
+
+BEGIN:VCALENDAR
+VERSION:2.0
+METHOD:REQUEST
+BEGIN:VEVENT
+SUMMARY:Budget review
+END:VEVENT
+END:VCALENDAR
+
+--=_part_0_fixture_=--

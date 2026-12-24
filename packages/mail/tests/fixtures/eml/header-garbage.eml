@@ -1,0 +1,7 @@
+From: garbage@example.net
+To: ravi@example.com
+Subject: Headers end early
+this line is not a header
+X-After: never a header
+
+Body after the empty line.

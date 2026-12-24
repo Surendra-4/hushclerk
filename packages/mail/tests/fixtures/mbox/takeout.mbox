@@ -1,0 +1,250 @@
+From 1700000000000000000@xxx Tue Mar 05 04:50:30 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Inbox,Important,Opened,Category Personal
+From: Asha Verma <asha@example.org>
+To: Ravi Kumar <ravi@example.com>
+Subject: Quarterly figures
+Date: Tue, 05 Mar 2024 10:20:30 +0530
+Message-ID: <plain-1@example.org>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hello Ravi,
+
+The figures are attached to my next mail.
+
+Asha
+
+From 1700000000000000001@xxx Fri Mar 08 17:45:00 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Inbox,Unread,Work/Invoices
+From: accounts@example.org
+To: Ravi Kumar <ravi@example.com>
+Subject: Invoice and notes
+Date: Fri, 08 Mar 2024 17:45:00 +0000
+Message-ID: <att-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Both files are attached.
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice-2024-03.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="notes.txt"
+MIME-Version: 1.0
+
+line one
+line two
+
+--=_part_0_fixture_=
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename*=utf-8''%E2%82%AC%20rates%20%E2%80%93%20M%C3%A4rz.bin
+MIME-Version: 1.0
+
+AAECA2JpbmFyeQ==
+
+--=_part_0_fixture_=--
+
+From 1700000000000000002@xxx Sat Mar 30 10:00:00 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Sent,Opened
+From: fromlines@example.net
+To: ravi@example.com
+Subject: Lines that begin with From
+Date: Sat, 30 Mar 2024 10:00:00 +0000
+Message-ID: <fromlines-1@example.net>
+Content-Type: text/plain; charset=us-ascii
+
+First paragraph.
+
+>From here on the plan changes.
+>>From a quoted reply that began with From.
+>>>From twice quoted.
+From: this looks like a header but is body text
+
+>From the desk of nobody
+
+From 1700000000000000003@xxx Thu Mar 07 07:00:00 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: =?UTF-8?Q?Archived,Opened,R=C3=A9unions,?=
+ =?UTF-8?Q?Work/Invoices/2024_=E2=82=AC?=
+From: =?utf-8?q?Zo=C3=AB_M=C3=BCller?= <zoe@example.org>
+To: =?utf-8?q?J=C3=BCrgen_Gro=C3=9F?= <juergen@example.com>, team@example.com
+Subject: =?utf-8?b?UsOpdW5pb24gZOKAmcOpcXVpcGUg4oCU?= jeudi
+Date: Thu, 07 Mar 2024 08:00:00 +0100
+Message-ID: <alt-1@example.org>
+Cc: =?utf-8?q?S=C3=B8ren?= <soren@example.net>
+Reply-To: Bureau <bureau@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Bonjour,
+
+La r=C3=A9union est =C3=A0 10 h =E2=80=94 salle =C2=AB Curie =C2=BB.
+
+--=_part_0_fixture_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body><p>Bonjour,</p><p>La r=C3=A9union est =C3=A0 <b>10&nbsp;h</b> =E2=
+=80=94 salle =C2=AB Curie =C2=BB.</p></body></html>
+
+--=_part_0_fixture_=--
+
+From 1700000000000000004@xxx Tue Mar 05 09:00:00 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Archived,Work
+From: Asha Verma <asha@example.org>
+To: ravi@example.com
+Subject: Fwd: delivery schedule
+Date: Tue, 05 Mar 2024 09:00:00 +0000
+Message-ID: <nested-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="outer-boundary"
+
+--outer-boundary
+Content-Type: text/plain; charset=utf-8
+
+See the forwarded message.
+--outer-boundary
+Content-Type: message/rfc822
+Content-Disposition: inline
+
+From: Original Sender <original@example.net>
+To: asha@example.org
+Subject: Original: delivery schedule
+Date: Mon, 04 Mar 2024 16:00:00 +0000
+Message-ID: <inner-1@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="inner-boundary"
+
+--inner-boundary
+Content-Type: text/plain; charset=utf-8
+
+The schedule is attached.
+--inner-boundary
+Content-Type: application/pdf; name="schedule.pdf"
+Content-Disposition: attachment; filename="schedule.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+--inner-boundary--
+
+--outer-boundary--
+
+From 1700000000000000005@xxx Sat Mar 09 14:00:00 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Inbox,Starred,Opened,Work/Invoices
+From: Design <design@example.org>
+To: ravi@example.com
+Subject: Logo proofs
+Date: Sat, 09 Mar 2024 09:00:00 -0500
+Message-ID: <inline-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: multipart/alternative; boundary="=_part_1_fixture_="
+
+--=_part_1_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+The proofs are in the HTML version.
+
+--=_part_1_fixture_=
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="=_part_2_fixture_="
+
+--=_part_2_fixture_=
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><p>Proof:</p><img src=3D"cid:logo@fixture"><p>And a link, not an =
+image: cid-free.</p></body></html>
+
+--=_part_2_fixture_=
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="logo.png"
+Content-ID: <logo@fixture>
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--=_part_2_fixture_=
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="unused.png"
+Content-ID: <unused@fixture>
+MIME-Version: 1.0
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6
+kgAAAABJRU5ErkJggg==
+
+--=_part_2_fixture_=--
+
+--=_part_1_fixture_=--
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="proofs.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=--
+
+From 1700000000000000006@xxx Tue Mar 19 01:04:05 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Spam,Unread
+Received: from mail.example.net (mail.example.net [192.0.2.10])
+	by mx.example.com with ESMTPS id abc123
+	for <ravi@example.com>; Tue, 19 Mar 2024 03:04:05 +0200 (EET)
+Received: from origin.example.net by mail.example.net; Tue, 19 Mar 2024 01:00:00 +0000
+From: nodate@example.net
+To: ravi@example.com
+Subject: No Date header
+
+Only the Received headers say when.
+
+From 1700000000000000007@xxx Fri Mar 15 10:00:00 +0000 2024
+X-GM-THRID: 1234567890123456789
+X-Gmail-Labels: Trash,Opened
+From: sender@example.org
+To: reader@example.com
+Subject: =?Shift_JIS?B?ie+LY4LMgqiSbYLngrk=?=
+Date: Fri, 15 Mar 2024 10:00:00 +0000
+Message-ID: <charset-shift_jis@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=Shift_JIS
+Content-Transfer-Encoding: base64
+
+lr6T+oLMie+LY4LNj1yOnoKpgueCxYK3gUINCoLmguuCtYKtgqiK6IKigrWC3IK3gUINCg==
+

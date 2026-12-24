@@ -1,0 +1,19 @@
+{
+  "name": "office-document-tools",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "site"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "for p in packages/*/; do tsc --noEmit -p \"$p\" || exit 1; done"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,10 @@
+---
+import { toolById } from '../config/tools';
+import { xerViewer } from '../content/xer-viewer';
+import ToolPage from '../layouts/ToolPage.astro';
+import { XerViewer } from '../tools/xer/xer-viewer';
+---
+
+<ToolPage tool={toolById('xer')} copy={xerViewer}>
+  <XerViewer client:load prompt={xerViewer.labels.emptyState} unlockPrompt={xerViewer.labels.unlockPrompt} />
+</ToolPage>

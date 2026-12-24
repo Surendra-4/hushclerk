@@ -1,0 +1,20 @@
+From: list@example.net
+To: ravi@example.com
+Subject: Digest, 2 messages
+Date: Fri, 29 Mar 2024 10:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/digest; boundary="digest"
+
+--digest
+
+From: one@example.net
+Subject: First of the digest
+
+One.
+--digest
+
+From: two@example.net
+Subject: Second of the digest
+
+Two.
+--digest--

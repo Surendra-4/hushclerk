@@ -1,0 +1,58 @@
+---
+import { site } from '../config/site';
+import { tools } from '../config/tools';
+import { pricingPage } from '../content/pricing-page';
+import { LicenceButton } from '../ui/licence-button';
+import BrandMark from './BrandMark.astro';
+import Icon from './Icon.astro';
+
+const current = Astro.url.pathname;
+
+const links = [
+  ...tools.map((tool) => ({
+    path: tool.path,
+    short: tool.shortName,
+    full: tool.name,
+    // A tool's link stays lit on its companion pages too.
+    active: [tool.path, ...tool.companions.map((page) => page.path)].includes(current),
+  })),
+  { path: '/pricing/', short: pricingPage.navLabel, full: pricingPage.navLabel, active: current === '/pricing/' },
+];
+---
+
+<header class="site-header">
+  <div class="container" data-width="wide">
+    <a class="brand" href="/"><BrandMark />{site.name}</a>
+    <nav class="site-nav" aria-label="Tools">
+      {
+        links.map((link) => (
+          <a href={link.path} aria-current={link.active ? 'page' : undefined}>
+            {link.short}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="site-header-end">
+      <LicenceButton client:load />
+      <button
+        class="btn site-menu-button"
+        data-size="sm"
+        data-icon-only
+        type="button"
+        popovertarget="site-menu"
+        aria-label="Menu"
+      >
+        <Icon name="menu" />
+      </button>
+    </div>
+  </div>
+  <nav id="site-menu" class="menu site-menu" popover aria-label="Tools">
+    {
+      links.map((link) => (
+        <a class="menu-item" href={link.path} aria-current={link.active ? 'page' : undefined}>
+          {link.full}
+        </a>
+      ))
+    }
+  </nav>
+</header>

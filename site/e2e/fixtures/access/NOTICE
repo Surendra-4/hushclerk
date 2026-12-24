@@ -1,0 +1,8 @@
+The databases in this folder are distributed under the Apache License, Version 2.0, whose text
+is in LICENSE-APACHE-2.0.txt.
+
+every-type.accdb, members-password.mdb
+  Copies of the test databases of the same names in packages/access/tests/fixtures. They were
+  written for this project by packages/access/scripts/MakeFixtures.java with Jackcess, and start
+  from the empty database templates inside the Jackcess jar, which is why the same license
+  applies to them.

@@ -1,0 +1,608 @@
+{
+ "takeout": [
+  {
+   "sha256": "42c28b33c4cd3e60a16812b40a230d0a5682e80eaf55579caf97f8d1d9cf18ad",
+   "size": 428,
+   "labels": [
+    "Inbox",
+    "Important",
+    "Opened",
+    "Category Personal"
+   ],
+   "message": {
+    "subject": "Quarterly figures",
+    "from": {
+     "name": "Asha Verma",
+     "address": "asha@example.org"
+    },
+    "to": [
+     {
+      "name": "Ravi Kumar",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-05T04:50:30.000Z",
+    "messageId": "<plain-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Hello Ravi,\n\nThe figures are attached to my next mail.\n\nAsha\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "367b871602fe3bc47227ed3f423b81ccf46cc97c267a2edc29d98946f614afed",
+   "size": 1192,
+   "labels": [
+    "Inbox",
+    "Unread",
+    "Work/Invoices"
+   ],
+   "message": {
+    "subject": "Invoice and notes",
+    "from": {
+     "name": "",
+     "address": "accounts@example.org"
+    },
+    "to": [
+     {
+      "name": "Ravi Kumar",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-08T17:45:00.000Z",
+    "messageId": "<att-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Both files are attached.\n",
+    "html": null,
+    "attachments": [
+     {
+      "fileName": "invoice-2024-03.pdf",
+      "contentType": "application/pdf",
+      "size": 77,
+      "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     },
+     {
+      "fileName": "notes.txt",
+      "contentType": "text/plain",
+      "size": 20,
+      "sha256": "6612d9c94c2da8d2544e1188348fc7baf717ffff1bacde51929a166404a41ffc",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     },
+     {
+      "fileName": "€ rates – März.bin",
+      "contentType": "application/octet-stream",
+      "size": 10,
+      "sha256": "11d9b15d8b9bcaf324abddb2274e9bccaeac3b064fb1f0cb72f2216b2610b106",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     }
+    ]
+   }
+  },
+  {
+   "sha256": "75bd4b6768c9c01135af442d02dfb9f1adb03a20bc32069a0c366c2dda1daec6",
+   "size": 468,
+   "labels": [
+    "Sent",
+    "Opened"
+   ],
+   "message": {
+    "subject": "Lines that begin with From",
+    "from": {
+     "name": "",
+     "address": "fromlines@example.net"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-30T10:00:00.000Z",
+    "messageId": "<fromlines-1@example.net>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "First paragraph.\n\nFrom here on the plan changes.\n>From a quoted reply that began with From.\n>>From twice quoted.\nFrom: this looks like a header but is body text\n\nFrom the desk of nobody\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "dd72efa9eff373482fabf20b0cbb7124d5a6fb68a2ed274609d45b7948473646",
+   "size": 1067,
+   "labels": [
+    "Archived",
+    "Opened",
+    "Réunions",
+    "Work/Invoices/2024 €"
+   ],
+   "message": {
+    "subject": "Réunion d’équipe — jeudi",
+    "from": {
+     "name": "Zoë Müller",
+     "address": "zoe@example.org"
+    },
+    "to": [
+     {
+      "name": "Jürgen Groß",
+      "address": "juergen@example.com"
+     },
+     {
+      "name": "",
+      "address": "team@example.com"
+     }
+    ],
+    "cc": [
+     {
+      "name": "Søren",
+      "address": "soren@example.net"
+     }
+    ],
+    "bcc": [],
+    "replyTo": [
+     {
+      "name": "Bureau",
+      "address": "bureau@example.org"
+     }
+    ],
+    "date": "2024-03-07T07:00:00.000Z",
+    "messageId": "<alt-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Bonjour,\n\nLa réunion est à 10 h — salle « Curie ».\n",
+    "html": "<html><body><p>Bonjour,</p><p>La réunion est à <b>10&nbsp;h</b> — salle « Curie ».</p></body></html>\n",
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "aa1bdb247bf16b6dafb33fdaf126bc601036825ba3e179cdc9810e8d661f07b9",
+   "size": 1140,
+   "labels": [
+    "Archived",
+    "Work"
+   ],
+   "message": {
+    "subject": "Fwd: delivery schedule",
+    "from": {
+     "name": "Asha Verma",
+     "address": "asha@example.org"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-05T09:00:00.000Z",
+    "messageId": "<nested-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "See the forwarded message.",
+    "html": null,
+    "attachments": [
+     {
+      "fileName": null,
+      "contentType": "message/rfc822",
+      "size": null,
+      "sha256": null,
+      "contentId": null,
+      "attachedSubject": "Original: delivery schedule",
+      "inline": false
+     }
+    ]
+   }
+  },
+  {
+   "sha256": "e623a45a4274cd10d499cc8b984ea6f3334532800575c69d516553b6eda922ef",
+   "size": 1818,
+   "labels": [
+    "Inbox",
+    "Starred",
+    "Opened",
+    "Work/Invoices"
+   ],
+   "message": {
+    "subject": "Logo proofs",
+    "from": {
+     "name": "Design",
+     "address": "design@example.org"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-09T14:00:00.000Z",
+    "messageId": "<inline-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "The proofs are in the HTML version.\n",
+    "html": "<html><body><p>Proof:</p><img src=\"cid:logo@fixture\"><p>And a link, not an image: cid-free.</p></body></html>\n",
+    "attachments": [
+     {
+      "fileName": "logo.png",
+      "contentType": "image/png",
+      "size": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "contentId": "logo@fixture",
+      "attachedSubject": null,
+      "inline": true
+     },
+     {
+      "fileName": "unused.png",
+      "contentType": "image/png",
+      "size": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "contentId": "unused@fixture",
+      "attachedSubject": null,
+      "inline": false
+     },
+     {
+      "fileName": "proofs.pdf",
+      "contentType": "application/pdf",
+      "size": 77,
+      "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     }
+    ]
+   }
+  },
+  {
+   "sha256": "49956754f44cbc53b6748b79fbdad54f7f3b47bdae3f49bc4c097747a746dc20",
+   "size": 433,
+   "labels": [
+    "Spam",
+    "Unread"
+   ],
+   "message": {
+    "subject": "No Date header",
+    "from": {
+     "name": "",
+     "address": "nodate@example.net"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": null,
+    "messageId": null,
+    "inReplyTo": null,
+    "references": [],
+    "text": "Only the Received headers say when.\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "13743b85eb8d60819f103e5335027670af5ec94a4b5d98519051ceec7721cf4f",
+   "size": 419,
+   "labels": [
+    "Trash",
+    "Opened"
+   ],
+   "message": {
+    "subject": "会議のお知らせ",
+    "from": {
+     "name": "",
+     "address": "sender@example.org"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "reader@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-15T10:00:00.000Z",
+    "messageId": "<charset-shift_jis@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "明日の会議は十時からです。\nよろしくお願いします。\n",
+    "html": null,
+    "attachments": []
+   }
+  }
+ ],
+ "python-mailbox": [
+  {
+   "sha256": "4d95235ff770c21f2e021bab3be5f79207a3fd9c6a8f2e204eac394f4a3cae83",
+   "size": 323,
+   "labels": null,
+   "message": {
+    "subject": "Quarterly figures",
+    "from": {
+     "name": "Asha Verma",
+     "address": "asha@example.org"
+    },
+    "to": [
+     {
+      "name": "Ravi Kumar",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-05T04:50:30.000Z",
+    "messageId": "<plain-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Hello Ravi,\n\nThe figures are attached to my next mail.\n\nAsha\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "237e832a0283d960fb0d5b7c40321d81e038a32acca33325a359b02b1132d001",
+   "size": 389,
+   "labels": null,
+   "message": {
+    "subject": "Lines that begin with From",
+    "from": {
+     "name": "",
+     "address": "fromlines@example.net"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-30T10:00:00.000Z",
+    "messageId": "<fromlines-1@example.net>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "First paragraph.\n\nFrom here on the plan changes.\nFrom a quoted reply that began with From.\n>From twice quoted.\nFrom: this looks like a header but is body text\n\nFrom the desk of nobody\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "230a31aa637cbc82f4ef2220940452fe1dd1e025a54d1089195f5ebd96c05df9",
+   "size": 1073,
+   "labels": null,
+   "message": {
+    "subject": "Invoice and notes",
+    "from": {
+     "name": "",
+     "address": "accounts@example.org"
+    },
+    "to": [
+     {
+      "name": "Ravi Kumar",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-08T17:45:00.000Z",
+    "messageId": "<att-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Both files are attached.\n",
+    "html": null,
+    "attachments": [
+     {
+      "fileName": "invoice-2024-03.pdf",
+      "contentType": "application/pdf",
+      "size": 77,
+      "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     },
+     {
+      "fileName": "notes.txt",
+      "contentType": "text/plain",
+      "size": 18,
+      "sha256": "e9024f1a07d29d52ad3aa5e1a18e94db1f3a9fd32b89e39d47c472cd99071e13",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     },
+     {
+      "fileName": "€ rates – März.bin",
+      "contentType": "application/octet-stream",
+      "size": 10,
+      "sha256": "11d9b15d8b9bcaf324abddb2274e9bccaeac3b064fb1f0cb72f2216b2610b106",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     }
+    ]
+   }
+  },
+  {
+   "sha256": "628324271ad70ed5694dfad2dc4e793882467b778e347abae2109635ea0c6489",
+   "size": 631,
+   "labels": null,
+   "message": {
+    "subject": "Saved with LF line ends",
+    "from": {
+     "name": "",
+     "address": "asha@example.org"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-13T23:59:59.000Z",
+    "messageId": "<lf-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "First line\nSecond line\n",
+    "html": null,
+    "attachments": [
+     {
+      "fileName": "lf.pdf",
+      "contentType": "application/pdf",
+      "size": 77,
+      "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+      "contentId": null,
+      "attachedSubject": null,
+      "inline": false
+     }
+    ]
+   }
+  },
+  {
+   "sha256": "1ed24438e8b989fee217e8ad2ac24cc66fbc4918a6e33b23fdf2d34eea0bbbb4",
+   "size": 296,
+   "labels": null,
+   "message": {
+    "subject": "Привет из прошлого",
+    "from": {
+     "name": "",
+     "address": "sender@example.org"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "reader@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-15T10:00:00.000Z",
+    "messageId": "<charset-koi8-r@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Это письмо в кодировке КОИ-8.\n",
+    "html": null,
+    "attachments": []
+   }
+  }
+ ],
+ "no-blank-lines": [
+  {
+   "sha256": "4d95235ff770c21f2e021bab3be5f79207a3fd9c6a8f2e204eac394f4a3cae83",
+   "size": 323,
+   "labels": null,
+   "message": {
+    "subject": "Quarterly figures",
+    "from": {
+     "name": "Asha Verma",
+     "address": "asha@example.org"
+    },
+    "to": [
+     {
+      "name": "Ravi Kumar",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-05T04:50:30.000Z",
+    "messageId": "<plain-1@example.org>",
+    "inReplyTo": null,
+    "references": [],
+    "text": "Hello Ravi,\n\nThe figures are attached to my next mail.\n\nAsha\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "416f4fc8ba1cc90255e0d8d09f65d444a5c55bdd45d09cac7f31cc38b7dcc92f",
+   "size": 343,
+   "labels": null,
+   "message": {
+    "subject": "Re: Re: Site visit",
+    "from": {
+     "name": "",
+     "address": "ravi@example.com"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "asha@example.org"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": "2024-03-11T06:30:00.000Z",
+    "messageId": "<thread-3@example.com>",
+    "inReplyTo": "<thread-2@example.org>",
+    "references": [
+     "<thread-1@example.com>",
+     "<thread-2@example.org>"
+    ],
+    "text": "Confirmed.\n",
+    "html": null,
+    "attachments": []
+   }
+  },
+  {
+   "sha256": "fff805c72a54897b3b82ba398589419c72b7db7f5c3386ee1cb831bb402864e1",
+   "size": 105,
+   "labels": null,
+   "message": {
+    "subject": "Unreadable date",
+    "from": {
+     "name": "",
+     "address": "baddate@example.net"
+    },
+    "to": [
+     {
+      "name": "",
+      "address": "ravi@example.com"
+     }
+    ],
+    "cc": [],
+    "bcc": [],
+    "replyTo": [],
+    "date": null,
+    "messageId": null,
+    "inReplyTo": null,
+    "references": [],
+    "text": "Body.\n",
+    "html": null,
+    "attachments": []
+   }
+  }
+ ]
+}

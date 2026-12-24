@@ -1,0 +1,16 @@
+---
+import SplitPhrase from '../components/SplitPhrase.astro';
+import { toolById } from '../config/tools';
+import { batchReplace, splitPhrase } from '../content/batch-replace';
+import ToolPage from '../layouts/ToolPage.astro';
+import { BatchReplace } from '../tools/replace/batch-replace';
+---
+
+<ToolPage tool={toolById('replace')} copy={batchReplace}>
+  <BatchReplace
+    client:load
+    prompt={batchReplace.labels.emptyState}
+    unlockPrompt={batchReplace.labels.unlockPrompt}
+  />
+  <SplitPhrase slot="after-hero" copy={splitPhrase} />
+</ToolPage>

@@ -1,0 +1,11 @@
+From: first@example.net
+From: second@example.net
+To: ravi@example.com
+Subject: The first subject
+Subject: The second subject
+Date: Sun, 24 Mar 2024 10:00:00 +0000
+Date: Mon, 25 Mar 2024 10:00:00 +0000
+Message-ID: <dup-1@example.net>
+Message-ID: <dup-2@example.net>
+
+Of a repeated header the first is the one that counts.

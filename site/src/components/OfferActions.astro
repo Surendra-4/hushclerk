@@ -1,0 +1,27 @@
+---
+import type { ProductId } from '@odt/license';
+import { checkoutUrl } from '../config/checkout';
+import { planWords } from '../content/pricing';
+import type { Offer } from '../content/types';
+import Icon from './Icon.astro';
+
+interface Props {
+  product: ProductId;
+  offers: readonly Offer[];
+}
+
+const { product, offers } = Astro.props;
+const onSale = offers.filter((offer) => checkoutUrl(product, offer.plan) !== undefined);
+---
+
+<div class="price-actions">
+  {
+    onSale.map((offer) => (
+      <a class="btn" data-variant="primary" href={checkoutUrl(product, offer.plan)}>
+        Buy the {planWords[offer.plan].name.toLowerCase()}
+      </a>
+    ))
+  }
+  <a class="btn" href="/pricing/#licence"><Icon name="key" size={16} />Enter a licence key</a>
+  {onSale.length === 0 && <span class="side-note">Licences are not on sale yet.</span>}
+</div>

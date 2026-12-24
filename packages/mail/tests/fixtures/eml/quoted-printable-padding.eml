@@ -1,0 +1,11 @@
+From: sloppy@example.net
+To: ravi@example.com
+Subject: Quoted-printable with padding
+Date: Tue, 26 Mar 2024 12:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Padded line:   
+Kept blanks:=20=20
+Done.

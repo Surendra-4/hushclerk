@@ -1,0 +1,541 @@
+/* Batch Replace: what its screen needs beyond the shared controls, built from the same tokens. */
+
+/* The bar: how many files of each kind, and the ways to change the list. */
+.replace-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.replace-kinds > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.replace-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* What was found, said first and in one sentence. */
+.replace-summary {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.replace-found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.replace-found > p:first-child {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.replace-found > p + p,
+.replace-lead {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.replace-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* A long list of changes makes many chips: they scroll in their own few lines. */
+.replace-rule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1 1 16rem;
+  align-items: center;
+  gap: var(--space-2);
+  max-block-size: 5.75rem;
+}
+
+.replace-rule-chips .chip > span:first-child,
+.replace-rule-chips .badge > span:first-child {
+  max-inline-size: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.replace-chip-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed='true'] > .replace-chip-count {
+  color: inherit;
+}
+
+.replace-view {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/*
+ * The two lists. A grid fills its parent, so the parent is given the height of the rows (--rows,
+ * set by the component) and their header, up to most of the window; beyond that the list scrolls
+ * inside its box, and what follows it stays within reach.
+ */
+.replace-grid {
+  --row: 2.5rem;
+
+  block-size: min(calc(var(--rows) * var(--row) + 2.25rem + 1px), max(20rem, calc(100dvh - 16rem)));
+}
+
+.replace-grid .grid-row {
+  block-size: var(--row);
+}
+
+/* The row centres its cells, so a cell needs no more height than its content: a tag keeps its shape. */
+.replace-grid .grid-row > .grid-cell {
+  line-height: 1.4;
+}
+
+.replace-type {
+  display: flex;
+}
+
+/*
+ * A path shows whole pieces only: the name, then the folder the file sits in if there is room for
+ * it, then the folders above. The box is one line high and its pieces are placed from the name
+ * outwards, so a piece that does not fit wraps to a second line and is cut off with it. Nothing is
+ * cut mid-word except a name too long for the box by itself.
+ */
+.replace-path {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  block-size: 1.4em;
+  overflow: hidden;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.replace-path-above {
+  order: 2;
+  color: var(--ink-2);
+}
+
+.replace-path-folder {
+  order: 1;
+  color: var(--ink-2);
+}
+
+.replace-path-name {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.replace-listed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.replace-listed[data-skipped] .replace-path-name {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+/* The preview: a row for each file and, under it, one for each match with room for a quiet note. */
+.replace-preview {
+  --row: 3rem;
+}
+
+.replace-preview .grid-row:has(.replace-file):not([aria-selected='true']) {
+  background: var(--bg-soft);
+}
+
+.replace-use {
+  display: grid;
+  place-items: center;
+  block-size: 2.25rem;
+}
+
+.replace-use > input {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
+
+.replace-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.replace-file > .replace-path {
+  flex: 0 1 auto;
+}
+
+.replace-file .replace-path-name {
+  font-weight: 600;
+}
+
+.replace-file-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.replace-match {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.replace-where {
+  display: -webkit-box;
+  flex: none;
+  inline-size: 10rem;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.replace-change {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.replace-text,
+.replace-notes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replace-text > ins {
+  margin-inline-start: 0.25em;
+}
+
+/* What else a match does is said under it, small and grey: it informs, it does not warn. */
+.replace-notes {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+
+/* A line break inside found text, drawn at the size of the text around it. */
+.replace-return {
+  display: inline-flex;
+  margin-inline: 0.1em;
+  vertical-align: -0.15em;
+}
+
+.replace-return > .icon {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.replace-match[data-off] .replace-text {
+  color: var(--ink-3);
+}
+
+/* A match that is switched off stays as it is: nothing is struck, and no new text is shown. */
+.replace-match[data-off] del.gone {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (width < 40rem) {
+  /* Controls that have gone to a line of their own start where the line starts. */
+  .replace-bar-actions,
+  .replace-view {
+    margin-inline-start: 0;
+  }
+
+  /* On a narrow screen a match is stacked: where it is, the sentence on up to two lines, the note. */
+  .replace-preview {
+    --row: 5.5rem;
+  }
+
+  .replace-file {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .replace-file > .replace-path {
+    flex: 1 1 0;
+  }
+
+  .replace-file-state {
+    flex: 1 1 100%;
+    margin-inline-start: 0;
+    padding-inline-start: 2.5rem;
+  }
+
+  .replace-match {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .replace-where {
+    inline-size: auto;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+
+  .replace-text {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+/* What was skipped, could not be read, or was left unchanged on purpose. */
+.replace-checks {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.replace-checks > h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+}
+
+.replace-checks > h3:focus-visible {
+  outline-offset: 4px;
+}
+
+.replace-checks > p {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.replace-check-list {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.replace-check-list > li {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.replace-check-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.replace-check-list ul {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: calc(2.625rem + var(--space-2));
+  color: var(--ink-2);
+}
+
+.replace-check-list ul > li {
+  overflow-wrap: anywhere;
+}
+
+/* The side panel: the list of changes. */
+.replace-settings {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.replace-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 2rem;
+}
+
+.replace-section-head > h3 {
+  font-size: var(--text-md);
+}
+
+.replace-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.replace-rules {
+  display: grid;
+}
+
+.replace-rule {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.replace-rule:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+/* The remove button shares a line with the Find label. */
+.replace-rule-tools {
+  position: absolute;
+  inset-block-start: calc(var(--space-4) - var(--space-2));
+  inset-inline-end: 0;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.replace-rule:first-child > .replace-rule-tools {
+  inset-block-start: calc(-1 * var(--space-2));
+}
+
+.replace-rule-switches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.replace-add {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+/* The options, folded away until they are wanted. */
+.replace-options > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 2rem;
+  border-radius: var(--r-sm);
+  list-style: none;
+  cursor: pointer;
+}
+
+.replace-options > summary::-webkit-details-marker {
+  display: none;
+}
+
+.replace-options > summary > h3 {
+  font-size: var(--text-md);
+}
+
+.replace-options > summary > .icon {
+  color: var(--ink-3);
+  transition: rotate var(--fast) var(--ease);
+}
+
+.replace-options[open] > summary > .icon {
+  rotate: 180deg;
+}
+
+.replace-option-list {
+  display: grid;
+  gap: var(--space-4);
+  padding-block-start: var(--space-3);
+}
+
+.replace-option-list .switch {
+  align-items: flex-start;
+}
+
+.replace-option-list .switch > input {
+  margin-block-start: 0.125rem;
+}
+
+.replace-option {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.replace-option > small {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* The pinned action. */
+.replace-action {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.replace-action-buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.replace-done {
+  font-weight: 650;
+}
+
+.replace-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.replace-action .check {
+  align-items: flex-start;
+  font-size: var(--text-sm);
+}
+
+.replace-action .check > input {
+  margin-block-start: 0.125rem;
+}
+
+@media (width < 62rem) {
+  /* What rides along is kept short: the choice stays, its explanation is left to wider screens. */
+  .replace-action .replace-option > small {
+    display: none;
+  }
+}

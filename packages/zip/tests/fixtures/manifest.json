@@ -1,0 +1,870 @@
+{
+ "stored.zip": {
+  "entries": [
+   {
+    "name": "readme.txt",
+    "isDirectory": false,
+    "size": 2110,
+    "compressedSize": 2110,
+    "crc32": 410736740,
+    "method": 0,
+    "modified": [
+     2024,
+     2,
+     29,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "17f284e69f5d8fc6398a5b024721311ec109bbcb00eeb785f1eafd88fe2e193e"
+   },
+   {
+    "name": "data/bytes.bin",
+    "isDirectory": false,
+    "size": 2048,
+    "compressedSize": 2048,
+    "crc32": 2673794392,
+    "method": 0,
+    "modified": [
+     1980,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "10fc3c51a152e90e5b90319b601d92ccf37290ef53c35ff92507687d8a911a08"
+   },
+   {
+    "name": "data/noise.bin",
+    "isDirectory": false,
+    "size": 3000,
+    "compressedSize": 3000,
+    "crc32": 3600314263,
+    "method": 0,
+    "modified": [
+     2107,
+     12,
+     31,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "8cd561520d71b01a7a5407a951f1f1763ebce7b144fe7c7916f13a97f28d22e5"
+   },
+   {
+    "name": "empty.txt",
+    "isDirectory": false,
+    "size": 0,
+    "compressedSize": 0,
+    "crc32": 0,
+    "method": 0,
+    "modified": [
+     2001,
+     9,
+     9,
+     1,
+     46,
+     40
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/",
+    "isDirectory": true,
+    "size": 0,
+    "compressedSize": 0,
+    "crc32": 0,
+    "method": 0,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/nested/words.txt",
+    "isDirectory": false,
+    "size": 20000,
+    "compressedSize": 20000,
+    "crc32": 1724545976,
+    "method": 0,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     2
+    ],
+    "encrypted": false,
+    "sha256": "e92951951c79966417feacce6eb16b7d63ce4a8d46d3a607eb93ac4244f14586"
+   }
+  ]
+ },
+ "deflated.zip": {
+  "entries": [
+   {
+    "name": "readme.txt",
+    "isDirectory": false,
+    "size": 2110,
+    "compressedSize": 161,
+    "crc32": 410736740,
+    "method": 8,
+    "modified": [
+     2024,
+     2,
+     29,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "17f284e69f5d8fc6398a5b024721311ec109bbcb00eeb785f1eafd88fe2e193e"
+   },
+   {
+    "name": "data/bytes.bin",
+    "isDirectory": false,
+    "size": 2048,
+    "compressedSize": 290,
+    "crc32": 2673794392,
+    "method": 8,
+    "modified": [
+     1980,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "10fc3c51a152e90e5b90319b601d92ccf37290ef53c35ff92507687d8a911a08"
+   },
+   {
+    "name": "data/noise.bin",
+    "isDirectory": false,
+    "size": 3000,
+    "compressedSize": 3005,
+    "crc32": 3600314263,
+    "method": 8,
+    "modified": [
+     2107,
+     12,
+     31,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "8cd561520d71b01a7a5407a951f1f1763ebce7b144fe7c7916f13a97f28d22e5"
+   },
+   {
+    "name": "empty.txt",
+    "isDirectory": false,
+    "size": 0,
+    "compressedSize": 2,
+    "crc32": 0,
+    "method": 8,
+    "modified": [
+     2001,
+     9,
+     9,
+     1,
+     46,
+     40
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/",
+    "isDirectory": true,
+    "size": 0,
+    "compressedSize": 2,
+    "crc32": 0,
+    "method": 8,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/nested/words.txt",
+    "isDirectory": false,
+    "size": 20000,
+    "compressedSize": 3461,
+    "crc32": 1724545976,
+    "method": 8,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     2
+    ],
+    "encrypted": false,
+    "sha256": "e92951951c79966417feacce6eb16b7d63ce4a8d46d3a607eb93ac4244f14586"
+   }
+  ]
+ },
+ "zip64-forced.zip": {
+  "entries": [
+   {
+    "name": "readme.txt",
+    "isDirectory": false,
+    "size": 2110,
+    "compressedSize": 161,
+    "crc32": 410736740,
+    "method": 8,
+    "modified": [
+     2024,
+     2,
+     29,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "17f284e69f5d8fc6398a5b024721311ec109bbcb00eeb785f1eafd88fe2e193e"
+   },
+   {
+    "name": "data/bytes.bin",
+    "isDirectory": false,
+    "size": 2048,
+    "compressedSize": 2048,
+    "crc32": 2673794392,
+    "method": 0,
+    "modified": [
+     1980,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "10fc3c51a152e90e5b90319b601d92ccf37290ef53c35ff92507687d8a911a08"
+   },
+   {
+    "name": "data/noise.bin",
+    "isDirectory": false,
+    "size": 3000,
+    "compressedSize": 3005,
+    "crc32": 3600314263,
+    "method": 8,
+    "modified": [
+     2107,
+     12,
+     31,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "8cd561520d71b01a7a5407a951f1f1763ebce7b144fe7c7916f13a97f28d22e5"
+   },
+   {
+    "name": "empty.txt",
+    "isDirectory": false,
+    "size": 0,
+    "compressedSize": 0,
+    "crc32": 0,
+    "method": 0,
+    "modified": [
+     2001,
+     9,
+     9,
+     1,
+     46,
+     40
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/",
+    "isDirectory": true,
+    "size": 0,
+    "compressedSize": 0,
+    "crc32": 0,
+    "method": 0,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/nested/words.txt",
+    "isDirectory": false,
+    "size": 20000,
+    "compressedSize": 20000,
+    "crc32": 1724545976,
+    "method": 0,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     2
+    ],
+    "encrypted": false,
+    "sha256": "e92951951c79966417feacce6eb16b7d63ce4a8d46d3a607eb93ac4244f14586"
+   }
+  ]
+ },
+ "zip64-directory.zip": {
+  "entries": [
+   {
+    "name": "tiny-first.txt",
+    "isDirectory": false,
+    "size": 10,
+    "compressedSize": 10,
+    "crc32": 1952932021,
+    "method": 0,
+    "modified": [
+     2020,
+     1,
+     2,
+     3,
+     4,
+     6
+    ],
+    "encrypted": false,
+    "sha256": "770076f6591edb2e9d865199362069de44ba120fd7702b03a1c9363a64befc09"
+   },
+   {
+    "name": "big-deflated.txt",
+    "isDirectory": false,
+    "size": 3170,
+    "compressedSize": 206,
+    "crc32": 3272625577,
+    "method": 8,
+    "modified": [
+     2020,
+     1,
+     2,
+     3,
+     4,
+     8
+    ],
+    "encrypted": false,
+    "sha256": "33271900d84aa2e2fbd0a20cd9ab3ea87886a3c3d2fe78d7d7210858a1005f16"
+   },
+   {
+    "name": "tiny-later.txt",
+    "isDirectory": false,
+    "size": 5,
+    "compressedSize": 5,
+    "crc32": 3959665225,
+    "method": 0,
+    "modified": [
+     2020,
+     1,
+     2,
+     3,
+     4,
+     10
+    ],
+    "encrypted": false,
+    "sha256": "1d9283d848ea941ace1fe0d2378ef8b70056a0d4d1648b95a322d90163e78285"
+   },
+   {
+    "name": "big-stored.bin",
+    "isDirectory": false,
+    "size": 700,
+    "compressedSize": 700,
+    "crc32": 357311245,
+    "method": 0,
+    "modified": [
+     2020,
+     1,
+     2,
+     3,
+     4,
+     12
+    ],
+    "encrypted": false,
+    "sha256": "07d8b5bfaa04122a99cd15818e60cea723da0b1cb9786bc00920b8bee7d98dd8"
+   },
+   {
+    "name": "words.txt",
+    "isDirectory": false,
+    "size": 5000,
+    "compressedSize": 1001,
+    "crc32": 2551359802,
+    "method": 8,
+    "modified": [
+     2020,
+     1,
+     2,
+     3,
+     4,
+     14
+    ],
+    "encrypted": false,
+    "sha256": "a235f9b70e67b844be99fcdc7e0686f2572a39e03e2729c04f1e81cefe47f3b3"
+   }
+  ]
+ },
+ "streamed.zip": {
+  "entries": [
+   {
+    "name": "readme.txt",
+    "isDirectory": false,
+    "size": 2110,
+    "compressedSize": 161,
+    "crc32": 410736740,
+    "method": 8,
+    "modified": [
+     2024,
+     2,
+     29,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "17f284e69f5d8fc6398a5b024721311ec109bbcb00eeb785f1eafd88fe2e193e"
+   },
+   {
+    "name": "data/bytes.bin",
+    "isDirectory": false,
+    "size": 2048,
+    "compressedSize": 2048,
+    "crc32": 2673794392,
+    "method": 0,
+    "modified": [
+     1980,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "10fc3c51a152e90e5b90319b601d92ccf37290ef53c35ff92507687d8a911a08"
+   },
+   {
+    "name": "data/noise.bin",
+    "isDirectory": false,
+    "size": 3000,
+    "compressedSize": 3005,
+    "crc32": 3600314263,
+    "method": 8,
+    "modified": [
+     2107,
+     12,
+     31,
+     23,
+     59,
+     58
+    ],
+    "encrypted": false,
+    "sha256": "8cd561520d71b01a7a5407a951f1f1763ebce7b144fe7c7916f13a97f28d22e5"
+   },
+   {
+    "name": "empty.txt",
+    "isDirectory": false,
+    "size": 0,
+    "compressedSize": 0,
+    "crc32": 0,
+    "method": 0,
+    "modified": [
+     2001,
+     9,
+     9,
+     1,
+     46,
+     40
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/",
+    "isDirectory": true,
+    "size": 0,
+    "compressedSize": 2,
+    "crc32": 0,
+    "method": 8,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "name": "folder/nested/words.txt",
+    "isDirectory": false,
+    "size": 20000,
+    "compressedSize": 20000,
+    "crc32": 1724545976,
+    "method": 0,
+    "modified": [
+     2019,
+     6,
+     15,
+     12,
+     30,
+     2
+    ],
+    "encrypted": false,
+    "sha256": "e92951951c79966417feacce6eb16b7d63ce4a8d46d3a607eb93ac4244f14586"
+   }
+  ]
+ },
+ "names.zip": {
+  "entries": [
+   {
+    "name": "ascii.txt",
+    "isDirectory": false,
+    "size": 16,
+    "compressedSize": 18,
+    "crc32": 2029800165,
+    "method": 8,
+    "modified": [
+     2022,
+     5,
+     6,
+     7,
+     8,
+     0
+    ],
+    "encrypted": false,
+    "sha256": "4d0216bde7749750fa1adc408ff83c1e3a6919674dd4a2d3c7b6bc4f9f6026fd"
+   },
+   {
+    "name": "日本語/ファイル.txt",
+    "isDirectory": false,
+    "size": 33,
+    "compressedSize": 38,
+    "crc32": 1641106698,
+    "method": 8,
+    "modified": [
+     2022,
+     5,
+     6,
+     7,
+     8,
+     2
+    ],
+    "encrypted": false,
+    "sha256": "cb3c3eec072c58ed1ed9b30852eb6c50b371edc14586ed3159b1099948f868a7"
+   },
+   {
+    "name": "emoji-😀.txt",
+    "isDirectory": false,
+    "size": 21,
+    "compressedSize": 23,
+    "crc32": 177139306,
+    "method": 8,
+    "modified": [
+     2022,
+     5,
+     6,
+     7,
+     8,
+     4
+    ],
+    "encrypted": false,
+    "sha256": "a3098173e36f8d900cc7eb9c5a1a1c9fc03e53b777ac49c791d0f25653b682ed"
+   },
+   {
+    "name": "unflagged-żółw.txt",
+    "isDirectory": false,
+    "size": 28,
+    "compressedSize": 30,
+    "crc32": 103215187,
+    "method": 8,
+    "modified": [
+     2022,
+     5,
+     6,
+     7,
+     8,
+     6
+    ],
+    "encrypted": false,
+    "sha256": "833597f86d87aba3e244a9dc4e40b320c9e1cc12a2f4a2c14ce2b29f00c5f275"
+   },
+   {
+    "name": "café-Ü.txt",
+    "isDirectory": false,
+    "size": 19,
+    "compressedSize": 21,
+    "crc32": 4157563451,
+    "method": 8,
+    "modified": [
+     2022,
+     5,
+     6,
+     7,
+     8,
+     8
+    ],
+    "encrypted": false,
+    "sha256": "bc4d22d1c97424479f6acdd61dc9c07ca0dd151d8036678a94868046b6d820db"
+   },
+   {
+    "name": "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ .txt",
+    "isDirectory": false,
+    "size": 329,
+    "compressedSize": 263,
+    "crc32": 3382176609,
+    "method": 8,
+    "modified": [
+     2022,
+     5,
+     6,
+     7,
+     8,
+     10
+    ],
+    "encrypted": false,
+    "sha256": "a0003b58a7ab844704fdb272d2caaf8db60a5da4d49d774b9d79621d6e6eefac"
+   }
+  ]
+ },
+ "comments.zip": {
+  "entries": [
+   {
+    "name": "bin/run.sh",
+    "isDirectory": false,
+    "size": 18,
+    "compressedSize": 20,
+    "crc32": 3923393071,
+    "method": 8,
+    "modified": [
+     2023,
+     3,
+     4,
+     5,
+     6,
+     8
+    ],
+    "encrypted": false,
+    "sha256": "299001868fb8c02fd431c336c6d058f5558c5dff5b5af5e6fe04b870a6a9cbba"
+   },
+   {
+    "name": "padded.txt",
+    "isDirectory": false,
+    "size": 1580,
+    "compressedSize": 137,
+    "crc32": 3902656832,
+    "method": 8,
+    "modified": [
+     2023,
+     3,
+     4,
+     5,
+     6,
+     10
+    ],
+    "encrypted": false,
+    "sha256": "b181a3c4612e124281f4e938681b1438f35d8759711d8362c7aa485f3f659c35"
+   },
+   {
+    "name": "stored-with-extra.bin",
+    "isDirectory": false,
+    "size": 500,
+    "compressedSize": 500,
+    "crc32": 21162448,
+    "method": 0,
+    "modified": [
+     2023,
+     3,
+     4,
+     5,
+     6,
+     12
+    ],
+    "encrypted": false,
+    "sha256": "18b7865ca5705ca4460c2f607e20fa376b61afee56a79d2c19cb119fad991a0c"
+   },
+   {
+    "name": "docs/",
+    "isDirectory": true,
+    "size": 0,
+    "compressedSize": 0,
+    "crc32": 0,
+    "method": 0,
+    "modified": [
+     2023,
+     3,
+     4,
+     5,
+     6,
+     14
+    ],
+    "encrypted": false,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   }
+  ]
+ },
+ "bzip2.zip": {
+  "entries": [
+   {
+    "name": "packed.txt",
+    "isDirectory": false,
+    "size": 2640,
+    "compressedSize": 211,
+    "crc32": 1406915036,
+    "method": 12,
+    "modified": [
+     2021,
+     7,
+     8,
+     9,
+     10,
+     12
+    ],
+    "encrypted": false,
+    "sha256": "01200ef0b0fc71ff8075752ee0ab4f153d3065f225cb56efcc9f494b3bde4b0e"
+   },
+   {
+    "name": "normal.txt",
+    "isDirectory": false,
+    "size": 260,
+    "compressedSize": 67,
+    "crc32": 2734720612,
+    "method": 8,
+    "modified": [
+     2021,
+     7,
+     8,
+     9,
+     10,
+     14
+    ],
+    "encrypted": false,
+    "sha256": "be757c79e999404c42a69efa6728e952369263c2ee028889524a7364836b605d"
+   }
+  ]
+ },
+ "duplicates.zip": {
+  "entries": [
+   {
+    "name": "same.txt",
+    "isDirectory": false,
+    "size": 6,
+    "compressedSize": 8,
+    "crc32": 3343561514,
+    "method": 8,
+    "modified": [
+     2021,
+     1,
+     1,
+     1,
+     1,
+     2
+    ],
+    "encrypted": false,
+    "sha256": "b640e840b19d378660b32fb51ae18d67dccb4a8596a29e7bd72c1b2ae5928f41"
+   },
+   {
+    "name": "other.txt",
+    "isDirectory": false,
+    "size": 6,
+    "compressedSize": 8,
+    "crc32": 157318766,
+    "method": 8,
+    "modified": [
+     2021,
+     1,
+     1,
+     1,
+     1,
+     4
+    ],
+    "encrypted": false,
+    "sha256": "7e4fa2eb8c7ac089739d5defc4489fad68a100d92082ca35c6b40a4524821f87"
+   },
+   {
+    "name": "same.txt",
+    "isDirectory": false,
+    "size": 7,
+    "compressedSize": 9,
+    "crc32": 101695614,
+    "method": 8,
+    "modified": [
+     2021,
+     1,
+     1,
+     1,
+     1,
+     6
+    ],
+    "encrypted": false,
+    "sha256": "480c2336b410f1ad5f8bf1b28944490255804b65350c527787e74ebdd511e3a4"
+   }
+  ]
+ },
+ "encrypted.zip": {
+  "entries": [
+   {
+    "name": "secret.txt",
+    "isDirectory": false,
+    "size": 220,
+    "compressedSize": 28,
+    "crc32": 970851076,
+    "method": 8,
+    "modified": [
+     2023,
+     11,
+     14,
+     22,
+     13,
+     20
+    ],
+    "encrypted": true,
+    "sha256": "57f844b8d17f30bbf0949b37ce34c23039a434d5e8abe0c9a46eff533a918436"
+   },
+   {
+    "name": "plain.txt",
+    "isDirectory": false,
+    "size": 11,
+    "compressedSize": 11,
+    "crc32": 1652018770,
+    "method": 0,
+    "modified": [
+     2023,
+     11,
+     14,
+     22,
+     13,
+     20
+    ],
+    "encrypted": false,
+    "sha256": "8787fa87013f68d6bfc14e4373f59d8714b6b53bf2856b69c1d7b6c8aa0103d0"
+   }
+  ]
+ }
+}

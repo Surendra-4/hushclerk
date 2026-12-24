@@ -1,0 +1,11 @@
+---
+import type { FileFormat } from '../config/tools';
+
+interface Props {
+  formats: readonly FileFormat[];
+}
+
+const { formats } = Astro.props;
+---
+
+{formats.map((format) => <span class="filetype" data-kind={format.kind}>{format.label}</span>)}

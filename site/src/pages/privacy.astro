@@ -1,0 +1,64 @@
+---
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon.astro';
+import { privacy } from '../content/privacy';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title={privacy.meta.title} description={privacy.meta.description}>
+  <section class="hero">
+    <div class="container">
+      <h1>{privacy.headline}</h1>
+      <p class="lead">{privacy.support}</p>
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container" data-width="text">
+      <div class="prose">
+        <h2>{privacy.explanation.heading}</h2>
+        {privacy.explanation.items.map((paragraph) => <p>{paragraph}</p>)}
+
+        <h2>{privacy.offlineTest.heading}</h2>
+        <ol>
+          {
+            privacy.offlineTest.items.map((step) => (
+              <li>
+                <span>
+                  <strong>{step.title}.</strong> {step.text}
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <h2>{privacy.technical.heading}</h2>
+        {privacy.technical.items.map((paragraph) => <p>{paragraph}</p>)}
+
+        <h2>{privacy.boundary.heading}</h2>
+        {privacy.boundary.items.map((paragraph) => <p>{paragraph}</p>)}
+
+        <h2>{privacy.consequences.heading}</h2>
+        <ul class="ticks">
+          {
+            privacy.consequences.items.map((item) => (
+              <li>
+                <Icon name="check" />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-band>
+    <div class="container">
+      <div class="section-head">
+        <h2>{privacy.questions.heading}</h2>
+      </div>
+      <Faq questions={privacy.questions.items} />
+    </div>
+  </section>
+</BaseLayout>

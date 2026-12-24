@@ -1,0 +1,4 @@
+export type { PasswordProblem, PdfEncryption, PdfProtectErrorCode, ProtectOptions, ProtectPdf } from './api';
+export { passwordProblem } from './password';
+export { PdfProtectError } from './pdf-protect-error';
+export { protectPdf } from './protect-pdf';

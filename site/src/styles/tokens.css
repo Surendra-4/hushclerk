@@ -1,0 +1,125 @@
+/* Design tokens. Every colour, size and timing on the site comes from here. */
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals lean cool so the tool colours stay clean beside them. */
+  --bg: #ffffff;
+  --bg-soft: #f5f7fa;
+  --bg-sunken: #edf0f5;
+  --ink: #121826;
+  --ink-2: #465066;
+  --ink-3: #687186;
+  --line: #e1e5ec;
+  --line-strong: #cdd3dd;
+  /* 3:1 against white, so a field's edge is visible to everyone. */
+  --field-line: #8a93a6;
+
+  /* One colour per tool. Each carries white text at 4.5:1 or better. */
+  --blue: #1f5edc;
+  --green: #12804a;
+  --violet: #6b46d9;
+  --orange: #c4500a;
+  --red: #d42d4a;
+
+  --success: #12804a;
+  --warning: #8f5200;
+  --danger: #c4252f;
+  /* Grounds for a warning: behind a badge, and behind and around a notice. */
+  --warning-tint: #fff1cf;
+  --warning-soft: #fff7e0;
+  --warning-line: #efd28a;
+  /* Found text, as a highlighter would mark it. */
+  --mark: #ffe58a;
+  /* File-type tags for the two kinds of file whose tool colour another kind already wears. */
+  --tag-access: #9b2c4a;
+  --tag-schedule: #a4470c;
+
+  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  /* The size of a control's label and of text set beside controls. */
+  --text-control: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(2rem, 1.35rem + 2.6vw, 3rem);
+  --text-4xl: clamp(2.25rem, 1.3rem + 3.8vw, 3.5rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-14: 3.5rem;
+  --space-18: 4.5rem;
+  --space-24: 6rem;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 24px;
+
+  --shadow-1: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow-2: 0 2px 4px rgb(16 24 40 / 5%), 0 12px 24px -6px rgb(16 24 40 / 12%);
+  --shadow-3: 0 8px 12px -4px rgb(16 24 40 / 8%), 0 24px 48px -12px rgb(16 24 40 / 22%);
+  /* Cast upwards by a bar that rides at the foot of the window. */
+  --shadow-up: 0 -10px 24px -16px rgb(16 24 40 / 35%);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 150ms;
+  --slow: 220ms;
+
+  --page: 70rem;
+  --page-wide: 82rem;
+  --measure: 44rem;
+  --gutter: 1.5rem;
+  --header: 4rem;
+
+  --accent: var(--blue);
+}
+
+[data-tool='replace'] {
+  --accent: var(--blue);
+}
+
+[data-tool='access'] {
+  --accent: var(--green);
+}
+
+[data-tool='mail'] {
+  --accent: var(--violet);
+}
+
+[data-tool='xer'] {
+  --accent: var(--orange);
+}
+
+[data-tool='payslip'] {
+  --accent: var(--red);
+}
+
+/*
+ * Shades derived from the accent. They are declared again wherever the accent changes because a
+ * custom property is resolved where it is declared, not where it is used.
+ */
+:root,
+[data-tool] {
+  --accent-hover: color-mix(in oklab, var(--accent), black 12%);
+  --accent-press: color-mix(in oklab, var(--accent), black 22%);
+  --accent-soft: color-mix(in oklab, var(--accent) 8%, white);
+  --accent-line: color-mix(in oklab, var(--accent) 30%, white);
+  /* Text in the accent colour on the soft accent ground, at 4.5:1 or better. */
+  --accent-ink: color-mix(in oklab, var(--accent), black 18%);
+}
+
+@media (width < 40rem) {
+  :root {
+    --gutter: 1rem;
+  }
+}

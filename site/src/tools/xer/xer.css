@@ -1,0 +1,586 @@
+/* Schedule Viewer: the table and the Gantt chart, and what else its screen needs, built from the shared tokens. */
+
+.xer-main {
+  /* A schedule is read many rows at a time, so its rows are lower than the kit's own. */
+  --xer-row: 1.75rem;
+  /* The table's header and the two tiers of the time scale beside it. */
+  --xer-head: 2.75rem;
+  /* The table and chart take what the window has left under the bar, within reason. */
+  --xer-view: clamp(20rem, calc(100dvh - 19rem), 56rem);
+
+  /* The chart's colours. The canvas reads them from here, and the legend uses the same ones. */
+  --xer-done: var(--ink-2);
+  --xer-rest: var(--bg-sunken);
+  --xer-rest-edge: var(--ink-3);
+  --xer-critical: var(--danger);
+  --xer-summary: var(--ink);
+  --xer-earlier: var(--line-strong);
+  --xer-data-date: var(--accent);
+}
+
+/* Under the drop panel: what is being read, or why a file did not open. */
+.xer-opening {
+  margin-block-start: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+/* The line is always there, so that what appears in it is read out; empty, it takes no room. */
+.xer-opening:empty {
+  margin: 0;
+}
+
+.xer-hero-notice {
+  max-inline-size: 44rem;
+  margin: var(--space-4) auto 0;
+}
+
+.notice .xer-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+/* The bar: which project, its dates, and the way to another file. */
+.xer-project {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  max-inline-size: 20rem;
+}
+
+.xer-project > h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xer-project-id {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.workspace-bar .xer-project-picker {
+  inline-size: auto;
+  max-inline-size: min(100%, 15rem);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.xer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.xer-facts strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.xer-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/* Notes about the file, between the bar and the schedule. */
+.xer-notes {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+.xer-notes summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.xer-notes ul {
+  display: grid;
+  gap: var(--space-1);
+  margin-block-start: var(--space-2);
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}
+
+.xer-encoding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.xer-encoding .select {
+  inline-size: auto;
+}
+
+.xer-tools {
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+/*
+ * The table and the chart share one scroll box. What scrolls is an empty extent as tall as all
+ * the rows; the stage stays in view over it and draws the rows that belong at that position, in
+ * both panes from the same number, which is what keeps a bar level with its row.
+ */
+.xer-view {
+  position: relative;
+  block-size: var(--xer-view);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* The ring goes inside the box: the workspace clips what lies outside its edge. */
+.xer-view:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+
+.xer-stage {
+  position: sticky;
+  inset-block-start: 0;
+  display: grid;
+  grid-template-columns: var(--xer-table-width, 50%) auto minmax(0, 1fr);
+  block-size: var(--xer-view);
+}
+
+/* The table: the kit's grid, with lower rows and smaller text. It scrolls sideways in its own pane. */
+.xer-table {
+  min-inline-size: 0;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  overscroll-behavior-x: contain;
+  font-size: var(--text-xs);
+}
+
+.xer-table > .grid-head {
+  position: static;
+  block-size: var(--xer-head);
+}
+
+.xer-table > .grid-head > .grid-cell {
+  display: flex;
+  align-items: center;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.xer-table > .grid-head > .grid-cell[data-align='end'] {
+  justify-content: flex-end;
+}
+
+.xer-table .grid-cell {
+  padding-inline: var(--space-2);
+  line-height: calc(var(--xer-row) - 1px);
+}
+
+/*
+ * Every row is the same height and as wide as the table, so nothing inside one can move another:
+ * said outright, it lets the browser lay out only the rows whose text has changed while the table
+ * is scrolled.
+ */
+.xer-table .grid-row {
+  min-block-size: 0;
+  block-size: var(--xer-row);
+  contain: strict;
+}
+
+/* The window the rows show through, as wide as the columns need. */
+.xer-rows {
+  position: relative;
+  min-inline-size: var(--grid-min-width);
+  overflow: clip;
+}
+
+.xer-rows > .xer-sheet {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
+
+/*
+ * A row that is still on its way shows for a frame or two while the table is scrolled fast. Its
+ * marks keep still: dozens of them shimmering at once would cost the scrolling its smoothness.
+ */
+.xer-table .grid-cell > .skeleton {
+  animation: none;
+}
+
+.xer-band {
+  background: var(--bg-soft);
+  font-weight: 600;
+}
+
+.xer-band[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.xer-table .xer-band-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  grid-column: span 4;
+}
+
+.xer-band-name,
+.xer-band-code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xer-band-name {
+  flex: 0 1 auto;
+}
+
+.xer-band-code {
+  flex: 0 100 auto;
+  margin-inline-start: var(--space-2);
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* The arrow that opens and closes a band. */
+.xer-twist {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-2);
+}
+
+.xer-twist:hover {
+  background: var(--bg-sunken);
+  color: var(--ink);
+}
+
+/* Critical activities, once the visitor has asked for them to be marked. */
+.xer-table .grid-row[data-critical] > .grid-cell {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.xer-empty {
+  position: absolute;
+  inset: var(--xer-head) 0 0;
+  display: grid;
+  place-content: center;
+  background: var(--bg);
+}
+
+/* The handle between the two panes: a hair of a line with room on both sides to take hold of. */
+.xer-divider {
+  inline-size: 7px;
+  border-inline: 3px solid var(--bg);
+  background: var(--line-strong);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.xer-divider:hover,
+.xer-divider[data-dragging] {
+  background: var(--accent);
+}
+
+.xer-divider:focus-visible {
+  outline-offset: -2px;
+  background: var(--accent);
+}
+
+.xer-chart-box {
+  position: relative;
+  min-inline-size: 0;
+}
+
+/* The chart scrolls sideways over an empty extent as wide as the whole time span, as the rows do over theirs. */
+.xer-chart {
+  block-size: 100%;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  overscroll-behavior-x: contain;
+}
+
+.xer-canvas {
+  position: sticky;
+  inset-inline-start: 0;
+  /* The time scale is written in this. */
+  font: 600 var(--text-xs) var(--font);
+  cursor: grab;
+}
+
+.xer-canvas[data-dragging] {
+  cursor: grabbing;
+}
+
+.xer-timeline {
+  block-size: 1px;
+  margin-block-start: -1px;
+}
+
+/* In place of the chart, for a project whose activities have no dates. */
+.xer-chart-none {
+  display: grid;
+  place-content: center;
+  block-size: 100%;
+  padding: var(--space-6);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* What the bar under the pointer, or the selected row's bar, is. */
+.xer-tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.125rem;
+  inline-size: max-content;
+  max-inline-size: min(20rem, 100%);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--shadow-2);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.xer-tip strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.xer-tip-critical {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* Under the chart: what each mark means. */
+.xer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  border-block-start: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.xer-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.xer-key {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 0.625rem;
+}
+
+.xer-key[data-mark='done'] {
+  background: var(--xer-done);
+}
+
+.xer-key[data-mark='rest'] {
+  border: 1px solid var(--xer-rest-edge);
+  background: var(--xer-rest);
+}
+
+.xer-key[data-mark='critical'] {
+  background: var(--xer-critical);
+}
+
+.xer-key[data-mark='earlier'] {
+  block-size: 0.3125rem;
+  background: var(--xer-earlier);
+}
+
+.xer-key[data-mark='band'] {
+  block-size: 0.3125rem;
+  border-radius: 0;
+  background: var(--xer-summary);
+}
+
+.xer-key[data-mark='milestone'] {
+  inline-size: 0.625rem;
+  border-radius: 0;
+  background: var(--xer-summary);
+  rotate: 45deg;
+}
+
+.xer-key[data-mark='data-date'] {
+  inline-size: 2px;
+  block-size: 0.875rem;
+  border-radius: 0;
+  background: var(--xer-data-date);
+}
+
+.xer-legend-note {
+  margin-inline-start: auto;
+}
+
+/* The side panel. */
+.xer-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.xer-section-head > h3 {
+  font-size: var(--text-md);
+}
+
+.xer-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.xer-listed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* The driving chain, and the two versions' changes: lists that scroll inside their own box. */
+.xer-chain {
+  max-block-size: 16rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.xer-chain > li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.xer-link {
+  display: grid;
+  inline-size: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: start;
+}
+
+.xer-link:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+
+.xer-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.xer-link[aria-current='true'] {
+  background: var(--accent-soft);
+}
+
+.xer-link-dates {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.xer-versions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.xer-summary {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-control);
+}
+
+/* The table of changes is as tall as its rows, up to a few; beyond that it scrolls inside its box. */
+.xer-changes {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+/*
+ * A table in the width of the side panel: smaller text, tighter cells, and rows of two lines, all
+ * of one height, which is what the grid measures to know how many are in view.
+ */
+.xer-changes .grid {
+  font-size: var(--text-xs);
+}
+
+.xer-changes .grid-cell {
+  padding-inline: var(--space-1);
+}
+
+.xer-changes .grid-cell:first-child {
+  padding-inline-start: var(--space-2);
+}
+
+.xer-changes .grid-row {
+  block-size: 3.25rem;
+}
+
+.xer-changes .grid-row > .grid-cell {
+  line-height: 1.35;
+}
+
+.xer-change,
+.xer-change > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.xer-change-first {
+  font-weight: 500;
+}
+
+.xer-change-second {
+  color: var(--ink-2);
+}
+
+.xer-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+@media (width < 62rem) {
+  .xer-main {
+    --xer-view: clamp(20rem, calc(100dvh - 14rem), 40rem);
+  }
+
+  .xer-legend-note {
+    margin-inline-start: 0;
+  }
+}

@@ -1,0 +1,480 @@
+/* The working parts of a tool: where files go in, the workspace, tables, and what was found. */
+
+.dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  text-align: center;
+  transition:
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    scale var(--slow) var(--ease);
+}
+
+/* The large panel a tool page opens with, filled with the tool's colour. */
+.dropzone[data-layout='hero'] {
+  min-block-size: 17.5rem;
+  padding: var(--space-10) var(--space-6);
+  border-radius: var(--r-xl);
+  background: var(--accent);
+  color: #fff;
+}
+
+.dropzone[data-layout='hero']::before {
+  content: '';
+  position: absolute;
+  inset: 0.75rem;
+  border: 2px dashed rgb(255 255 255 / 55%);
+  border-radius: calc(var(--r-xl) - 0.5rem);
+  pointer-events: none;
+  transition: border-color var(--fast) var(--ease);
+}
+
+.dropzone[data-layout='hero'][data-state='over'] {
+  background: var(--accent-hover);
+  scale: 1.01;
+}
+
+.dropzone[data-layout='hero'][data-state='over']::before {
+  border-color: #fff;
+  border-style: solid;
+}
+
+/* The usual focus ring is the panel's own colour, so on the panel it is drawn in white. */
+.dropzone[data-layout='hero'] :focus-visible {
+  outline-color: #fff;
+}
+
+.dropzone[data-layout='hero'] > .icon {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin-block-end: var(--space-1);
+}
+
+/* The smaller target inside a workspace, for adding more. */
+.dropzone[data-layout='compact'] {
+  padding: var(--space-5);
+  border: 1.5px dashed var(--field-line);
+  border-radius: var(--r-lg);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+}
+
+.dropzone[data-layout='compact'][data-state='over'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.dropzone[data-state='busy'] {
+  pointer-events: none;
+}
+
+.dropzone-hint {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.dropzone-types {
+  font-size: var(--text-sm);
+}
+
+/* The opening panel while it reads what it was given: the file's name and size, and how far along. */
+.dropzone-title {
+  max-inline-size: 100%;
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.dropzone-size {
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A progress bar on the panel's colour: a dark track and a white fill. */
+.dropzone[data-layout='hero'] .progress-block {
+  inline-size: min(100%, 24rem);
+  margin-block: var(--space-2);
+  text-align: start;
+}
+
+.dropzone[data-layout='hero'] .progress-count {
+  color: inherit;
+}
+
+.dropzone[data-layout='hero'] .progress,
+.dropzone[data-layout='hero'] .progress::-webkit-progress-bar {
+  background: var(--accent-press);
+}
+
+.dropzone[data-layout='hero'] .progress::-webkit-progress-value {
+  background: #fff;
+}
+
+.dropzone[data-layout='hero'] .progress::-moz-progress-bar {
+  background: #fff;
+}
+
+/* A lesser action on a panel filled with the accent colour, written as underlined text in the panel's own ink. */
+.on-accent-link {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* A tool before it has a file: the drop panel, and beside it a notice when something that was added could not be used. */
+.tool-start {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Covers the page while files are dragged over a workspace, so a drop anywhere lands. */
+.drop-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--accent) 88%, transparent);
+  color: #fff;
+  font-size: var(--text-xl);
+  font-weight: 650;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22.5rem;
+  gap: var(--space-6);
+  align-items: start;
+  text-align: start;
+}
+
+.workspace[data-side='none'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.workspace-main {
+  min-inline-size: 0;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.workspace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 3.25rem;
+  padding: var(--space-2) var(--space-4);
+  border-block-end: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+
+.workspace-bar h2 {
+  font-size: var(--text-md);
+  letter-spacing: 0;
+}
+
+.workspace-side {
+  /*
+   * The window's height from the panel's top edge down. --workspace-top is how far the workspace
+   * starts below the top of the window, kept up to date by setToolStage: at the top of the page
+   * the panel rests under the heading, and once the page is scrolled it is pinned near the top.
+   */
+  --side-room: calc(100dvh - max(var(--workspace-top, 0px), var(--space-4)) - var(--space-4));
+
+  position: sticky;
+  inset-block-start: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  max-block-size: var(--side-room);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.side-scroll {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.side-section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.side-section > h3 {
+  font-size: var(--text-md);
+}
+
+/* The pinned action keeps its size; one too tall for the panel scrolls in itself and leaves the settings a few rows. */
+.side-actions {
+  display: grid;
+  flex: none;
+  gap: var(--space-3);
+  max-block-size: calc(var(--side-room) - 10rem);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  overflow: auto;
+  border-block-start: 1px solid var(--line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.side-note {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+@media (width < 62rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-side {
+    position: static;
+    max-block-size: none;
+  }
+
+  .side-scroll {
+    overflow: visible;
+  }
+
+  .side-actions {
+    position: sticky;
+    inset-block-end: 0;
+    max-block-size: none;
+    overflow: visible;
+    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    background: var(--bg);
+  }
+
+  /* An unlock panel is too tall to pin: it would cover the settings it sits under. */
+  .side-actions:has(.unlock) {
+    position: static;
+  }
+
+  /*
+   * A tool whose settings have to be filled in before there is anything to see puts them ahead of
+   * its results on a narrow screen. Its action then rides along at the foot of the window for the
+   * whole workspace, so the next step is in reach wherever the visitor is reading.
+   */
+  .workspace[data-narrow='side-first'] > .workspace-side {
+    display: contents;
+  }
+
+  .workspace[data-narrow='side-first'] .side-scroll {
+    order: -1;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg);
+  }
+
+  .workspace[data-narrow='side-first'] .side-actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 5;
+    max-block-size: 75dvh;
+    padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-block-end: 0;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    box-shadow: var(--shadow-up);
+  }
+
+  /* The unlock panel is too tall to ride along: it ends the workspace, where the tool brings it into view. */
+  .workspace[data-narrow='side-first'] .side-actions:has(.unlock) {
+    position: static;
+    max-block-size: none;
+    padding-block-end: var(--space-5);
+    overflow: visible;
+    border-block-end: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    box-shadow: none;
+  }
+}
+
+/* A table of many rows. The kit's DataGrid draws only the rows in view. */
+.grid {
+  position: relative;
+  inline-size: 100%;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  border-block-end: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.grid-row {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.25rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.grid-row:hover {
+  background: var(--bg-soft);
+}
+
+.grid-row[aria-selected='true'] {
+  background: var(--accent-soft);
+}
+
+.grid-cell {
+  flex: none;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  line-height: 2.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-cell[data-align='end'] {
+  text-align: end;
+}
+
+.grid-cell[data-empty] {
+  color: var(--ink-3);
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 2.75rem;
+  padding: 0 var(--space-4);
+  border-block-end: 1px solid var(--line);
+  font-size: var(--text-control);
+}
+
+.file-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-meta {
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The kind of file, as a small coloured tag: DOCX, XLSX, PDF. */
+.filetype {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 2.625rem;
+  block-size: 1.375rem;
+  padding: 0 var(--space-1);
+  border-radius: 5px;
+  background: var(--ink-3);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.filetype[data-kind='word'] {
+  background: var(--blue);
+}
+
+.filetype[data-kind='excel'] {
+  background: var(--green);
+}
+
+.filetype[data-kind='powerpoint'] {
+  background: var(--orange);
+}
+
+.filetype[data-kind='pdf'] {
+  background: var(--red);
+}
+
+.filetype[data-kind='access'] {
+  background: var(--tag-access);
+}
+
+.filetype[data-kind='mail'] {
+  background: var(--violet);
+}
+
+.filetype[data-kind='schedule'] {
+  background: var(--tag-schedule);
+}
+
+/* Found text, what goes, and what replaces it. */
+mark.hit {
+  padding: 0.05em 0.15em;
+  border-radius: 3px;
+  background: var(--mark);
+  color: var(--ink);
+}
+
+del.gone {
+  color: var(--danger);
+  text-decoration-thickness: 1.5px;
+}
+
+ins.new {
+  padding: 0.05em 0.15em;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--success) 16%, white);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Where the free part of a tool ends. */
+.unlock {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+  text-align: start;
+}
+
+.unlock h3 {
+  font-size: var(--text-md);
+}
+
+.unlock p {
+  font-size: var(--text-control);
+  color: var(--ink-2);
+}
+
+.unlock-actions {
+  display: grid;
+  gap: var(--space-2);
+}

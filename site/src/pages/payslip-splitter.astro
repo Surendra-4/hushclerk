@@ -1,0 +1,14 @@
+---
+import { toolById } from '../config/tools';
+import { payslipSplitter } from '../content/payslip-splitter';
+import ToolPage from '../layouts/ToolPage.astro';
+import { PayslipSplit } from '../tools/payslip/payslip-split';
+---
+
+<ToolPage tool={toolById('payslip')} copy={payslipSplitter}>
+  <PayslipSplit
+    client:load
+    prompt={payslipSplitter.labels.emptyState}
+    unlockPrompt={payslipSplitter.labels.unlockPrompt}
+  />
+</ToolPage>

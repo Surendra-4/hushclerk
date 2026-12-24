@@ -1,0 +1,116 @@
+From MAILER-DAEMON Mon Mar  1 12:00:00 2024
+From: Asha Verma <asha@example.org>
+To: Ravi Kumar <ravi@example.com>
+Subject: Quarterly figures
+Date: Tue, 05 Mar 2024 10:20:30 +0530
+Message-ID: <plain-1@example.org>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Hello Ravi,
+
+The figures are attached to my next mail.
+
+Asha
+
+From MAILER-DAEMON Mon Mar  2 12:00:00 2024
+From: fromlines@example.net
+To: ravi@example.com
+Subject: Lines that begin with From
+Date: Sat, 30 Mar 2024 10:00:00 +0000
+Message-ID: <fromlines-1@example.net>
+Content-Type: text/plain; charset=us-ascii
+
+First paragraph.
+
+>From here on the plan changes.
+>From a quoted reply that began with From.
+>>From twice quoted.
+From: this looks like a header but is body text
+
+>From the desk of nobody
+
+From MAILER-DAEMON Mon Mar  3 12:00:00 2024
+From: accounts@example.org
+To: Ravi Kumar <ravi@example.com>
+Subject: Invoice and notes
+Date: Fri, 08 Mar 2024 17:45:00 +0000
+Message-ID: <att-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Both files are attached.
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice-2024-03.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="notes.txt"
+MIME-Version: 1.0
+
+line one
+line two
+
+--=_part_0_fixture_=
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename*=utf-8''%E2%82%AC%20rates%20%E2%80%93%20M%C3%A4rz.bin
+MIME-Version: 1.0
+
+AAECA2JpbmFyeQ==
+
+--=_part_0_fixture_=--
+
+From MAILER-DAEMON Mon Mar  4 12:00:00 2024
+From: asha@example.org
+To: ravi@example.com
+Subject: Saved with LF line ends
+Date: Wed, 13 Mar 2024 23:59:59 +0000
+Message-ID: <lf-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+First line
+Second line
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="lf.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=--
+
+From MAILER-DAEMON Mon Mar  5 12:00:00 2024
+From: sender@example.org
+To: reader@example.com
+Subject: =?KOI8-R?B?8NLJ18XUIMnaINDSz9vMz8fP?=
+Date: Fri, 15 Mar 2024 10:00:00 +0000
+Message-ID: <charset-koi8-r@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=KOI8-R
+Content-Transfer-Encoding: 8bit
+
+Это письмо в кодировке КОИ-8.
+

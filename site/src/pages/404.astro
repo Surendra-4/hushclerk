@@ -1,0 +1,29 @@
+---
+import Icon from '../components/Icon.astro';
+import { tools } from '../config/tools';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found" description="This page does not exist. Choose one of the tools instead.">
+  <section class="hero">
+    <div class="container">
+      <h1>This page does not exist</h1>
+      <p class="lead">The address may be mistyped, or the page may have moved. Every tool is listed below.</p>
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container">
+      <div class="link-list">
+        {
+          tools.map((tool) => (
+            <a class="btn" data-size="lg" href={tool.path}>
+              {tool.name}
+              <Icon name="arrow-right" size={16} />
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,131 @@
+{
+ "scenario": "two-page",
+ "period": {
+  "year": 2026,
+  "month": 11
+ },
+ "headers": [
+  "Employee ID",
+  "Name",
+  "PAN",
+  "Department"
+ ],
+ "rows": [
+  [
+   "EMP001",
+   "Ramesh Kumar",
+   "DXHLX6186J",
+   "Stores"
+  ],
+  [
+   "EMP002",
+   "Ramesh Kumar Singh",
+   "GFCGG5662C",
+   "Stores"
+  ],
+  [
+   "EMP003",
+   "Lakshmi",
+   "LEKBM0878U",
+   "Stores"
+  ],
+  [
+   "EMP004",
+   "Lakshmi Narayanan",
+   "HCAZC6570S",
+   "Dispatch"
+  ],
+  [
+   "EMP005",
+   "Anil Kumar",
+   "KGFBH2199M",
+   "Finishing"
+  ],
+  [
+   "EMP006",
+   "Sunil Kumar",
+   "SPXXR7081Y",
+   "Accounts"
+  ],
+  [
+   "EMP007",
+   "Arjun Kulkarni",
+   "YPUNL7019V",
+   "Accounts"
+  ],
+  [
+   "EMP008",
+   "Sunil Chopra",
+   "SMTEM3261R",
+   "Finishing"
+  ],
+  [
+   "EMP009",
+   "Nikhil Desai",
+   "WVCGG3419S",
+   "Dyeing"
+  ],
+  [
+   "EMP010",
+   "Kavita Fernandes",
+   "BXVSG7060S",
+   "Accounts"
+  ],
+  [
+   "EMP011",
+   "Vikram Desai",
+   "BHUNL8771K",
+   "Accounts"
+  ],
+  [
+   "EMP012",
+   "Ramesh Sheikh",
+   "DKFZF3287T",
+   "Dyeing"
+  ]
+ ],
+ "idColumn": 0,
+ "nameColumn": 1,
+ "passwordColumn": 2,
+ "printedIds": [
+  "EMP001",
+  "EMP002",
+  "EMP003",
+  "EMP004",
+  "EMP005",
+  "EMP006",
+  "EMP007",
+  "EMP008",
+  "EMP009",
+  "EMP010",
+  "EMP011",
+  "EMP012"
+ ],
+ "pages": [
+  0,
+  0,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  5,
+  5,
+  6,
+  6,
+  7,
+  7,
+  8,
+  8,
+  9,
+  9,
+  10,
+  10,
+  11,
+  11
+ ],
+ "problems": []
+}

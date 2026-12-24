@@ -1,0 +1,9 @@
+From: html@example.net
+To: ravi@example.com
+Subject: HTML that names its own charset
+Date: Sat, 30 Mar 2024 09:00:00 +0000
+MIME-Version: 1.0
+Content-Type: text/html
+Content-Transfer-Encoding: 8bit
+
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1251"></head><body><p>Привет, мир</p></body></html>

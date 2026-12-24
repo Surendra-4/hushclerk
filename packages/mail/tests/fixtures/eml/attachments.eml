@@ -1,0 +1,42 @@
+From: accounts@example.org
+To: Ravi Kumar <ravi@example.com>
+Subject: Invoice and notes
+Date: Fri, 08 Mar 2024 17:45:00 +0000
+Message-ID: <att-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Both files are attached.
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="invoice-2024-03.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="notes.txt"
+MIME-Version: 1.0
+
+line one
+line two
+
+--=_part_0_fixture_=
+Content-Type: application/octet-stream
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment;
+ filename*=utf-8''%E2%82%AC%20rates%20%E2%80%93%20M%C3%A4rz.bin
+MIME-Version: 1.0
+
+AAECA2JpbmFyeQ==
+
+--=_part_0_fixture_=--

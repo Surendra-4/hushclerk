@@ -1,0 +1,128 @@
+{
+ "scenario": "same-number-twice",
+ "period": {
+  "year": 2026,
+  "month": 11
+ },
+ "headers": [
+  "Employee ID",
+  "Name",
+  "PAN",
+  "Department"
+ ],
+ "rows": [
+  [
+   "42",
+   "Ramesh Kumar",
+   "DXHLX6186J",
+   "Stores"
+  ],
+  [
+   "0042",
+   "Ramesh Kumar Singh",
+   "GFCGG5662C",
+   "Stores"
+  ],
+  [
+   "57",
+   "Lakshmi",
+   "LEKBM0878U",
+   "Stores"
+  ],
+  [
+   "102",
+   "Lakshmi Narayanan",
+   "HCAZC6570S",
+   "Dispatch"
+  ],
+  [
+   "1023",
+   "Anil Kumar",
+   "KGFBH2199M",
+   "Finishing"
+  ],
+  [
+   "10234",
+   "Sunil Kumar",
+   "SPXXR7081Y",
+   "Accounts"
+  ],
+  [
+   "102340",
+   "Arjun Kulkarni",
+   "YPUNL7019V",
+   "Accounts"
+  ],
+  [
+   "1100",
+   "Sunil Chopra",
+   "SMTEM3261R",
+   "Finishing"
+  ],
+  [
+   "1101",
+   "Nikhil Desai",
+   "WVCGG3419S",
+   "Dyeing"
+  ],
+  [
+   "1102",
+   "Kavita Fernandes",
+   "BXVSG7060S",
+   "Accounts"
+  ],
+  [
+   "1103",
+   "Vikram Desai",
+   "BHUNL8771K",
+   "Accounts"
+  ],
+  [
+   "1104",
+   "Ramesh Sheikh",
+   "DKFZF3287T",
+   "Dyeing"
+  ]
+ ],
+ "idColumn": 0,
+ "nameColumn": 1,
+ "passwordColumn": 2,
+ "printedIds": [
+  "42",
+  "0042",
+  "000057",
+  "000102",
+  "001023",
+  "010234",
+  "102340",
+  "001100",
+  "001101",
+  "001102",
+  "001103",
+  "001104"
+ ],
+ "pages": [
+  0,
+  1,
+  null,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "problems": [
+  {
+   "kind": "unlisted-payslip",
+   "pages": [
+    2
+   ],
+   "employees": []
+  }
+ ]
+}

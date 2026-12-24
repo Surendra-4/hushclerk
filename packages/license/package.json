@@ -1,0 +1,8 @@
+{
+  "name": "@odt/license",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./mint": "./src/mint.ts" },
+  "dependencies": {}
+}

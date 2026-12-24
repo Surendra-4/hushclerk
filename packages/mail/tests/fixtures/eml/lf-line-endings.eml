@@ -1,0 +1,25 @@
+From: asha@example.org
+To: ravi@example.com
+Subject: Saved with LF line ends
+Date: Wed, 13 Mar 2024 23:59:59 +0000
+Message-ID: <lf-1@example.org>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="=_part_0_fixture_="
+
+--=_part_0_fixture_=
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+First line
+Second line
+
+--=_part_0_fixture_=
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="lf.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+
+--=_part_0_fixture_=--

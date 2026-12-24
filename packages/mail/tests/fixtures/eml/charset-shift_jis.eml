@@ -1,0 +1,10 @@
+From: sender@example.org
+To: reader@example.com
+Subject: =?Shift_JIS?B?ie+LY4LMgqiSbYLngrk=?=
+Date: Fri, 15 Mar 2024 10:00:00 +0000
+Message-ID: <charset-shift_jis@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=Shift_JIS
+Content-Transfer-Encoding: base64
+
+lr6T+oLMie+LY4LNj1yOnoKpgueCxYK3gUINCoLmguuCtYKtgqiK6IKigrWC3IK3gUINCg==

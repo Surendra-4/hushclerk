@@ -1,0 +1,15 @@
+---
+import { toolById } from '../config/tools';
+import { msgToPdf } from '../content/msg-to-pdf';
+import ToolPage from '../layouts/ToolPage.astro';
+import { MailTool } from '../tools/mail/mail-tool';
+---
+
+<ToolPage tool={toolById('mail')} copy={msgToPdf}>
+  <MailTool
+    client:load
+    kind="messages"
+    prompt={msgToPdf.labels.emptyState}
+    unlockPrompt={msgToPdf.labels.unlockPrompt}
+  />
+</ToolPage>

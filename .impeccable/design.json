@@ -1,0 +1,708 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T12:00:00Z",
+  "title": "Design System: Hushclerk",
+  "extensions": {
+    "colorMeta": {
+      "blue": {
+        "role": "primary",
+        "displayName": "Replace Blue",
+        "canonical": "#1f5edc",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      },
+      "green": {
+        "role": "primary",
+        "displayName": "Access Green",
+        "canonical": "#12804a",
+        "tonalRamp": [
+          "oklch(15.0% 0.042 155.0)",
+          "oklch(27.0% 0.078 155.0)",
+          "oklch(38.0% 0.104 155.0)",
+          "oklch(50.0% 0.122 155.0)",
+          "oklch(62.0% 0.120 155.0)",
+          "oklch(74.0% 0.100 155.0)",
+          "oklch(86.0% 0.070 155.0)",
+          "oklch(95.0% 0.042 155.0)"
+        ]
+      },
+      "violet": {
+        "role": "primary",
+        "displayName": "Mail Violet",
+        "canonical": "#6b46d9",
+        "tonalRamp": [
+          "oklch(15.0% 0.071 288.4)",
+          "oklch(27.0% 0.132 288.4)",
+          "oklch(38.0% 0.176 288.4)",
+          "oklch(50.0% 0.207 288.4)",
+          "oklch(62.0% 0.203 288.4)",
+          "oklch(74.0% 0.169 288.4)",
+          "oklch(86.0% 0.118 288.4)",
+          "oklch(95.0% 0.071 288.4)"
+        ]
+      },
+      "orange": {
+        "role": "primary",
+        "displayName": "Schedule Orange",
+        "canonical": "#c4500a",
+        "tonalRamp": [
+          "oklch(15.0% 0.055 44.0)",
+          "oklch(27.0% 0.102 44.0)",
+          "oklch(38.0% 0.136 44.0)",
+          "oklch(50.0% 0.160 44.0)",
+          "oklch(62.0% 0.157 44.0)",
+          "oklch(74.0% 0.131 44.0)",
+          "oklch(86.0% 0.092 44.0)",
+          "oklch(95.0% 0.055 44.0)"
+        ]
+      },
+      "red": {
+        "role": "primary",
+        "displayName": "Payslip Red",
+        "canonical": "#d42d4a",
+        "tonalRamp": [
+          "oklch(15.0% 0.068 17.5)",
+          "oklch(27.0% 0.126 17.5)",
+          "oklch(38.0% 0.167 17.5)",
+          "oklch(50.0% 0.196 17.5)",
+          "oklch(62.0% 0.193 17.5)",
+          "oklch(74.0% 0.160 17.5)",
+          "oklch(86.0% 0.112 17.5)",
+          "oklch(95.0% 0.068 17.5)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 0.0)",
+          "oklch(27.0% 0.000 0.0)",
+          "oklch(38.0% 0.000 0.0)",
+          "oklch(50.0% 0.000 0.0)",
+          "oklch(62.0% 0.000 0.0)",
+          "oklch(74.0% 0.000 0.0)",
+          "oklch(86.0% 0.000 0.0)",
+          "oklch(95.0% 0.000 0.0)"
+        ]
+      },
+      "bg-soft": {
+        "role": "neutral",
+        "displayName": "Soft Grey",
+        "canonical": "#f5f7fa",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 258.3)",
+          "oklch(27.0% 0.003 258.3)",
+          "oklch(38.0% 0.004 258.3)",
+          "oklch(50.0% 0.004 258.3)",
+          "oklch(62.0% 0.004 258.3)",
+          "oklch(74.0% 0.004 258.3)",
+          "oklch(86.0% 0.003 258.3)",
+          "oklch(95.0% 0.002 258.3)"
+        ]
+      },
+      "bg-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken Grey",
+        "canonical": "#edf0f5",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 260.7)",
+          "oklch(27.0% 0.005 260.7)",
+          "oklch(38.0% 0.006 260.7)",
+          "oklch(50.0% 0.007 260.7)",
+          "oklch(62.0% 0.007 260.7)",
+          "oklch(74.0% 0.006 260.7)",
+          "oklch(86.0% 0.004 260.7)",
+          "oklch(95.0% 0.003 260.7)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#121826",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 266.1)",
+          "oklch(27.0% 0.018 266.1)",
+          "oklch(38.0% 0.024 266.1)",
+          "oklch(50.0% 0.029 266.1)",
+          "oklch(62.0% 0.028 266.1)",
+          "oklch(74.0% 0.023 266.1)",
+          "oklch(86.0% 0.016 266.1)",
+          "oklch(95.0% 0.010 266.1)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Second Ink",
+        "canonical": "#465066",
+        "tonalRamp": [
+          "oklch(15.0% 0.013 265.7)",
+          "oklch(27.0% 0.024 265.7)",
+          "oklch(38.0% 0.032 265.7)",
+          "oklch(50.0% 0.038 265.7)",
+          "oklch(62.0% 0.037 265.7)",
+          "oklch(74.0% 0.031 265.7)",
+          "oklch(86.0% 0.022 265.7)",
+          "oklch(95.0% 0.013 265.7)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Third Ink",
+        "canonical": "#687186",
+        "tonalRamp": [
+          "oklch(15.0% 0.012 266.9)",
+          "oklch(27.0% 0.022 266.9)",
+          "oklch(38.0% 0.029 266.9)",
+          "oklch(50.0% 0.034 266.9)",
+          "oklch(62.0% 0.033 266.9)",
+          "oklch(74.0% 0.028 266.9)",
+          "oklch(86.0% 0.019 266.9)",
+          "oklch(95.0% 0.012 266.9)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e1e5ec",
+        "tonalRamp": [
+          "oklch(15.0% 0.004 261.8)",
+          "oklch(27.0% 0.007 261.8)",
+          "oklch(38.0% 0.009 261.8)",
+          "oklch(50.0% 0.010 261.8)",
+          "oklch(62.0% 0.010 261.8)",
+          "oklch(74.0% 0.008 261.8)",
+          "oklch(86.0% 0.006 261.8)",
+          "oklch(95.0% 0.004 261.8)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Line",
+        "canonical": "#cdd3dd",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 260.7)",
+          "oklch(27.0% 0.010 260.7)",
+          "oklch(38.0% 0.013 260.7)",
+          "oklch(50.0% 0.015 260.7)",
+          "oklch(62.0% 0.015 260.7)",
+          "oklch(74.0% 0.012 260.7)",
+          "oklch(86.0% 0.009 260.7)",
+          "oklch(95.0% 0.005 260.7)"
+        ]
+      },
+      "field-line": {
+        "role": "neutral",
+        "displayName": "Field Line",
+        "canonical": "#8a93a6",
+        "tonalRamp": [
+          "oklch(15.0% 0.010 265.3)",
+          "oklch(27.0% 0.019 265.3)",
+          "oklch(38.0% 0.025 265.3)",
+          "oklch(50.0% 0.029 265.3)",
+          "oklch(62.0% 0.029 265.3)",
+          "oklch(74.0% 0.024 265.3)",
+          "oklch(86.0% 0.017 265.3)",
+          "oklch(95.0% 0.010 265.3)"
+        ]
+      },
+      "success": {
+        "role": "state",
+        "displayName": "Success",
+        "canonical": "#12804a",
+        "tonalRamp": [
+          "oklch(15.0% 0.042 155.0)",
+          "oklch(27.0% 0.078 155.0)",
+          "oklch(38.0% 0.104 155.0)",
+          "oklch(50.0% 0.122 155.0)",
+          "oklch(62.0% 0.120 155.0)",
+          "oklch(74.0% 0.100 155.0)",
+          "oklch(86.0% 0.070 155.0)",
+          "oklch(95.0% 0.042 155.0)"
+        ]
+      },
+      "warning": {
+        "role": "state",
+        "displayName": "Warning",
+        "canonical": "#8f5200",
+        "tonalRamp": [
+          "oklch(15.0% 0.038 63.3)",
+          "oklch(27.0% 0.071 63.3)",
+          "oklch(38.0% 0.094 63.3)",
+          "oklch(50.0% 0.111 63.3)",
+          "oklch(62.0% 0.109 63.3)",
+          "oklch(74.0% 0.091 63.3)",
+          "oklch(86.0% 0.064 63.3)",
+          "oklch(95.0% 0.038 63.3)"
+        ]
+      },
+      "warning-tint": {
+        "role": "state",
+        "displayName": "Warning Tint",
+        "canonical": "#fff1cf",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 88.3)",
+          "oklch(27.0% 0.030 88.3)",
+          "oklch(38.0% 0.040 88.3)",
+          "oklch(50.0% 0.047 88.3)",
+          "oklch(62.0% 0.046 88.3)",
+          "oklch(74.0% 0.039 88.3)",
+          "oklch(86.0% 0.027 88.3)",
+          "oklch(95.0% 0.016 88.3)"
+        ]
+      },
+      "warning-soft": {
+        "role": "state",
+        "displayName": "Warning Soft",
+        "canonical": "#fff7e0",
+        "tonalRamp": [
+          "oklch(15.0% 0.011 91.0)",
+          "oklch(27.0% 0.020 91.0)",
+          "oklch(38.0% 0.027 91.0)",
+          "oklch(50.0% 0.031 91.0)",
+          "oklch(62.0% 0.031 91.0)",
+          "oklch(74.0% 0.025 91.0)",
+          "oklch(86.0% 0.018 91.0)",
+          "oklch(95.0% 0.011 91.0)"
+        ]
+      },
+      "warning-line": {
+        "role": "state",
+        "displayName": "Warning Line",
+        "canonical": "#efd28a",
+        "tonalRamp": [
+          "oklch(15.0% 0.034 88.4)",
+          "oklch(27.0% 0.061 88.4)",
+          "oklch(38.0% 0.082 88.4)",
+          "oklch(50.0% 0.096 88.4)",
+          "oklch(62.0% 0.095 88.4)",
+          "oklch(74.0% 0.079 88.4)",
+          "oklch(86.0% 0.055 88.4)",
+          "oklch(95.0% 0.034 88.4)"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Danger",
+        "canonical": "#c4252f",
+        "tonalRamp": [
+          "oklch(15.0% 0.065 24.2)",
+          "oklch(27.0% 0.121 24.2)",
+          "oklch(38.0% 0.161 24.2)",
+          "oklch(50.0% 0.189 24.2)",
+          "oklch(62.0% 0.185 24.2)",
+          "oklch(74.0% 0.154 24.2)",
+          "oklch(86.0% 0.108 24.2)",
+          "oklch(95.0% 0.065 24.2)"
+        ]
+      },
+      "mark": {
+        "role": "state",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#ffe58a",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 93.9)",
+          "oklch(27.0% 0.072 93.9)",
+          "oklch(38.0% 0.095 93.9)",
+          "oklch(50.0% 0.112 93.9)",
+          "oklch(62.0% 0.110 93.9)",
+          "oklch(74.0% 0.092 93.9)",
+          "oklch(86.0% 0.064 93.9)",
+          "oklch(95.0% 0.039 93.9)"
+        ]
+      },
+      "tag-access": {
+        "role": "state",
+        "displayName": "Access Tag",
+        "canonical": "#9b2c4a",
+        "note": "File tags only; never an accent.",
+        "tonalRamp": [
+          "oklch(15.0% 0.051 8.8)",
+          "oklch(27.0% 0.094 8.8)",
+          "oklch(38.0% 0.126 8.8)",
+          "oklch(50.0% 0.147 8.8)",
+          "oklch(62.0% 0.145 8.8)",
+          "oklch(74.0% 0.121 8.8)",
+          "oklch(86.0% 0.085 8.8)",
+          "oklch(95.0% 0.051 8.8)"
+        ]
+      },
+      "tag-schedule": {
+        "role": "state",
+        "displayName": "Schedule Tag",
+        "canonical": "#a4470c",
+        "note": "File tags only; never an accent.",
+        "tonalRamp": [
+          "oklch(15.0% 0.048 46.1)",
+          "oklch(27.0% 0.088 46.1)",
+          "oklch(38.0% 0.118 46.1)",
+          "oklch(50.0% 0.138 46.1)",
+          "oklch(62.0% 0.136 46.1)",
+          "oklch(74.0% 0.113 46.1)",
+          "oklch(86.0% 0.079 46.1)",
+          "oklch(95.0% 0.048 46.1)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Accent Hover",
+        "canonical": "color-mix(in oklab, var(--accent), black 12%)",
+        "resolvedForBlue": "oklch(46.0% 0.179 262.1)",
+        "note": "Derived from whichever tool colour is the accent; shown here for blue.",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      },
+      "accent-press": {
+        "role": "primary",
+        "displayName": "Accent Press",
+        "canonical": "color-mix(in oklab, var(--accent), black 22%)",
+        "resolvedForBlue": "oklch(40.8% 0.159 262.1)",
+        "note": "Derived from whichever tool colour is the accent; shown here for blue.",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Accent Soft",
+        "canonical": "color-mix(in oklab, var(--accent) 8%, white)",
+        "resolvedForBlue": "oklch(96.2% 0.016 262.1)",
+        "note": "Derived from whichever tool colour is the accent; shown here for blue.",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      },
+      "accent-line": {
+        "role": "primary",
+        "displayName": "Accent Line",
+        "canonical": "color-mix(in oklab, var(--accent) 30%, white)",
+        "resolvedForBlue": "oklch(85.7% 0.061 262.1)",
+        "note": "Derived from whichever tool colour is the accent; shown here for blue.",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Accent Ink",
+        "canonical": "color-mix(in oklab, var(--accent), black 18%)",
+        "resolvedForBlue": "oklch(42.8% 0.167 262.1)",
+        "note": "Derived from whichever tool colour is the accent; shown here for blue.",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The home page headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The H1 of a tool page and of pricing; centred, at most 24 characters wide."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "H3s, step titles, card and panel headings."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The one sentence under a headline or section heading, in Second Ink."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text; prose holds a 44rem measure."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, nav links, field text, checkbox and switch labels, notices, the privacy line and most text inside a tool. One token (--text-control)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, small buttons, segmented options, table cells, hints."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Chips, badges and table headers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-1",
+        "value": "0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%)",
+        "purpose": "Raised: the primary button, the chosen segmented option, the switch thumb, the price box."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 2px 4px rgb(16 24 40 / 5%), 0 12px 24px -6px rgb(16 24 40 / 12%)",
+        "purpose": "Lifted: the white button on the drop panel, a tool card under the pointer, a raised card."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 8px 12px -4px rgb(16 24 40 / 8%), 0 24px 48px -12px rgb(16 24 40 / 22%)",
+        "purpose": "Floating: dialogs and menus."
+      },
+      {
+        "name": "shadow-up",
+        "value": "0 -10px 24px -16px rgb(16 24 40 / 35%)",
+        "purpose": "Cast Up: thrown upwards by the action bar that rides at the foot of the window on a narrow screen."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "The one ease-out curve for every state change."
+      },
+      {
+        "name": "fast",
+        "value": "150ms",
+        "purpose": "Hover, press, focus, selection, open and closed."
+      },
+      {
+        "name": "slow",
+        "value": "220ms",
+        "purpose": "Larger moves: the drop panel becoming the workspace, a card lifting, the drop panel growing under a file, progress filling."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms",
+        "purpose": "With reduced motion requested every transition and animation lasts 1ms and view transitions are off."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "hero-buttons-stack",
+        "value": "30rem"
+      },
+      {
+        "name": "phone-and-price-box-free-row",
+        "value": "40rem"
+      },
+      {
+        "name": "footer-and-sections",
+        "value": "44rem"
+      },
+      {
+        "name": "feature-and-pricing-table-rows",
+        "value": "54rem"
+      },
+      {
+        "name": "header-menu",
+        "value": "58rem"
+      },
+      {
+        "name": "workspace-single-column-and-pinned-action",
+        "value": "62rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action in a view, in the tool's colour.",
+      "html": "<button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4v12M7 11l5 5 5-5M4 20h16\"/></svg>Replace and download</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-btn-primary:active { background: var(--accent-press); }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Every secondary action: white, bordered, Ink text.",
+      "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Add more</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "A quiet action in a bar, with no border or ground until hover.",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Start over</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-btn-ghost { background: transparent; border-color: transparent; color: var(--ink-2); } .ds-btn-ghost:hover { background: var(--bg-sunken); border-color: transparent; color: var(--ink); }"
+    },
+    {
+      "name": "Drop Panel",
+      "kind": "custom",
+      "refersTo": "drop-panel",
+      "description": "The signature: the large panel in the tool's colour that a tool page opens with. Its two buttons are one width: the white inverse button and its inverse-outline companion.",
+      "html": "<div class=\"ds-drop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 3h7l4 4v9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM16 3v4h4M5 7v13a1 1 0 0 0 1 1h9\"/></svg><div class=\"ds-drop-actions\"><button class=\"ds-drop-btn\">Choose files</button><button class=\"ds-drop-btn ds-drop-btn-outline\">Choose a folder</button></div><p class=\"ds-drop-hint\">or drop files or a folder here</p><p class=\"ds-drop-types\">Word, PowerPoint and Excel files, or a whole folder</p></div>",
+      "css": ".ds-drop { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--space-3); min-height: 17.5rem; padding: var(--space-10) var(--space-6); border-radius: var(--r-xl); background: var(--accent); color: #fff; text-align: center; font-family: var(--font); transition: background-color var(--fast) var(--ease), scale var(--slow) var(--ease); } .ds-drop::before { content: ''; position: absolute; inset: 0.75rem; border: 2px dashed rgb(255 255 255 / 55%); border-radius: calc(var(--r-xl) - 0.5rem); pointer-events: none; } .ds-drop > svg { width: 2.5rem; height: 2.5rem; margin-bottom: var(--space-1); fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-drop-actions { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-3); } .ds-drop-btn { position: relative; min-height: 3.75rem; padding: 0 var(--space-8); border: 1px solid transparent; border-radius: var(--r-lg); background: #fff; color: var(--accent-ink); font: 650 1.125rem/1.2 var(--font); white-space: nowrap; cursor: pointer; box-shadow: var(--shadow-2); transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-drop-btn:hover { background: color-mix(in oklab, var(--accent) 7%, white); } .ds-drop-btn:active { translate: 0 1px; } .ds-drop-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-drop-btn-outline { background: transparent; color: #fff; border-color: rgb(255 255 255 / 70%); box-shadow: none; } .ds-drop-btn-outline:hover { background: rgb(255 255 255 / 14%); border-color: #fff; } .ds-drop-hint { margin: 0; font-size: var(--text-md); font-weight: 500; } .ds-drop-types { margin: 0; font-size: var(--text-sm); }"
+    },
+    {
+      "name": "Unlock Panel",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Where the free part of a tool ends: one line per price, one filled action leading, the key entry under it at the same width, and one closing note.",
+      "html": "<div class=\"ds-unlock\"><h3>This job changes 8 files</h3><p>Free for up to 3 files. More than that needs a licence.</p><div class=\"ds-unlock-prices\"><p><strong>$19</strong>Licence, paid once</p><p><strong>$5</strong>Pass, for one week</p></div><div class=\"ds-unlock-actions\"><button class=\"ds-unlock-btn ds-unlock-btn-primary\">Download the first 3 files</button><button class=\"ds-unlock-btn\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"12\" r=\"3.5\"/><path d=\"M11 12h10M17 12v3M20 12v2\"/></svg>Enter a licence key</button></div><p class=\"ds-unlock-note\">Prices are provisional. Licences are not on sale yet.</p></div>",
+      "css": ".ds-unlock { display: grid; gap: var(--space-3); max-width: 20rem; padding: var(--space-5); border: 1px solid var(--accent-line); border-radius: var(--r-lg); background: var(--accent-soft); font-family: var(--font); text-align: start; } .ds-unlock h3 { margin: 0; color: var(--ink); font-size: var(--text-md); font-weight: 650; line-height: 1.35; letter-spacing: -0.01em; } .ds-unlock p { margin: 0; color: var(--ink-2); font-size: var(--text-control); line-height: 1.6; } .ds-unlock-prices { display: grid; gap: var(--space-1); } .ds-unlock-prices p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); } .ds-unlock-prices strong { color: var(--ink); font-size: var(--text-md); font-variant-numeric: tabular-nums; } .ds-unlock-actions { display: grid; gap: var(--space-2); } .ds-unlock p.ds-unlock-note { font-size: var(--text-sm); } .ds-unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-unlock-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-unlock-btn:active { translate: 0 1px; } .ds-unlock-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-unlock-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-unlock-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-unlock-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-unlock-btn-primary:active { background: var(--accent-press); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A labelled field with a 3:1 edge; the accent takes the border and ring on focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Find</span><input class=\"ds-input\" type=\"text\" value=\"Acme Pty Ltd\"></label>",
+      "css": ".ds-field { display: grid; gap: var(--space-1); font-family: var(--font); max-width: 20rem; } .ds-field-label { font-size: var(--text-sm); font-weight: 600; color: var(--ink); } .ds-input { width: 100%; min-height: 2.5rem; padding: 0 var(--space-3); border: 1px solid var(--field-line); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 400 var(--text-control)/1.4 var(--font); transition: border-color var(--fast) var(--ease); } .ds-input:hover { border-color: var(--ink-3); } .ds-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A small toggle that stays pressed, shown at rest and pressed.",
+      "html": "<span class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"false\">Match case</button><button class=\"ds-chip\" aria-pressed=\"true\">Whole word</button></span>",
+      "css": ".ds-chips { display: inline-flex; gap: var(--space-2); } .ds-chip { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink-2); font: 600 var(--text-xs)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); } .ds-chip:hover { border-color: var(--field-line); color: var(--ink); } .ds-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-chip[aria-pressed='true'] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-ink); }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "The header's tool links; the current tool sits on the soft accent.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Replace</a><a href=\"#\">Access</a><a href=\"#\">Mail</a><a href=\"#\">Schedules</a><a href=\"#\">Payslips</a><a href=\"#\">Pricing</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: var(--space-1); font-family: var(--font); } .ds-nav a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--space-3); border-radius: var(--r-md); color: var(--ink-2); font-size: var(--text-control); font-weight: 500; text-decoration: none; transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease); } .ds-nav a:hover { background: var(--bg-soft); color: var(--ink); } .ds-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-nav a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-ink); }"
+    },
+    {
+      "name": "Tool Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A home-page card for one tool: its coloured tile, name and one line; the whole card is the link.",
+      "html": "<a class=\"ds-card\" href=\"#\"><span class=\"ds-tile\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 8h12M12 4l4 4-4 4M20 16H8M12 12l-4 4 4 4\"/></svg></span><strong class=\"ds-card-title\">Batch Replace</strong><span class=\"ds-card-text\">Find and replace across many Word, PowerPoint and Excel files at once.</span></a>",
+      "css": ".ds-card { display: grid; gap: var(--space-3); max-width: 22rem; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); color: var(--ink); font-family: var(--font); text-decoration: none; transition: border-color var(--fast) var(--ease), box-shadow var(--slow) var(--ease), translate var(--slow) var(--ease); } .ds-card:hover { border-color: var(--accent-line); box-shadow: var(--shadow-2); translate: 0 -2px; } .ds-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-tile { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 12px; background: var(--accent); color: #fff; } .ds-tile svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-card-title { font-size: var(--text-lg); font-weight: 650; line-height: 1.35; letter-spacing: -0.01em; } .ds-card-text { color: var(--ink-2); font-size: var(--text-md); line-height: 1.6; }"
+    },
+    {
+      "name": "Badges and File Tags",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill badges for counts and status, and the solid tags that name a kind of file.",
+      "html": "<span class=\"ds-tags\"><span class=\"ds-filetag\" data-kind=\"word\">DOCX</span><span class=\"ds-filetag\" data-kind=\"powerpoint\">PPTX</span><span class=\"ds-filetag\" data-kind=\"excel\">XLSX</span><span class=\"ds-filetag\" data-kind=\"access\">ACCDB</span><span class=\"ds-filetag\" data-kind=\"schedule\">XER</span><span class=\"ds-badge\">2 other</span><span class=\"ds-badge\" data-tone=\"accent\">9 matches</span><span class=\"ds-badge\" data-tone=\"warning\">No matches</span></span>",
+      "css": ".ds-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font); } .ds-filetag { display: inline-grid; place-items: center; min-width: 2.625rem; height: 1.375rem; padding: 0 var(--space-1); border-radius: 5px; background: var(--ink-3); color: #fff; font-size: 0.6875rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em; } .ds-filetag[data-kind='word'] { background: var(--blue); } .ds-filetag[data-kind='excel'] { background: var(--green); } .ds-filetag[data-kind='powerpoint'] { background: var(--orange); } .ds-filetag[data-kind='access'] { background: var(--tag-access); } .ds-filetag[data-kind='schedule'] { background: var(--tag-schedule); } .ds-badge { display: inline-flex; align-items: center; padding: 0.125rem var(--space-2); border-radius: 999px; background: var(--bg-sunken); color: var(--ink-2); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; } .ds-badge[data-tone='accent'] { background: var(--accent-soft); color: var(--accent-ink); } .ds-badge[data-tone='warning'] { background: var(--warning-tint); color: var(--warning); }"
+    },
+    {
+      "name": "Preview Marks",
+      "kind": "custom",
+      "refersTo": "mark",
+      "description": "How a tool shows found text, what goes and what replaces it.",
+      "html": "<p class=\"ds-marks\">Prepared for <del>Acme Pvt Ltd</del> <ins>Nova Technologies</ins>, found as <mark>Acme</mark></p>",
+      "css": ".ds-marks { margin: 0; font: 400 var(--text-sm)/1.4 var(--font); color: var(--ink); } .ds-marks mark { padding: 0.05em 0.15em; border-radius: 3px; background: var(--mark); color: var(--ink); } .ds-marks del { color: var(--danger); text-decoration-thickness: 1.5px; } .ds-marks ins { padding: 0.05em 0.15em; border-radius: 3px; background: color-mix(in oklab, var(--success) 16%, white); color: var(--ink); font-weight: 600; text-decoration: none; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Category Standard, Played Straight",
+    "overview": "Hushclerk looks like the file-tool sites its visitors already use, finished with care. A white page, a short plain headline, one large drop panel filled with the tool's colour, and the working tool appearing in that same place once files arrive. The phrase is the owner's own: after two rounds of bespoke directions were turned down, the familiar look was chosen on purpose, so that a visitor mid-task recognises the kind of site at once and trusts it with a contract or a payroll file.\n\nThe system keeps the category's arrangement and drops the category's clutter. There are no ads, trust seals, usage counters, stock pictures or blocks of search text above the tool. The build ships no raster image at all: every icon is an inline line drawing and the brand mark is an SVG. Colour is spent in one place per page, the tool's own hue, and everything around it is white, cool grey and near-black ink. Density is two-speed: the pages around a tool are airy and centred, and the working tool is compact, left-aligned and tabular.\n\nMotion is limited to changes of state. Hover, press, focus, drag-over and open or closed states ease over 150ms, larger moves over 220ms, both on one ease-out curve (cubic-bezier(0.2, 0.8, 0.2, 1)). The one animated moment on a tool page is the drop panel turning into the workspace. A spinner and a skeleton shimmer run only while something loads. With reduced motion requested, every duration falls to 1ms and the view transition is switched off.",
+    "keyCharacteristics": [
+      "White ground, cool near-black ink, cool grey lines; one saturated colour per tool.",
+      "Inter throughout, with weight (400 to 700) carrying the hierarchy.",
+      "Rounded forms on a fixed ladder: controls 10px, cards 14px, the drop panel 24px.",
+      "Surfaces drawn with a 1px line; soft two-layer shadows only where something is raised or floats.",
+      "Line icons at 1.75px stroke; a white glyph on a coloured rounded tile for each tool.",
+      "The drop panel becomes the working tool in place.",
+      "State changes only for motion, 150 to 220ms, ease-out."
+    ],
+    "rules": [
+      {
+        "name": "The One Colour Per Tool Rule",
+        "body": "A page has one accent, set once on the body. It fills the drop panel, the primary action, the tool's tile and the drag veil, and it tints selection, focus rings, links, the text caret and the browser's own controls. No other hue does any of those jobs on a tool page. The home and pricing pages, which list all five tools, are the exception: each tool's card or row sets its own accent, so its tile, hover border and link take that tool's colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Fill Or Tint Rule",
+        "body": "The full-strength accent is for the few things a visitor acts on or drops onto. Everything that merely is selected, current or related uses Accent Soft with Accent Line and Accent Ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Inter does every job. Hierarchy comes from size and weight, never from a second typeface, capitals or wide tracking. The only capitals on the site are file extensions written that way in the data (DOCX, XLSX) inside file tags.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Any number a visitor compares or watches change is set in tabular figures: tables, counts, badges, prices, progress, file sizes.",
+        "section": "typography"
+      },
+      {
+        "name": "The In-Place Rule",
+        "body": "The drop panel and the working tool occupy the same stage. Files never send the visitor to another page or open the tool in a dialog; the panel is replaced where it stands and the page steps back around it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Line First Rule",
+        "body": "A surface that only holds content gets a border and no shadow. A shadow means the thing can be pressed, is under the pointer, or is floating over the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do set the page's tool once on the body and let the accent and its five derived shades do the rest; pages about the whole site stay on blue.",
+      "Do open every tool page the same way: a headline of eight words at most, one supporting sentence, the drop panel, then the centred line saying files stay on this computer and how to check it by going offline.",
+      "Do keep the working tool in the stage where the drop panel was, and put its primary action at the foot of the side panel (the foot of the window on narrow screens). Leave the unlock panel unpinned.",
+      "Do lead a set of stacked actions with one filled button and keep the rest as default buttons of the same width.",
+      "Do draw containers with a 1px Line border on white, and use Soft Grey bands to separate sections.",
+      "Do keep to the radius ladder: 6px small parts, 10px controls, 14px cards, 24px for the drop panel only.",
+      "Do use Field Line (3:1 on white) for the edge of anything a visitor types into or switches.",
+      "Do set numbers in tabular figures wherever they line up or change.",
+      "Do keep motion to state changes at 150ms or 220ms on the one ease-out curve, and honour reduced motion.",
+      "Do add icons as 24-unit, 1.75px-stroke line drawings in the shared icon file.",
+      "Do take warning grounds and file-tag colours from their tokens; a new literal colour belongs in the token file first."
+    ],
+    "donts": [
+      "Don't put ads, trust seals, usage counters, stock pictures or blocks of search text above the tool; that is the free-converter feel the owner ruled out.",
+      "Don't use a gradient hero or a row of three look-alike feature cards; that is the generic startup template the owner ruled out. (The loading skeleton's grey shimmer is the only gradient in the build.)",
+      "Don't add mascots, jokes or bouncing motion, and don't stiffen the page into enterprise software; both were ruled out by the owner.",
+      "Don't use a second tool's colour for an action, a selection or a focus ring on a tool page. Other hues appear there only as file tags and state colours; all five meet only where the tools are listed, on the home and pricing pages.",
+      "Don't fill large areas with the accent beyond the drop panel and the drag veil; selected and current things take Accent Soft.",
+      "Don't add a second typeface, capitals set by style, or open letter-spacing.",
+      "Don't put a shadow on a surface that only holds content.",
+      "Don't open the tool or its results in a new page or a dialog; they appear in the stage where the drop panel was.",
+      "Don't ship raster images or icon fonts; the build has none, and icons are inline SVG."
+    ]
+  }
+}

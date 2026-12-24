@@ -1,0 +1,873 @@
+/* The pages around the tools: header, footer, and the sections that explain a tool. */
+
+.site-header {
+  border-block-end: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.site-header > .container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  block-size: var(--header);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.25rem;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.site-nav a:hover {
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+
+.site-nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.site-header-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.site-menu-button {
+  display: none;
+}
+
+.site-menu {
+  inset: calc(var(--header) + 0.25rem) var(--gutter) auto auto;
+}
+
+@media (width < 58rem) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-menu-button {
+    display: inline-flex;
+  }
+}
+
+.hero {
+  padding-block: var(--space-14) var(--space-10);
+  text-align: center;
+}
+
+.hero h1 {
+  max-inline-size: 24ch;
+  margin-inline: auto;
+}
+
+.hero[data-size='home'] h1 {
+  font-size: var(--text-4xl);
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+}
+
+.lead {
+  max-inline-size: 40rem;
+  color: var(--ink-2);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+
+.hero .lead {
+  margin: var(--space-4) auto 0;
+}
+
+/* Where a tool mounts. It starts as a drop panel and widens when it becomes a workspace. */
+.tool-stage {
+  max-inline-size: 60rem;
+  margin: var(--space-8) auto 0;
+  /* When the tool takes the page it is scrolled to the top, leaving this much above it. */
+  scroll-margin-block-start: var(--space-4);
+  /* The drop panel turning into the workspace is the one animated moment on a tool page. */
+  view-transition-name: tool-stage;
+}
+
+/* Centred like the heading above it, on one line or several: the mark sits at the start of the first. */
+.privacy-line {
+  max-inline-size: 44rem;
+  margin: var(--space-5) auto 0;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  text-wrap: balance;
+}
+
+.privacy-line .icon {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  color: var(--success);
+  vertical-align: -0.2em;
+}
+
+/* Once files are in, the heading steps back and the tool takes the page. */
+.hero[data-state='working'] {
+  padding-block: var(--space-6) var(--space-10);
+  text-align: start;
+}
+
+.hero[data-state='working'] h1 {
+  max-inline-size: none;
+  margin: 0;
+  font-size: var(--text-xl);
+  letter-spacing: -0.015em;
+}
+
+.hero[data-state='working'] .lead,
+.hero[data-state='working'] .privacy-line {
+  display: none;
+}
+
+.hero[data-state='working'] .tool-stage {
+  max-inline-size: none;
+  margin-block-start: var(--space-4);
+}
+
+.section {
+  padding-block: var(--space-18);
+}
+
+.section[data-band] {
+  background: var(--bg-soft);
+}
+
+.section-head {
+  max-inline-size: 40rem;
+  margin: 0 auto var(--space-10);
+  text-align: center;
+}
+
+.section-head p {
+  margin-block-start: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-8);
+  counter-reset: step;
+}
+
+.step {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-block-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.step p {
+  color: var(--ink-2);
+}
+
+/* Two lists side by side, each as tall as what it says. */
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.panel {
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.panel > h2 {
+  margin-block-end: var(--space-4);
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+}
+
+.panel > h3 {
+  margin-block-end: var(--space-4);
+}
+
+.ticks {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ticks li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.ticks .icon {
+  margin-block-start: 0.2rem;
+  color: var(--success);
+}
+
+.ticks[data-tone='muted'] .icon {
+  color: var(--ink-3);
+}
+
+.ticks[data-columns='2'] {
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  column-gap: var(--space-10);
+  max-inline-size: 60rem;
+  margin-inline: auto;
+}
+
+.faq {
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+  border-block-start: 1px solid var(--line);
+}
+
+.faq details {
+  border-block-end: 1px solid var(--line);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary .icon {
+  color: var(--ink-3);
+  transition: rotate var(--fast) var(--ease);
+}
+
+.faq details[open] summary .icon {
+  rotate: 180deg;
+}
+
+.faq details p {
+  max-inline-size: 40rem;
+  padding-block-end: var(--space-5);
+  color: var(--ink-2);
+}
+
+/* What is free, and under it what a licence adds: two rows, each as tall as what it says. */
+.price-box {
+  display: grid;
+  max-inline-size: 54rem;
+  margin-inline: auto;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: var(--shadow-1);
+}
+
+.price-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-8);
+}
+
+.price-side > h2 {
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+}
+
+/* The free row says what it is on the left and has its action on the right. */
+.price-side:not([data-paid]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-8);
+  align-items: center;
+}
+
+.price-side:not([data-paid]) > .btn {
+  grid-area: 1 / 2 / span 2;
+}
+
+.price-side > p {
+  max-inline-size: 38rem;
+}
+
+.price-side[data-paid] {
+  background: var(--accent-soft);
+}
+
+.price-side p {
+  color: var(--ink-2);
+}
+
+.price-amount {
+  color: var(--ink);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-term {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.price-term .badge {
+  margin-inline-start: var(--space-2);
+}
+
+.price-offers {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* Beside what is free there is room for two prices on one line. */
+.price-side .price-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+}
+
+.price-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block-start: var(--space-2);
+}
+
+@media (width < 40rem) {
+  .price-side:not([data-paid]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price-side:not([data-paid]) > .btn {
+    grid-area: auto;
+    justify-self: start;
+  }
+}
+
+/* A price shown in dollars or rupees. The page picks one from the visitor's time zone. */
+[data-region='in'] [data-price='usd'],
+:root:not([data-region='in']) [data-price='inr'] {
+  display: none;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: var(--space-5);
+}
+
+/* On the home page the five tools sit three over two. */
+.tool-grid[data-layout='home'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.tool-grid[data-layout='home'] > li {
+  grid-column: span 2;
+}
+
+.tool-grid[data-layout='home'] > li:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.tool-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  color: var(--ink);
+  text-align: start;
+  text-decoration: none;
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--slow) var(--ease),
+    translate var(--slow) var(--ease);
+}
+
+.tool-card:hover {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-2);
+  translate: 0 -2px;
+}
+
+.tool-card p {
+  color: var(--ink-2);
+}
+
+.tool-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.tool-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+  color: var(--accent-ink);
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+/* A tool's icon: a white glyph on a rounded square in the tool's colour. */
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.tile[data-size='sm'] {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 8px;
+}
+
+.link-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.price-table {
+  inline-size: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: clip;
+  background: var(--bg);
+}
+
+.price-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.2fr) minmax(8rem, 1fr) minmax(10rem, 1.3fr) minmax(16rem, 1.6fr);
+  gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-5) var(--space-6);
+}
+
+.price-row + .price-row {
+  border-block-start: 1px solid var(--line);
+}
+
+.price-row-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.price-row p {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.price-row strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 54rem) {
+  .price-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+
+.prose {
+  max-inline-size: var(--measure);
+}
+
+.prose h2 {
+  margin-block: var(--space-14) var(--space-4);
+}
+
+.prose h2:first-child {
+  margin-block-start: 0;
+}
+
+.prose p + p,
+.prose ol + p,
+.prose ul + p {
+  margin-block-start: var(--space-4);
+}
+
+.prose ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+
+.prose ol {
+  display: grid;
+  gap: var(--space-4);
+  counter-reset: item;
+}
+
+.prose ol li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-3);
+  counter-increment: item;
+}
+
+.prose ol li::before {
+  content: counter(item);
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.site-footer {
+  padding-block: var(--space-14) var(--space-10);
+  border-block-start: 1px solid var(--line);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1.5fr) repeat(2, minmax(9rem, 1fr));
+  gap: var(--space-10);
+}
+
+.footer-about {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  max-inline-size: 22rem;
+}
+
+.site-footer h2 {
+  margin-block-end: var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.footer-links {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.site-footer a:not(.brand) {
+  color: var(--ink-2);
+  text-decoration-color: transparent;
+}
+
+.site-footer a:not(.brand):hover {
+  color: var(--ink);
+  text-decoration-color: currentcolor;
+}
+
+.footer-note {
+  margin-block-start: var(--space-10);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+@media (width < 44rem) {
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .footer-about {
+    grid-column: 1 / -1;
+  }
+
+  .section {
+    padding-block: var(--space-14);
+  }
+
+  .hero {
+    padding-block: var(--space-10) var(--space-8);
+  }
+}
+
+/* Statements that need no icon: each stands on its own line under a rule. */
+.plain-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--space-5) var(--space-10);
+  max-inline-size: 60rem;
+  margin-inline: auto;
+}
+
+.plain-list li {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line-strong);
+}
+
+/* A section that follows the hero directly needs no top padding of its own. */
+.section[data-flush] {
+  padding-block-start: 0;
+}
+
+.link-list[data-space='above'] {
+  margin-block-start: var(--space-10);
+}
+
+.tool-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole card is the link. */
+.tool-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.tool-card-also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--line);
+  font-size: var(--text-control);
+}
+
+.tool-card-also a {
+  position: relative;
+  z-index: 1;
+}
+
+.price-row h3 {
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+}
+
+.price-row-offers .price-amount {
+  font-size: var(--text-xl);
+}
+
+@media (width < 62rem) {
+  .tool-grid[data-layout='home'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tool-grid[data-layout='home'] > li,
+  .tool-grid[data-layout='home'] > li:nth-child(n + 4) {
+    grid-column: span 1;
+  }
+
+  .tool-grid[data-layout='home'] > li:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 40rem) {
+  .tool-grid[data-layout='home'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+::view-transition-group(tool-stage) {
+  animation-duration: var(--slow);
+  animation-timing-function: var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* A point made with a small worked example beside it. */
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-14);
+  align-items: center;
+}
+
+.feature-text p {
+  margin-block-start: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+
+.demo-label {
+  margin-block-end: var(--space-4);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.pieces-demo {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.pieces-demo > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.pieces-demo dt {
+  padding-block-start: 0.4rem;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.piece {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.piece > span {
+  padding: 0.2em 0.45em;
+  border-radius: var(--r-sm);
+  background: var(--mark);
+  font-size: var(--text-xl);
+  white-space: pre;
+}
+
+.piece[data-weight='bold'] > span {
+  font-weight: 700;
+}
+
+.piece small {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+.demo-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block-start: 0.2rem;
+  font-size: var(--text-lg);
+}
+
+/* The arrow stays with what it points to when the line breaks. */
+.demo-to {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.demo-result {
+  font-size: var(--text-xl);
+}
+
+@media (width < 40rem) {
+  /* On a narrow screen each label goes above what it names, which leaves the three pieces one line. */
+  .pieces-demo > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  .pieces-demo dt {
+    padding-block-start: 0;
+  }
+
+  .demo-rule {
+    font-size: var(--text-md);
+  }
+}
+
+@media (width < 54rem) {
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}

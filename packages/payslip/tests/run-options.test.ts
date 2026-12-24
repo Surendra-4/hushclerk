@@ -1,0 +1,111 @@
+import { describe, expect, it, vi } from 'vitest';
+import { analysePayslips, buildPayslips } from '../src/index';
+import type { BuildRequest } from '../src/index';
+import { listOf, loadPayroll, pdfOfPages } from './support';
+
+function buildRequest(): BuildRequest {
+  const { pdf, list, pages } = loadPayroll('two-page');
+  return { pdf, list, assignment: pages, fileName: '{id}', period: '' };
+}
+
+/** Three hundred one-line payslips: enough work that an abort has to arrive in the middle of it. */
+async function longPayroll(): Promise<{ pdf: Blob; list: ReturnType<typeof listOf> }> {
+  const people = Array.from({ length: 300 }, (_, index) => [`EMP${index + 1000}`, `Employee ${index}`] as const);
+  return { pdf: await pdfOfPages(people.map(([id]) => [`Employee ID: ${id}`, 'Net pay 30,000.00'])), list: listOf(people) };
+}
+
+describe('progress', () => {
+  it('counts the pages read while analysing', async () => {
+    const { pdf, list } = loadPayroll('two-page');
+    const seen: [number, number][] = [];
+
+    await analysePayslips({ pdf, list }, { onProgress: (done, total) => seen.push([done, total]) });
+
+    expect(seen).toEqual(Array.from({ length: 24 }, (_, index) => [index + 1, 24]));
+  });
+
+  it('counts the files written while building', async () => {
+    const seen: [number, number][] = [];
+
+    await buildPayslips(buildRequest(), { onProgress: (done, total) => seen.push([done, total]) });
+
+    expect(seen).toEqual(Array.from({ length: 12 }, (_, index) => [index + 1, 12]));
+  });
+});
+
+describe('cancelling', () => {
+  it('does not start when the signal is already aborted', async () => {
+    const { pdf, list } = loadPayroll('plain');
+    const signal = AbortSignal.abort();
+    const onProgress = vi.fn();
+
+    await expect(analysePayslips({ pdf, list }, { signal, onProgress })).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(buildPayslips(buildRequest(), { signal, onProgress })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(onProgress).not.toHaveBeenCalled();
+  });
+
+  it('stops analysing at the next page and rejects with the reason given', async () => {
+    const { pdf, list } = loadPayroll('two-page');
+    const controller = new AbortController();
+    const reason = new Error('The visitor chose another file');
+    const seen: number[] = [];
+
+    const analysis = analysePayslips(
+      { pdf, list },
+      {
+        signal: controller.signal,
+        onProgress: (done) => {
+          seen.push(done);
+          if (done === 5) controller.abort(reason);
+        },
+      },
+    );
+
+    await expect(analysis).rejects.toBe(reason);
+    expect(seen).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('stops building at the next file', async () => {
+    const controller = new AbortController();
+    const seen: number[] = [];
+
+    const build = buildPayslips(buildRequest(), {
+      signal: controller.signal,
+      onProgress: (done) => {
+        seen.push(done);
+        if (done === 3) controller.abort();
+      },
+    });
+
+    await expect(build).rejects.toMatchObject({ name: 'AbortError' });
+    expect(seen).toEqual([1, 2, 3]);
+  });
+
+  it('notices an abort that arrives as a separate task, as a message to a worker does', async () => {
+    const { pdf, list } = await longPayroll();
+    const controller = new AbortController();
+    let pagesRead = 0;
+    // A timer callback is a task of its own: it only runs if the analysis gives way to the event loop.
+    setTimeout(() => controller.abort(), 0);
+
+    const analysis = analysePayslips({ pdf, list }, { signal: controller.signal, onProgress: (done) => (pagesRead = done) });
+
+    await expect(analysis).rejects.toMatchObject({ name: 'AbortError' });
+    expect(pagesRead).toBeLessThan(300);
+  });
+
+  it('notices an abort that arrives as a separate task while building', async () => {
+    const { pdf, list } = await longPayroll();
+    const controller = new AbortController();
+    let filesWritten = 0;
+    setTimeout(() => controller.abort(), 0);
+
+    const build = buildPayslips(
+      { pdf, list, assignment: list.rows.map((_, row) => row), fileName: '{id}', period: '' },
+      { signal: controller.signal, onProgress: (done) => (filesWritten = done) },
+    );
+
+    await expect(build).rejects.toMatchObject({ name: 'AbortError' });
+    expect(filesWritten).toBeLessThan(300);
+  });
+});

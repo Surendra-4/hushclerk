@@ -1,0 +1,15 @@
+---
+import { toolById } from '../config/tools';
+import { olmConverter } from '../content/olm-converter';
+import ToolPage from '../layouts/ToolPage.astro';
+import { MailTool } from '../tools/mail/mail-tool';
+---
+
+<ToolPage tool={toolById('mail')} copy={olmConverter}>
+  <MailTool
+    client:load
+    kind="olm"
+    prompt={olmConverter.labels.emptyState}
+    unlockPrompt={olmConverter.labels.unlockPrompt}
+  />
+</ToolPage>

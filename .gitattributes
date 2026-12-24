@@ -1,0 +1,4 @@
+# Test fixtures are compared byte for byte (line ends and legacy encodings included), so git must
+# never normalise them.
+packages/*/tests/fixtures/** -text
+site/e2e/fixtures/** -text

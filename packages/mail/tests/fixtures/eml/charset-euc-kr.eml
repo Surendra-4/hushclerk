@@ -1,0 +1,10 @@
+From: sender@example.org
+To: reader@example.com
+Subject: =?EUC-KR?B?yLjAxyDAz8Gk?=
+Date: Fri, 15 Mar 2024 10:00:00 +0000
+Message-ID: <charset-euc-kr@example.org>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=EUC-KR
+Content-Transfer-Encoding: base64
+
+s7vAzyDIuMDHtMIgv60gvcO/oSC9w8Dbx9W0z7TZLg0K

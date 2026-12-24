@@ -1,0 +1,11 @@
+The databases in this folder are distributed under the Apache License, Version 2.0, whose text
+is in LICENSE-APACHE-2.0.txt.
+
+jackcess-testV1997.mdb
+  From the test data of Jackcess, https://github.com/jahlborn/jackcess
+  (src/test/data/V1997/testV1997.mdb), copyright the Jackcess authors. Unchanged.
+
+every-type.accdb, members-password.mdb
+  Written for this project by packages/access/scripts/MakeFixtures.java with Jackcess. They
+  start from the empty database templates inside the Jackcess jar, which is why the same license
+  applies to them.

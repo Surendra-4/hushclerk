@@ -1,0 +1,24 @@
+From: sloppy@example.net
+To: ravi@example.com
+Subject: Base64 with noise
+Date: Tue, 26 Mar 2024 10:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b64"
+
+--b64
+Content-Type: text/plain
+
+Attachment follows.
+--b64
+Content-Type: application/octet-stream; name="spaced.bin"
+Content-Transfer-Encoding: BASE64
+
+  SGVs bG8s
+
+IHdvcmxk IQ==  
+--b64
+Content-Type: application/octet-stream; name="unpadded.bin"
+Content-Transfer-Encoding: base64
+
+SGVsbG8sIHdvcmxkIQ
+--b64--

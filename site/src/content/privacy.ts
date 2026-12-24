@@ -1,0 +1,76 @@
+import { site } from '../config/site';
+import { headings } from './shared';
+import type { PrivacyCopy } from './types';
+
+/** Copy for /privacy/: how the tools work without an upload, and how a visitor can check it. */
+export const privacy: PrivacyCopy = {
+  meta: {
+    title: `How ${site.name} works without uploading your files`,
+    description:
+      'Every tool reads and changes your files inside your browser, on your own computer. Nothing is uploaded, and there are two ways to check that for yourself.',
+  },
+  navLabel: 'Privacy',
+  headline: 'Your files never leave your computer',
+  support:
+    'Every tool on this site does its work inside your browser, on your own machine, and the site has no server that could receive a file.',
+  explanation: {
+    heading: 'What happens to a file you add',
+    items: [
+      'A web page can carry a program. When you open one of the tool pages, the program for that tool arrives with the page and then runs inside your browser, on your computer.',
+      'When you add a file, your browser hands it straight to that program. The program reads the file, does the job and gives you the result as a download. At no point does the file travel over the internet.',
+      'The site itself is a set of fixed pages with nothing behind them: no upload address, no database, no accounts. There is nowhere for a file to be sent.',
+    ],
+  },
+  offlineTest: {
+    heading: 'Check it yourself',
+    items: [
+      { title: 'Open a tool page', text: 'Wait until the page has finished loading.' },
+      { title: 'Go offline', text: 'Switch off Wi-Fi or pull out the network cable.' },
+      {
+        title: 'Run the job',
+        text: 'Add your files and use the tool as usual: the job still finishes, because nothing has to be sent.',
+      },
+    ],
+  },
+  technical: {
+    heading: 'For technical readers',
+    items: [
+      'Each tool is a library that runs in a Web Worker inside your browser. Its code makes no network calls: no fetch, no XMLHttpRequest, no WebSocket and no beacon.',
+      'Every page carries a Content-Security-Policy that lets it connect only to this site’s own address. You can read the policy in the page source, and your browser enforces it.',
+      'The site is static files with no backend, so no address accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, and nothing leave while a job runs.',
+      'A licence key is verified in the browser against a public key that ships with the site (ECDSA P-256 with SHA-256), and it is kept in the browser’s local storage. There is no licence server.',
+    ],
+  },
+  boundary: {
+    heading: 'What the site does receive',
+    items: [
+      'Opening a page is a request to a web server, as it is on any website, and that server can see that the page was asked for. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
+    ],
+  },
+  consequences: {
+    heading: 'What this means in practice',
+    items: [
+      'There is no copy of your file on a server, so there is nothing to delete afterwards.',
+      'A big job takes as long as your computer needs, and your internet speed makes no difference.',
+      'Nobody else can send you a result again, because nobody else ever had it: keep the files you download.',
+    ],
+  },
+  questions: {
+    heading: headings.questions,
+    items: [
+      {
+        question: 'Do I have to stay online while a job runs?',
+        answer:
+          'No. You need a connection to open the page. After that your computer does the work, and you can disconnect.',
+      },
+      {
+        question: `Can anyone at ${site.name} see my files?`,
+        answer: 'No. The files are never sent, so there is nothing for anyone else to see.',
+      },
+      {
+        question: 'Does entering a licence key send anything?',
+        answer: 'No. Your browser checks the key by itself and remembers it, so you paste it once.',
+      },
+    ],
+  },
+};

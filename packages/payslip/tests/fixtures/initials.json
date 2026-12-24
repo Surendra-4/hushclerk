@@ -1,0 +1,119 @@
+{
+ "scenario": "initials",
+ "period": {
+  "year": 2026,
+  "month": 11
+ },
+ "headers": [
+  "Employee ID",
+  "Name",
+  "PAN",
+  "Department"
+ ],
+ "rows": [
+  [
+   "EMP001",
+   "S. K. Sharma",
+   "KCYYX2775K",
+   "Dispatch"
+  ],
+  [
+   "EMP002",
+   "R. Lakshmi Narayanan",
+   "VTVWA1184G",
+   "Finishing"
+  ],
+  [
+   "EMP003",
+   "K. S. Ramesh",
+   "ZKJVE1109W",
+   "Finishing"
+  ],
+  [
+   "EMP004",
+   "M. Karthik",
+   "RUGPZ2982T",
+   "Dispatch"
+  ],
+  [
+   "EMP005",
+   "P. V. Sindhu Rao",
+   "SWXEJ3467W",
+   "Finishing"
+  ],
+  [
+   "EMP006",
+   "A. R. Rahman",
+   "HEMHM0336P",
+   "Weaving"
+  ],
+  [
+   "EMP007",
+   "T. N. Seshan",
+   "YRSXM7903N",
+   "Accounts"
+  ],
+  [
+   "EMP008",
+   "V. Anand",
+   "VLKSU8278L",
+   "Accounts"
+  ],
+  [
+   "EMP009",
+   "G. R. Gopinath",
+   "GBKLT5108E",
+   "Stores"
+  ],
+  [
+   "EMP010",
+   "N. R. Narayana Murthy",
+   "BGLCT7488G",
+   "Dyeing"
+  ],
+  [
+   "EMP011",
+   "Arjun Kulkarni",
+   "PZZJS6819H",
+   "Accounts"
+  ],
+  [
+   "EMP012",
+   "Sunil Chopra",
+   "XAPFV5226N",
+   "Weaving"
+  ]
+ ],
+ "idColumn": 0,
+ "nameColumn": 1,
+ "passwordColumn": 2,
+ "printedIds": [
+  "EMP001",
+  "EMP002",
+  "EMP003",
+  "EMP004",
+  "EMP005",
+  "EMP006",
+  "EMP007",
+  "EMP008",
+  "EMP009",
+  "EMP010",
+  "EMP011",
+  "EMP012"
+ ],
+ "pages": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "problems": []
+}

@@ -1,0 +1,36 @@
+---
+import type { Question } from '../content/types';
+import Icon from './Icon.astro';
+
+interface Props {
+  questions: readonly Question[];
+}
+
+const { questions } = Astro.props;
+
+// The same questions as structured data, so a search engine can show them under the result.
+const structured = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: questions.map(({ question, answer }) => ({
+    '@type': 'Question',
+    name: question,
+    acceptedAnswer: { '@type': 'Answer', text: answer },
+  })),
+};
+---
+
+<div class="faq">
+  {
+    questions.map(({ question, answer }) => (
+      <details>
+        <summary>
+          {question}
+          <Icon name="chevron-down" />
+        </summary>
+        <p>{answer}</p>
+      </details>
+    ))
+  }
+</div>
+<script type="application/ld+json" set:html={JSON.stringify(structured)} />

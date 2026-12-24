@@ -1,0 +1,81 @@
+---
+import type { ProductId } from '@odt/license';
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon.astro';
+import Offers from '../components/Offers.astro';
+import { tools } from '../config/tools';
+import { pricingPage } from '../content/pricing-page';
+import { headings } from '../content/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { LicencePanel } from '../ui/licence-panel';
+
+const rows = tools.map((tool) => ({ tool, pricing: pricingPage.tools[tool.id as ProductId] }));
+---
+
+<BaseLayout title={pricingPage.meta.title} description={pricingPage.meta.description}>
+  <section class="hero">
+    <div class="container">
+      <h1>{pricingPage.headline}</h1>
+      <p class="lead">{pricingPage.support}</p>
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container">
+      <h2 class="sr-only">Prices by tool</h2>
+      <div class="price-table">
+        {
+          rows.map(({ tool, pricing }) => (
+            <div class="price-row" data-tool={tool.id}>
+              <a class="price-row-tool" href={tool.path}>
+                <span class="tile" data-size="sm">
+                  <Icon name={tool.icon} size={16} />
+                </span>
+                {tool.name}
+              </a>
+              <div>
+                <h3>{headings.free}</h3>
+                <p>{pricing.free.summary}</p>
+              </div>
+              <div>
+                <h3>{headings.paid}</h3>
+                <p>{pricing.paid.summary}</p>
+              </div>
+              <div class="price-row-offers">
+                <Offers offers={pricing.paid.offers} />
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-band id="licence">
+    <div class="container">
+      <div class="section-head">
+        <h2>{pricingPage.licensing.heading}</h2>
+      </div>
+      <ul class="ticks" data-columns="2">
+        {
+          pricingPage.licensing.items.map((item) => (
+            <li>
+              <Icon name="check" />
+              <span>{item}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <LicencePanel client:load />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2>{pricingPage.questions.heading}</h2>
+      </div>
+      <Faq questions={pricingPage.questions.items} />
+    </div>
+  </section>
+</BaseLayout>

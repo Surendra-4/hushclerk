@@ -1,0 +1,8 @@
+{
+  "name": "@odt/xer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@odt/sheets": "*", "fontkit": "^3.1.1", "pdf-lib": "^1.17.1" }
+}

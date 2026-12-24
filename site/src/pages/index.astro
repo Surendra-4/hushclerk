@@ -1,0 +1,97 @@
+---
+import FormatTags from '../components/FormatTags.astro';
+import Icon from '../components/Icon.astro';
+import { tools } from '../config/tools';
+import { home } from '../content/home';
+import { pricingPage } from '../content/pricing-page';
+import { privacy } from '../content/privacy';
+import { privacyLine } from '../content/shared';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title={home.meta.title} description={home.meta.description}>
+  <section class="hero" data-size="home">
+    <div class="container">
+      <h1>{home.headline}</h1>
+      <p class="lead">{home.support}</p>
+      <p class="privacy-line"><Icon name="laptop-check" />{privacyLine}</p>
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container">
+      <h2 class="sr-only">Tools</h2>
+      <ul class="tool-grid" data-layout="home">
+        {
+          tools.map((tool) => (
+            <li class="tool-card" data-tool={tool.id}>
+              <span class="tile">
+                <Icon name={tool.icon} size={24} />
+              </span>
+              <h3>
+                <a class="tool-card-link" href={tool.path}>
+                  {tool.name}
+                </a>
+              </h3>
+              <p>{home.jobs[tool.id]}</p>
+              <div class="tool-card-foot">
+                <FormatTags formats={[...tool.formats, ...tool.companions.flatMap((page) => page.formats)]} />
+                <span class="tool-card-go">
+                  Open
+                  <Icon name="arrow-right" size={16} />
+                </span>
+              </div>
+              {tool.companions.length > 0 && (
+                <p class="tool-card-also">
+                  {tool.companions.map((page) => (
+                    <a href={page.path}>{page.name}</a>
+                  ))}
+                </p>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" data-band>
+    <div class="container">
+      <div class="section-head">
+        <h2>{privacy.headline}</h2>
+        <p>{privacy.support}</p>
+      </div>
+      <ol class="steps">
+        {
+          privacy.offlineTest.items.map((step) => (
+            <li class="step">
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="link-list" data-space="above">
+        <a class="btn" data-size="lg" href="/privacy/">
+          {privacy.explanation.heading}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2>{pricingPage.headline}</h2>
+        <p>{pricingPage.support}</p>
+      </div>
+      <div class="link-list">
+        <a class="btn" data-variant="primary" data-size="lg" href="/pricing/">
+          See what is free and what is paid
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

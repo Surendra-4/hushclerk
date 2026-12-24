@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "site/src/tools/mail/body/css.test.ts"
+        ],
+        "createdAt": "2026-12-24T12:32:50.883Z",
+        "reason": "agent triage: these are unit-test inputs for the mail tool's message-CSS filter (fonts named inside sample email CSS such as Outlook's Calibri and a remote @font-face it must remove), not the site's own typography"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "site/src/tools/mail/body/css.test.ts"
+        ],
+        "createdAt": "2026-12-24T12:32:50.903Z",
+        "reason": "agent triage: these are unit-test inputs for the mail tool's message-CSS filter (fonts named inside sample email CSS such as Outlook's Calibri and a remote @font-face it must remove), not the site's own typography"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "site/src/tools/mail/body/body-document.test.ts"
+        ],
+        "createdAt": "2026-12-24T12:32:50.921Z",
+        "reason": "agent triage: these are unit-test inputs for the mail tool's message-CSS filter (fonts named inside sample email CSS such as Outlook's Calibri and a remote @font-face it must remove), not the site's own typography"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "site/src/tools/mail/body/body-document.test.ts"
+        ],
+        "createdAt": "2026-12-24T12:32:50.939Z",
+        "reason": "agent triage: these are unit-test inputs for the mail tool's message-CSS filter (fonts named inside sample email CSS such as Outlook's Calibri and a remote @font-face it must remove), not the site's own typography"
+      }
+    ]
+  }
+}

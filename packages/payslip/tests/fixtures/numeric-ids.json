@@ -1,0 +1,119 @@
+{
+ "scenario": "numeric-ids",
+ "period": {
+  "year": 2026,
+  "month": 11
+ },
+ "headers": [
+  "Employee ID",
+  "Name",
+  "PAN",
+  "Department"
+ ],
+ "rows": [
+  [
+   "102",
+   "Ramesh Kumar",
+   "DXHLX6186J",
+   "Stores"
+  ],
+  [
+   "1023",
+   "Ramesh Kumar Singh",
+   "GFCGG5662C",
+   "Stores"
+  ],
+  [
+   "10234",
+   "Lakshmi",
+   "LEKBM0878U",
+   "Stores"
+  ],
+  [
+   "102340",
+   "Lakshmi Narayanan",
+   "HCAZC6570S",
+   "Dispatch"
+  ],
+  [
+   "1104",
+   "Anil Kumar",
+   "KGFBH2199M",
+   "Finishing"
+  ],
+  [
+   "1105",
+   "Sunil Kumar",
+   "SPXXR7081Y",
+   "Accounts"
+  ],
+  [
+   "1106",
+   "Arjun Kulkarni",
+   "YPUNL7019V",
+   "Accounts"
+  ],
+  [
+   "1107",
+   "Sunil Chopra",
+   "SMTEM3261R",
+   "Finishing"
+  ],
+  [
+   "1108",
+   "Nikhil Desai",
+   "WVCGG3419S",
+   "Dyeing"
+  ],
+  [
+   "1109",
+   "Kavita Fernandes",
+   "BXVSG7060S",
+   "Accounts"
+  ],
+  [
+   "1110",
+   "Vikram Desai",
+   "BHUNL8771K",
+   "Accounts"
+  ],
+  [
+   "1111",
+   "Ramesh Sheikh",
+   "DKFZF3287T",
+   "Dyeing"
+  ]
+ ],
+ "idColumn": 0,
+ "nameColumn": 1,
+ "passwordColumn": 2,
+ "printedIds": [
+  "102",
+  "1023",
+  "10234",
+  "102340",
+  "1104",
+  "1105",
+  "1106",
+  "1107",
+  "1108",
+  "1109",
+  "1110",
+  "1111"
+ ],
+ "pages": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "problems": []
+}
