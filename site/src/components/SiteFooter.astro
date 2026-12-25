@@ -1,10 +1,11 @@
 ---
+import { guides } from '../config/guides';
 import { site } from '../config/site';
 import { toolPages } from '../config/tools';
 import { home } from '../content/home';
 import { pricingPage } from '../content/pricing-page';
 import { privacy } from '../content/privacy';
-import { privacyLine } from '../content/shared';
+import { guideWords, privacyLine } from '../content/shared';
 import BrandMark from './BrandMark.astro';
 
 const year = new Date().getFullYear();
@@ -25,6 +26,20 @@ const year = new Date().getFullYear();
               <>
                 <li>
                   <a href={page.path}>{page.linkText}</a>
+                </li>{' '}
+              </>
+            ))
+          }
+        </ul>
+      </nav>
+      <nav aria-labelledby="footer-guides">
+        <h2 id="footer-guides">{guideWords.heading}</h2>
+        <ul class="footer-links">
+          {
+            guides.map((guide) => (
+              <>
+                <li>
+                  <a href={guide.path}>{guide.linkText}</a>
                 </li>{' '}
               </>
             ))

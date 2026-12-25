@@ -12,6 +12,7 @@ import type { ZipArchive } from '@odt/zip';
 import type { Download, FileChooser, Locator, Page, TestInfo } from '@playwright/test';
 import { MATCHED_BY } from '../src/tools/payslip/words';
 import { mintTestLicence } from './helpers/licence';
+import { patience } from './helpers/patience';
 import { expect, test } from './helpers/test';
 
 /** The payroll made by fixtures/payslip/make-fixtures.py, as it writes it down in payroll.json. */
@@ -573,7 +574,7 @@ test('a file that cannot be used is turned down in plain words, and the next one
 test('three hundred payslips are found and written without freezing the page, and can be cancelled', async ({ page }, testInfo) => {
   const python = join(ROOT, '.venv/bin/python');
   test.skip(!existsSync(python), 'The payroll of 300 employees is drawn with the project’s Python');
-  test.setTimeout(600_000);
+  test.setTimeout(600_000 * patience);
   const errors = watchForErrors(page);
 
   const dir = testInfo.outputPath('payroll');
@@ -590,13 +591,13 @@ test('three hundred payslips are found and written without freezing the page, an
   await openTool(page);
   await timed('read', async () => {
     await addFile(page, chooseFile(page), join(dir, 'plain.pdf'));
-    await expect(page.getByText('300 pages')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText('300 pages')).toBeVisible({ timeout: 120_000 * patience });
   });
   await addFile(page, chooseFile(page), csvList(drawn.rows, drawn.headers));
   await expect(page.getByText('300 employees read from this list.')).toBeVisible();
   await timed('find', async () => {
     await page.getByRole('button', { name: 'Find payslips' }).click();
-    await expect(page.getByText('300 payslips found for 300 employees.', { exact: true })).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText('300 payslips found for 300 employees.', { exact: true })).toBeVisible({ timeout: 120_000 * patience });
   });
 
   await lockSwitch(page).check();
@@ -638,7 +639,7 @@ test('three hundred payslips are found and written without freezing the page, an
     await page.getByRole('radio', { name: strength }).check();
     const download = await timed(strength, async () => {
       const caught = await split(page);
-      await expect(page.getByText('It holds 300 payslips, all locked, and a summary sheet that lists them.', { exact: true })).toBeVisible({ timeout: 300_000 });
+      await expect(page.getByText('It holds 300 payslips, all locked, and a summary sheet that lists them.', { exact: true })).toBeVisible({ timeout: 300_000 * patience });
       return caught;
     });
     const { archive, dir: written } = await unpack(download, testInfo, strength);

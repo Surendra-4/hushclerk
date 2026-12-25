@@ -4,12 +4,14 @@ import Icon from './Icon.astro';
 
 interface Props {
   links: readonly PageLink[];
+  /** Set apart from what stands above them in the same section. */
+  space?: 'above';
 }
 
-const { links } = Astro.props;
+const { links, space } = Astro.props;
 ---
 
-<div class="link-list">
+<div class="link-list" data-space={space}>
   {/* The space after each link keeps their words apart where the page is read without its styles. */}
   {
     links.map(({ path, text }) => (

@@ -203,7 +203,7 @@ export function fullDate(date: Date | null, timeZone?: string): string {
 /** The export formats as the panel names them, with what each is good for. */
 export const FORMAT_WORDS: Record<ExportFormat, { label: string; hint: string }> = {
   eml: { label: 'EML files', hint: 'One .eml file for each message. Most mail programs open them.' },
-  mbox: { label: 'MBOX files', hint: 'One .mbox file for each folder, the usual way to move mail to another mail program.' },
+  mbox: { label: 'MBOX files', hint: 'One .mbox file for each folder that receives messages, with every message written once. It is the usual way to move mail to another mail program.' },
   pdf: {
     label: 'PDF files',
     hint: 'One PDF for each message, as text, for reading, printing and filing. Latin, Greek, Cyrillic and Devanagari text is shown; text in other scripts is kept in EML and MBOX exports.',

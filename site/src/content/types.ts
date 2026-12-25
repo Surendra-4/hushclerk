@@ -31,6 +31,18 @@ export interface Question {
   answer: string;
   /** The page of somebody else that a fact in the answer rests on, linked under it. */
   source?: Source;
+  /** A few rows that show what the answer describes. */
+  example?: FactTable;
+}
+
+/** Facts side by side: a section of a page, or an example under an answer. */
+export interface FactTable {
+  /** The heading of the section, or a word such as "Example". */
+  caption: string;
+  /** The heads of the columns. The first stands over what the rows are named by. */
+  columns: readonly string[];
+  /** A cell for each column: a phrase, without a closing full stop. */
+  rows: readonly (readonly string[])[];
 }
 
 export interface Source {
@@ -87,9 +99,9 @@ export interface ToolPricing {
   paid: Tier;
 }
 
-/** A link to a tool page. */
+/** A link to a tool page or to a guide. */
 export interface PageLink {
-  /** A route in config/tools.ts. */
+  /** A route in config/tools.ts or config/guides.ts. */
   path: string;
   text: string;
 }
@@ -125,6 +137,8 @@ export interface ToolPageCopy extends ToolPricing {
   handles: readonly string[];
   /** Each a sentence that says what is not done, so that it stays true away from its heading. */
   limits: readonly string[];
+  /** What is easier to look up in a table, after what the tool handles and does not do. */
+  table?: FactTable;
   /** The situations the tool is for, each a sentence. */
   audience: readonly string[];
   /** Six to nine, one of them "Is it free?". */
@@ -135,6 +149,27 @@ export interface ToolPageCopy extends ToolPricing {
    * mail pages point at one another.
    */
   related?: Section<PageLink>;
+}
+
+/** The copy of a guide: a page that shows how a tool does one job, and leads into the tool. */
+export interface GuidePageCopy {
+  meta: PageMeta;
+  /** The job, in eight words at most. */
+  headline: string;
+  /** One sentence with the tool's name as its subject, as short as a tool page's. */
+  support: string;
+  /** What is free and what needs a plan, said right under the lead: one or two sentences, each of which keeps to a line of its own where one line does not hold both. */
+  plan: readonly string[];
+  /** Over the steps, naming the job they do. */
+  stepsHeading: string;
+  /** Three or four. */
+  steps: readonly Step[];
+  /** What the job leaves the visitor with. Phrases, without a closing full stop. */
+  results: Section<string>;
+  /** Each a sentence that says what is not done, so that it stays true away from its heading. */
+  limits: readonly string[];
+  /** Three to six. */
+  questions: readonly Question[];
 }
 
 export interface HomeCopy {

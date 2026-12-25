@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { Locator, Page, Route } from '@playwright/test';
+import { guides } from '../src/config/guides';
 import { routes } from '../src/config/routes';
 import {
   buyLabel,
@@ -16,6 +17,7 @@ import {
 } from '../src/content/pricing';
 import { inNewTab, planFacts, seePlans } from '../src/content/shared';
 import type { Currency, Offer } from '../src/content/types';
+import { plansNotOnSale } from '../src/ui/licence-words';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
 
@@ -93,9 +95,34 @@ async function watchFrames(page: Page): Promise<() => Promise<Drawn>> {
   return () => page.evaluate(() => (window as unknown as { drawn: Drawn }).drawn);
 }
 
+/**
+ * Has the next pages note when their request for the country is over, whatever came of it. The function
+ * returned waits for that, and for what the page then did. A quiet network does not tell as much: on a
+ * busy machine the page may not have asked yet.
+ */
+async function watchAnswer(page: Page): Promise<() => Promise<void>> {
+  await page.addInitScript(() => {
+    const ask = window.fetch;
+    window.fetch = async (...request: Parameters<typeof fetch>) => {
+      try {
+        return await ask(...request);
+      } finally {
+        // The page acts on the answer at once, and so before a task that is only now put in line.
+        if (request[0] === '/country.txt') setTimeout(() => Object.assign(window, { answered: true }));
+      }
+    };
+  });
+  return () => expect.poll(() => page.evaluate(() => 'answered' in window)).toBe(true);
+}
+
+/** How many times the test's pages have asked for the country. */
+const timesAsked = (requests: readonly string[]): number =>
+  requests.filter((url) => url.endsWith('/country.txt')).length;
+
 /** Loads a page whose scripts are held back, and fails if any frame of it shows a price in the other currency. */
 async function expectOnlyDraws(page: Page, currency: Currency, path: string, prices: readonly string[]): Promise<void> {
   const drawn = await watchFrames(page);
+  const answered = await watchAnswer(page);
 
   // Every script file waits, so whatever shows by then is the work of the page itself.
   let release = (): void => {};
@@ -116,6 +143,10 @@ async function expectOnlyDraws(page: Page, currency: Currency, path: string, pri
 
   release();
   await page.waitForLoadState('networkidle');
+  await answered();
+  // A change would show in the frames that follow the answer.
+  const before = (await drawn()).frames[currency];
+  await expect.poll(async () => (await drawn()).frames[currency]).toBeGreaterThan(before + 5);
   expect((await drawn()).frames[other(currency)]).toBe(0);
   expect(await seen(main(page))).toEqual(prices);
 }
@@ -251,7 +282,9 @@ test.describe('in India', () => {
   });
 
   test('a page the browser had kept shows the choice made since', async ({ page, requests }) => {
+    const answered = await watchAnswer(page);
     await page.goto('/batch-replace/', { waitUntil: 'networkidle' });
+    await answered();
     expect(await seen(priceBox(page))).toEqual([startingAmount('INR')]);
 
     // What a visitor who comes back with the Back button brings about, in a browser that keeps pages.
@@ -260,8 +293,9 @@ test.describe('in India', () => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
     expect(await seen(priceBox(page))).toEqual([startingAmount('USD')]);
-    // It goes by what the browser keeps, and does not ask the host again.
-    expect(requests.filter((url) => url.endsWith('/country.txt'))).toHaveLength(1);
+    // It goes by what the browser keeps, and does not ask the host again: a second request would show by now.
+    await page.waitForTimeout(1000);
+    expect(timesAsked(requests)).toBe(1);
   });
 });
 
@@ -342,7 +376,6 @@ for (const [timezoneId, first, country, then] of [
         // The watcher sees the change in the next frame, which may be later than this.
         await expect.poll(async () => (await drawn()).order).toEqual([first, then]);
         expect(await keptCountry(page)).toBe(country);
-        expect(requests.filter((url) => url.endsWith('/country.txt'))).toHaveLength(1);
 
         // The switch and the marks for a reader view have followed.
         const stale = `main [data-currency="${first}"]:not([hidden], astro-island *)`;
@@ -351,6 +384,11 @@ for (const [timezoneId, first, country, then] of [
           await expect(page.getByRole('status').getByText(currencyWords[then].shown)).toBeVisible();
           await expect(switchTo(page, first)).toBeVisible();
         }
+
+        // Once and no more: a second change, or a second request, would show by now.
+        await page.waitForTimeout(1000);
+        expect((await drawn()).order).toEqual([first, then]);
+        expect(timesAsked(requests)).toBe(1);
 
         await nameCountry(page, country);
         await expectOnlyDraws(page, then, path, pricesOf(then));
@@ -385,8 +423,10 @@ for (const [timezoneId, currency] of [
       test(`the pricing page goes by the device (${country ?? 'no header'})`, async ({ page, requests }) => {
         // Without a header of its own the answer is that of the test server, which knows no country.
         if (country !== undefined) await nameCountry(page, country);
-        await page.goto('/pricing/', { waitUntil: 'networkidle' });
-        expect(requests.filter((url) => url.endsWith('/country.txt'))).toHaveLength(1);
+        const answered = await watchAnswer(page);
+        await page.goto('/pricing/');
+        await answered();
+        await expect.poll(() => timesAsked(requests)).toBe(1);
         expect(await seen(main(page))).toEqual(amountsOf(currency));
         expect(await keptCountry(page)).toBeNull();
       });
@@ -401,7 +441,9 @@ for (const [timezoneId, currency] of [
         if (message.type() === 'error' && !ofTheBrowser) errors.push(message.text());
       });
       await page.route('**/country.txt', (route) => route.abort());
-      await page.goto('/pricing/', { waitUntil: 'networkidle' });
+      const answered = await watchAnswer(page);
+      await page.goto('/pricing/');
+      await answered();
       expect(await seen(main(page))).toEqual(amountsOf(currency));
       expect(await keptCountry(page)).toBeNull();
 
@@ -570,9 +612,16 @@ test('the word provisional stands once beside the prices of a page, and nowhere 
   for (const route of routes) {
     await page.goto(route);
     const prices = route === '/pricing/' ? page.locator('.currency-line') : priceBox(page);
-    const expected = route === '/' || route === '/privacy/' ? 0 : 1;
+    const isGuide = guides.some(({ path }) => path === route);
+    const expected = route === '/' || route === '/privacy/' || isGuide ? 0 : 1;
     await expect(saying(main(page)), route).toHaveCount(expected);
     await expect(saying(prices), route).toHaveCount(expected);
+    // A guide says what needs a plan, and shows no price. While none can be bought it says that too, which it
+    // must not here, where plans sell in both currencies. When it does is tested in src/ui/plans-on-sale.test.ts.
+    if (isGuide) {
+      expect(await seen(main(page)), route).toEqual([]);
+      await expect(main(page).getByText(plansNotOnSale), route).toHaveCount(0);
+    }
   }
 });
 

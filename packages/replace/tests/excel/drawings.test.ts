@@ -7,6 +7,33 @@ const DRAWING = 'xl/drawings/drawing1.xml';
 const CHART = 'xl/charts/chart1.xml';
 const WORKBOOK = 'xl/workbook.xml';
 
+describe('SmartArt in a workbook', () => {
+  it('is not looked at, unlike SmartArt in a document or a presentation', async () => {
+    const MAIN = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"';
+    const DIAGRAM = 'http://schemas.microsoft.com/office/drawing/2008/diagram';
+    const words = '<a:p><a:r><a:t>Acme Pvt Ltd</a:t></a:r></a:p>';
+    // Office keeps SmartArt twice: the data it edits, and the drawing it made of it.
+    const file = await variant(FILE, {
+      'xl/drawings/_rels/drawing1.xml.rels': (xml) =>
+        xml.replace(
+          '</Relationships>',
+          '<Relationship Id="rId8" Target="../diagrams/data1.xml" ' +
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData"/>' +
+            '<Relationship Id="rId9" Target="../diagrams/drawing1.xml" ' +
+            'Type="http://schemas.microsoft.com/office/2007/relationships/diagramDrawing"/></Relationships>',
+        ),
+      'xl/diagrams/data1.xml':
+        `<dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" ${MAIN}><dgm:ptLst>` +
+        `<dgm:pt modelId="1"><dgm:t>${words}</dgm:t></dgm:pt></dgm:ptLst><dgm:extLst><a:ext uri="${DIAGRAM}">` +
+        `<dsp:dataModelExt xmlns:dsp="${DIAGRAM}" relId="rId9"/></a:ext></dgm:extLst></dgm:dataModel>`,
+      'xl/diagrams/drawing1.xml':
+        `<dsp:drawing xmlns:dsp="${DIAGRAM}" ${MAIN}><dsp:spTree><dsp:sp><dsp:txBody>${words}</dsp:txBody></dsp:sp></dsp:spTree></dsp:drawing>`,
+    });
+    const { changed } = await apply(file, [RENAME]);
+    expect(changed).toEqual([CHART, DRAWING, STRINGS, WORKBOOK]);
+  });
+});
+
 describe('text boxes and charts', () => {
   it('reports text boxes and chart text, but not the labels a chart copies from cells', async () => {
     const report = await scan(FILE, [RENAME]);

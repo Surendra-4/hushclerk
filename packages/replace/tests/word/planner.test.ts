@@ -1,6 +1,7 @@
+import { openZip } from '@odt/zip';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { scanFile } from '../../src/core/engine';
-import { ACME, DEFAULTS, fixtureWith, inContext, planners, rule, scan } from './support/engine';
+import { applyToFile, scanFile } from '../../src/core/engine';
+import { ACME, DEFAULTS, fixture, fixtureWith, inContext, planners, rule, scan } from './support/engine';
 import {
   expectLibraryText,
   expectOnlyTextChanged,
@@ -26,6 +27,11 @@ let proofs: Record<keyof typeof scenarios, Proof>;
 beforeAll(async () => {
   proofs = await prove(scenarios);
 }, PROOF_TIMEOUT);
+
+/** The source of one part of a file. */
+async function partOf(file: Blob, part: string): Promise<string> {
+  return new TextDecoder().decode(await (await openZip(file)).read(part));
+}
 
 function places(proof: Proof): string[] {
   return proof.result.matches.map((match) => `${match.part} | ${match.where.kind} | ${match.where.label}`);
@@ -67,6 +73,25 @@ describe('the parts of a Word document', () => {
       'Welcome to [Acme Pvt Ltd].',
       'Every employee of [Acme Pvt Ltd] receives this handbook.',
     ]);
+  });
+
+  it('leaves the words of automatic numbering alone', async () => {
+    const relationships = 'word/_rels/document.xml.rels';
+    const related = await partOf(await fixture('word/stories.docx'), relationships);
+    const numbering =
+      '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:abstractNum w:abstractNumId="0">' +
+      '<w:lvl w:ilvl="0"><w:lvlText w:val="Acme Pvt Ltd %1"/></w:lvl></w:abstractNum></w:numbering>';
+    const file = await fixtureWith('word/stories.docx', {
+      [relationships]: related.replace(
+        '</Relationships>',
+        '<Relationship Id="rId99" Target="numbering.xml" ' +
+          'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering"/></Relationships>',
+      ),
+      'word/numbering.xml': numbering,
+    });
+    const { applied, output } = await applyToFile(planners, file, 'stories.docx', [ACME], DEFAULTS);
+    expect(applied).toBe(proofs.stories.result.applied);
+    expect(await partOf(output ?? file, 'word/numbering.xml')).toBe(numbering);
   });
 
   it('leaves footnotes, endnotes and comments alone when they are left out', () => {

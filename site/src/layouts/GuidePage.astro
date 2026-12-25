@@ -1,0 +1,134 @@
+---
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon.astro';
+import PageDate from '../components/PageDate.astro';
+import PageLinks from '../components/PageLinks.astro';
+import { checkoutUrl } from '../config/checkout';
+import { guideAt, guides } from '../config/guides';
+import { toolById, tools } from '../config/tools';
+import { offers } from '../content/pricing';
+import { guideWords, headings } from '../content/shared';
+import type { GuidePageCopy } from '../content/types';
+import { plansNotOnSale } from '../ui/licence-words';
+import { perCurrency, plansOnSale } from '../ui/plans-on-sale';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  copy: GuidePageCopy;
+}
+
+const { copy } = Astro.props;
+const guide = guideAt(Astro.url.pathname);
+const tool = toolById(guide.tool);
+
+const link = ({ path, linkText }: { path: string; linkText: string }) => ({ path, text: linkText });
+const otherGuides = guides.filter((other) => other !== guide).map(link);
+const otherTools = tools
+  .filter((other) => other !== tool)
+  .flatMap((other) => [other, ...other.companions])
+  .map(link);
+---
+
+<BaseLayout title={copy.meta.title} description={copy.meta.description} tool={tool.id}>
+  <section class="hero" data-guide>
+    <div class="container">
+      <h1>{copy.headline}</h1>
+      <p class="lead">{copy.support}</p>
+      {/* Each sentence is a box of its own, so that a line never ends inside one that would fit on the next. */}
+      <p class="plan-line">
+        {
+          copy.plan.map((sentence) => (
+            <>
+              <span>{sentence}</span>{' '}
+            </>
+          ))
+        }
+      </p>
+      {
+        perCurrency(plansOnSale(offers, checkoutUrl))
+          .filter(({ value: onSale }) => !onSale)
+          .map(({ currency }) => (
+            <p class="plan-line" data-currency={currency}>
+              {plansNotOnSale}
+            </p>
+          ))
+      }
+      <div class="link-list" data-space="above">
+        <a class="btn" data-variant="primary" data-size="lg" href={tool.path}>
+          {guideWords.open(tool.name)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container" data-width="text">
+      <div class="prose">
+        <h2>{copy.stepsHeading}</h2>
+        <ol>
+          {
+            copy.steps.map((step) => (
+              <li>
+                <span>
+                  <strong>{step.title}.</strong> {step.text}
+                </span>
+              </li>
+            ))
+          }
+        </ol>
+
+        <h2>{copy.results.heading}</h2>
+        <ul class="ticks">
+          {
+            copy.results.items.map((item) => (
+              <li>
+                <Icon name="check" />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+
+        <h2>{headings.limits}</h2>
+        <ul class="ticks" data-tone="muted">
+          {
+            copy.limits.map((item) => (
+              <li>
+                <Icon name="x" />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-band>
+    <div class="container" data-width="text">
+      <div class="section-head">
+        <h2>{headings.questions}</h2>
+      </div>
+      <Faq questions={copy.questions} />
+      <div class="link-list" data-space="above">
+        <a class="btn" data-variant="primary" data-size="lg" href={tool.path}>
+          {guideWords.open(tool.name)}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" data-width="stage">
+      <div class="section-head">
+        <h2>{guideWords.others}</h2>
+      </div>
+      {otherGuides.length > 0 && <PageLinks links={otherGuides} />}
+      <PageLinks links={otherTools} />
+    </div>
+  </section>
+
+  <PageDate />
+</BaseLayout>

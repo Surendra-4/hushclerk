@@ -1,4 +1,5 @@
 import { FREE_EXPORT_LIMIT } from '../tools/mail/limits';
+import { mailFormats } from './mail-formats';
 import { pageLink } from './page-link';
 import type { ToolPageCopy } from './types';
 
@@ -40,6 +41,7 @@ export const msgToPdf: ToolPageCopy = {
     'Contacts and calendar entries saved as .msg are not converted.',
     'It converts the .msg and .eml files you add and cannot fetch mail from Outlook or a mail server.',
   ],
+  table: mailFormats,
   audience: [
     'You have a folder of emails saved from Outlook and need them as PDFs for a case file, an audit or a records system.',
     'Someone has sent you .msg files and you have no Outlook, for example on a Mac.',

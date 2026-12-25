@@ -118,6 +118,11 @@
   margin-inline: auto;
 }
 
+/* A guide's hero ends in a button, and the page of text starts right under it: as far off as its own headings are from what precedes them. */
+.hero[data-guide] {
+  padding-block-end: var(--space-14);
+}
+
 .hero[data-size='home'] h1 {
   font-size: var(--text-4xl);
   line-height: 1.06;
@@ -146,13 +151,23 @@
   view-transition-name: tool-stage;
 }
 
-/* Centred like the heading above it, on one line or several: the mark sits at the start of the first. */
-.privacy-line {
+/* Centred like the heading above it, on one line or several. A privacy line has its mark at the start of the first. */
+.privacy-line,
+.plan-line {
   max-inline-size: 44rem;
   margin: var(--space-5) auto 0;
   color: var(--ink-2);
   font-size: var(--text-control);
   text-wrap: balance;
+}
+
+.plan-line + .plan-line {
+  margin-block-start: var(--space-1);
+}
+
+/* A sentence of the plan line moves to the next line whole, and folds only where no line holds it. */
+.plan-line > span {
+  display: inline-block;
 }
 
 .privacy-line .icon {
@@ -314,6 +329,140 @@
 
 .ticks[data-tone='muted'] .icon {
   color: var(--ink-3);
+}
+
+/*
+ * Facts side by side, drawn to the measures of the list of the tools in pricing.css: change both together.
+ * The heading is the caption of the table, and stands over the box as the heading of any other section does.
+ */
+.fact-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border: 1px solid var(--line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.fact-table caption {
+  padding-block-end: var(--space-10);
+}
+
+/* Tables set figures to one width, which in this typeface widens a hyphen too. These two hold phrases. */
+.fact-table:not([data-example]) {
+  font-variant-numeric: normal;
+}
+
+.fact-table tbody :is(th, td) {
+  text-wrap: pretty;
+}
+
+.fact-table th,
+.fact-table td {
+  padding: var(--space-3) var(--space-6);
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.fact-table thead th {
+  padding-block: var(--space-2);
+  font-size: var(--text-control);
+  font-weight: 650;
+}
+
+/* The names of the rows are short. */
+.fact-table:not([data-example]) thead th:first-child {
+  inline-size: 21%;
+}
+
+.fact-table tbody th,
+.fact-table tbody td {
+  border-block-start: 1px solid var(--line);
+}
+
+.fact-table tbody th {
+  font-weight: 650;
+}
+
+.fact-table tbody td,
+.fact-table[data-example] tbody th {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* What names a cell once the heads of the columns are gone. */
+.fact-label {
+  display: none;
+}
+
+/* An example belongs to the answer above it, and has a quiet line for a heading. Its columns are as wide as their words ask. */
+.fact-table[data-example] {
+  table-layout: auto;
+  margin-block-end: var(--space-5);
+}
+
+.fact-table[data-example] caption {
+  padding-block-end: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  text-align: start;
+}
+
+/* With this much at the sides the example's three columns fit the narrowest phone. */
+@media (width < 40rem) {
+  .fact-table[data-example] :is(th, td) {
+    padding-inline: var(--space-3);
+  }
+}
+
+/* Too narrow for columns of phrases: each row is a block of lines, and every line says which column it is from. */
+@media (width < 54rem) {
+  .fact-table:not([data-example]),
+  .fact-table:not([data-example]) :is(caption, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .fact-table:not([data-example]) {
+    border: 0;
+    background: none;
+  }
+
+  .fact-table:not([data-example]) thead {
+    display: none;
+  }
+
+  .fact-table:not([data-example]) tbody {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg);
+  }
+
+  .fact-table:not([data-example]) tbody tr {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .fact-table:not([data-example]) tr + tr {
+    border-block-start: 1px solid var(--line);
+  }
+
+  .fact-table:not([data-example]) tbody th,
+  .fact-table:not([data-example]) tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  /* Further apart than the lines of one fact. */
+  .fact-table:not([data-example]) td {
+    margin-block-start: var(--space-2);
+  }
+
+  .fact-label {
+    display: inline;
+    font-weight: 600;
+  }
 }
 
 .faq {
@@ -592,10 +741,16 @@
   }
 }
 
-/* A link here can be a whole sentence, which on a phone takes two lines. */
+/* A link here can be a whole sentence, which on a phone takes two lines of about one length. */
 .link-list > .btn {
   text-align: center;
   white-space: normal;
+  text-wrap: balance;
+}
+
+/* Two lists under one heading, as the guides and the tools that end a guide, stand a little apart. */
+.link-list + .link-list {
+  margin-block-start: var(--space-6);
 }
 
 /* On a phone, buttons that stand one under another are as wide as the page. */
@@ -638,6 +793,15 @@
   align-items: baseline;
 }
 
+/* The marks of a list stand under the numbers of the steps, so that the text of both starts at one edge. */
+.prose .ticks li {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+}
+
+.prose .ticks .icon {
+  justify-self: center;
+}
+
 .site-footer {
   padding-block: var(--space-14) var(--space-10);
   border-block-start: 1px solid var(--line);
@@ -646,10 +810,10 @@
   font-size: var(--text-control);
 }
 
-/* The column of the tools is never narrower than its longest link. */
+/* The columns of the tools and the guides are as wide as their longest link, which folds where there is no room for it. */
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(12rem, 1.5fr) minmax(max-content, 1fr) minmax(6rem, 1fr);
+  grid-template-columns: minmax(12rem, 1.5fr) repeat(2, auto) minmax(6rem, 1fr);
   gap: var(--space-10);
 }
 
@@ -704,12 +868,24 @@
   text-align: center;
 }
 
-@media (width < 44rem) {
+/* The wordmark takes a line of its own where four columns do not fit, and on a phone so do the tools. */
+@media (width < 54rem) {
   .footer-grid {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, auto) minmax(6rem, auto);
   }
 
   .footer-about {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 44rem) {
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+  }
+
+  .footer-about + nav {
     grid-column: 1 / -1;
   }
 

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { patience } from './e2e/helpers/patience';
 
 // E2E_PORT lets two runs share one machine, each from its own copy of the project.
 const port = Number(process.env.E2E_PORT ?? 47322);
@@ -7,10 +8,11 @@ const origin = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  // The tests run on a shared machine that is often busy: a slow run is not a failed one.
   workers: Number(process.env.E2E_WORKERS ?? 2),
-  timeout: 120_000,
-  expect: { timeout: 30_000 },
+  // The tests run on a shared machine that is often busy: a slow run is not a failed one, and
+  // E2E_PATIENCE stretches these limits for when the machine is busier than they allow for.
+  timeout: 120_000 * patience,
+  expect: { timeout: 30_000 * patience },
   use: { baseURL: origin },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },
@@ -25,6 +27,6 @@ export default defineConfig({
     command: `npx tsx e2e/helpers/build-for-tests.ts && npx astro preview --host 127.0.0.1 --port ${port}`,
     url: origin,
     reuseExistingServer: false,
-    timeout: 180_000,
+    timeout: 180_000 * patience,
   },
 });

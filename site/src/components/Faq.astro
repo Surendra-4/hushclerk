@@ -1,6 +1,7 @@
 ---
 import { inNewTab } from '../content/shared';
 import type { Question } from '../content/types';
+import FactTable from './FactTable.astro';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -24,13 +25,14 @@ const structured = {
 
 <div class="faq">
   {
-    questions.map(({ question, answer, source }) => (
+    questions.map(({ question, answer, source, example }) => (
       <details>
         <summary>
           {question}
           <Icon name="chevron-down" />
         </summary>
         <p>{answer}</p>
+        {example !== undefined && <FactTable table={example} example />}
         {source !== undefined && (
           <p class="faq-source">
             {/* In a new tab: files opened in the tool on this page live in this one. */}

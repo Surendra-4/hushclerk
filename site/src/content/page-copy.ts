@@ -1,5 +1,6 @@
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
+import { compareXerFiles } from './compare-xer-files';
 import { home } from './home';
 import { mboxViewer } from './mbox-viewer';
 import { msgToPdf } from './msg-to-pdf';
@@ -7,7 +8,8 @@ import { olmConverter } from './olm-converter';
 import { payslipSplitter } from './payslip-splitter';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import type { PageMeta } from './types';
+import { replaceFromExcelList } from './replace-from-excel-list';
+import type { GuidePageCopy, PageMeta } from './types';
 import { xerViewer } from './xer-viewer';
 
 /** What the copy of every page has, whatever else is in it. */
@@ -27,6 +29,15 @@ export const pageCopy: Readonly<Partial<Record<string, AnyPageCopy>>> = {
   '/msg-to-pdf/': msgToPdf,
   '/xer-viewer/': xerViewer,
   '/payslip-splitter/': payslipSplitter,
+  '/compare-xer-files/': compareXerFiles,
+  '/replace-from-excel-list/': replaceFromExcelList,
   '/pricing/': pricingPage,
   '/privacy/': privacy,
 };
+
+/** The copy of the guide at `path`. Throws if there is none, so that no guide in config/guides.ts goes without. */
+export function guideCopy(path: string): GuidePageCopy {
+  const copy = pageCopy[path];
+  if (copy === undefined || !('plan' in copy)) throw new Error(`No guide has its copy at ${path}`);
+  return copy as GuidePageCopy;
+}

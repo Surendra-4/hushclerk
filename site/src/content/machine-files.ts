@@ -4,16 +4,17 @@
  * what the pages do not. While nothing can be bought, or a price is provisional, both say so.
  */
 import { checkoutUrl } from '../config/checkout';
+import { guides } from '../config/guides';
 import { absoluteUrl, site } from '../config/site';
 import { toolPages, tools } from '../config/tools';
 import { plansNotOnSale } from '../ui/licence-words';
 import { plansOnSale } from '../ui/plans-on-sale';
 import { home } from './home';
-import { pageCopy } from './page-copy';
+import { guideCopy, pageCopy } from './page-copy';
 import { currencies, formatPrice, notOnSale, offers, planTitles, provisionalNote, suitedTo } from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import { planFacts } from './shared';
+import { guideWords, planFacts } from './shared';
 import type { Currency, Offer, ToolPageCopy } from './types';
 import { updatedOn } from './updated';
 
@@ -55,6 +56,11 @@ export function llmsText(): string {
     return `[${name}](${absoluteUrl(path)}): ${copy.support} Takes ${takes}. Free: ${copy.free.summary}. Paid: ${copy.paid.summary}.`;
   });
 
+  const guideLinks = guides.map(({ path }) => {
+    const { headline, support, plan } = guideCopy(path);
+    return `[${headline}](${absoluteUrl(path)}): ${support} ${plan.join(' ')}`;
+  });
+
   return `# ${site.name}
 
 > ${home.headline}. ${home.support}
@@ -68,6 +74,10 @@ ${bullets(limits)}
 ## Tools
 
 ${bullets(links)}
+
+## ${guideWords.heading}
+
+${bullets(guideLinks)}
 
 ## Prices and privacy
 

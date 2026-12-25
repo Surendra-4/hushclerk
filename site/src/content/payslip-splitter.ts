@@ -79,6 +79,14 @@ export const payslipSplitter: ToolPageCopy = {
       question: 'What should the employee list look like?',
       answer:
         'A spreadsheet or CSV file with headings in the first row and one row per employee: a name, an employee ID and a password. Either the ID or the name is enough to find the pages, and both together give a second check. The password can be any column, such as a PAN or a date of birth, and a date is written the way you choose, for example DDMMYYYY.',
+      example: {
+        caption: 'Example',
+        columns: ['Name', 'Employee ID', 'Password'],
+        rows: [
+          ['Asha Example', 'EMP001', 'Kite4821'],
+          ['Ravi Sample', 'EMP002', 'Tent7305'],
+        ],
+      },
     },
     {
       question: 'Can each file be named after the employee?',

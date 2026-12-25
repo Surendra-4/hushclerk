@@ -1,5 +1,7 @@
+import { guides } from '../src/config/guides';
 import { routes } from '../src/config/routes';
 import { pictureSize, sharingPicture } from '../src/config/sharing-picture';
+import { toolById } from '../src/config/tools';
 import { updatedOn } from '../src/content/updated';
 import { expect, test } from './helpers/test';
 
@@ -43,6 +45,17 @@ test('every page names itself as the original and gives a picture that it does n
     expect(answer.headers()['content-type']).toBe('image/png');
   }
   expect(requests.filter((url) => new URL(url).pathname.startsWith('/og/'))).toEqual([]);
+});
+
+test('the page of a tool leads to its guide, in words that say it is a guide', async ({ page }) => {
+  for (const guide of guides) {
+    await page.goto(toolById(guide.tool).path);
+    const link = page.locator('main').getByRole('link', { name: guide.howTo, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', guide.path);
+    // Its own name alone, which is what the footer calls it, would read as a button of the tool.
+    await expect(page.locator('main').getByRole('link', { name: guide.linkText, exact: true })).toHaveCount(0);
+  }
 });
 
 test('the page for an unknown address stays out of search results', async ({ page }) => {

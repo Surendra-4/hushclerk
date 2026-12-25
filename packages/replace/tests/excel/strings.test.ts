@@ -153,6 +153,16 @@ describe('shared strings', () => {
   });
 });
 
+describe('named ranges', () => {
+  it('keep their names and what they stand for', async () => {
+    const names = '<definedNames><definedName name="Acme_Pvt_Ltd">"Acme Pvt Ltd"</definedName></definedNames>';
+    const file = await variant(FILE, { 'xl/workbook.xml': (xml) => xml.replace('<definedNames/>', names) });
+    const { result, after } = await apply(file, [RENAME, rule('Acme_Pvt_Ltd', 'Nova')]);
+    expect(result.applied).toBeGreaterThan(0);
+    expect(after.get('xl/workbook.xml')).toContain(names);
+  });
+});
+
 describe('sheet tabs', () => {
   it('reports a tab name a rule matches, and changes nothing', async () => {
     const report = await scan(FILE, [rule('Summary', 'Overview')]);

@@ -11,6 +11,7 @@ import { GENERATED_BAND_COUNT, generatedActivityId, generatedXer } from '../src/
 import { tableOf, xerDate, xerText } from '../src/tools/xer/test-support/xer-text';
 import { timelineSpan } from '../src/tools/xer/time-scale';
 import { mintTestLicence } from './helpers/licence';
+import { patience } from './helpers/patience';
 import { expect, test } from './helpers/test';
 
 /**
@@ -1010,7 +1011,7 @@ test('a schedule of 50,000 activities draws only the rows in view, wherever it i
 
   await openTool(page);
   await chooseFile(page, chooseButton(page), named('generated.xer', generatedXer(activities)));
-  await expect(table(page)).toHaveAttribute('aria-rowcount', String(rows + 1), { timeout: 60_000 });
+  await expect(table(page)).toHaveAttribute('aria-rowcount', String(rows + 1), { timeout: 60_000 * patience });
   await expect(facts(page)).toContainText('50,000 activities');
   expect((await rowCells(page, 3))[0]).toBe(generatedActivityId(0));
 

@@ -12,6 +12,9 @@ database.
 | Schedule Viewer | `/xer-viewer/` | Activity table and Gantt chart | Export, critical path, comparing two versions |
 | PayslipSplit | `/payslip-splitter/` | Splitting | A password on each payslip |
 
+Two guides show how a tool does one job and lead into it: `/compare-xer-files/` for Schedule Viewer and
+`/replace-from-excel-list/` for Batch Replace. `site/src/config/guides.ts` lists them.
+
 One paid plan covers all five tools. It is sold in three lengths, 7 days, one month and one year, each
 a single payment that does not renew. When a plan ends, the tools go back to their free part.
 
@@ -60,7 +63,8 @@ build the site with a licence key pair made for the run and with checkout addres
 so they can test the paid features and the buy buttons without a real key or a shop. Some of them
 check the output with `qpdf`, `pdfinfo` and `pdftotext`, and skip where those are missing.
 `E2E_WORKERS` sets how many tests run at once (2 unless set), and `E2E_PORT` the port the built site
-is served on, so that two runs can share a machine. `--project=webkit` runs one browser.
+is served on, so that two runs can share a machine. `E2E_PATIENCE=4` makes the tests wait four times
+as long, for a machine so busy that they run out of time. `--project=webkit` runs one browser.
 
 `npm run shot -w site -- /pricing/` saves screenshots of a page.
 

@@ -48,6 +48,11 @@ describe('the cells a PivotTable is built from', () => {
     );
     // The first row is fixed; the rows under it are data and still offered.
     expect(summary(report.matches)[0]).toBe('cell | Summary!A2 | Acme Pvt Ltd -> Nova Technologies | x1');
+
+    // What the PivotTable has stored stays as it was: Excel reads the cells again when it is refreshed.
+    const { changed } = await apply(pivoted, [RENAME]);
+    expect(changed).toContain('xl/sharedStrings.xml');
+    expect(changed).not.toContain('xl/pivotCache/pivotCacheDefinition1.xml');
   });
 });
 

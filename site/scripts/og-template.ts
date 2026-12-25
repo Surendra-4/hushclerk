@@ -5,8 +5,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { site } from '../src/config/site';
+import { guides } from '../src/config/guides';
 import { pictureSize } from '../src/config/sharing-picture';
-import { type Tool, tools } from '../src/config/tools';
+import { type Tool, toolById, tools } from '../src/config/tools';
 import { pageCopy } from '../src/content/page-copy';
 import { privacyLine } from '../src/content/shared';
 import { icons } from '../src/ui/icons';
@@ -31,11 +32,18 @@ const icon = (name: keyof typeof icons): string => `<svg class="icon" viewBox="0
 
 const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 
+/** The tool that the page at `path` runs, or that it is a guide to. */
+function toolOf(path: string): Tool | undefined {
+  const guide = guides.find((one) => one.path === path);
+  if (guide !== undefined) return toolById(guide.tool);
+  return tools.find((one) => [one, ...one.companions].some((page) => page.path === path));
+}
+
 /** The picture for the page at `path`, as a web page of its size. The script adds the typeface. */
 export function drawing(path: string): string {
   const copy = pageCopy[path];
   if (copy === undefined) throw new Error(`No page has the route ${path}`);
-  const tool = tools.find((one) => [one, ...one.companions].some((page) => page.path === path));
+  const tool = toolOf(path);
   const tile = tool && `<span class="tile" style="background: ${colourOf(tool)}">${icon(tool.icon)}</span>`;
 
   return `<!doctype html>

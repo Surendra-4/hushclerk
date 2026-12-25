@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { guides } from '../src/config/guides';
 import { routes } from '../src/config/routes';
 import { toolPages } from '../src/config/tools';
 import { currencies, offers } from '../src/content/pricing';
@@ -83,6 +84,13 @@ for (const { path, name } of toolPages) {
     expect(pricesOf(tool).slice(1)).toEqual(paid);
   });
 }
+
+test('a guide says nothing of itself but its questions: the tool it shows describes itself on its own page', async ({ page }) => {
+  for (const { path } of guides) {
+    await page.goto(path);
+    expect(kinds(await blocksOn(page)), path).toEqual(['FAQPage']);
+  }
+});
 
 test('the pricing page describes the plan only where it can be paid for at a confirmed price', async ({ page }) => {
   await page.goto('/pricing/');

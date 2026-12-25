@@ -420,9 +420,10 @@
     padding: 0;
   }
 
+  /* Further apart than the lines of one part, as the facts of a stacked table are in site.css. */
   .tool-row > p {
     display: block;
-    margin-block-start: var(--space-1);
+    margin-block-start: var(--space-2);
   }
 
   .tool-row-also {

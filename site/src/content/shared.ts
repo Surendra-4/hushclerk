@@ -22,6 +22,16 @@ export const seePlans = 'See plans and prices';
 /** Ends the name of a link that leaves the page as it is, for those who cannot see its icon. */
 export const inNewTab = '(opens in a new tab)';
 
+/** Said around the guides: the pages that show how a tool does one job. */
+export const guideWords = {
+  /** Over their links in the footer. */
+  heading: 'Guides',
+  /** Over the links that end a guide: to the other guides, then to the other tools. */
+  others: 'Other guides and tools',
+  /** The button that leads from a guide into its tool. */
+  open: (toolName: string): string => `Open ${toolName}`,
+} as const;
+
 /** Headings that read the same on every page that has them. */
 export const headings = {
   handles: 'What it handles',

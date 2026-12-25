@@ -3,13 +3,15 @@
  * long, a fourth sentence in an answer or a stray sales word is easy to add and hard to see.
  */
 import { describe, expect, it } from 'vitest';
-import { toolPages as toolLinks } from '../config/tools';
+import { guideAt, guides as guideLinks } from '../config/guides';
+import { toolById, toolPages as toolLinks } from '../config/tools';
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
 import { home } from './home';
 import { mboxViewer } from './mbox-viewer';
 import { msgToPdf } from './msg-to-pdf';
 import { olmConverter } from './olm-converter';
+import { guideCopy } from './page-copy';
 import { payslipSplitter } from './payslip-splitter';
 import {
   buyLabel,
@@ -27,9 +29,10 @@ import {
 } from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import { headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
-import type { PageMeta, ToolPageCopy } from './types';
+import { guideWords, headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
+import type { FactTable, GuidePageCopy, PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
+import { guessColumns } from '../tools/payslip/columns';
 import { ACCEPT as replaceTakes } from '../tools/replace/files';
 import { plansNotOnSale } from '../ui/licence-words';
 
@@ -43,7 +46,12 @@ const toolPages: Record<string, ToolPageCopy> = {
   payslipSplitter,
 };
 
-const pages: Record<string, { meta: PageMeta }> = { home, ...toolPages, pricingPage, privacy };
+/** Every guide there is, by its route, which says whose guide it is. */
+const guidePages: Record<string, GuidePageCopy> = Object.fromEntries(
+  guideLinks.map(({ path }) => [path, guideCopy(path)]),
+);
+
+const pages: Record<string, { meta: PageMeta }> = { home, ...toolPages, ...guidePages, pricingPage, privacy };
 
 interface Line {
   /** Where the words are, such as "xerViewer.questions[3].answer". */
@@ -65,11 +73,14 @@ function linesIn(value: unknown, path: string): Line[] {
 const lines = Object.entries({
   home,
   ...toolPages,
+  ...guidePages,
   // Its `tools` repeat the free and paid parts of the tool pages.
   pricingPage: { ...pricingPage, tools: undefined },
   privacy,
   shared: { headings, privacyLine, offlineCheck, seePrivacy, startFree, planFacts, seePlans, inNewTab },
-  links: Object.fromEntries(toolLinks.map(({ path, linkText }) => [path, linkText])),
+  guideWords: { ...guideWords, open: guideLinks.map(({ tool }) => guideWords.open(toolById(tool).name)) },
+  links: Object.fromEntries([...toolLinks, ...guideLinks].map(({ path, linkText }) => [path, linkText])),
+  howTo: Object.fromEntries(guideLinks.map(({ path, howTo }) => [path, howTo])),
   pricing: {
     offers: offers.map((offer) => ({
       name: offer.name,
@@ -154,14 +165,98 @@ describe.each(Object.entries(toolPages))('%s', (_name, page) => {
   });
 });
 
-describe('links between the tool pages', () => {
+/** Words that say nothing of what a page is about. */
+const SMALL_WORDS = new Set('a an and as at by each for from in into it no of on or the to with'.split(' '));
+
+/** The words that a title or a heading names its page by, in the singular. */
+const namingWords = (text: string): string[] =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map((word) => word.replace(/s$/, ''))
+    .filter((word) => !SMALL_WORDS.has(word));
+
+/** The words that the tool pages are named by, in their titles and their headings. */
+const toolPageWords = new Set(
+  Object.values(toolPages).flatMap(({ meta, headline }) => namingWords(`${meta.title} ${headline}`)),
+);
+
+/** What a guide's job is done on or with, which its tool's page names too. A guide that is not listed shares no word. */
+const sharedWords: Readonly<Record<string, readonly string[]>> = {
+  '/compare-xer-files/': ['xer', 'file'],
+  '/replace-from-excel-list/': ['find', 'replace', 'word', 'excel'],
+};
+
+/** The words of `text` that belong to the tool pages, so that the guide at `path` should not be named by them. */
+const takenWords = (path: string, text: string): string[] =>
+  namingWords(text).filter((word) => toolPageWords.has(word) && !(sharedWords[path] ?? []).includes(word));
+
+describe.each(Object.entries(guidePages))('the guide at %s', (path, page) => {
+  const { name } = toolById(guideAt(path).tool);
+
+  it('names its job in eight words at most', () => {
+    expect(wordCount(page.headline)).toBeLessThanOrEqual(8);
+  });
+
+  it('opens with one sentence of 170 characters at most, whose subject is the tool that does the job', () => {
+    expect(sentenceCount(page.support)).toBe(1);
+    expect(page.support.length).toBeLessThanOrEqual(170);
+    expect(page.support.startsWith(`${name} `)).toBe(true);
+  });
+
+  it('says in two sentences at most what is free and what needs a paid plan', () => {
+    expect(page.plan.length).toBeGreaterThanOrEqual(1);
+    expect(page.plan.length).toBeLessThanOrEqual(2);
+    expect(page.plan.filter((sentence) => sentenceCount(sentence) !== 1 || !sentence.endsWith('.'))).toEqual([]);
+    expect(page.plan.join(' ')).toMatch(/\bfree\b/);
+    expect(page.plan.join(' ')).toMatch(/\bneeds a paid plan\b/);
+  });
+
+  it('heads its steps with the job they do, in 50 characters at most, and has three or four of one sentence each', () => {
+    expect(page.stepsHeading).toMatch(/^How to /);
+    expect(page.stepsHeading.length).toBeLessThanOrEqual(50);
+    expect(page.steps.length).toBeGreaterThanOrEqual(3);
+    expect(page.steps.length).toBeLessThanOrEqual(4);
+    expect(page.steps.filter((step) => sentenceCount(step.text) !== 1)).toEqual([]);
+  });
+
+  it('answers three to six questions in one to three sentences each', () => {
+    expect(page.questions.length).toBeGreaterThanOrEqual(3);
+    expect(page.questions.length).toBeLessThanOrEqual(6);
+    expect(page.questions.filter(({ answer }) => sentenceCount(answer) > 3)).toEqual([]);
+  });
+
+  // The tool page is the one to be found for the tool. A guide that named itself after it would compete with it.
+  it.each([
+    ['title', page.meta.title],
+    ['heading', page.headline],
+  ])('names its own job in its %s, and nothing that a tool page is named by', (_part, text) => {
+    expect(takenWords(path, text)).toEqual([]);
+    expect(namingWords(text).filter((word) => !toolPageWords.has(word))).not.toEqual([]);
+  });
+});
+
+it('would know a guide that is named after a tool page', () => {
+  expect(takenWords('/compare-xer-files/', 'Open an .xer file without P6')).toEqual(['open', 'without', 'p6']);
+  expect(takenWords('/compare-xer-files/', 'XER viewer for two schedules')).toEqual(['viewer']);
+  expect(takenWords('/replace-from-excel-list/', 'Find and replace in multiple files')).toEqual(['multiple', 'file']);
+  expect(takenWords('/not-listed/', 'Compare .xer files')).toEqual(['xer', 'file']);
+});
+
+describe('links between the tool pages and the guides', () => {
   it('say what the page does in six words at most, and in 32 characters, which a button on a phone holds', () => {
-    expect(toolLinks.filter(({ linkText }) => wordCount(linkText) > 6 || linkText.length > 32)).toEqual([]);
+    const links = [...toolLinks, ...guideLinks].map(({ linkText }) => linkText);
+    const texts = [...links, ...guideLinks.map(({ howTo }) => howTo)];
+    expect(texts.filter((text) => wordCount(text) > 6 || text.length > 32)).toEqual([]);
+  });
+
+  it('lead from a tool to its guide in words that say it is a guide, and not a button of the tool', () => {
+    expect(guideLinks.filter(({ howTo }) => !howTo.startsWith('How to '))).toEqual([]);
+    expect(new Set(guideLinks.map(({ howTo }) => howTo)).size).toBe(guideLinks.length);
   });
 
   it('are worded differently for every page, and so are the headings over the steps', () => {
-    expect(new Set(toolLinks.map(({ linkText }) => linkText)).size).toBe(toolLinks.length);
-    const stepsHeadings = Object.values(toolPages).map(({ stepsHeading }) => stepsHeading);
+    const links = [...toolLinks, ...guideLinks];
+    expect(new Set(links.map(({ linkText }) => linkText)).size).toBe(links.length);
+    const stepsHeadings = Object.values({ ...toolPages, ...guidePages }).map(({ stepsHeading }) => stepsHeading);
     expect(new Set(stepsHeadings).size).toBe(stepsHeadings.length);
   });
 });
@@ -170,6 +265,33 @@ describe('the page of Batch Replace', () => {
   it('names every kind of file the tool takes', () => {
     const named = batchReplace.handles.join(' ').match(/\.[a-z]{4}\b/g);
     expect(named?.toSorted()).toEqual(replaceTakes.toSorted());
+  });
+});
+
+describe('tables', () => {
+  /** Every table: the one a tool page has as a section, and the examples under answers. */
+  const tables = Object.entries({ ...toolPages, ...guidePages }).flatMap(([name, page]): [string, FactTable][] => [
+    ...('table' in page && page.table !== undefined ? [[`${name}.table`, page.table] as [string, FactTable]] : []),
+    ...page.questions.flatMap(({ question, example }): [string, FactTable][] =>
+      example === undefined ? [] : [[`${name}: ${question}`, example]],
+    ),
+  ]);
+
+  it.each(tables)('%s has a head for every column and a word in every cell', (_name, { columns, rows }) => {
+    expect(new Set(columns).size).toBe(columns.length);
+    expect(new Set(rows.map(([first]) => first)).size).toBe(rows.length);
+    for (const row of rows) expect(row).toHaveLength(columns.length);
+    expect([...columns, ...rows.flat()].filter((cell) => !/[\p{L}\p{N}]/u.test(cell))).toEqual([]);
+  });
+
+  it.each(tables)('%s says each thing in a phrase of twelve words at most', (_name, { caption, columns, rows }) => {
+    const cells = [caption, ...columns, ...rows.flat()];
+    expect(cells.filter((cell) => wordCount(cell) > 12 || cell.endsWith('.'))).toEqual([]);
+  });
+
+  it('show an employee list whose columns PayslipSplit finds by itself', () => {
+    const list = payslipSplitter.questions.find(({ example }) => example !== undefined)?.example;
+    expect(guessColumns(list?.columns ?? [])).toEqual({ name: 0, id: 1, password: 2 });
   });
 });
 

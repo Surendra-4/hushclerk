@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
+import { type Guide, guides } from '../config/guides';
 import { routes } from '../config/routes';
-import { type Tool, toolPageAt, toolPages, tools } from '../config/tools';
+import { type Tool, toolById, toolPageAt, toolPages, tools } from '../config/tools';
 import { plansNotOnSale } from '../ui/licence-words';
 import { batchReplace, splitPhrase } from './batch-replace';
 import { home } from './home';
@@ -24,13 +25,16 @@ import {
 } from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import { headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
+import { guideWords, headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
 import { updated } from './updated';
 
 /** What layouts/ToolPage.astro adds to the copy of the tool page at `path`. */
 function aroundTool(path: string): unknown {
   const isHere = (tool: Tool): boolean => [tool, ...tool.companions].some((page) => page.path === path);
+  const ownGuides = guides.filter(({ tool }) => toolById(tool).path === path).map(({ howTo }) => howTo);
   return {
+    // Left out where there are none, as they are on the page.
+    guides: ownGuides.length === 0 ? undefined : ownGuides,
     name: toolPageAt(path).name,
     shared: { headings, inNewTab, offlineCheck, planFacts, seePlans, seePrivacy, startFree, plansNotOnSale },
     startingPrice: [
@@ -47,9 +51,22 @@ function aroundTool(path: string): unknown {
   };
 }
 
+/** What layouts/GuidePage.astro adds to the copy of a guide. */
+const aroundGuide = (guide: Guide): unknown => ({
+  open: guideWords.open(toolById(guide.tool).name),
+  plansNotOnSale,
+  headings: [headings.limits, headings.questions, guideWords.others],
+  otherGuides: guides.filter((other) => other !== guide).map(({ linkText }) => linkText),
+  otherTools: tools
+    .filter(({ id }) => id !== guide.tool)
+    .flatMap((tool) => [tool, ...tool.companions])
+    .map(({ linkText }) => linkText),
+});
+
 /** The words on each page: its own copy, and what its layout takes from elsewhere. A new line in a layout goes here too. */
 const wordsOn: Readonly<Record<string, unknown>> = {
   ...Object.fromEntries(toolPages.map(({ path }) => [path, { copy: pageCopy[path], around: aroundTool(path) }])),
+  ...Object.fromEntries(guides.map((guide) => [guide.path, { copy: pageCopy[guide.path], around: aroundGuide(guide) }])),
   '/batch-replace/': { copy: { ...batchReplace, splitPhrase }, around: aroundTool('/batch-replace/') },
   '/': {
     copy: home,

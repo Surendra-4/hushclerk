@@ -1,4 +1,5 @@
 import { FREE_EXPORT_LIMIT } from '../tools/mail/limits';
+import { mailFormats } from './mail-formats';
 import { pageLink } from './page-link';
 import type { ToolPageCopy } from './types';
 
@@ -46,6 +47,7 @@ export const mboxViewer: ToolPageCopy = {
     'A PDF shows the message as text: the pictures and layout of the original email are not reproduced.',
     'A PDF shows text in Latin, Greek, Cyrillic and Devanagari letters. Text in other scripts, and emoji, comes out as placeholder marks in the PDF, while the EML and MBOX exports keep it.',
   ],
+  table: mailFormats,
   audience: [
     'You downloaded your Gmail with Google Takeout and got an .mbox file that nothing on your computer opens.',
     'You have an old mail backup and need to read a few messages or take an attachment out of it.',

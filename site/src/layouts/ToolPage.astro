@@ -1,10 +1,12 @@
 ---
+import FactTable from '../components/FactTable.astro';
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
 import PageDate from '../components/PageDate.astro';
 import PageLinks from '../components/PageLinks.astro';
 import StructuredData from '../components/StructuredData.astro';
 import { checkoutUrl } from '../config/checkout';
+import { guides } from '../config/guides';
 import { site } from '../config/site';
 import { type Tool, toolPageAt, tools } from '../config/tools';
 import { offers, provisionalLabel, startingPriceIsProvisional } from '../content/pricing';
@@ -24,6 +26,10 @@ interface Props {
 
 const { tool, copy } = Astro.props;
 
+/** The guides to this tool. A companion page runs the tool for another job, and has none. */
+const ownGuides = guides
+  .filter((guide) => guide.tool === tool.id && tool.path === Astro.url.pathname)
+  .map(({ path, howTo }) => ({ path, text: howTo }));
 const otherTools = {
   heading: headings.otherTools,
   items: tools
@@ -67,6 +73,7 @@ const linkSections = copy.related === undefined ? [otherTools] : [copy.related, 
           ))
         }
       </ol>
+      {ownGuides.length > 0 && <PageLinks links={ownGuides} space="above" />}
     </div>
   </section>
 
@@ -102,6 +109,16 @@ const linkSections = copy.related === undefined ? [otherTools] : [copy.related, 
       </div>
     </div>
   </section>
+
+  {
+    copy.table !== undefined && (
+      <section class="section" data-flush>
+        <div class="container" data-width="stage">
+          <FactTable table={copy.table} />
+        </div>
+      </section>
+    )
+  }
 
   <section class="section" data-band>
     <div class="container" data-width="stage">
