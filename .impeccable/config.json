@@ -47,6 +47,12 @@
         ],
         "createdAt": "2026-12-24T20:56:58.738Z",
         "reason": "agent triage: a unit test of the Word engine; the flagged text is a font name inside sample Word XML that the test feeds to the engine, not the site's typography"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-25T07:01:17.409Z",
+        "reason": "agent triage: Inter is the site's one typeface by DESIGN.md's One Family rule (the owner chose the plain, standard file-tool look); the sharing-picture scripts must draw in the site's own face"
       }
     ]
   }

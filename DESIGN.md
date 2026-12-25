@@ -271,5 +271,5 @@ Don't:
 - Don't add a second typeface, capitals set by style, or open letter-spacing.
 - Don't put a shadow on a surface that only holds content; a plan card is one.
 - Don't open the tool or its results in a new page or a dialog; they appear in the stage where the drop panel was.
-- Don't ship raster images or icon fonts; the build has none, and icons are inline SVG.
+- Don't draw a page with raster images or icon fonts; pages have none, and icons are inline SVG. The only raster files in the build are ones other programs ask for and no page loads: the favicon, the touch icon and the link-preview pictures in `public/og/`, each drawn from the site's own mark, type and colours by a script in `site/scripts/`.
 Full: .impeccable/design-full.md (read a section when you need its detail)

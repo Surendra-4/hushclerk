@@ -18,7 +18,7 @@ Ordinary office people with a one-off, tedious file job and no specialist softwa
 - Lawyers and chartered-accountant firms updating client names, years or clauses across templates ("FY 2025-26" to "FY 2026-27").
 - Agencies reusing one client's decks for another; translators and HR teams fixing a term across many documents.
 - Someone handed an Access database (.accdb or .mdb) from a school, clinic, shop, NGO or government office, often on a Mac or Chromebook where Access does not run.
-- Someone who must open or hand over an Outlook for Mac mailbox (.olm): a person leaving a job or moving from Mac to Windows, a lawyer or HR team receiving a mailbox. Also people opening Google Takeout .mbox backups and batches of Outlook .msg files.
+- Someone who must open or hand over an Outlook for Mac mailbox (.olm): a person leaving a job or moving from Mac to Windows, a lawyer or HR team receiving a mailbox. Also people opening Google Takeout .mbox backups and batches of saved emails (Outlook .msg files, and .eml files from other mail programs).
 - Site engineers, clients, contractors, subcontractors and claims consultants who receive Primavera P6 schedules (.xer) and have no P6 licence.
 - Payroll staff and accountancy firms who receive one PDF holding every employee's payslip and must split it, name each file, password-protect it and send it out. Their payroll typically runs on Tally or Excel.
 
@@ -30,7 +30,7 @@ Hushclerk is one site of office-file tools that run entirely in the visitor's br
 
 1. Batch Replace: find and replace many phrases across many Word, PowerPoint and Excel files at once, with a preview of every match and a ZIP of updated files whose formatting is intact.
 2. Access to Excel: open an Access database, browse its tables, export them to Excel or CSV.
-3. Mailbox converter: open an Outlook for Mac archive (.olm), browse it like an inbox, export to EML or MBOX, PDF, or a spreadsheet index. Companion pages open Google Takeout .mbox files and convert Outlook .msg files to PDF in bulk.
+3. Mailbox converter: open an Outlook for Mac archive (.olm), browse it like an inbox, export to EML or MBOX, PDF, or a spreadsheet index. Companion pages open Google Takeout .mbox files and convert Outlook .msg and .eml files to PDF in bulk.
 4. P6 schedule viewer: open a .xer file, see the activity table and a Gantt chart; export, critical path and comparison of two versions are the paid extras.
 5. PayslipSplit: split one payroll PDF into a named, password-protected PDF per employee.
 
@@ -58,7 +58,7 @@ For Batch Replace specifically: Word, PowerPoint and Excel replace in one file a
 - Pricing model, decided by the owner on 2026-12-25 after research into comparable sites; the amounts stay provisional until the owner confirms them:
   - Every tool keeps its free part: Batch Replace up to 3 files, Access viewing and small exports, mail reading, schedule viewing, payslip splitting.
   - One paid plan unlocks the rest on all five tools. It is sold in three lengths, each a single payment that does not renew: 7 days ($7, Rs 349), one month ($12, Rs 599), one year ($79, Rs 3,499).
-  - Two currencies only: rupees for visitors in India, US dollars for everyone else, never both. India is told from the browser's time zone, with no network request, and a small switch corrects a wrong guess.
+  - Two currencies only: rupees for visitors in India, US dollars for everyone else, never both. India is told from the visitor's IP address, by the site's own host, or from the browser's time zone where the host does not say, and a small switch corrects a wrong guess.
   - It is not a subscription and is never called one: nothing renews, so there is nothing to cancel. The words are "plan" and, for the short one, "pass".
   - The earlier model (a one-time licence per tool) is gone. The key format still accepts a lifetime key, for keys the owner hands out.
 - Why this model (the research of 2026-12-25, in brief): all 13 comparable file-tool sites checked sell one plan for every tool; typical prices are $6-12 a month and $36-79 a year, with India at about half the dollar price where a site localises it (iLovePDF Rs 500 and Rs 2,900 against $9 and $60). Short passes are established for one-off jobs (Sejda sells 7 days for $5), and three of the five tools are bought for a single job. Automatic renewals fail often in India (press reports citing payments-network data put failed auto-debits at 55-90% across banks), and with no server each renewal would need a new key, so single payments suit both the buyers and the design.
