@@ -22,7 +22,7 @@ Ordinary office people with a one-off, tedious file job and no specialist softwa
 - Site engineers, clients, contractors, subcontractors and claims consultants who receive Primavera P6 schedules (.xer) and have no P6 licence.
 - Payroll staff and accountancy firms who receive one PDF holding every employee's payslip and must split it, name each file, password-protect it and send it out. Their payroll typically runs on Tally or Excel.
 
-The site speaks to Indian and international visitors evenly (owner's decision): neutral international English, examples that work anywhere, and the regional price shown where a tool has two.
+The site speaks to Indian and international visitors evenly (owner's decision): neutral international English, examples that work anywhere, and every price in the visitor's own currency: rupees in India, US dollars elsewhere.
 
 ## Product Purpose
 

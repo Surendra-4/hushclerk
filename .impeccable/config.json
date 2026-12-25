@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-12-24T12:32:50.939Z",
         "reason": "agent triage: these are unit-test inputs for the mail tool's message-CSS filter (fonts named inside sample email CSS such as Outlook's Calibri and a remote @font-face it must remove), not the site's own typography"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "packages/replace/tests/word/paragraphs.test.ts"
+        ],
+        "createdAt": "2026-12-24T20:56:58.738Z",
+        "reason": "agent triage: a unit test of the Word engine; the flagged text is a font name inside sample Word XML that the test feeds to the engine, not the site's typography"
       }
     ]
   }

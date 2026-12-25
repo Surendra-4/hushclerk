@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T12:00:00Z",
+  "generatedAt": "2026-12-25T12:00:00Z",
   "title": "Design System: Hushclerk",
   "extensions": {
     "colorMeta": {
@@ -402,6 +402,22 @@
           "oklch(95.0% 0.069 262.1)"
         ]
       },
+      "accent-sunk": {
+        "role": "primary",
+        "displayName": "Accent Sunk",
+        "canonical": "color-mix(in oklab, var(--accent) 14%, white)",
+        "note": "Derived from whichever tool colour is the accent. One step deeper than Accent Soft, for a flat block that stands on it where a button will be.",
+        "tonalRamp": [
+          "oklch(15.0% 0.069 262.1)",
+          "oklch(27.0% 0.127 262.1)",
+          "oklch(38.0% 0.169 262.1)",
+          "oklch(50.0% 0.198 262.1)",
+          "oklch(62.0% 0.195 262.1)",
+          "oklch(74.0% 0.162 262.1)",
+          "oklch(86.0% 0.114 262.1)",
+          "oklch(95.0% 0.069 262.1)"
+        ]
+      },
       "accent-line": {
         "role": "primary",
         "displayName": "Accent Line",
@@ -444,7 +460,7 @@
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "The H1 of a tool page and of pricing; centred, at most 24 characters wide."
+        "purpose": "The H1 of every page but the home page; centred, at most 24 characters wide."
       },
       "title": {
         "displayName": "Title",
@@ -452,7 +468,15 @@
       },
       "subtitle": {
         "displayName": "Subtitle",
-        "purpose": "H3s, step titles, card and panel headings."
+        "purpose": "H3s on the pages around a tool: step titles, tool-card names, panel headings, the length on a plan card. In a workspace only for what is not the name of a part: the sentence that says what was found, a message's subject, the words of an empty area."
+      },
+      "workspace-heading": {
+        "displayName": "Workspace heading",
+        "purpose": "Every heading of a working tool, whatever its level: the bar's title, the side panel's section headings, the unlock panel's heading. Also a tool's name in the pricing page's tool list."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "The amount on a plan card and nothing else. Three sizes, each a token: 4.5rem (--text-price-lg) in three wide cards, 3.5rem (--text-price-md) from 48rem to 62rem, 3rem (--text-price-sm) on a phone."
       },
       "lead": {
         "displayName": "Lead",
@@ -460,7 +484,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Running text; prose holds a 44rem measure."
+        "purpose": "Running text; the privacy page holds a 44rem measure."
       },
       "control": {
         "displayName": "Control",
@@ -479,12 +503,12 @@
       {
         "name": "shadow-1",
         "value": "0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%)",
-        "purpose": "Raised: the primary button, the chosen segmented option, the switch thumb, the price box."
+        "purpose": "Raised: the primary button, the chosen segmented option, the switch thumb."
       },
       {
         "name": "shadow-2",
         "value": "0 2px 4px rgb(16 24 40 / 5%), 0 12px 24px -6px rgb(16 24 40 / 12%)",
-        "purpose": "Lifted: the white button on the drop panel, a tool card under the pointer, a raised card."
+        "purpose": "Lifted: the white button on the drop panel, a tool card under the pointer, the note that floats beside a bar of the schedule chart."
       },
       {
         "name": "shadow-3",
@@ -494,7 +518,7 @@
       {
         "name": "shadow-up",
         "value": "0 -10px 24px -16px rgb(16 24 40 / 35%)",
-        "purpose": "Cast Up: thrown upwards by the action bar that rides at the foot of the window on a narrow screen."
+        "purpose": "Cast Up: thrown upwards by a bar that rides at the foot of the window or of a pane: the action bar of every tool on a narrow screen, and the mail link bar."
       }
     ],
     "motion": [
@@ -521,19 +545,31 @@
     ],
     "breakpoints": [
       {
+        "name": "currency-switch-short-words",
+        "value": "21.5rem"
+      },
+      {
+        "name": "currency-line-small",
+        "value": "23rem"
+      },
+      {
         "name": "hero-buttons-stack",
         "value": "30rem"
       },
       {
-        "name": "phone-and-price-box-free-row",
+        "name": "phone-buttons-full-width-and-workspace-bar-stacks",
         "value": "40rem"
       },
       {
-        "name": "footer-and-sections",
+        "name": "footer-sections-and-mail-single-pane",
         "value": "44rem"
       },
       {
-        "name": "feature-and-pricing-table-rows",
+        "name": "steps-and-link-buttons-in-a-row-and-plan-cards-side-by-side",
+        "value": "48rem"
+      },
+      {
+        "name": "feature-pricing-tool-rows-and-key-columns",
         "value": "54rem"
       },
       {
@@ -543,6 +579,22 @@
       {
         "name": "workspace-single-column-and-pinned-action",
         "value": "62rem"
+      },
+      {
+        "name": "plan-card-sentences-on-three-lines",
+        "value": "64rem"
+      },
+      {
+        "name": "five-link-buttons-in-one-row",
+        "value": "70rem"
+      },
+      {
+        "name": "workspace-bar-long-facts-beside-title",
+        "value": "72rem"
+      },
+      {
+        "name": "mail-folders-pane",
+        "value": "78rem"
       }
     ]
   },
@@ -551,9 +603,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one filled action in a view, in the tool's colour.",
-      "html": "<button class=\"ds-btn ds-btn-primary\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4v12M7 11l5 5 5-5M4 20h16\"/></svg>Replace and download</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-btn-primary:active { background: var(--accent-press); }"
+      "description": "The one filled action in a view, in the tool's colour. At the foot of a tool's side panel it becomes the main action.",
+      "html": "<a class=\"ds-btn ds-btn-primary\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/></svg>See plans</a>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-btn-primary:active { background: var(--accent-press); }"
     },
     {
       "name": "Default Button",
@@ -561,7 +613,7 @@
       "refersTo": "button",
       "description": "Every secondary action: white, bordered, Ink text.",
       "html": "<button class=\"ds-btn\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Add more</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-btn:active { translate: 0 1px; } .ds-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-btn svg { width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
       "name": "Ghost Button",
@@ -580,12 +632,20 @@
       "css": ".ds-drop { position: relative; display: grid; justify-items: center; align-content: center; gap: var(--space-3); min-height: 17.5rem; padding: var(--space-10) var(--space-6); border-radius: var(--r-xl); background: var(--accent); color: #fff; text-align: center; font-family: var(--font); transition: background-color var(--fast) var(--ease), scale var(--slow) var(--ease); } .ds-drop::before { content: ''; position: absolute; inset: 0.75rem; border: 2px dashed rgb(255 255 255 / 55%); border-radius: calc(var(--r-xl) - 0.5rem); pointer-events: none; } .ds-drop > svg { width: 2.5rem; height: 2.5rem; margin-bottom: var(--space-1); fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-drop-actions { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-3); } .ds-drop-btn { position: relative; min-height: 3.75rem; padding: 0 var(--space-8); border: 1px solid transparent; border-radius: var(--r-lg); background: #fff; color: var(--accent-ink); font: 650 1.125rem/1.2 var(--font); white-space: nowrap; cursor: pointer; box-shadow: var(--shadow-2); transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-drop-btn:hover { background: color-mix(in oklab, var(--accent) 7%, white); } .ds-drop-btn:active { translate: 0 1px; } .ds-drop-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-drop-btn-outline { background: transparent; color: #fff; border-color: rgb(255 255 255 / 70%); box-shadow: none; } .ds-drop-btn-outline:hover { background: rgb(255 255 255 / 14%); border-color: #fff; } .ds-drop-hint { margin: 0; font-size: var(--text-md); font-weight: 500; } .ds-drop-types { margin: 0; font-size: var(--text-sm); }"
     },
     {
+      "name": "Main Action",
+      "kind": "button",
+      "refersTo": "button-main-action",
+      "description": "The one filled button at the foot of a tool's side panel: large, full width, behind an icon, with one line under it saying what will happen or why it cannot be pressed yet.",
+      "html": "<div class=\"ds-main\"><button class=\"ds-main-btn ds-main-btn-primary\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 4v12M7 11l5 5 5-5M4 20h16\"/></svg>Replace and download</button><p class=\"ds-main-note\">8 files will change. Your original files stay as they are.</p></div>",
+      "css": ".ds-main { display: grid; gap: var(--space-3); max-width: 22.5rem; padding: var(--space-4) var(--space-5) var(--space-5); border-top: 1px solid var(--line); background: var(--bg); font-family: var(--font); } .ds-main-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-main-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-main-btn:active { translate: 0 1px; } .ds-main-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-main-btn svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-main-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-main-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-main-btn-primary:active { background: var(--accent-press); } .ds-main-btn { width: 100%; min-height: 3rem; padding: var(--space-2) var(--space-3); font-size: var(--text-md); text-align: center; text-wrap: balance; white-space: normal; } .ds-main-note { margin: 0; color: var(--ink-2); font-size: var(--text-sm); line-height: 1.6; }"
+    },
+    {
       "name": "Unlock Panel",
       "kind": "custom",
       "refersTo": "card",
-      "description": "Where the free part of a tool ends: one line per price, one filled action leading, the key entry under it at the same width, and one closing note.",
-      "html": "<div class=\"ds-unlock\"><h3>This job changes 8 files</h3><p>Free for up to 3 files. More than that needs a licence.</p><div class=\"ds-unlock-prices\"><p><strong>$19</strong>Licence, paid once</p><p><strong>$5</strong>Pass, for one week</p></div><div class=\"ds-unlock-actions\"><button class=\"ds-unlock-btn ds-unlock-btn-primary\">Download the first 3 files</button><button class=\"ds-unlock-btn\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"12\" r=\"3.5\"/><path d=\"M11 12h10M17 12v3M20 12v2\"/></svg>Enter a licence key</button></div><p class=\"ds-unlock-note\">Prices are provisional. Licences are not on sale yet.</p></div>",
-      "css": ".ds-unlock { display: grid; gap: var(--space-3); max-width: 20rem; padding: var(--space-5); border: 1px solid var(--accent-line); border-radius: var(--r-lg); background: var(--accent-soft); font-family: var(--font); text-align: start; } .ds-unlock h3 { margin: 0; color: var(--ink); font-size: var(--text-md); font-weight: 650; line-height: 1.35; letter-spacing: -0.01em; } .ds-unlock p { margin: 0; color: var(--ink-2); font-size: var(--text-control); line-height: 1.6; } .ds-unlock-prices { display: grid; gap: var(--space-1); } .ds-unlock-prices p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); } .ds-unlock-prices strong { color: var(--ink); font-size: var(--text-md); font-variant-numeric: tabular-nums; } .ds-unlock-actions { display: grid; gap: var(--space-2); } .ds-unlock p.ds-unlock-note { font-size: var(--text-sm); } .ds-unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-unlock-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-unlock-btn:active { translate: 0 1px; } .ds-unlock-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-unlock-btn svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-unlock-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-unlock-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-unlock-btn-primary:active { background: var(--accent-press); }"
+      "description": "Where the free part of a tool ends, shown with plans on sale: the starting price on one line, \"See plans\" filled and leading, the key entry under it at the same width, the free part last as a default button. With none on sale a sentence says so and the free part is the filled button.",
+      "html": "<div class=\"ds-unlock\"><h3>This job changes 8 files</h3><p>Free for up to 3 files. A plan replaces in all of them as one job.</p><p class=\"ds-unlock-price\">From <strong>$7</strong> for 7 days. One plan covers all five tools.</p><div class=\"ds-unlock-actions\"><a class=\"ds-unlock-btn ds-unlock-btn-primary\" href=\"#\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/></svg>See plans</a><button class=\"ds-unlock-btn\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"12\" r=\"3.5\"/><path d=\"M11 12h10M17 12v3M20 12v2\"/></svg>Enter a licence key</button><button class=\"ds-unlock-btn\">Download the first 3 files</button></div><p class=\"ds-unlock-note\">Prices are provisional.</p></div>",
+      "css": ".ds-unlock { display: grid; gap: var(--space-3); max-width: 20rem; padding: var(--space-5); border: 1px solid var(--accent-line); border-radius: var(--r-lg); background: var(--accent-soft); font-family: var(--font); text-align: start; } .ds-unlock h3 { margin: 0; color: var(--ink); font-size: var(--text-md); font-weight: 650; line-height: 1.35; letter-spacing: 0; } .ds-unlock p { margin: 0; color: var(--ink-2); font-size: var(--text-control); line-height: 1.6; } .ds-unlock-price strong { color: var(--ink); font-size: var(--text-md); font-variant-numeric: tabular-nums; } .ds-unlock-actions { display: grid; gap: var(--space-2); } .ds-unlock p.ds-unlock-note { font-size: var(--text-sm); } .ds-unlock-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-unlock-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-unlock-btn:active { translate: 0 1px; } .ds-unlock-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-unlock-btn svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-unlock-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-unlock-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-unlock-btn-primary:active { background: var(--accent-press); } .ds-unlock-btn { width: 100%; padding: var(--space-2) var(--space-3); text-align: center; text-wrap: balance; white-space: normal; }"
     },
     {
       "name": "Text Field",
@@ -620,12 +680,28 @@
       "css": ".ds-card { display: grid; gap: var(--space-3); max-width: 22rem; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); color: var(--ink); font-family: var(--font); text-decoration: none; transition: border-color var(--fast) var(--ease), box-shadow var(--slow) var(--ease), translate var(--slow) var(--ease); } .ds-card:hover { border-color: var(--accent-line); box-shadow: var(--shadow-2); translate: 0 -2px; } .ds-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-tile { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 12px; background: var(--accent); color: #fff; } .ds-tile svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-card-title { font-size: var(--text-lg); font-weight: 650; line-height: 1.35; letter-spacing: -0.01em; } .ds-card-text { color: var(--ink-2); font-size: var(--text-md); line-height: 1.6; }"
     },
     {
+      "name": "Plan Cards",
+      "kind": "card",
+      "refersTo": "plan-card",
+      "description": "The pricing page's three lengths of one plan: two quiet cards of one width and the year's wider, on the soft accent, with the one filled button. In each: length, amount, who it suits, the single payment, that it does not renew, the button. Amounts are provisional and live in content/pricing.ts.",
+      "html": "<ul class=\"ds-plans\"><li class=\"ds-plan\"><h3>7 days</h3><p class=\"ds-plan-amount\">$7</p><div class=\"ds-plan-words\"><p>For a single job.</p><p>A single payment for 7 days.</p><p>It does not renew.</p></div><a class=\"ds-plan-btn\" href=\"#\">Buy the 7-day pass</a></li><li class=\"ds-plan\"><h3>1 month</h3><p class=\"ds-plan-amount\">$12</p><div class=\"ds-plan-words\"><p>For a project of a few weeks.</p><p>A single payment for one month.</p><p>It does not renew.</p></div><p class=\"ds-plan-closed\">Not on sale yet</p></li><li class=\"ds-plan\" data-plan=\"year\"><h3>1 year</h3><p class=\"ds-plan-amount\">$79</p><div class=\"ds-plan-words\"><p>For regular work, <strong>about $6.58 a month</strong>.</p><p>A single payment for one year.</p><p>It does not renew.</p></div><a class=\"ds-plan-btn ds-plan-btn-primary\" href=\"#\">Buy the one-year plan</a></li></ul>",
+      "css": ".ds-plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.24fr); grid-template-rows: repeat(4, auto); column-gap: var(--space-4); max-width: var(--stage); margin: 0; padding: 0; list-style: none; font-family: var(--font); } .ds-plan { display: grid; grid-row: span 4; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); color: var(--ink); } .ds-plan[data-plan='year'] { border-color: var(--accent-line); background: var(--accent-soft); } .ds-plan h3 { margin: 0; font-size: var(--text-lg); font-weight: 650; line-height: 1.35; letter-spacing: -0.01em; } .ds-plan-amount { margin: var(--space-3) 0 0; font-size: var(--text-price-lg); font-weight: 700; line-height: 1; letter-spacing: -0.028em; font-variant-numeric: tabular-nums; } .ds-plan-words { margin-top: var(--space-2); color: var(--ink-2); font-size: var(--text-control); line-height: 1.6; font-variant-numeric: tabular-nums; } .ds-plan-words p { margin: 0; } .ds-plan-words strong { color: var(--accent-ink); font-weight: 600; } .ds-plan-closed { display: grid; place-items: center; min-height: 3rem; margin: var(--space-5) 0 0; border-radius: var(--r-md); background: var(--bg-sunken); color: var(--ink-2); font-size: var(--text-md); font-weight: 600; } .ds-plan[data-plan='year'] .ds-plan-closed { background: var(--accent-sunk); } .ds-plan-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.5rem; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--bg); color: var(--ink); font: 600 var(--text-control)/1.2 var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), translate var(--fast) var(--ease); } .ds-plan-btn:hover { background: var(--bg-soft); border-color: var(--field-line); } .ds-plan-btn:active { translate: 0 1px; } .ds-plan-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .ds-plan-btn svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-plan-btn-primary { background: var(--accent); color: #fff; border-color: transparent; box-shadow: var(--shadow-1); } .ds-plan-btn-primary:hover { background: var(--accent-hover); border-color: transparent; } .ds-plan-btn-primary:active { background: var(--accent-press); } .ds-plan-btn { width: 100%; min-height: 3rem; margin-top: var(--space-5); padding: 0 var(--space-3); font-size: var(--text-md); }"
+    },
+    {
+      "name": "Tool List",
+      "kind": "custom",
+      "refersTo": "tool-tile-sm",
+      "description": "The pricing page's list of what each tool does free and what the plan adds: a small tile in the tool's colour, the name, the free part, and the paid part on the soft accent. The whole row is the link.",
+      "html": "<div class=\"ds-rows\"><div class=\"ds-rows-head\"><span>Free</span><span>With a paid plan</span></div><a class=\"ds-row\" href=\"#\" style=\"--accent: var(--blue)\"><span class=\"ds-row-name\"><span class=\"ds-row-tile\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 8h12M12 4l4 4-4 4M20 16H8M12 12l-4 4 4 4\"/></svg></span>Batch Replace<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></span><span class=\"ds-row-free\">Replace in up to 3 files</span><span class=\"ds-row-paid\">Replace in a whole folder as one job</span></a><a class=\"ds-row\" href=\"#\" style=\"--accent: var(--green)\"><span class=\"ds-row-name\"><span class=\"ds-row-tile\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"6\" rx=\"7\" ry=\"3\"/><path d=\"M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3\"/></svg></span>Access to Excel<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg></span><span class=\"ds-row-free\">Look through every table, and export up to 1,000 rows of each</span><span class=\"ds-row-paid\">Export a big database in full</span></a></div>",
+      "css": ".ds-rows { max-width: var(--stage); overflow: clip; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); font-family: var(--font); } .ds-rows-head, .ds-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.2fr); } .ds-rows-head { font-size: var(--text-control); font-weight: 650; color: var(--ink); } .ds-rows-head span { padding: var(--space-2) var(--space-6); } .ds-rows-head span:first-child { grid-column: 2; } .ds-rows-head span:last-child { background: color-mix(in oklab, var(--blue) 8%, white); color: color-mix(in oklab, var(--blue), black 18%); } .ds-row { border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: background-color var(--fast) var(--ease); } .ds-row > span { display: flex; align-items: center; padding: var(--space-3) var(--space-6); } .ds-row-name { gap: var(--space-3); font-size: var(--text-md); font-weight: 650; } .ds-row-name > svg { flex: none; width: 1rem; height: 1rem; margin-left: calc(-1 * var(--space-2)); fill: none; stroke: var(--ink-3); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: translate var(--fast) var(--ease); } .ds-row-tile { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: var(--r-control-sm); background: var(--accent); color: #fff; } .ds-row-tile svg { width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-row-free { color: var(--ink-2); font-size: var(--text-control); line-height: 1.45; } .ds-row-paid { background: color-mix(in oklab, var(--blue) 8%, white); font-size: var(--text-control); line-height: 1.45; } .ds-row:hover { background: var(--bg-soft); } .ds-row:hover .ds-row-name { color: color-mix(in oklab, var(--accent), black 18%); } .ds-row:hover .ds-row-name > svg { stroke: currentcolor; translate: 2px 0; } .ds-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }"
+    },
+    {
       "name": "Badges and File Tags",
       "kind": "chip",
       "refersTo": "badge",
-      "description": "Pill badges for counts and status, and the solid tags that name a kind of file.",
-      "html": "<span class=\"ds-tags\"><span class=\"ds-filetag\" data-kind=\"word\">DOCX</span><span class=\"ds-filetag\" data-kind=\"powerpoint\">PPTX</span><span class=\"ds-filetag\" data-kind=\"excel\">XLSX</span><span class=\"ds-filetag\" data-kind=\"access\">ACCDB</span><span class=\"ds-filetag\" data-kind=\"schedule\">XER</span><span class=\"ds-badge\">2 other</span><span class=\"ds-badge\" data-tone=\"accent\">9 matches</span><span class=\"ds-badge\" data-tone=\"warning\">No matches</span></span>",
-      "css": ".ds-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font); } .ds-filetag { display: inline-grid; place-items: center; min-width: 2.625rem; height: 1.375rem; padding: 0 var(--space-1); border-radius: 5px; background: var(--ink-3); color: #fff; font-size: 0.6875rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em; } .ds-filetag[data-kind='word'] { background: var(--blue); } .ds-filetag[data-kind='excel'] { background: var(--green); } .ds-filetag[data-kind='powerpoint'] { background: var(--orange); } .ds-filetag[data-kind='access'] { background: var(--tag-access); } .ds-filetag[data-kind='schedule'] { background: var(--tag-schedule); } .ds-badge { display: inline-flex; align-items: center; padding: 0.125rem var(--space-2); border-radius: 999px; background: var(--bg-sunken); color: var(--ink-2); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; } .ds-badge[data-tone='accent'] { background: var(--accent-soft); color: var(--accent-ink); } .ds-badge[data-tone='warning'] { background: var(--warning-tint); color: var(--warning); }"
+      "description": "Pill badges for counts and status, the \"Paid plan\" badge beside a paid part's heading, and the solid tags that name a kind of file.",
+      "html": "<span class=\"ds-tags\"><span class=\"ds-filetag\" data-kind=\"word\">DOCX</span><span class=\"ds-filetag\" data-kind=\"powerpoint\">PPTX</span><span class=\"ds-filetag\" data-kind=\"excel\">XLSX</span><span class=\"ds-filetag\" data-kind=\"access\">ACCDB</span><span class=\"ds-filetag\" data-kind=\"schedule\">XER</span><span class=\"ds-badge\">2 other</span><span class=\"ds-badge\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/></svg>Paid plan</span><span class=\"ds-badge\" data-tone=\"accent\">9 matches</span><span class=\"ds-badge\" data-tone=\"warning\">No matches</span></span>",
+      "css": ".ds-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-family: var(--font); } .ds-filetag { display: inline-grid; place-items: center; min-width: 2.625rem; height: 1.375rem; padding: 0 var(--space-1); border-radius: 5px; background: var(--ink-3); color: #fff; font-size: 0.6875rem; font-weight: 700; line-height: 1; letter-spacing: 0.02em; } .ds-filetag[data-kind='word'] { background: var(--blue); } .ds-filetag[data-kind='excel'] { background: var(--green); } .ds-filetag[data-kind='powerpoint'] { background: var(--orange); } .ds-filetag[data-kind='access'] { background: var(--tag-access); } .ds-filetag[data-kind='schedule'] { background: var(--tag-schedule); } .ds-badge svg { width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0.125rem var(--space-2); border-radius: 999px; background: var(--bg-sunken); color: var(--ink-2); font-size: var(--text-xs); font-weight: 600; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; } .ds-badge[data-tone='accent'] { background: var(--accent-soft); color: var(--accent-ink); } .ds-badge[data-tone='warning'] { background: var(--warning-tint); color: var(--warning); }"
     },
     {
       "name": "Preview Marks",
@@ -642,7 +718,7 @@
     "keyCharacteristics": [
       "White ground, cool near-black ink, cool grey lines; one saturated colour per tool.",
       "Inter throughout, with weight (400 to 700) carrying the hierarchy.",
-      "Rounded forms on a fixed ladder: controls 10px, cards 14px, the drop panel 24px.",
+      "Rounded forms on a fixed ladder: controls 10px, cards and panels 14px, the drop panel 24px.",
       "Surfaces drawn with a 1px line; soft two-layer shadows only where something is raised or floats.",
       "Line icons at 1.75px stroke; a white glyph on a coloured rounded tile for each tool.",
       "The drop panel becomes the working tool in place.",
@@ -651,7 +727,7 @@
     "rules": [
       {
         "name": "The One Colour Per Tool Rule",
-        "body": "A page has one accent, set once on the body. It fills the drop panel, the primary action, the tool's tile and the drag veil, and it tints selection, focus rings, links, the text caret and the browser's own controls. No other hue does any of those jobs on a tool page. The home and pricing pages, which list all five tools, are the exception: each tool's card or row sets its own accent, so its tile, hover border and link take that tool's colour.",
+        "body": "A page has one accent, set once on the body. It fills the drop panel, the primary action, the tool's tile and the drag veil, and it tints selection, focus rings, links, the text caret and the browser's own controls. No other hue does any of those jobs on a tool page. The home and pricing pages, which list all five tools, are the exception: each tool's card or row sets its own accent, so its tile, its focus ring, its name under the pointer and, on a home card, its hover border and link take that tool's colour. Everything else on those two pages, the paid tint of the pricing page included, stays on blue.",
         "section": "colors"
       },
       {
@@ -676,31 +752,39 @@
       },
       {
         "name": "The Line First Rule",
-        "body": "A surface that only holds content gets a border and no shadow. A shadow means the thing can be pressed, is under the pointer, or is floating over the page.",
+        "body": "A surface that only holds content gets a border and no shadow. A shadow means the thing can be pressed, is under the pointer, or is floating over the page. Plan cards, the price box and the unlock panel hold content: they are flat, and the year's card is set apart by its tint and its width alone.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do set the page's tool once on the body and let the accent and its five derived shades do the rest; pages about the whole site stay on blue.",
+      "Do set the page's tool once on the body and let the accent and its six derived shades do the rest; pages about the whole site stay on blue.",
       "Do open every tool page the same way: a headline of eight words at most, one supporting sentence, the drop panel, then the centred line saying files stay on this computer and how to check it by going offline.",
-      "Do keep the working tool in the stage where the drop panel was, and put its primary action at the foot of the side panel (the foot of the window on narrow screens). Leave the unlock panel unpinned.",
-      "Do lead a set of stacked actions with one filled button and keep the rest as default buttons of the same width.",
+      "Do keep the working tool in the stage where the drop panel was, and put its main action at the foot of the side panel (the foot of the window on narrow screens, in every tool). Leave the unlock panel unpinned.",
+      "Do lead a set of stacked actions with one filled button and keep the rest as default buttons of the same width. Where nothing in the set gets the visitor on (an unlock panel with no plans on sale and no free part), leave all of them default.",
       "Do draw containers with a 1px Line border on white, and use Soft Grey bands to separate sections.",
-      "Do keep to the radius ladder: 6px small parts, 10px controls, 14px cards, 24px for the drop panel only.",
+      "Do keep to the radius ladder: 6px small parts, 10px controls, 14px cards, 24px for the drop panel only. Tool tiles come in two sizes: 48px with 12px corners, 32px with 8px.",
       "Do use Field Line (3:1 on white) for the edge of anything a visitor types into or switches.",
       "Do set numbers in tabular figures wherever they line up or change.",
+      "Do build a tool from the shared pieces: the start, the reading panel, the workspace bar, the main action with its line, the finished notice, the unlock panel, the \"Paid plan\" badge. Give every heading in a workspace the one 16px size.",
+      "Do make an on-or-off setting a switch, and fold away what is seldom wanted under a heading with a chevron.",
+      "Do keep rows at 36px unless a row has two lines to show or a table is dense by nature.",
+      "Do fold a row of steps, statements or link buttons by rule, so that no item is left alone on a line.",
+      "Do state a price whole: the full sum largest, then how long it lasts and that it does not renew, beside the button. Write every price in both currencies and show the visitor's.",
       "Do keep motion to state changes at 150ms or 220ms on the one ease-out curve, and honour reduced motion.",
       "Do add icons as 24-unit, 1.75px-stroke line drawings in the shared icon file.",
       "Do take warning grounds and file-tag colours from their tokens; a new literal colour belongs in the token file first."
     ],
     "donts": [
       "Don't put ads, trust seals, usage counters, stock pictures or blocks of search text above the tool; that is the free-converter feel the owner ruled out.",
-      "Don't use a gradient hero or a row of three look-alike feature cards; that is the generic startup template the owner ruled out. (The loading skeleton's grey shimmer is the only gradient in the build.)",
+      "Don't use a gradient hero or a row of three look-alike feature cards; that is the generic startup template the owner ruled out. (The loading skeleton's grey shimmer is the only gradient in the build.) The pricing page's three plan cards are not that row: they are priced choices, with one dominant. That arrangement was chosen while the owner was away and awaits their word.",
+      "Don't press a price: no countdowns, struck-through amounts or \"most popular\" flags, and no per-month headline for a sum paid by the year.",
+      "Don't stretch a button to its container's width unless it is the main action, an unlock panel's button or a plan card's buy button; on a phone, a button standing by itself may take the page's width.",
+      "Don't colour a thing that cannot be pressed like a button; \"Not on sale yet\" is a flat block.",
       "Don't add mascots, jokes or bouncing motion, and don't stiffen the page into enterprise software; both were ruled out by the owner.",
       "Don't use a second tool's colour for an action, a selection or a focus ring on a tool page. Other hues appear there only as file tags and state colours; all five meet only where the tools are listed, on the home and pricing pages.",
       "Don't fill large areas with the accent beyond the drop panel and the drag veil; selected and current things take Accent Soft.",
       "Don't add a second typeface, capitals set by style, or open letter-spacing.",
-      "Don't put a shadow on a surface that only holds content.",
+      "Don't put a shadow on a surface that only holds content; a plan card is one.",
       "Don't open the tool or its results in a new page or a dialog; they appear in the stage where the drop panel was.",
       "Don't ship raster images or icon fonts; the build has none, and icons are inline SVG."
     ]
