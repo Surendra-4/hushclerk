@@ -12,8 +12,10 @@ interface Props {
 const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.url).href;
 
-// This script has to run here, before the first paint, so Astro is not asked to bundle it. Astro adds
-// only the hashes of what it bundles to the page's policy, and the policy refuses any other script.
+// This script has to run here, before the first paint, so Astro is not asked to bundle it, and does not
+// add its hash to the page's policy by itself. In the page the policy is a meta tag below the script,
+// and governs only what follows it. A host that sends the same policy as a header has it govern the
+// whole page, and the script would be refused there without its hash.
 const markCurrency = currencyScript();
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(markCurrency).digest('base64')}`);
 ---

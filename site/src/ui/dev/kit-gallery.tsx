@@ -14,6 +14,7 @@ import {
   Icon,
   MenuButton,
   Notice,
+  OpeningPanel,
   PageDropTarget,
   Progress,
   Segmented,
@@ -22,6 +23,7 @@ import {
   Switch,
   TextArea,
   TextInput,
+  Waiting,
 } from '..';
 import type { OfferedFile } from '..';
 import { tools } from '../../config/tools';
@@ -30,7 +32,6 @@ import { IconGallery } from './gallery-icons';
 import { LicenceGallery } from './gallery-licence';
 import { TableGallery } from './gallery-table';
 import { WorkspaceGallery } from './gallery-workspace';
-import { sampleFiles } from './sample-data';
 import { Section, Specimen } from './specimen';
 import './kit-gallery.css';
 
@@ -161,21 +162,17 @@ function FilesGallery() {
         {added !== null && (
           <div class="kit-box" aria-live="polite">
             {added.files.map(({ file, path, accepted }) => (
-              <div class="file-row" key={path}>
+              <p class="kit-file" key={path}>
                 <FileTypeTag fileName={file.name} />
                 <span class="file-name">{path}</span>
-                <span class="file-meta">
-                  {accepted ? `${formatCount(file.size)} bytes` : <Badge tone="warning">Not a type this tool takes</Badge>}
-                </span>
-              </div>
+                {accepted ? `${formatCount(file.size)} bytes` : <Badge tone="warning">Not a type this tool takes</Badge>}
+              </p>
             ))}
             {added.unreadable.map((path) => (
-              <div class="file-row" key={path}>
+              <p class="kit-file" key={path}>
                 <span class="file-name">{path}</span>
-                <span class="file-meta">
-                  <Badge tone="danger">Could not be read</Badge>
-                </span>
-              </div>
+                <Badge tone="danger">Could not be read</Badge>
+              </p>
             ))}
           </div>
         )}
@@ -193,6 +190,17 @@ function FilesGallery() {
             busy
             onFiles={take}
           />
+        </Specimen>
+        <Specimen title="OpeningPanel, while a file is read" note="With a bar where the length of the work is known, and a spinner where it is not.">
+          <OpeningPanel
+            icon="mail"
+            name="Ada Osei.mbox"
+            size={6_442_450_944}
+            step="Finding the messages"
+            progress={{ value: 2, max: 6, count: '2 GB of 6 GB' }}
+            onCancel={() => {}}
+          />
+          <OpeningPanel icon="gantt" name="synthetic.xer" size={18_400} step="Reading the schedule" onCancel={() => {}} />
         </Specimen>
         <Specimen title="Hero, while files are held over it">
           <div class="dropzone" data-layout="hero" data-state="over">
@@ -227,20 +235,6 @@ function FilesGallery() {
         <PageDropTarget accept={OFFICE} label="Drop files to add them" onFiles={take} />
       </Specimen>
       <div class="kit-columns">
-        <Specimen title="File rows and file-type tags" note="Plain markup from tool.css with FileTypeTag: a file the tool leaves out is listed with its reason.">
-          <div class="kit-box">
-            {sampleFiles.map((file) => (
-              <div class="file-row" key={file.name}>
-                <FileTypeTag fileName={file.name} />
-                <span class="file-name">{file.name}</span>
-                <span class="file-meta">
-                  {file.reason ?? `${formatCount(file.matches ?? 0)} ${file.matches === 1 ? 'match' : 'matches'}`}
-                </span>
-                <Button iconOnly icon="x" size="sm" variant="ghost" aria-label={`Remove ${file.name}`} />
-              </div>
-            ))}
-          </div>
-        </Specimen>
         <Specimen title="Every file-type tag">
           <div class="kit-row">
             {['a.docx', 'a.xlsx', 'a.pptx', 'a.pdf', 'a.accdb', 'a.mdb', 'a.olm', 'a.msg', 'a.mbox', 'a.xer', 'a.csv', 'a.zip', 'README'].map(
@@ -334,7 +328,7 @@ function ControlGallery() {
             <Switch checked={passwords} onChange={(event) => setPasswords(event.currentTarget.checked)}>
               Protect each payslip with a password
             </Switch>
-            <Switch>Show hidden sheets</Switch>
+            <Switch hint="A sheet that Excel hides is read all the same.">Show hidden sheets</Switch>
             <Switch disabled>Compare with a second schedule</Switch>
             <div class="kit-row">
               <Chip pressed={matchCase} onClick={() => setMatchCase(!matchCase)}>
@@ -342,6 +336,9 @@ function ControlGallery() {
               </Chip>
               <Chip pressed={wholeWords} onClick={() => setWholeWords(!wholeWords)}>
                 Whole words
+              </Chip>
+              <Chip pressed={false} count={31}>
+                Northwind
               </Chip>
               <Chip pressed={false} disabled>
                 Wildcards
@@ -431,10 +428,7 @@ function FeedbackGallery() {
             <Progress label="Reading files" value={12} max={97} count="12 of 97 files" />
             <Progress label="Building the ZIP" value={0.62} />
             <Progress label="Exporting messages" value={18204} max={18204} count="18,204 of 18,204 messages" />
-            <p class="kit-row">
-              <Spinner />
-              Opening the database
-            </p>
+            <Waiting>Building the ZIP</Waiting>
             <p class="kit-row kit-note">
               <Spinner label="Opening the database" />
               Alone, with a label that is read out.

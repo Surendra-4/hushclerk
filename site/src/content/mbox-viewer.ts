@@ -1,3 +1,4 @@
+import { FREE_EXPORT_LIMIT } from '../tools/mail/limits';
 import { pageLink } from './page-link';
 import type { ToolPageCopy } from './types';
 
@@ -85,7 +86,7 @@ export const mboxViewer: ToolPageCopy = {
     },
   ],
   free: {
-    summary: 'Reading',
+    summary: `Read mail, save attachments, and export up to ${FREE_EXPORT_LIMIT} messages`,
     text: 'Open the file, go through your labels, read any message and save its attachments.',
   },
   paid: {
@@ -94,7 +95,7 @@ export const mboxViewer: ToolPageCopy = {
   },
   labels: {
     privacy: 'Your mail stays on this computer. Nothing is uploaded.',
-    emptyState: 'An .mbox file, such as the one from Google Takeout',
+    emptyState: '.mbox files, such as the one from Google Takeout',
     unlockPrompt: 'Reading is free. Exporting in bulk needs a paid plan.',
   },
   related: {

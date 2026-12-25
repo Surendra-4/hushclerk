@@ -93,6 +93,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.dropzone[data-layout='hero'] .waiting {
+  margin-block: var(--space-2);
+  color: inherit;
+  font-weight: 500;
+}
+
 /* A progress bar on the panel's colour: a dark track and a white fill. */
 .dropzone[data-layout='hero'] .progress-block {
   inline-size: min(100%, 24rem);
@@ -130,7 +136,7 @@
   text-underline-offset: 0.2em;
 }
 
-/* A tool before it has a file: the drop panel, and beside it a notice when something that was added could not be used. */
+/* A tool before it has a file: the drop panel, and over it a notice when what was added last could not be used. */
 .tool-start {
   display: grid;
   gap: var(--space-4);
@@ -161,6 +167,18 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/*
+ * One size for every heading of a working tool. What is set larger there is not the name of a part:
+ * the sentence that says what was found, a message's subject, the words of an empty area. Written so
+ * that a class of its own is enough to set one apart.
+ */
+:where(.workspace) :is(h2, h3, h4) {
+  font-size: var(--text-md);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
 .workspace-main {
   min-inline-size: 0;
   overflow: clip;
@@ -169,20 +187,161 @@
   background: var(--bg);
 }
 
+/* What is open, what is known of it, and at the far end the way to something else. */
 .workspace-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   min-block-size: 3.25rem;
   padding: var(--space-2) var(--space-4);
   border-block-end: 1px solid var(--line);
   background: var(--bg-soft);
 }
 
-.workspace-bar h2 {
-  font-size: var(--text-md);
-  letter-spacing: 0;
+.workspace-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.workspace-title > h2:not(.sr-only) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * What is known of the file, in one part or in two, each kept on one line: beside the title they are
+ * never more than the two lines the bar has the height for. Where it is short of room the second part
+ * goes under the first, and only then is the title cut: all but nothing of what is missing may come
+ * from the title before that, since a fraction of a pixel is enough to cut it.
+ */
+.workspace-facts {
+  display: flex;
+  flex: 0 9999 auto;
+  flex-wrap: wrap;
+  column-gap: 0.25em;
+  min-inline-size: min-content;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.workspace-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+/*
+ * Too narrow for a title, facts in two parts and a button side by side, in one column and beside the
+ * side panel: the facts go under the other two, on a line of their own.
+ */
+@media (40rem <= width < 48rem) or (62rem <= width < 72rem) {
+  .workspace-bar[data-facts='long'] {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+
+  .workspace-bar[data-facts='long'] > .workspace-title {
+    flex: 1 1 0;
+  }
+
+  .workspace-bar[data-facts='long'] > .workspace-facts {
+    flex: 0 0 100%;
+    order: 1;
+  }
+}
+
+@media (width < 40rem) {
+  /* The title, the facts and the actions each start a line of their own, all at the same edge. */
+  .workspace-bar {
+    flex-wrap: wrap;
+  }
+
+  .workspace-title {
+    flex: none;
+    max-inline-size: 100%;
+  }
+
+  .workspace-facts {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    white-space: normal;
+  }
+
+  .workspace-actions {
+    flex: 0 0 100%;
+  }
+
+  /* A button without an edge lines up by its words. */
+  .workspace-actions > .btn[data-variant='ghost']:first-child {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+}
+
+/* What the visitor should know before going on, between the bar and the work. */
+.workspace-note {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+/* What was found, said first and in one sentence. */
+.workspace-found {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+/* On a narrow screen, the browser's own drop-down in place of the list beside the work. The tool says from which width. */
+.workspace-pick {
+  display: none;
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--line);
+}
+
+/* Lists and tables side by side, each scrolling in itself. They need a height, which is most of the window. */
+.workspace-panes {
+  min-block-size: 0;
+  block-size: clamp(20rem, 100dvh - 14rem, 44rem);
+}
+
+@media (width >= 62rem) {
+  /*
+   * Beside the side panel the main area is as tall as that panel can be once the tool has stopped at
+   * the top of the window, so that the two end at one line. The panes take what the bar and the
+   * notes leave.
+   */
+  .workspace-main:has(> .workspace-panes) {
+    display: flex;
+    flex-direction: column;
+    block-size: clamp(28rem, 100dvh - 2 * var(--space-4), 64rem);
+  }
+
+  .workspace-main:has(> .workspace-panes) > * {
+    flex: none;
+  }
+
+  .workspace-main:has(> .workspace-panes) > .workspace-panes {
+    flex: 1;
+    block-size: auto;
+  }
+
+  /* A long note scrolls in itself and leaves the panes most of the height. */
+  .workspace-main:has(> .workspace-panes) > .workspace-note {
+    max-block-size: 40%;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
 }
 
 .workspace-side {
@@ -212,13 +371,55 @@
   scrollbar-color: var(--line-strong) transparent;
 }
 
+/* The settings that are switched off together while a job runs, laid out as if the group were not there. */
+.side-settings {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .side-section {
   display: grid;
   gap: var(--space-3);
 }
 
-.side-section > h3 {
-  font-size: var(--text-md);
+/* A button among the settings is as wide as its words. Only the main action and the unlock panel's buttons fill the width. */
+.side-section > .btn {
+  justify-self: start;
+}
+
+/* A title with something beside it: a badge, or at the far end a button, which adds nothing to the line's height. */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.side-head > .btn,
+.side-head > .side-confirm {
+  margin-block: calc(-1 * var(--space-2));
+  margin-inline-start: auto;
+}
+
+/* A question that takes the place of the button that asked it. */
+.side-confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* A choice that fills the panel gives its options equal shares. */
+.workspace-side .segmented {
+  display: flex;
+}
+
+.workspace-side .segmented > button {
+  flex: 1;
+  padding: 0 var(--space-2);
 }
 
 /* The pinned action keeps its size; one too tall for the panel scrolls in itself and leaves the settings a few rows. */
@@ -234,9 +435,29 @@
   scrollbar-color: var(--line-strong) transparent;
 }
 
+/* The panel is narrower than what its longest buttons say, a file's name among them, so their words run on to a second line. */
+.side-actions .btn,
+.unlock .btn {
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
 .side-note {
   font-size: var(--text-sm);
   color: var(--ink-2);
+}
+
+/* How the last job ended, and an unlock panel under its control, are brought into view with the room the settings end with (see ui/into-view.ts). */
+:is(.side-outcome, .side-scroll .unlock) {
+  scroll-margin-block-end: var(--space-5);
+}
+
+/* A line that is there before it has words, so that they are read out when they come, takes up no room until then. */
+.side-section > [role='status']:empty {
+  margin-block-start: calc(-1 * var(--space-3));
 }
 
 @media (width < 62rem) {
@@ -253,24 +474,42 @@
     overflow: visible;
   }
 
+  /*
+   * The action rides along at the foot of the window as a raised bar. It stops a corner's height
+   * below the window's edge, which hides its lower corners there; where it comes to rest it is a
+   * closed box, drawn over the lower edge of the panel.
+   */
   .side-actions {
     position: sticky;
-    inset-block-end: 0;
-    max-block-size: none;
-    overflow: visible;
-    border-radius: 0 0 var(--r-lg) var(--r-lg);
+    inset-block-end: calc(-1 * var(--r-lg));
+    z-index: 5;
+    max-block-size: 75dvh;
+    margin: 0 -1px -1px;
+    padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom));
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
     background: var(--bg);
+    box-shadow: var(--shadow-up);
   }
 
-  /* An unlock panel is too tall to pin: it would cover the settings it sits under. */
+  /* An unlock panel is too tall to ride along: it would cover the settings it sits under. It ends the panel where it stands. */
   .side-actions:has(.unlock) {
     position: static;
+    max-block-size: none;
+    padding-block-end: var(--space-5);
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  /* Where the window is what scrolls, clear of its top edge too. */
+  :is(.side-outcome, .side-scroll .unlock) {
+    scroll-margin-block-start: var(--space-4);
   }
 
   /*
    * A tool whose settings have to be filled in before there is anything to see puts them ahead of
-   * its results on a narrow screen. Its action then rides along at the foot of the window for the
-   * whole workspace, so the next step is in reach wherever the visitor is reading.
+   * its results on a narrow screen. Its action then rides along for the whole workspace, so the next
+   * step is in reach wherever the visitor is reading.
    */
   .workspace[data-narrow='side-first'] > .workspace-side {
     display: contents;
@@ -284,28 +523,86 @@
   }
 
   .workspace[data-narrow='side-first'] .side-actions {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: 5;
-    max-block-size: 75dvh;
-    padding-block-end: max(var(--space-4), env(safe-area-inset-bottom));
-    overflow: auto;
-    border: 1px solid var(--line);
-    border-block-end: 0;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-    box-shadow: var(--shadow-up);
+    margin: 0;
   }
+}
 
-  /* The unlock panel is too tall to ride along: it ends the workspace, where the tool brings it into view. */
-  .workspace[data-narrow='side-first'] .side-actions:has(.unlock) {
-    position: static;
-    max-block-size: none;
-    padding-block-end: var(--space-5);
-    overflow: visible;
-    border-block-end: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    box-shadow: none;
-  }
+/* A list beside a table or among the panes: the tables of a database, the folders of a mailbox. */
+.pick-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.pick-item:hover {
+  background: var(--bg-soft);
+}
+
+/* The ring goes inside the box: the pane clips what lies outside its edge. */
+.pick-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.pick-item > .icon {
+  color: var(--ink-3);
+}
+
+.pick-item:is([aria-selected='true'], [aria-current='true']) {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.pick-name {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick-count {
+  color: var(--ink-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-item:is([aria-selected='true'], [aria-current='true']) > :is(.icon, .pick-count) {
+  color: inherit;
+}
+
+/* A part that opens at a press. The mark at the end of its line says which way. */
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-radius: var(--r-sm);
+  list-style: none;
+  cursor: pointer;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary > .icon {
+  color: var(--ink-3);
+  transition: rotate var(--fast) var(--ease);
+}
+
+.fold[open] > summary > .icon {
+  rotate: 180deg;
 }
 
 /* A table of many rows. The kit's DataGrid draws only the rows in view. */
@@ -343,11 +640,12 @@
   background: var(--accent-soft);
 }
 
+/* A row is 2.25rem tall with the line under it. */
 .grid-cell {
   flex: none;
   padding: 0 var(--space-3);
   overflow: hidden;
-  line-height: 2.25rem;
+  line-height: calc(2.25rem - 1px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -356,18 +654,17 @@
   text-align: end;
 }
 
-.grid-cell[data-empty] {
-  color: var(--ink-3);
+/* A table that runs from edge to edge of the workspace begins and ends in line with the bar over it. */
+.workspace-table .grid-cell:first-child {
+  padding-inline-start: var(--space-4);
 }
 
-.file-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-block-size: 2.75rem;
-  padding: 0 var(--space-4);
-  border-block-end: 1px solid var(--line);
-  font-size: var(--text-control);
+.workspace-table .grid-cell:last-child {
+  padding-inline-end: var(--space-4);
+}
+
+.grid-cell[data-empty] {
+  color: var(--ink-3);
 }
 
 .file-name {
@@ -378,12 +675,14 @@
   white-space: nowrap;
 }
 
-.file-meta {
-  margin-inline-start: auto;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+/*
+ * A table that is as tall as its rows, in a box that has no height of its own. It ends in the line of
+ * the box around it: the line under its last row would double that one, so it goes beneath it. A table
+ * that is so in a narrow window only sets the two in its own stylesheet.
+ */
+.fitted-table {
+  --grid-height: auto;
+  --grid-overlap: 1px;
 }
 
 /* The kind of file, as a small coloured tag: DOCX, XLSX, PDF. */
@@ -472,6 +771,15 @@ ins.new {
 .unlock p {
   font-size: var(--text-control);
   color: var(--ink-2);
+}
+
+.unlock > .side-note {
+  font-size: var(--text-sm);
+}
+
+.unlock-part {
+  display: grid;
+  gap: var(--space-3);
 }
 
 .unlock-actions {

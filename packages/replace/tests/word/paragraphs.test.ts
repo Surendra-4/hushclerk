@@ -319,7 +319,7 @@ describe('content controls bound to stored data', () => {
       ['left-unchanged', DOCUMENT],
       ['left-unchanged', DOCUMENT],
     ]);
-    expect(result.issues[0].message).toContain('"Globex Corporation" in Body was left unchanged');
+    expect(result.issues[0].message).toContain('“Globex Corporation” in Body was left unchanged');
   });
 
   it('are one match each with document properties included: the stored value is not a match of its own', async () => {

@@ -4,8 +4,9 @@
  * half goes into the build, and the private half is kept beside it for `mintTestLicence`. Nothing
  * here is a real key, and nothing is committed.
  *
- * Two of the three plans get checkout addresses, which lead nowhere and are never opened. The year
- * has none, so that a test meets both a plan that is on sale and one that is not yet.
+ * The plans get checkout addresses, which lead nowhere and are never opened. The year has one in
+ * dollars only, so that a test meets both a plan that is on sale and one that is not yet, and sees
+ * that what is on sale in one currency says nothing about the other.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -18,8 +19,10 @@ const checkout = {
   PUBLIC_CHECKOUT_WEEK_INR: 'https://checkout.example/week-inr',
   PUBLIC_CHECKOUT_MONTH_USD: 'https://checkout.example/month-usd',
   PUBLIC_CHECKOUT_MONTH_INR: 'https://checkout.example/month-inr',
-  PUBLIC_CHECKOUT_YEAR_USD: '',
+  PUBLIC_CHECKOUT_YEAR_USD: 'https://checkout.example/year-usd',
   PUBLIC_CHECKOUT_YEAR_INR: '',
+  // The tests need buy buttons whether or not the owner has confirmed the prices.
+  ALLOW_PROVISIONAL_PRICES_ON_SALE: '1',
 };
 
 const keys = await generateKeyPair();

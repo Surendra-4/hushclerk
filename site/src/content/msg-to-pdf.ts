@@ -1,4 +1,6 @@
+import { FREE_EXPORT_LIMIT } from '../tools/mail/limits';
 import { pageLink } from './page-link';
+import { planLengths } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /msg-to-pdf/. */
@@ -45,7 +47,7 @@ export const msgToPdf: ToolPageCopy = {
   ],
   questions: [
     {
-      question: 'What is a .msg file?',
+      question: 'What is an .msg file?',
       answer:
         'It is a single email saved from Outlook for Windows, with its attachments inside. Few programs other than Outlook can open it.',
     },
@@ -80,11 +82,11 @@ export const msgToPdf: ToolPageCopy = {
     {
       question: 'Which plan do I need?',
       answer:
-        'There is one paid plan, and it covers every tool on this site, .olm archives and .mbox files included. You choose only how long it lasts: 7 days, one month or one year.',
+        `There is one paid plan, and it covers every tool on this site, .olm archives and .mbox files included. You choose only how long it lasts: ${planLengths}.`,
     },
   ],
   free: {
-    summary: 'Reading',
+    summary: `Read mail, save attachments, and export up to ${FREE_EXPORT_LIMIT} messages`,
     text: 'Add your .msg files and read any of them, attachments included.',
   },
   paid: {

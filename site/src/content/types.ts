@@ -61,6 +61,8 @@ export interface CurrencyWords {
   shown: string;
   /** What a press of the button does: it changes to the other currency. */
   change: string;
+  /** The same, for a screen too narrow for the line. */
+  changeShort: string;
 }
 
 /** One side of a tool's pricing: what is free, or what is paid. */
@@ -77,7 +79,7 @@ export interface ToolPricing {
   paid: Tier;
 }
 
-/** A link from one tool page to another. */
+/** A link to a tool page. */
 export interface PageLink {
   /** A route in config/tools.ts. */
   path: string;
@@ -115,7 +117,10 @@ export interface ToolPageCopy extends ToolPricing {
   /** Six to eight. */
   questions: readonly Question[];
   labels: ToolLabels;
-  /** Pages for neighbouring jobs. The three mail pages point at one another. */
+  /**
+   * Pages for neighbouring jobs, linked at the end of the page: the three mail pages point at one
+   * another. A page that names none links to the other tools there.
+   */
   related?: Section<PageLink>;
 }
 

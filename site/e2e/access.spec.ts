@@ -130,6 +130,10 @@ test('a database opens to its tables, and its rows read as the engine reads them
   // Too few tables for the filter field.
   await expect(page.getByRole('searchbox')).toHaveCount(0);
 
+  // The tables take the height of the window, less the same margin over and under them that the side panel keeps.
+  const height = await database.evaluate((element) => element.getBoundingClientRect().height);
+  expect(height).toBe((page.viewportSize()?.height ?? 0) - 32);
+
   // The first table opens by itself.
   await expect(tableOption(page, 'Attendance')).toHaveAttribute('aria-selected', 'true');
   await expect(database.getByText('1,485 rows in 5 columns')).toBeVisible();
@@ -182,6 +186,27 @@ test('a database opens to its tables, and its rows read as the engine reads them
 
   closeDatabase(school.id);
   expect(errors).toEqual([]);
+});
+
+test('the bar says what it knows of the file on two lines at most, in any window', async ({ page }) => {
+  await openTool(page);
+  await chooseFile(page, chooseButton(page), SCHOOL);
+  for (const width of [1280, 1152, 1151, 1024, 992, 900, 768, 767, 700, 640]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { height, lines, spill } = await page.getByRole('region', { name: 'every-type.accdb' }).locator('.workspace-bar').evaluate((bar) => {
+      const facts = bar.querySelector('.workspace-facts');
+      if (facts === null) throw new Error('The bar says nothing of the file');
+      return {
+        height: bar.getBoundingClientRect().height,
+        lines: Math.round(facts.getBoundingClientRect().height / parseFloat(getComputedStyle(facts).lineHeight)),
+        spill: bar.scrollWidth - bar.clientWidth,
+      };
+    });
+    expect(lines, `lines in a window ${width} wide`).toBeLessThanOrEqual(2);
+    // One row of controls, and at the widths too narrow for the facts beside them one line of text under it.
+    expect(height, `height in a window ${width} wide`).toBeLessThanOrEqual(width < 768 || (width >= 992 && width < 1152) ? 72 : 52);
+    expect(spill).toBe(0);
+  }
 });
 
 // The console is left out of this one: Playwright's own stylesheet for a picture is refused by the page's policy in WebKit.
@@ -298,7 +323,7 @@ test('without a licence an export stops at the free limit and says so; a licence
   expect(cut.name).toBe('Attendance (first 1,000 rows).xlsx');
   expect((await sheetsOf(cut.file, cut.name))[0].rows).toEqual(whole.slice(0, FREE_ROWS_PER_TABLE + 1));
   await expect(side.getByText('Attendance (first 1,000 rows).xlsx was downloaded')).toBeVisible();
-  await expect(side.getByText('It holds 1,000 rows. That is the first 1,000 of the 1,485 rows in Attendance.')).toBeVisible();
+  await expect(side.getByText('It holds the first 1,000 of 1,485 rows.')).toBeVisible();
 
   // All tables: the one over the limit is cut, the others are whole, and the name says so again.
   await side.getByRole('button', { name: 'All tables' }).click();
@@ -313,7 +338,7 @@ test('without a licence an export stops at the free limit and says so; a licence
     expect(sheet.rows, table.name).toEqual(full.rows.slice(0, FREE_ROWS_PER_TABLE + 1));
   }
   await expect(
-    side.getByText('It holds 1,014 rows from 5 tables. Each table stops at its first 1,000 rows, and 1 table has more than that.'),
+    side.getByText('It holds the first 1,000 rows of each table: 1,014 of 1,499 rows in all.'),
   ).toBeVisible();
 
   // A key for another tool changes nothing here.
@@ -401,11 +426,11 @@ test('a file that is not a database is turned away in plain words, and the next 
   await expect(tableOption(page, 'Attendance')).toHaveAttribute('aria-selected', 'true');
   await expect(refusal).toHaveCount(0);
 
-  // "Open another file" replaces it. Giving up on the password leads back to the panel and its button.
+  // "Open another file" replaces it, and does the same where a database waits for its password.
   await chooseFile(page, page.getByRole('button', { name: 'Open another file' }), MEMBERS);
   await expect(page.getByRole('heading', { name: 'members-password.mdb has a password' })).toBeVisible();
-  await page.getByRole('button', { name: 'Choose another file' }).click();
-  await expect(chooseButton(page)).toBeFocused();
+  await chooseFile(page, page.getByRole('button', { name: 'Open another file' }), SCHOOL);
+  await expect(tableOption(page, 'Attendance')).toHaveAttribute('aria-selected', 'true');
 
   expect(errors).toEqual([]);
 });
@@ -419,7 +444,8 @@ test('a dropped database opens, wherever it lands, and a file dropped with it is
   // Two files on the panel: the database opens whichever comes first, and the other is accounted for.
   await dropFiles(page, page.locator('.dropzone'), [{ name: 'Read me.txt', bytes: Buffer.from('notes') }, school]);
   await expect(tableOption(page, 'Attendance')).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('One database opens at a time, so 1 other file was left out.')).toBeVisible();
+  const note = page.getByRole('status').filter({ hasText: '1 file was left out' });
+  await expect(note).toContainText('One database opens at a time.');
 
   // With a database open the whole page takes a drop, which opens in its place.
   await dropFiles(page, page.locator('body'), [members]);
@@ -508,6 +534,13 @@ test.describe('on a phone', () => {
     await pick.selectOption('Students');
     expect(await gridRow(gridOf(page, 'Students'), 0)).toEqual(shownRow(school, students, 0));
 
+    // Five rows take the room of five rows, with nothing blank under them.
+    const spare = await gridOf(page, 'Students').evaluate((element) => {
+      const last = element.querySelector('[data-row="4"]')?.getBoundingClientRect().bottom ?? Number.NaN;
+      return Math.abs(Math.round(element.getBoundingClientRect().top + element.clientHeight - last));
+    });
+    expect(spare).toBe(0);
+
     // Nine columns do not fit: they scroll inside the grid, not the page.
     const sideways = await gridOf(page, 'Students').evaluate((element) => element.scrollWidth > element.clientWidth);
     expect(sideways).toBe(true);
@@ -519,5 +552,17 @@ test.describe('on a phone', () => {
 
     closeDatabase(school.id);
     expect(errors).toEqual([]);
+  });
+
+  test('what a free export downloaded is said in view, on the smallest phone too', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openTool(page);
+    await chooseFile(page, chooseButton(page), SCHOOL);
+    const side = exportPanel(page);
+    await download(page, side.getByRole('button', { name: 'Download the first 1,000 rows', exact: true }));
+    await expect(side.locator('.side-outcome .notice')).toBeInViewport({ ratio: 1 });
+    // The focus goes to what took the pressed button's place, and the page does not follow it.
+    await expect(side.getByRole('group', { name: 'Export every row' }).locator(':focus')).toHaveCount(1);
+    await expect(side.locator('.side-outcome .notice')).toBeInViewport({ ratio: 1 });
   });
 });

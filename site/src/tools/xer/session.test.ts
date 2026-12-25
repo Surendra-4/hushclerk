@@ -41,6 +41,72 @@ const outlineIndexOf = (view: ViewUpdate, name: string): number => rowNamed(view
 
 const filter = (fields: Partial<Filter>): Filter => ({ search: '', statuses: [], criticalOnly: false, ...fields });
 
+/** A file whose bytes arrive when the test says so, as those of a file on a network drive arrive when they do. */
+class SlowFile extends Blob {
+  /** Lets the bytes through. */
+  arrive!: () => void;
+  readonly #asked = new Promise<void>((resolve) => {
+    this.arrive = resolve;
+  });
+
+  override async arrayBuffer(): Promise<ArrayBuffer> {
+    await this.#asked;
+    return super.arrayBuffer();
+  }
+}
+
+describe('a file that is slow to arrive', () => {
+  /** What the page can still do with the schedule on show: its rows, a search, its bands and its export. */
+  async function expectOnShow(session: Session, view: ViewUpdate): Promise<void> {
+    expect(session.rows(view.viewId, 0, 3)?.map(label)).toEqual(['DEPOT EXTENSION', 'A1000', 'A9000']);
+    expect(session.setFilter(filter({ search: 'a2000' }), noSelection).matchCount).toBe(1);
+    expect(session.setFilter(filter({}), noSelection).rowCount).toBe(view.rowCount);
+    expect(session.setAllCollapsed(true, noSelection).rowCount).toBeLessThan(view.rowCount);
+    expect((await session.exportWorkbook()).size).toBeGreaterThan(0);
+  }
+
+  it('changes nothing once another file was opened in its place', async () => {
+    const session = createSession(noFonts);
+    const slow = new SlowFile([generatedXer(20)]);
+    const overtaken = session.open(slow, {});
+    const summary = await session.open(new Blob([depotXer()]), {});
+    const view = session.showProject(summary.projects[0].uid, everything);
+
+    slow.arrive();
+    await expect(overtaken).rejects.toMatchObject({ code: 'stopped' });
+    await expectOnShow(session, view);
+  });
+
+  it('is not opened once it was given up', async () => {
+    const session = createSession(noFonts);
+    const slow = new SlowFile([depotXer()]);
+    const givenUp = session.open(slow, {});
+    session.close();
+    slow.arrive();
+    await expect(givenUp).rejects.toMatchObject({ code: 'stopped' });
+    expect(() => session.showProject(1, everything)).toThrow('The open file has no such project');
+  });
+
+  it('is not compared once another file was opened, or another version given', async () => {
+    const { session } = await openDepot();
+    const earlier = depotXer({ dataDate: '2026-03-09 08:00' });
+    const slow = new SlowFile([depotXer({ dataDate: '2026-03-23 08:00' })]);
+    const overtaken = session.compareWith(slow, {}, noSelection);
+    const summary = await session.open(new Blob([depotXer()]), {});
+    const view = session.showProject(summary.projects[0].uid, everything);
+    slow.arrive();
+    await expect(overtaken).rejects.toMatchObject({ code: 'stopped' });
+    await expectOnShow(session, view);
+
+    const [first, second] = [new SlowFile([earlier]), new SlowFile([earlier])];
+    const [replaced, wanted] = [first, second].map((version) => session.compareWith(version, {}, noSelection));
+    second.arrive();
+    expect((await wanted).nowShowing).toBeNull();
+    first.arrive();
+    await expect(replaced).rejects.toMatchObject({ code: 'stopped' });
+  });
+});
+
 describe('opening a file', () => {
   it('describes each project for the bar above the schedule', async () => {
     const summary = await createSession(noFonts).open(new Blob([depotXer()]), {});

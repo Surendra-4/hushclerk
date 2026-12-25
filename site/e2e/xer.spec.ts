@@ -201,7 +201,8 @@ const named = (name: string, bytes: Buffer | string): Files => ({
 
 const chooseButton = (page: Page): Locator => page.getByRole('button', { name: 'Choose a file' });
 const schedule = (page: Page): Locator => page.getByRole('region', { name: 'Schedule' });
-const facts = (page: Page): Locator => schedule(page).getByRole('list', { name: 'About the project' }).getByRole('listitem');
+/** What the bar says of the project on show. */
+const facts = (page: Page): Locator => schedule(page).locator('.workspace-facts');
 const table = (page: Page): Locator => page.getByRole('treegrid', { name: 'Activities' });
 const side = (page: Page): Locator => page.getByRole('complementary', { name: 'Find, critical path, compare and export' });
 const chart = (page: Page): Locator => page.getByRole('img', { name: 'Gantt chart of the activities in the table' });
@@ -323,7 +324,7 @@ test('a schedule opens to its activities, and every row reads as the engine read
   // The file holds two projects: the fuller one is on show, and the bar says what it is.
   const picker = schedule(page).getByRole('combobox', { name: 'Project' });
   await expect(picker).toHaveValue(String(depot.uid));
-  await expect(facts(page)).toHaveText(['Data date 16-Mar-26', '13 activities', '02-Mar-26 to 07-Apr-26']);
+  await expect(facts(page)).toHaveText('Data date 16-Mar-26, 13 activities, 02-Mar-26 to 07-Apr-26');
   await expect(page.locator('[data-tool-hero]')).toHaveAttribute('data-state', 'working');
 
   // P6's columns, in P6's order.
@@ -353,11 +354,31 @@ test('a schedule opens to its activities, and every row reads as the engine read
 
   // The other project of the file.
   await picker.selectOption(String(annex.uid));
-  await expect(facts(page).nth(1)).toHaveText('4 activities');
+  await expect(facts(page)).toContainText(', 4 activities, ');
   const others = expectedRows(annex);
   expect(await shownRows(page, others.length)).toEqual(others);
 
   expect(errors).toEqual([]);
+});
+
+test('the bar says what it knows of the file on two lines at most, in any window', async ({ page }) => {
+  await openFixture(page);
+  for (const width of [1280, 1152, 1151, 1024, 992, 900, 768, 767, 700, 640]) {
+    await page.setViewportSize({ width, height: 800 });
+    const { height, lines, spill } = await schedule(page).locator('.workspace-bar').evaluate((bar) => {
+      const facts = bar.querySelector('.workspace-facts');
+      if (facts === null) throw new Error('The bar says nothing of the file');
+      return {
+        height: bar.getBoundingClientRect().height,
+        lines: Math.round(facts.getBoundingClientRect().height / parseFloat(getComputedStyle(facts).lineHeight)),
+        spill: bar.scrollWidth - bar.clientWidth,
+      };
+    });
+    expect(lines, `lines in a window ${width} wide`).toBeLessThanOrEqual(2);
+    // One row of controls, and at the widths too narrow for the facts beside them one line of text under it.
+    expect(height, `height in a window ${width} wide`).toBeLessThanOrEqual(width < 768 || (width >= 992 && width < 1152) ? 72 : 52);
+    expect(spill).toBe(0);
+  }
 });
 
 test('the chart draws each bar level with its row and where its dates fall', async ({ page }) => {
@@ -382,7 +403,9 @@ test('the chart draws each bar level with its row and where its dates fall', asy
   expect(line.red).toBeGreaterThan(170);
   expect(line.blue).toBeLessThan(60);
 
-  // Pointing at a bar says what it is; pointing beside it says nothing.
+  // Pointing at a bar says what it is; pointing beside it says nothing. While the panel turns into the
+  // workspace the page takes no pointer, which waits for that to end.
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
   const box = await chart(page).boundingBox();
   if (box === null) throw new Error('The chart is not on screen');
   await page.mouse.move(box.x + across(at('2026-03-04 12:00')), box.y + down('A1010'));
@@ -511,7 +534,7 @@ test('bands collapse, the search and the status filters find activities, and the
   await panel.getByRole('button', { name: 'In progress' }).click();
   const started = depot.activities.filter((activity) => activity.status !== 'notStarted').length;
   await expect(panel.getByText(`Showing ${started} of 13 activities.`)).toBeVisible();
-  await panel.getByRole('button', { name: 'Show all' }).click();
+  await panel.getByRole('button', { name: 'Show every activity' }).click();
   await expect(panel.getByRole('button', { name: 'Completed' })).toHaveAttribute('aria-pressed', 'false');
   await shownRows(page, all.length);
 
@@ -558,8 +581,12 @@ test('what a licence adds is in view without one, and says so when it is used', 
   await expect(panel.getByRole('heading', { name: 'See the critical path' })).toBeVisible();
   await expect(panel.getByText(xerViewer.labels.unlockPrompt)).toBeVisible();
   await expect(table(page).locator('[data-critical]')).toHaveCount(0);
+  // The panel that says so stands directly under what was pressed.
+  const [pressed, answer] = [await marker.boundingBox(), await panel.locator('.unlock').boundingBox()];
+  expect((answer?.y ?? 0) - (pressed?.y ?? 0) - (pressed?.height ?? 0)).toBeGreaterThan(0);
+  expect((answer?.y ?? 0) - (pressed?.y ?? 0) - (pressed?.height ?? 0)).toBeLessThan(24);
 
-  const only = panel.getByRole('checkbox', { name: 'Show critical activities only' });
+  const only = panel.getByRole('switch', { name: 'Show critical activities only' });
   await only.click();
   await expect(only).not.toBeChecked();
   await expect(table(page)).toHaveAttribute('aria-rowcount', String(expectedRows(projectOf(fixture, 'DEPOT')).length + 1));
@@ -610,7 +637,7 @@ test('with a licence the critical path is marked, two versions are compared and 
   expect(bar.green).toBeLessThan(80);
 
   // Critical only, and back; and the marks come off again with the switch.
-  const only = panel.getByRole('checkbox', { name: 'Show critical activities only' });
+  const only = panel.getByRole('switch', { name: 'Show critical activities only' });
   await only.check();
   await expect(panel.getByText(`Showing ${critical.length} of 13 activities.`)).toBeVisible();
   await only.uncheck();
@@ -649,7 +676,7 @@ test('with a licence the critical path is marked, two versions are compared and 
   expect(await linesOf(panel.locator('.xer-versions .xer-date, .xer-summary .xer-date'))).toEqual([1, 1, 1, 1]);
   await expect(panel.getByText('1 activity finishes later than before, and none earlier.')).toBeVisible();
   await expect(panel.getByText('1 activity was added and 1 was deleted.')).toBeVisible();
-  await expect(facts(page).first()).toHaveText('Data date 23-Mar-26');
+  await expect(facts(page)).toContainText('Data date 23-Mar-26');
   expect(await shownRows(page, expectedRows(laterDepot).length)).toEqual(expectedRows(laterDepot));
 
   // The table of changes: the finish that moved, then what was added and what was deleted, each in
@@ -678,7 +705,13 @@ test('with a licence the critical path is marked, two versions are compared and 
   // The workbook holds what the engine's own export of the same comparison holds.
   const workbook = await download(page, panel.getByRole('button', { name: 'Download Excel workbook' }));
   expect(workbook.name).toBe('synthetic-update DEPOT.xlsx');
-  await expect(panel.getByText('Downloaded synthetic-update DEPOT.xlsx.')).toBeVisible();
+  await expect(panel.getByText('synthetic-update DEPOT.xlsx was downloaded')).toBeVisible();
+  await expect(
+    panel.getByText('It holds 13 activities, with their relationships and WBS, and the comparison.', { exact: true }),
+  ).toBeVisible();
+  const again = await download(page, panel.getByRole('button', { name: 'Download again' }));
+  expect(again.name).toBe(workbook.name);
+  expect(await readFile(again.path)).toEqual(await readFile(workbook.path));
   const sheets = await readSpreadsheet(workbook.file, workbook.name);
   expect(sheets.map((sheet) => sheet.name)).toEqual([
     'Activities',
@@ -754,6 +787,10 @@ test('a file that cannot be read is turned away in a plain sentence', async ({ p
   await chooseFile(page, chooseButton(page), named('notes.xer', 'Minutes of the site meeting'));
   await expect(problem).toContainText('notes.xer is not a P6 schedule export.');
   await expect(problem).toContainText('Choose the .xer file that was exported from Primavera P6.');
+  // Said over the panel, which takes the next file, and as wide as it.
+  const [said, drop] = [await problem.boundingBox(), await page.locator('.dropzone').boundingBox()];
+  expect((said?.y ?? 0) + (said?.height ?? 0)).toBeLessThan(drop?.y ?? 0);
+  expect(said?.width).toBe(drop?.width);
 
   const xml = '<?xml version="1.0"?>\n<APIBusinessObjects xmlns="http://xmlns.oracle.com/Primavera/P6/V8.3/API/BusinessObjects">';
   await chooseFile(page, chooseButton(page), named('programme.xml', xml));
@@ -779,6 +816,121 @@ test('a file that cannot be read is turned away in a plain sentence', async ({ p
   await expect(table(page).locator('[data-row="1"]')).toContainText('A1000');
   await refusal.getByRole('button', { name: 'Dismiss' }).click();
   await expect(refusal).toHaveCount(0);
+
+  expect(errors).toEqual([]);
+});
+
+test('while a file is read the panel names it, and Cancel gives the panel back', async ({ page }) => {
+  // The worker's script never arrives, so the reading goes on for as long as the test looks at it.
+  await page.route(/xer\.worker[^/]*\.js$/, () => {});
+  // Not until it has loaded: Firefox counts that script to the page's load when the tool asks for it before the rest is in.
+  await page.goto('/xer-viewer/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
+  await chooseFile(page, chooseButton(page), FIXTURE);
+
+  await expect(page.getByRole('heading', { name: 'synthetic.xer' })).toBeVisible();
+  await expect(page.getByText('Reading the schedule')).toBeVisible();
+  await expect(chooseButton(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(chooseButton(page)).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+/**
+ * Makes a file whose name begins with "slow" hand over its bytes to the worker only when `arrive`
+ * is called, as a file on a network drive or in a synced folder can keep it waiting. `arrive` comes
+ * back once the worker has done what it does with them.
+ */
+async function slowDrive(page: Page): Promise<{ arrive: () => Promise<void> }> {
+  const keepWaiting = `
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = async function () {
+      if (this.name?.startsWith('slow')) {
+        const drive = new BroadcastChannel('slow drive');
+        await new Promise((arrived) => { drive.onmessage = arrived; });
+        setTimeout(() => drive.postMessage('done'), 200);
+      }
+      return read.call(this);
+    };
+  `;
+  await page.route(/xer\.worker[^/]*\.js$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${await response.text()}\n{${keepWaiting}}` });
+  });
+  return {
+    arrive: () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const drive = new BroadcastChannel('slow drive');
+            drive.onmessage = () => resolve();
+            drive.postMessage('arrive');
+          }),
+      ),
+  };
+}
+
+/** Drops a file on the page the way a drag from the desktop ends. */
+async function dropFile(page: Page, name: string, bytes: Buffer): Promise<void> {
+  const dataTransfer = await page.evaluateHandle(
+    ([name, base64]) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))], name));
+      return transfer;
+    },
+    [name, bytes.toString('base64')] as const,
+  );
+  await page.locator('body').dispatchEvent('drop', { dataTransfer });
+}
+
+for (const way of ['opened after Cancel', 'dropped while it is read'] as const) {
+  test(`a file that is slow to read does not take the place of the one ${way}`, async ({ page }) => {
+    const errors = watchForErrors(page);
+    const depot = projectOf(fixture, 'DEPOT');
+    const annex = projectOf(fixture, 'ANNEX');
+    const drive = await slowDrive(page);
+    await openTool(page);
+    await chooseFile(page, chooseButton(page), named('slow.xer', generatedXer(200)));
+    await expect(page.getByText('Reading the schedule')).toBeVisible();
+
+    if (way === 'opened after Cancel') {
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await chooseFile(page, chooseButton(page), FIXTURE);
+    } else {
+      await dropFile(page, 'synthetic.xer', fixtureBytes);
+    }
+    expect(await shownRows(page, expectedRows(depot).length)).toEqual(expectedRows(depot));
+
+    // The bytes of the first file arrive. The schedule on show is still the one that every control works on.
+    await drive.arrive();
+    const find = side(page).getByRole('searchbox', { name: 'Activity ID or name' });
+    await find.fill('A1010');
+    await expect(side(page).getByText('Showing 1 of 13 activities.')).toBeVisible();
+    await find.fill('');
+    expect(await shownRows(page, expectedRows(depot).length)).toEqual(expectedRows(depot));
+    await schedule(page).getByRole('combobox', { name: 'Project' }).selectOption(String(annex.uid));
+    expect(await shownRows(page, expectedRows(annex).length)).toEqual(expectedRows(annex));
+
+    expect(errors).toEqual([]);
+  });
+}
+
+test('a version that is slow to read is still compared when the schedule is searched meanwhile', async ({ page }) => {
+  const errors = watchForErrors(page);
+  const drive = await slowDrive(page);
+  await openFixture(page);
+  const panel = side(page);
+  await panel.getByRole('button', { name: 'Add the other version' }).click();
+  await unlock(page);
+
+  await chooseFile(page, panel.getByRole('button', { name: 'Add the other version' }), named('slow.xer', laterVersion()));
+  await expect(panel.getByText('Reading slow.xer')).toBeAttached();
+  await panel.getByRole('searchbox', { name: 'Activity ID or name' }).fill('A1010');
+  await expect(panel.getByText('Showing 1 of 13 activities.')).toBeVisible();
+  await drive.arrive();
+  await expect(panel.getByText('The file you added is the later version, so it is now the schedule on show.')).toBeVisible();
+  await expect(facts(page)).toContainText('Data date 23-Mar-26');
+  await expect(panel.getByText('Showing 1 of 13 activities.')).toBeVisible();
 
   expect(errors).toEqual([]);
 });
@@ -844,7 +996,7 @@ test('the whole job runs with the network switched off', async ({ page, context,
   // Another file opens without the network as well.
   const openAnother = schedule(page).getByRole('button', { name: 'Open another file' });
   await chooseFile(page, openAnother, named('synthetic-update.xer', laterVersion()));
-  await expect(facts(page).first()).toHaveText('Data date 23-Mar-26');
+  await expect(facts(page)).toContainText('Data date 23-Mar-26');
 
   expect(asked).toEqual([]);
   expect(errors).toEqual([]);
@@ -859,7 +1011,7 @@ test('a schedule of 50,000 activities draws only the rows in view, wherever it i
   await openTool(page);
   await chooseFile(page, chooseButton(page), named('generated.xer', generatedXer(activities)));
   await expect(table(page)).toHaveAttribute('aria-rowcount', String(rows + 1), { timeout: 60_000 });
-  await expect(facts(page).nth(1)).toHaveText('50,000 activities');
+  await expect(facts(page)).toContainText('50,000 activities');
   expect((await rowCells(page, 3))[0]).toBe(generatedActivityId(0));
 
   // A screenful and a little more, of 50,221 rows.

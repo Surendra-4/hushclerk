@@ -13,7 +13,7 @@ export class RuleError extends Error {
   readonly rule: number;
 
   constructor(rule: number, pattern: string, cause: unknown) {
-    super(`"${pattern}" is not a valid regular expression.`, { cause });
+    super(`“${pattern}” is not a valid regular expression.`, { cause });
     this.name = 'RuleError';
     this.rule = rule;
   }

@@ -1,0 +1,21 @@
+---
+import type { PageLink } from '../content/types';
+import Icon from './Icon.astro';
+
+interface Props {
+  links: readonly PageLink[];
+}
+
+const { links } = Astro.props;
+---
+
+<div class="link-list">
+  {
+    links.map(({ path, text }) => (
+      <a class="btn" data-size="lg" href={path}>
+        {text}
+        <Icon name="arrow-right" size={16} />
+      </a>
+    ))
+  }
+</div>

@@ -49,7 +49,7 @@ const MESSAGES: Record<ReportData['messages'], string> = {
 const ATTACHMENTS: Record<ReportData['attachments'], string> = {
   none: 'not saved as separate files',
   beside: 'saved next to their messages',
-  separate: 'saved under "Attachments"',
+  separate: 'saved under “Attachments”',
 };
 
 function count(value: number, noun: string): string {
@@ -109,7 +109,7 @@ export function reportText(data: ReportData): string {
     lines.push('', 'Not exported');
     data.failures.forEach((failure, index) => {
       const subject = oneLine(failure.subject);
-      const quoted = subject === '' ? '' : `"${subject}"`;
+      const quoted = subject === '' ? '' : `“${subject}”`;
       const known = [oneLine(failure.folder), failure.date, quoted, oneLine(failure.messageId)];
       const about = known.filter((part) => part !== '').join(', ');
       lines.push(`${index + 1}. ${oneLine(failure.item)}: ${about}`, `   Reason: ${failure.reason}`);

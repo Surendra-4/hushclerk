@@ -91,14 +91,17 @@
   block-size: 22rem;
 }
 
-/* Room for the header and three rows. */
-.kit-colour-table {
-  block-size: 9.5rem;
+.kit-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-control);
 }
 
-/* Room for the header and five rows. */
-.kit-waiting-table {
-  block-size: 14rem;
+/* Room for the header and three rows. */
+.kit-colour-table {
+  block-size: calc(4 * 2.25rem + 2px);
 }
 
 .kit-icons {

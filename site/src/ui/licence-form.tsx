@@ -21,6 +21,8 @@ export interface LicenceFormViewProps {
   report: Report;
   /** Start with the cursor in the key field. */
   focusKey: boolean;
+  /** How many lines of the key the field shows at once. 3 unless given. */
+  rows?: number;
   onEntry: (text: string) => void;
   onSubmit: () => void;
   onRemove: () => void;
@@ -34,6 +36,7 @@ export function LicenceFormView({
   refusal,
   report,
   focusKey,
+  rows = 3,
   onEntry,
   onSubmit,
   onRemove,
@@ -49,7 +52,7 @@ export function LicenceFormView({
         >
           <p>{licenceSentence(license, new Date())}</p>
           <p class="side-note">Key number {license.id}</p>
-          <div class="licence-form-actions">
+          <div class="notice-actions">
             <Button size="sm" variant="danger" icon="trash" onClick={onRemove}>
               Remove this key
             </Button>
@@ -69,7 +72,7 @@ export function LicenceFormView({
       >
         <TextArea
           value={entry}
-          rows={3}
+          rows={rows}
           autofocus={focusKey}
           spellcheck={false}
           autocomplete="off"
@@ -77,7 +80,7 @@ export function LicenceFormView({
           onInput={(event) => onEntry(event.currentTarget.value)}
         />
       </Field>
-      <div class="licence-form-actions">
+      <div class="toolbar">
         <Button variant="primary" busy={checking} disabled={entry.trim() === ''} onClick={onSubmit}>
           Use this key
         </Button>
@@ -89,13 +92,15 @@ export function LicenceFormView({
 export interface LicenceFormProps {
   /** Start with the cursor in the key field, as a dialog opened for the purpose should. */
   focusKey?: boolean;
+  /** How many lines of the key the field shows at once. 3 unless given. */
+  rows?: number;
 }
 
 /**
  * Where a visitor enters, checks and removes a licence key. The key is checked in the browser
  * against the public key built into the site, and the form says at once what it unlocks.
  */
-export function LicenceForm({ focusKey = false }: LicenceFormProps) {
+export function LicenceForm({ focusKey = false, rows }: LicenceFormProps) {
   const stored = useStoredLicence();
   const [entry, setEntry] = useState('');
   const [checking, setChecking] = useState(false);
@@ -128,6 +133,7 @@ export function LicenceForm({ focusKey = false }: LicenceFormProps) {
       refusal={refusal}
       report={report}
       focusKey={focusKey}
+      rows={rows}
       onEntry={setEntry}
       onSubmit={() => void submit()}
       onRemove={remove}

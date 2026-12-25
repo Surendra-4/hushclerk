@@ -15,8 +15,12 @@ export interface TableColumn {
 
 /** How much further in each level of the WBS begins, in rem. */
 const INDENT_STEP = 0.75;
-/** Where the name of an outermost band begins: after the cell's own padding and the arrow that opens the band. */
-const BAND_TEXT_INSET = 1.75;
+/** Where the table's text begins, in rem: in line with the bar over the table. */
+const EDGE = 1;
+/** The arrow that opens a band stands this much further out, since its mark is narrower than its button. */
+const ARROW_MARGIN = 0.125;
+/** The arrow's button and the gap after it. */
+const ARROW_WIDTH = 1.5;
 /** About the width of one character of an Activity ID at the table's text size, in rem. */
 const CHARACTER_WIDTH = 0.53;
 const CELL_PADDING = 0.5;
@@ -29,7 +33,7 @@ const DATE_WIDTH = 7;
 
 /** Where the arrow that opens a band begins, in rem from the edge of its cell. */
 export function arrowInset(level: number): number {
-  return level * INDENT_STEP + CELL_PADDING / 2;
+  return EDGE + level * INDENT_STEP - ARROW_MARGIN;
 }
 
 /**
@@ -37,7 +41,7 @@ export function arrowInset(level: number): number {
  * of the band it belongs to.
  */
 export function idInset(level: number): number {
-  return level < 1 ? CELL_PADDING : (level - 1) * INDENT_STEP + BAND_TEXT_INSET;
+  return level < 1 ? EDGE : arrowInset(level - 1) + ARROW_WIDTH;
 }
 
 /**
@@ -54,7 +58,7 @@ export function tableColumns(depth: number, longestId: number): TableColumn[] {
   return [
     { key: 'id', header: 'Activity ID', width: idWidth },
     // Narrow enough at its least that a WBS of four levels still shows its dates beside the chart in the widest workspace.
-    { key: 'name', header: 'Activity Name', width: { min: 9 } },
+    { key: 'name', header: 'Activity Name', width: { min: 8.5 } },
     { key: 'original', header: 'Original Duration', width: 4.25, align: 'end' },
     { key: 'remaining', header: 'Remaining Duration', width: 5, align: 'end' },
     { key: 'start', header: 'Start', width: DATE_WIDTH },

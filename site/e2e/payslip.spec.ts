@@ -221,6 +221,14 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   );
   expect(shown.slice(1)).toEqual(expected);
 
+  // The table is as tall as the rows it has room for: the last one in view is not cut, and has one line under it.
+  const cut = await page.getByRole('grid', { name: 'Who gets which pages' }).evaluate((element) => {
+    const head = element.querySelector('.grid-head')?.getBoundingClientRect().height ?? Number.NaN;
+    const row = element.querySelector('[data-row]')?.getBoundingClientRect().height ?? Number.NaN;
+    return { row, over: (element.clientHeight - head) % row };
+  });
+  expect(cut).toEqual({ row: 36, over: 0 });
+
   // Nothing is written while a page belongs to no one. The page is on show, to decide by.
   const splitButton = page.getByRole('button', { name: 'Split and download' });
   await expect(splitButton).toBeDisabled();
@@ -267,11 +275,16 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   }
   expect(await summaryRows(archive)).toEqual(await summaryRows(await openZip(built.zip)));
 
-  await expect(page.getByText('12 payslips', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download ZIP' })).toBeFocused();
+  await expect(page.getByText('payslips_Nov2026.zip was downloaded')).toBeVisible();
+  await expect(page.getByText('It holds 12 payslips and a summary sheet that lists them.', { exact: true })).toBeVisible();
+  await expect(splitButton).toBeFocused();
   const again = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download ZIP' }).click();
+  await page.getByRole('button', { name: 'Download again' }).click();
   expect((await again).suggestedFilename()).toBe('payslips_Nov2026.zip');
+
+  // Back at the start, the button that takes the next PDF is where to go on.
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(chooseFile(page)).toBeFocused();
   expect(errors).toEqual([]);
 });
 
@@ -352,7 +365,9 @@ test('passwords need a licence, and with one each payslip opens only with its ow
   await addBoth(page);
   await findAndDecide(page);
 
-  // Without a licence the switch shows what a licence adds, and the split stays free.
+  // The part that needs a licence is marked. Without one the switch shows what it adds, and the split stays free.
+  const mark = page.getByRole('complementary').getByText('Paid plan', { exact: true });
+  await expect(mark).toBeVisible();
   await lockSwitch(page).check();
   await expect(page.getByRole('heading', { name: 'A password on every payslip' })).toBeVisible();
   await expect(page.getByText('Splitting is free. A password on each payslip needs a paid plan.')).toBeVisible();
@@ -361,13 +376,14 @@ test('passwords need a licence, and with one each payslip opens only with its ow
 
   await enterLicence(page);
   await expect(page.getByRole('heading', { name: 'A password on every payslip' })).toHaveCount(0);
+  await expect(mark).toHaveCount(0);
   await expect(page.getByLabel('Password column').locator('option:checked')).toHaveText('PAN');
   await expect(page.getByText(`For ${NAMES[0]} (${IDS[0]}) the password is DX••••••••.`)).toBeVisible();
   await expect(page.getByText('12 payslips will be written, each locked with its employee’s password.')).toBeVisible();
 
   // The strongest setting: every file opens with its employee's PAN and with nobody else's.
   const strongest = await unpack(await split(page), testInfo, 'aes-256');
-  await expect(page.getByText('12 payslips, all locked', { exact: true })).toBeVisible();
+  await expect(page.getByText('It holds 12 payslips, all locked, and a summary sheet that lists them.', { exact: true })).toBeVisible();
   expect(entryNames(strongest.archive)).toEqual(['_summary.xlsx', ...built.files.map((file) => file.fileName)]);
   for (const file of built.files) {
     const path = join(strongest.dir, file.fileName);
@@ -431,7 +447,7 @@ test('a payslip that cannot be locked holds the split up until the visitor decid
   await expect(page.getByText('12 payslips will be written: 9 locked, 3 unlocked on purpose.')).toBeVisible();
 
   const { archive, dir } = await unpack(await split(page), testInfo, 'left-unlocked');
-  await expect(page.getByText('12 payslips, 9 locked', { exact: true })).toBeVisible();
+  await expect(page.getByText('It holds 12 payslips, 9 of them locked, and a summary sheet that lists them.', { exact: true })).toBeVisible();
   expect(entryNames(archive)).toEqual(['_summary.xlsx', ...built.files.map((file) => file.fileName)]);
   for (const file of built.files) {
     const path = join(dir, file.fileName);
@@ -463,7 +479,7 @@ test('a payslip that cannot be locked holds the split up until the visitor decid
   expect(summary.flat().join('\n')).not.toContain(UNREADABLE);
 
   // The list added again with every password in order: the split stands, and every file is locked.
-  await addFile(page, page.getByRole('button', { name: 'Choose another list' }), csvList(truth.rows, truth.headers));
+  await addFile(page, page.getByRole('button', { name: 'Open another list' }), csvList(truth.rows, truth.headers));
   await expect(page.getByText('12 payslips will be written, each locked with its employee’s password.')).toBeVisible();
   await expect(page.getByText('12 payslips found for 12 employees.', { exact: true })).toBeVisible();
   await expect(page.getByText('cannot be locked as the list stands')).toHaveCount(0);
@@ -498,27 +514,30 @@ test('a file that cannot be used is turned down in plain words, and the next one
   const errors = watchForErrors(page);
   const locked = testInfo.outputPath('locked.pdf');
   run('qpdf', ['--encrypt', 'open-me', 'owner', '256', '--', fixture('payroll.pdf'), locked]);
-  const another = page.getByRole('button', { name: 'Choose another PDF' });
+  const another = page.getByRole('button', { name: 'Open another PDF' });
   const listStep = page.getByRole('region', { name: 'Employee list' });
 
   await openTool(page);
 
   // The list before the PDF: nothing is taken, and the panel says what it waits for.
   await addFile(page, chooseFile(page), fixture('employees.xlsx'));
-  await expect(page.getByText('That is the employee list. Add the payroll PDF first')).toBeVisible();
+  const refusal = page.getByRole('alert');
+  await expect(refusal).toContainText('employees.xlsx is the employee list, which comes second.');
+  await expect(refusal).toContainText('Add the payroll PDF first');
 
   await addFile(page, chooseFile(page), fixture('scanned.pdf'));
-  await expect(page.getByText('This PDF is a scan: its pages are pictures of text')).toBeVisible();
+  await expect(page.getByText('scanned.pdf is a scan.')).toBeVisible();
+  await expect(page.getByText(/^Its pages are pictures of text/)).toBeVisible();
   await expect(listStep.getByText('This step opens once there is a payroll PDF that can be read.')).toBeVisible();
 
   await addFile(page, another, locked);
-  await expect(page.getByText('This PDF is protected with a password, so it cannot be read.')).toBeVisible();
+  await expect(page.getByText('locked.pdf is protected with a password.')).toBeVisible();
 
   await addFile(page, another, { name: 'cut-short.pdf', mimeType: 'application/pdf', buffer: readFileSync(fixture('payroll.pdf')).subarray(0, 9000) });
-  await expect(page.getByText('This PDF is damaged and cannot be read.')).toBeVisible();
+  await expect(page.getByText('cut-short.pdf is damaged and cannot be read.')).toBeVisible();
 
   await addFile(page, another, { name: 'letter.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Dear Sir or Madam') });
-  await expect(page.getByText('This file is not a PDF.')).toBeVisible();
+  await expect(page.getByText('letter.pdf is not a PDF.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find payslips' })).toBeDisabled();
 
   await addFile(page, another, fixture('payroll.pdf'));
@@ -526,16 +545,17 @@ test('a file that cannot be used is turned down in plain words, and the next one
 
   // A PDF is no employee list, and neither is an old Excel file.
   await addFile(page, chooseFile(page), fixture('payroll.pdf'));
-  await expect(listStep.getByText('That is a PDF. The employee list is an Excel workbook or a CSV file.')).toBeVisible();
-  await addFile(page, page.getByRole('button', { name: 'Choose another list' }), {
+  await expect(listStep.getByText('payroll.pdf is a PDF.')).toBeVisible();
+  await expect(listStep.getByText('The employee list is an Excel workbook or a CSV file.')).toBeVisible();
+  await addFile(page, page.getByRole('button', { name: 'Open another list' }), {
     name: 'staff.xls',
     mimeType: 'application/vnd.ms-excel',
     buffer: Buffer.from('not read at all'),
   });
-  await expect(listStep.getByText('This kind of file cannot be read as a list.')).toBeVisible();
+  await expect(listStep.getByText('staff.xls cannot be read as a list.')).toBeVisible();
 
   // A list without a header row: the columns are chosen by hand, and the split then works.
-  await addFile(page, page.getByRole('button', { name: 'Choose another list' }), {
+  await addFile(page, page.getByRole('button', { name: 'Open another list' }), {
     name: 'no-header.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from(truth.rows.map((row) => row.join(',')).join('\n'), 'utf8'),
@@ -618,7 +638,7 @@ test('three hundred payslips are found and written without freezing the page, an
     await page.getByRole('radio', { name: strength }).check();
     const download = await timed(strength, async () => {
       const caught = await split(page);
-      await expect(page.getByText('300 payslips, all locked', { exact: true })).toBeVisible({ timeout: 300_000 });
+      await expect(page.getByText('It holds 300 payslips, all locked, and a summary sheet that lists them.', { exact: true })).toBeVisible({ timeout: 300_000 });
       return caught;
     });
     const { archive, dir: written } = await unpack(download, testInfo, strength);

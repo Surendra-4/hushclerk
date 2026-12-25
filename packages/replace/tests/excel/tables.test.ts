@@ -18,9 +18,9 @@ describe('tables over shared strings', () => {
     ]);
     expect(issueMessages(report, 'left-unchanged')).toEqual([
       // E1 repeats the header text of A1, and C2 that of C1: one stored string each.
-      `"Acme Pvt Ltd" in Data!A1 and 1 more cell with the same text was left unchanged: ${HEADER}`,
-      `"Acme Pvt Ltd" in Data!C1 and 1 more cell with the same text was left unchanged: ${HEADER}`,
-      `"Acme Pvt Ltd" in Costs!A4 was left unchanged: ${TOTAL}`,
+      `“Acme Pvt Ltd” in Data!A1 and 1 more cell with the same text was left unchanged: ${HEADER}`,
+      `“Acme Pvt Ltd” in Data!C1 and 1 more cell with the same text was left unchanged: ${HEADER}`,
+      `“Acme Pvt Ltd” in Costs!A4 was left unchanged: ${TOTAL}`,
     ]);
     expect(report.issues.every((issue) => issue.severity === 'warning' && issue.part === STRINGS)).toBe(true);
   });
@@ -55,9 +55,9 @@ describe('tables over inline strings', () => {
       'cell | Costs!A2 | Acme Pvt Ltd -> Nova Technologies | x1',
     ]);
     expect(issueMessages(report, 'left-unchanged')).toEqual([
-      `"Acme Pvt Ltd" in Data!A1 was left unchanged: ${HEADER}`,
-      `"Acme Pvt Ltd" in Data!C1 was left unchanged: ${HEADER}`,
-      `"Acme Pvt Ltd" in Costs!A4 was left unchanged: ${TOTAL}`,
+      `“Acme Pvt Ltd” in Data!A1 was left unchanged: ${HEADER}`,
+      `“Acme Pvt Ltd” in Data!C1 was left unchanged: ${HEADER}`,
+      `“Acme Pvt Ltd” in Costs!A4 was left unchanged: ${TOTAL}`,
     ]);
   });
 

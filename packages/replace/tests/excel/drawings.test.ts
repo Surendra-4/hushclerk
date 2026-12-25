@@ -72,7 +72,7 @@ describe('text boxes and charts', () => {
       'chart | Sales: chart | Acme Pvt Ltd -> Nova Technologies | x1',
     ]);
     expect(issueMessages(result, 'left-unchanged')).toEqual([
-      '"Acme Pvt Ltd" in Sales!B1 was left unchanged: it is a table column header, and formulas and the table definition refer to it by name.',
+      '“Acme Pvt Ltd” in Sales!B1 was left unchanged: it is a table column header, and formulas and the table definition refer to it by name.',
     ]);
     expect(after.get(STRINGS)).toContain('<t xml:space="preserve">Acme Pvt Ltd revenue</t>');
     const chart = after.get(CHART);

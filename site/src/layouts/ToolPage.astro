@@ -1,9 +1,11 @@
 ---
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
-import type { Tool } from '../config/tools';
-import { pricesAreProvisional, provisionalLabel } from '../content/pricing';
-import { headings, offlineCheck, planFacts, seePlans, startFree } from '../content/shared';
+import PageLinks from '../components/PageLinks.astro';
+import { site } from '../config/site';
+import { type Tool, tools } from '../config/tools';
+import { currencies, provisionalLabel, startingPriceIsProvisional } from '../content/pricing';
+import { headings, inNewTab, offlineCheck, planFacts, seePlans, startFree } from '../content/shared';
 import type { ToolPageCopy } from '../content/types';
 import { StartingPrice } from '../ui/starting-price';
 import BaseLayout from './BaseLayout.astro';
@@ -15,6 +17,11 @@ interface Props {
 }
 
 const { tool, copy } = Astro.props;
+
+const related = copy.related ?? {
+  heading: headings.otherTools,
+  items: tools.filter(({ id }) => id !== tool.id).map(({ path, name }) => ({ path, text: name })),
+};
 ---
 
 <BaseLayout title={copy.meta.title} description={copy.meta.description} tool={tool.id}>
@@ -32,7 +39,7 @@ const { tool, copy } = Astro.props;
   <slot name="after-hero" />
 
   <section class="section" data-band>
-    <div class="container">
+    <div class="container" data-width="stage">
       <div class="section-head">
         <h2>{headings.steps}</h2>
       </div>
@@ -50,7 +57,7 @@ const { tool, copy } = Astro.props;
   </section>
 
   <section class="section">
-    <div class="container">
+    <div class="container" data-width="stage">
       <div class="split">
         <div class="panel">
           <h2>{headings.handles}</h2>
@@ -83,7 +90,7 @@ const { tool, copy } = Astro.props;
   </section>
 
   <section class="section" data-band>
-    <div class="container">
+    <div class="container" data-width="stage">
       <div class="section-head">
         <h2>{headings.audience}</h2>
       </div>
@@ -94,7 +101,7 @@ const { tool, copy } = Astro.props;
   </section>
 
   <section class="section" id="pricing">
-    <div class="container">
+    <div class="container" data-width="stage">
       <div class="price-box">
         <div class="price-side">
           <h2>{headings.free}</h2>
@@ -105,12 +112,30 @@ const { tool, copy } = Astro.props;
           <h2>{headings.paid}</h2>
           <p class="price-from">
             <StartingPrice />
-            {pricesAreProvisional && <span class="badge">{provisionalLabel}</span>}
+            {
+              currencies
+                .filter((currency) => startingPriceIsProvisional[currency])
+                .map((currency) => (
+                  <span class="badge" data-currency={currency}>
+                    {provisionalLabel}
+                  </span>
+                ))
+            }
           </p>
           <p>{copy.paid.text} {planFacts}</p>
           <div class="price-actions">
-            <a class="btn" data-variant="primary" href="/pricing/">{seePlans}</a>
-            <a class="btn" href="/pricing/#licence"><Icon name="key" size={16} />Enter a licence key</a>
+            {/* In a new tab: files opened in the tool above live in this one and must still be here afterwards. */}
+            <a class="btn" data-variant="primary" href="/pricing/" target="_blank" rel="noopener">
+              <Icon name="external" size={16} />{seePlans}<span class="sr-only"> {inNewTab}</span>
+            </a>
+            {/* A site without a public key cannot check a licence key, so it does not ask for one. */}
+            {
+              site.licensePublicKey !== '' && (
+                <a class="btn" href="/pricing/#licence" target="_blank" rel="noopener">
+                  <Icon name="external" size={16} />Enter a licence key<span class="sr-only"> {inNewTab}</span>
+                </a>
+              )
+            }
           </div>
         </div>
       </div>
@@ -118,7 +143,7 @@ const { tool, copy } = Astro.props;
   </section>
 
   <section class="section" data-band>
-    <div class="container">
+    <div class="container" data-width="stage">
       <div class="section-head">
         <h2>{headings.questions}</h2>
       </div>
@@ -126,25 +151,15 @@ const { tool, copy } = Astro.props;
     </div>
   </section>
 
-  {
-    copy.related !== undefined && (
-      <section class="section">
-        <div class="container">
-          <div class="section-head">
-            <h2>{copy.related.heading}</h2>
-          </div>
-          <div class="link-list">
-            {copy.related.items.map((link) => (
-              <a class="btn" data-size="lg" href={link.path}>
-                {link.text}
-                <Icon name="arrow-right" size={16} />
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-    )
-  }
+  <section class="section">
+    <div class="container" data-width="stage">
+      <div class="section-head">
+        <h2>{related.heading}</h2>
+      </div>
+      <PageLinks links={related.items} />
+    </div>
+  </section>
+
   <script>
     import '../scripts/whole-typeface';
   </script>

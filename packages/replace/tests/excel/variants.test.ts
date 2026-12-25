@@ -19,7 +19,7 @@ const EXPECTED = [
   'property | Document property: Company | Acme Pvt Ltd -> Nova Technologies | x1',
 ];
 const HEADER_ISSUE =
-  '"Acme Pvt Ltd" in Data!A1 was left unchanged: it is a table column header, and formulas and the table definition refer to it by name.';
+  '“Acme Pvt Ltd” in Data!A1 was left unchanged: it is a table column header, and formulas and the table definition refer to it by name.';
 const CHANGED = ['docProps/app.xml', 'xl/drawings/drawing1.xml', 'xl/sharedStrings.xml', 'xl/worksheets/sheet1.xml'];
 
 describe.each([

@@ -42,8 +42,8 @@ describe('the cells a PivotTable is built from', () => {
     const report = await scan(pivoted, [RENAME]);
     expect(issueMessages(report, 'left-unchanged')).toEqual(
       expect.arrayContaining([
-        `"Acme Pvt Ltd" in Summary!A1 and 1 more cell with the same text was left unchanged: ${FIELD}`,
-        `"Acme Pvt Ltd" in Summary!B1 and 39 more cells with the same text was left unchanged: ${FIELD}`,
+        `“Acme Pvt Ltd” in Summary!A1 and 1 more cell with the same text was left unchanged: ${FIELD}`,
+        `“Acme Pvt Ltd” in Summary!B1 and 39 more cells with the same text was left unchanged: ${FIELD}`,
       ]),
     );
     // The first row is fixed; the rows under it are data and still offered.

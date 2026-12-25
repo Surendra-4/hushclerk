@@ -1,17 +1,23 @@
 import { useState } from 'preact/hooks';
 import {
-  Badge,
   Button,
   Chip,
   DataGrid,
+  DownloadedNotice,
   Dropzone,
   Field,
   FileTypeTag,
   formatCount,
-  Progress,
+  LockBadge,
+  MainAction,
+  Outcome,
+  ProblemNotice,
+  RunningAction,
+  SegmentedField,
   Switch,
   TextInput,
   UnlockPanel,
+  WorkspaceBar,
 } from '..';
 import type { GridColumn } from '..';
 import { Section, Specimen } from './specimen';
@@ -71,27 +77,32 @@ export function WorkspaceGallery() {
   const [matchCase, setMatchCase] = useState(true);
   const [wholeWords, setWholeWords] = useState(false);
   const [footers, setFooters] = useState(true);
+  const [format, setFormat] = useState<'zip' | 'folder'>('zip');
+  const [state, setState] = useState<'running' | 'done'>('done');
 
   return (
     <Section title="A workspace">
       <Specimen
         title="The kit in place"
-        note="The layout classes from tool.css with the kit's components inside: the bar and the table in the main area, the settings and the one primary action in the side panel. Below 62rem the side panel drops under the table and the action sticks to the bottom of the screen."
+        note="The layout classes from tool.css with the kit's components inside: the bar, a note and the table in the main area; in the side panel the settings, at their end how the last job ended, and pinned under them the one filled button. Press it to see a job run. Below 62rem the side panel drops under the table and the button rides at the foot of the window."
       >
         <div class="workspace">
           <div class="workspace-main">
-            <div class="workspace-bar">
-              <h2>Preview</h2>
-              <Badge tone="accent">{formatCount(matches.length)} matches in 97 files</Badge>
-              <span class="toolbar-spacer" />
+            <WorkspaceBar title="97 files" facts={`${formatCount(matches.length)} matches`}>
               <Button size="sm" icon="plus">
                 Add files
               </Button>
               <Button size="sm" variant="ghost" icon="refresh">
                 Start over
               </Button>
+            </WorkspaceBar>
+            <div class="workspace-note">
+              <ProblemNotice
+                tone="warning"
+                problem={{ message: 'Signed lease.docx was left out.', advice: 'It has a password. Remove it in Word and add the file again.' }}
+              />
             </div>
-            <div class="kit-table">
+            <div class="workspace-table kit-table">
               <DataGrid label="Matches" columns={matchColumns} rows={matches} />
             </div>
           </div>
@@ -115,11 +126,28 @@ export function WorkspaceGallery() {
                 </div>
               </div>
               <div class="side-section">
-                <h3>Where to look</h3>
+                <div class="side-head">
+                  <h3>Where to look</h3>
+                  <LockBadge />
+                </div>
                 <Switch checked={footers} onChange={(event) => setFooters(event.currentTarget.checked)}>
                   Headers and footers
                 </Switch>
-                <Switch>Comments and notes</Switch>
+                <Switch hint="Speaker notes in PowerPoint, comments in Word and Excel.">Comments and notes</Switch>
+                <SegmentedField
+                  caption="Save as"
+                  label="How the files are saved"
+                  value={format}
+                  options={[
+                    { value: 'zip', label: 'One ZIP' },
+                    { value: 'folder', label: 'A folder' },
+                  ]}
+                  hint={format === 'zip' ? 'One file with every document in its folder.' : 'The documents one by one.'}
+                  onChange={setFormat}
+                />
+                <Button size="sm" icon="plus">
+                  Add a place
+                </Button>
               </div>
               <div class="side-section">
                 <h3>More files</h3>
@@ -131,15 +159,46 @@ export function WorkspaceGallery() {
                 text="The first 3 files are free. A paid plan covers every file in this job."
                 action={{ label: 'Download the first 3 files', onSelect: () => {} }}
               />
+              {state === 'done' && (
+                <Outcome>
+                  <DownloadedNotice
+                    fileName="updated-files.zip"
+                    text="It holds 412 replacements in 97 files, and changes.csv, which lists each one."
+                    onAgain={() => {}}
+                  />
+                </Outcome>
+              )}
             </div>
             <div class="side-actions">
-              <Progress label="Replacing" value={61} max={97} count="61 of 97 files" />
-              <Button variant="primary" size="lg" block icon="download">
-                Download ZIP
-              </Button>
-              <p class="side-note">412 matches in 97 files will be replaced. The originals are not changed.</p>
+              {state === 'running' ? (
+                <RunningAction label="Replacing" value={61} max={97} count="61 of 97 files" onCancel={() => setState('done')} />
+              ) : (
+                <MainAction
+                  icon="download"
+                  label="Replace and download"
+                  note="97 files will change. The originals stay as they are."
+                  onPress={() => setState('running')}
+                />
+              )}
             </div>
           </aside>
+        </div>
+      </Specimen>
+      <Specimen
+        title="The bar with more to say"
+        note="Facts too long for one line come in two parts. Beside the title they take two lines; where the bar is short of room they go under it, on a line of their own."
+      >
+        <div class="workspace-main">
+          <WorkspaceBar
+            fileName="School records.accdb"
+            title="School records.accdb"
+            facts="Access 2019 or later (.accdb),"
+            moreFacts="5 tables and 1 linked table"
+          >
+            <Button size="sm" icon="folder">
+              Open another file
+            </Button>
+          </WorkspaceBar>
         </div>
       </Specimen>
     </Section>

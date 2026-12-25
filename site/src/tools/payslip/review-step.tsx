@@ -119,7 +119,7 @@ export function ReviewStep() {
 
   return (
     <Step number={3} title="Check the split" state={waitingPages === 0 ? 'done' : 'open'} anchor={ANCHOR}>
-      <p class="payslip-found" role="status">
+      <p class="workspace-found" role="status">
         {reviewSentence(current, employees.value.length)}
       </p>
       {waitingPages > 0 && (
@@ -128,7 +128,7 @@ export function ReviewStep() {
             Nothing is written until {waitingPages === 1 ? 'it is' : 'each of them is'} given to an employee or left
             out. Choose its row, read the page under the table, and decide.
           </p>
-          <div class="payslip-notice-actions">
+          <div class="notice-actions">
             <Button size="sm" onClick={leaveOutUndecided}>
               {waitingPages === 1 ? 'Leave it out' : `Leave all ${formatCount(waitingPages)} out`}
             </Button>
@@ -141,16 +141,21 @@ export function ReviewStep() {
         </Notice>
       )}
       <div class="payslip-review-tools">
-        <Chip pressed={onlyFlagged.value} disabled={flagged === 0} onClick={() => setOnlyFlagged(!onlyFlagged.value)}>
+        <Chip
+          pressed={onlyFlagged.value}
+          count={flagged}
+          disabled={flagged === 0}
+          onClick={() => setOnlyFlagged(!onlyFlagged.value)}
+        >
           Needs a look
-          <Badge>{formatCount(flagged)}</Badge>
         </Chip>
       </div>
-      <div class="payslip-table" style={{ blockSize: `calc(${Math.min(shown.length, ROWS_IN_VIEW) + 1} * 2.25rem + 2px)` }}>
+      <div class="fitted-table payslip-table">
         <DataGrid
           label="Who gets which pages"
           columns={gridColumns()}
           rows={shown}
+          rowsInView={ROWS_IN_VIEW}
           selected={selected === -1 ? null : selected}
           onSelect={(index) => selectRow(shown[index].key)}
         />

@@ -16,7 +16,7 @@ const NO_MATCHES = 'No matches were found in this file.';
 
 /** In the engine's own form for text it leaves alone, so that the report reads as one list. */
 const switchedOff = (match: Match): string =>
-  `"${match.found}" in ${match.where.label} was left unchanged: it was switched off in the preview.`;
+  `“${match.found}” in ${match.where.label} was left unchanged: it was switched off in the preview.`;
 
 /** What is known about one file when a job ends. */
 export interface FileFate {

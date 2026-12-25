@@ -1,3 +1,5 @@
+import { FREE_ROWS_PER_TABLE } from '../tools/access/export-plan';
+import { formatCount } from '../ui/format-count';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /access-to-excel/. */
@@ -93,11 +95,11 @@ export const accessToExcel: ToolPageCopy = {
     },
   ],
   free: {
-    summary: 'Viewing',
+    summary: `Look through every table, and export up to ${formatCount(FREE_ROWS_PER_TABLE)} rows of each`,
     text: 'Open any database, see every table with its number of rows, and look through the rows.',
   },
   paid: {
-    summary: 'Full export of big databases',
+    summary: 'Export a big database in full',
     text: 'A paid plan exports a big database in full, to Excel or CSV.',
   },
   labels: {

@@ -19,15 +19,15 @@ export const KINDS: Record<MailKind, KindProfile> = {
     accept: ['.olm'],
     multiple: false,
     folders: false,
-    dropLabel: 'Drop an archive to open it',
+    dropLabel: 'Drop an .olm file to open it',
     openAnother: 'Open another file',
   },
   mbox: {
     accept: ['.mbox'],
     multiple: true,
     folders: false,
-    dropLabel: 'Drop an .mbox file to open it',
-    openAnother: 'Open another file',
+    dropLabel: 'Drop .mbox files to open them',
+    openAnother: 'Open other files',
   },
   messages: {
     accept: ['.msg', '.eml'],

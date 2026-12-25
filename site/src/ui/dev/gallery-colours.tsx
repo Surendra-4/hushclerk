@@ -59,6 +59,7 @@ export function ColourGallery() {
               product={tool.id}
               title="With a paid plan"
               text="The whole job, in one go."
+              onSale={{ USD: true, INR: true }}
               stored={{ license: null, expired: false, available: true }}
             />
           </div>

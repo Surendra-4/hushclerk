@@ -7,9 +7,11 @@ import { readSpreadsheet } from '@odt/sheets';
 import { createZip, openZip } from '@odt/zip';
 import type { ZipArchive } from '@odt/zip';
 import type { Download, FileChooser, Locator, Page } from '@playwright/test';
-import { freeFileLimit } from '../src/content/pricing';
-import { seePlans } from '../src/content/shared';
+import { batchReplace } from '../src/content/batch-replace';
+import { buyLabel, freeFileLimit, offers } from '../src/content/pricing';
+import { inNewTab, seePlans } from '../src/content/shared';
 import { foundSentence, replacedSentence } from '../src/tools/replace/words';
+import { plansNotOnSale } from '../src/ui/licence-words';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
 
@@ -129,6 +131,13 @@ async function preview(page: Page, sentence: string): Promise<void> {
   await expect(page.getByText(sentence, { exact: true })).toBeVisible();
 }
 
+/** Whether the pricing page has anything to buy for this visitor, which depends on the addresses the build was given. */
+async function sellsPlans(page: Page): Promise<boolean> {
+  await page.goto('/pricing/');
+  const links = offers.map((offer) => page.getByRole('link', { name: buyLabel(offer) }));
+  return (await Promise.all(links.map((link) => link.count()))).some((count) => count > 0);
+}
+
 /** The folder that stands in for the one a visitor would pick in the browser's folder dialog. */
 const SAVE_FOLDER = 'Updated files';
 
@@ -173,7 +182,7 @@ test('a job goes from files to a checked download', async ({ page }) => {
   await addFiles(page, page.getByRole('button', { name: 'Choose files' }), sources.map(fixture));
   await expect(page.getByRole('heading', { name: '3 files' })).toBeVisible();
 
-  // What is not a current Office file is listed with the reason it is skipped.
+  // What is not a current Office file is listed with the reason it is left out.
   await page.getByRole('button', { name: 'Add more' }).click();
   await addFiles(page, page.getByRole('menuitem', { name: 'Files' }), [
     { name: 'Read me.txt', mimeType: 'text/plain', buffer: Buffer.from('Acme Pvt Ltd') },
@@ -181,7 +190,7 @@ test('a job goes from files to a checked download', async ({ page }) => {
   ]);
   await expect(page.getByRole('heading', { name: '5 files' })).toBeVisible();
   const toCheck = page.getByRole('region', { name: 'Things to check' });
-  await expect(toCheck.getByText('This is not a Word, PowerPoint or Excel file, so it is skipped.')).toBeVisible();
+  await expect(toCheck.getByText('This is not a Word, PowerPoint or Excel file, so it is left out.')).toBeVisible();
   await expect(toCheck.getByText(/in the \.doc format, which cannot be changed here/)).toBeVisible();
 
   // No usable rule yet: the preview says what it is waiting for.
@@ -217,6 +226,8 @@ test('a job goes from files to a checked download', async ({ page }) => {
   await page.getByRole('button', { name: 'Replace and download' }).click();
   const archive = await openDownload(await downloading);
   await expect(page.getByRole('status').filter({ hasText: replacedSentence(matchCount - 1, 3) }).first()).toBeVisible();
+  // The button that was pressed gave way to the progress of the job, and has the focus again when it is back.
+  await expect(page.getByRole('button', { name: 'Replace and download' })).toBeFocused();
 
   // The archive holds the three changed files and the two reports.
   expect(entryNames(archive)).toEqual([...paths, 'changes.csv', 'not-changed.csv']);
@@ -238,16 +249,30 @@ test('a job goes from files to a checked download', async ({ page }) => {
   const notChanged = await reportLines(archive, 'not-changed.csv', ['File', 'Reason']);
   expect(notChanged).toContainEqual([
     paths[0],
-    `"${kept.found}" in ${kept.where.label} was left unchanged: it was switched off in the preview.`,
+    `“${kept.found}” in ${kept.where.label} was left unchanged: it was switched off in the preview.`,
   ]);
-  expect(notChanged).toContainEqual(['Read me.txt', 'This is not a Word, PowerPoint or Excel file, so it is skipped.']);
+  expect(notChanged).toContainEqual(['Read me.txt', 'This is not a Word, PowerPoint or Excel file, so it is left out.']);
   expect(notChanged.filter(([file]) => file === 'Old price list.doc')).toHaveLength(1);
   for (const { message } of reports[1].issues) expect(notChanged).toContainEqual([paths[1], message]);
 
-  // "Download ZIP" hands over the same archive again.
+  // "Download again" hands over the same archive.
   const again = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download ZIP' }).click();
+  await page.getByRole('button', { name: 'Download again' }).click();
   expect(entryNames(await openDownload(await again))).toEqual(entryNames(archive));
+
+  // The switch for the unchanged files packs the ZIP anew, with nothing replaced again, and keeps the focus.
+  const downloadAgain = page.getByRole('button', { name: 'Download again' });
+  const whole = page.getByRole('switch', { name: /^Include the unchanged files too/ });
+  await whole.focus();
+  await page.keyboard.press('Space');
+  await expect(whole).toBeChecked();
+  await expect(downloadAgain).toBeEnabled();
+  await expect(whole).toBeFocused();
+  const repacked = page.waitForEvent('download');
+  await downloadAgain.click();
+  expect(entryNames(await openDownload(await repacked))).toEqual(expect.arrayContaining([...paths, 'Read me.txt']));
+  await whole.uncheck();
+  await expect(downloadAgain).toBeEnabled();
 
   // "Save to a folder" writes the same files, one by one, into the folder the visitor picks. A
   // browser that cannot let them pick one is not offered the button.
@@ -283,6 +308,7 @@ test('more files than the free limit need a licence, and the first ones go throu
   const reports = await scannedFixtures(FOLDER_FILES, rules);
   const changing = FOLDER_FILES.filter((_, index) => reports[index].matches.length > 0);
   expect(changing.length).toBeGreaterThan(freeFileLimit);
+  const selling = await sellsPlans(page);
 
   await page.goto('/batch-replace/');
   await addFiles(page, page.getByRole('button', { name: 'Choose a folder' }), FOLDER);
@@ -294,13 +320,22 @@ test('more files than the free limit need a licence, and the first ones go throu
 
   // Previewing was free. Replacing this many files is not, and the panel says how many there are.
   await page.getByRole('button', { name: 'Replace and download' }).click();
-  await expect(page.getByRole('heading', { name: `This job changes ${changing.length} files` })).toBeVisible();
-  // The way to the pricing page leads the panel, and takes the focus from the button that has gone.
-  const settings = page.getByRole('complementary', { name: 'Changes and options' });
-  await expect(settings.getByRole('link', { name: seePlans })).toBeFocused();
+  const panel = page
+    .getByRole('complementary', { name: 'Changes and options' })
+    .getByRole('group', { name: `This job changes ${changing.length} files` });
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveAccessibleDescription(batchReplace.labels.unlockPrompt);
+  // The focus goes from the button that has gone to what leads the panel: the way to the plans, or
+  // the part that is free while there is no plan to buy. The group's name says why it is there.
+  const plans = panel.getByRole('link', { name: `${seePlans} ${inNewTab}`, exact: true });
+  const free = panel.getByRole('button', { name: `Download the first ${freeFileLimit} files` });
+  await expect(selling ? plans : free).toBeFocused();
+  await expect(plans).toHaveAttribute('target', '_blank');
+  await expect(plans).toHaveAttribute('rel', 'noopener');
+  await expect(panel.getByText(plansNotOnSale).filter({ visible: true })).toHaveCount(selling ? 0 : 1);
 
   const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: `Download the first ${freeFileLimit} files` }).click();
+  await free.click();
   const archive = await openDownload(await downloading);
   const first = changing.slice(0, freeFileLimit);
   expect(entryNames(archive)).toEqual([...first, 'changes.csv', 'not-changed.csv']);
@@ -375,12 +410,12 @@ test('a check that runs away is cancelled, and the tool carries on', async ({ pa
   await page.getByRole('button', { name: 'Preview changes' }).click();
   await expect(page.getByText(`${total - 1} of ${total} files`)).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByText('1 file has not been checked. Preview again to check it.')).toBeVisible();
+  await expect(page.getByText('1 file has not been checked')).toBeVisible();
 
   // A pattern that cannot be read is flagged where it is typed, and holds the preview back.
   const find = page.getByLabel('Find', { exact: true }).first();
   await find.fill('Acme (Pvt');
-  await expect(page.getByText('"Acme (Pvt" is not a valid regular expression.')).toBeVisible();
+  await expect(page.getByText('“Acme (Pvt” is not a valid regular expression.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preview again' })).toBeDisabled();
 
   // With a plain phrase in its place, every file is checked: no worker is still caught in the pattern.
@@ -437,7 +472,7 @@ test('changes and options are remembered between visits, files are not', async (
 
   // "Start over" empties the job and brings the drop panel back.
   await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(page.getByRole('button', { name: 'Choose files' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose files' })).toBeFocused();
   await expect(page.getByRole('heading', { name: '2 files', exact: true })).toHaveCount(0);
 
   // On the next visit the list of changes and the options are as they were left.

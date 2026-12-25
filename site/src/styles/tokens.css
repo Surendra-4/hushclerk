@@ -47,6 +47,10 @@
   --text-2xl: 1.75rem;
   --text-3xl: clamp(2rem, 1.35rem + 2.6vw, 3rem);
   --text-4xl: clamp(2.25rem, 1.3rem + 3.8vw, 3.5rem);
+  /* The amount on a plan card, and nothing else: on a phone, in three narrow cards, in three wide ones. */
+  --text-price-sm: 3rem;
+  --text-price-md: 3.5rem;
+  --text-price-lg: 4.5rem;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -119,6 +123,8 @@
   --accent-hover: color-mix(in oklab, var(--accent), black 12%);
   --accent-press: color-mix(in oklab, var(--accent), black 22%);
   --accent-soft: color-mix(in oklab, var(--accent) 8%, white);
+  /* A flat block on Accent Soft that stands where a button will be: one step deeper than its ground. */
+  --accent-sunk: color-mix(in oklab, var(--accent) 14%, white);
   --accent-line: color-mix(in oklab, var(--accent) 30%, white);
   /* Text in the accent colour on the soft accent ground, at 4.5:1 or better. */
   --accent-ink: color-mix(in oklab, var(--accent), black 18%);

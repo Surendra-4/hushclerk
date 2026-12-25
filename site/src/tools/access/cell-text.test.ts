@@ -56,7 +56,7 @@ describe('cellText', () => {
   });
 
   it('shows a date so that it reads the same in every country', () => {
-    expect(cellText(stored(1996, 7, 4), 'date-time')).toBe('04 Jul 1996');
+    expect(cellText(stored(1996, 7, 4), 'date-time')).toBe('4 Jul 1996');
     expect(cellText(stored(2011, 12, 25), 'date-time')).toBe('25 Dec 2011');
   });
 
@@ -67,8 +67,8 @@ describe('cellText', () => {
   });
 
   it('shows dates from before 1970, where the count of milliseconds is negative', () => {
-    expect(cellText(stored(1850, 5, 1), 'date-time')).toBe('01 May 1850');
-    expect(cellText(stored(1850, 5, 1, 6), 'date-time')).toBe('01 May 1850 06:00:00');
+    expect(cellText(stored(1850, 5, 1), 'date-time')).toBe('1 May 1850');
+    expect(cellText(stored(1850, 5, 1, 6), 'date-time')).toBe('1 May 1850 06:00:00');
   });
 
   it('shows a time without a date as the engine gives it', () => {

@@ -564,7 +564,7 @@ describe('text left unchanged', () => {
       {
         code: 'left-unchanged',
         severity: 'warning',
-        message: '"Acme" in Sheet1!B2 was left unchanged: it is a table header that formulas refer to by name.',
+        message: '“Acme” in Sheet1!B2 was left unchanged: it is a table header that formulas refer to by name.',
         part: 'part.xml',
       },
     ]);

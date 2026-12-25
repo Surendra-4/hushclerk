@@ -71,21 +71,3 @@ export function logLine(index: number): LogLine {
     change: pick(logChanges, index * 3 + Math.floor(index / 5)),
   };
 }
-
-export interface SampleFile {
-  name: string;
-  size: string;
-  /** How many matches the tool found, for a file it could read. */
-  matches?: number;
-  /** Why the tool left the file out. */
-  reason?: string;
-}
-
-export const sampleFiles: readonly SampleFile[] = [
-  { name: 'Employment contract - template.docx', size: '48 KB', matches: 14 },
-  { name: 'Board pack Q3.pptx', size: '3.1 MB', matches: 9 },
-  { name: 'Price list 2026.xlsx', size: '212 KB', matches: 37 },
-  { name: 'Staff handbook.docx', size: '1.4 MB', matches: 0 },
-  { name: 'Old letterhead.doc', size: '64 KB', reason: 'Older .doc format' },
-  { name: 'Signed lease.pdf', size: '880 KB', reason: 'Not an Office file' },
-];

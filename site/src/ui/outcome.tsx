@@ -1,0 +1,59 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { Button } from './button';
+import { bringIntoView } from './into-view';
+import { Notice } from './notice';
+
+export interface OutcomeProps {
+  /** One notice. */
+  children: ComponentChildren;
+}
+
+/** How the last job ended, said at the end of the settings and brought into view when it appears. */
+export function Outcome({ children }: OutcomeProps) {
+  const outcome = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (outcome.current !== null) bringIntoView(outcome.current);
+  }, []);
+  return (
+    <div ref={outcome} class="side-outcome">
+      {children}
+    </div>
+  );
+}
+
+export interface DownloadedNoticeProps {
+  /** The name the file was saved under. */
+  fileName: string;
+  /** False when the file holds less than was asked for, which the notice then says in yellow. True unless given. */
+  whole?: boolean;
+  /** What the file holds, in a sentence, and one more for each thing that is missing from it. */
+  text: string;
+  onAgain: () => void;
+  /** True while the file is being put together anew, and there is none to hand over. */
+  rebuilding?: boolean;
+  /** Another way to have the same files: a small button. */
+  children?: ComponentChildren;
+}
+
+/** The end of every job that hands over a file: which file, what it holds, and the file once more. */
+export function DownloadedNotice({
+  fileName,
+  whole = true,
+  text,
+  onAgain,
+  rebuilding = false,
+  children,
+}: DownloadedNoticeProps) {
+  return (
+    <Notice tone={whole ? 'success' : 'warning'} title={`${fileName} was downloaded`}>
+      <p>{text}</p>
+      <div class="notice-actions">
+        <Button size="sm" icon="download" disabled={rebuilding} onClick={onAgain}>
+          Download again
+        </Button>
+        {children}
+      </div>
+    </Notice>
+  );
+}

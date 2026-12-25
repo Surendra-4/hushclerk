@@ -1,10 +1,22 @@
-import { Button } from '../../ui/button';
 import { useLicence } from '../../ui/licence-store';
-import { Notice } from '../../ui/notice';
-import { Segmented } from '../../ui/segmented';
-import { LockBadge } from './lock-badge';
-import { askToUnlock, chooseExportFormat, comparison, exportFormat, exportSchedule, exporting, paperSize } from './store';
+import { LockBadge } from '../../ui/lock-badge';
+import { MainAction } from '../../ui/main-action';
+import { DownloadedNotice, Outcome } from '../../ui/outcome';
+import { ProblemNotice } from '../../ui/problem-notice';
+import { SegmentedField } from '../../ui/segmented';
+import {
+  askToUnlock,
+  chooseExportFormat,
+  comparison,
+  downloadAgain,
+  exportFormat,
+  exportSchedule,
+  exporting,
+  paperSize,
+  unlockAsked,
+} from './store';
 import type { ExportFormat, PaperSize } from './store';
+import { UnlockSlot } from './unlock-slot';
 
 const FORMATS: readonly { value: ExportFormat; label: string }[] = [
   { value: 'xlsx', label: 'Excel workbook' },
@@ -43,23 +55,28 @@ export function ExportSection() {
 
   return (
     <section class="side-section">
-      <div class="xer-section-head">
+      <div class="side-head">
         <h3>Export</h3>
         {!unlocked && <LockBadge />}
       </div>
-      <div class="xer-export">
-        <Segmented label="Export as" value={format} options={FORMATS} onChange={chooseExportFormat} />
-        {format === 'pdf' && (
-          <Segmented
-            label="Paper size"
-            value={paperSize.value}
-            options={PAPERS}
-            onChange={(value) => {
-              paperSize.value = value;
-            }}
-          />
-        )}
-      </div>
+      <SegmentedField
+        caption="Format"
+        label="File format"
+        value={format}
+        options={FORMATS}
+        onChange={chooseExportFormat}
+      />
+      {format === 'pdf' && (
+        <SegmentedField
+          caption="Paper"
+          label="Paper size"
+          value={paperSize.value}
+          options={PAPERS}
+          onChange={(value) => {
+            paperSize.value = value;
+          }}
+        />
+      )}
       {contents(format, comparison.value.kind === 'done').map((sentence) => (
         <p key={sentence} class="side-note">
           {sentence}
@@ -69,29 +86,44 @@ export function ExportSection() {
   );
 }
 
-/** The one action pinned under the side panel: the schedule as a file to keep. It needs a licence. */
-export function ExportActions() {
-  const { unlocked } = useLicence('xer');
+/** How the last export ended: the file that was downloaded and what it holds, or why there is none. */
+export function ExportOutcome() {
   const state = exporting.value;
+  if (state.kind !== 'done' && state.kind !== 'failed') return null;
+  return (
+    <Outcome>
+      {state.kind === 'done' ? (
+        <DownloadedNotice fileName={state.fileName} text={state.holds} onAgain={downloadAgain} />
+      ) : (
+        <ProblemNotice problem={state.problem} />
+      )}
+    </Outcome>
+  );
+}
+
+export interface ExportActionsProps {
+  /** Said in the unlock panel: what is free and what a plan covers. */
+  unlockPrompt: string;
+}
+
+/**
+ * The one action pinned under the side panel: the schedule as a file to keep. It needs a licence:
+ * pressed without one, it gives way to the unlock panel until another format is chosen.
+ */
+export function ExportActions({ unlockPrompt }: ExportActionsProps) {
+  const { unlocked } = useLicence('xer');
 
   return (
     <div class="side-actions">
-      <Button
-        variant="primary"
-        block
-        icon={unlocked ? 'download' : 'lock'}
-        busy={state.kind === 'running'}
-        onClick={() => (unlocked ? void exportSchedule() : askToUnlock('export'))}
-      >
-        {exportFormat.value === 'pdf' ? 'Download PDF' : 'Download Excel workbook'}
-      </Button>
-      <p class="side-note" role="status">
-        {state.kind === 'done' ? `Downloaded ${state.fileName}.` : ''}
-      </p>
-      {state.kind === 'failed' && (
-        <Notice tone="danger" title={state.problem.message}>
-          <p>{state.problem.advice}</p>
-        </Notice>
+      {!unlocked && unlockAsked.value === 'export' ? (
+        <UnlockSlot control="export" text={unlockPrompt} />
+      ) : (
+        <MainAction
+          icon={unlocked ? 'download' : 'lock'}
+          label={exportFormat.value === 'pdf' ? 'Download PDF' : 'Download Excel workbook'}
+          busy={exporting.value.kind === 'running'}
+          onPress={() => (unlocked ? void exportSchedule() : askToUnlock('export'))}
+        />
       )}
     </div>
   );

@@ -22,7 +22,7 @@ function Mark({ entry }: { entry: TableEntry }) {
   if (entry.kind === 'linked') return <Badge>Linked</Badge>;
   if (entry.kind === 'unreadable') return <Badge tone="warning">Damaged</Badge>;
   return (
-    <span class="access-table-count">
+    <span class="pick-count">
       {formatCount(entry.table.rowCount)}
       <span class="sr-only">{entry.incomplete ? ' rows, some are missing' : ' rows'}</span>
     </span>
@@ -85,13 +85,13 @@ export function TableList({ entries, selected, onSelect }: TableListProps) {
           <div
             key={entry.name}
             id={optionId(index)}
-            class="access-table-item"
+            class="pick-item"
             role="option"
             aria-selected={entry.name === selected}
             onClick={() => onSelect(entry.name)}
           >
             <Icon name={iconOf(entry)} size={16} />
-            <span class="access-table-name" title={entry.name}>
+            <span class="pick-name" title={entry.name}>
               {entry.name}
             </span>
             <Mark entry={entry} />
@@ -113,7 +113,7 @@ function optionText(entry: TableEntry): string {
 /** The same choice as the browser's own drop-down, which stands in for the list on a narrow screen. */
 export function TablePick({ entries, selected, onSelect }: TableListProps) {
   return (
-    <div class="access-table-pick">
+    <div class="workspace-pick access-pick">
       <Field label="Table">
         <Select value={selected} onChange={(event) => onSelect(event.currentTarget.value)}>
           {entries.map((entry) => (

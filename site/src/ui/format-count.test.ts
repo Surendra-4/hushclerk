@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { counted, formatCount } from './format-count';
+import { counted, formatCount, listed } from './format-count';
 
 it('groups thousands with commas', () => {
   expect(formatCount(1204)).toBe('1,204');
@@ -25,4 +25,12 @@ it('takes the plural as given where adding an s is not enough', () => {
   expect(counted(1204, 'match', 'matches')).toBe('1,204 matches');
   expect(counted(1, 'table has', 'tables have')).toBe('1 table has');
   expect(counted(2, 'table has', 'tables have')).toBe('2 tables have');
+});
+
+it('lists up to three names and counts the rest', () => {
+  expect(listed([])).toBe('');
+  expect(listed(['A'])).toBe('A');
+  expect(listed(['A', 'B'])).toBe('A and B');
+  expect(listed(['A', 'B', 'C'])).toBe('A, B and C');
+  expect(listed(['A', 'B', 'C', 'D', 'E'])).toBe('A, B, C and 2 more');
 });

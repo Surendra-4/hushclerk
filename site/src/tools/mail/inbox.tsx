@@ -1,6 +1,6 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
 import { useEffect, useRef } from 'preact/hooks';
-import { Button, counted, FileTypeTag, Notice, PageDropTarget } from '../../ui';
+import { Button, counted, Notice, PageDropTarget, WorkspaceBar } from '../../ui';
 import { markAccepted } from '../../ui/intake';
 import { ExportPanel } from './export-panel';
 import { FolderPick, FolderTree } from './folder-tree';
@@ -51,31 +51,27 @@ export function Inbox({ store, stage, unlockPrompt }: InboxProps) {
     <div ref={workspace} class="workspace mail-workspace" data-view={reading.kind === 'none' ? 'list' : 'message'}>
       <PageDropTarget accept={kind.accept} label={kind.dropLabel} onFiles={store.takeFiles} />
       <section class="workspace-main" aria-label={source.name}>
-        <div class="workspace-bar">
-          {/* Several files have no one name to read a type from. */}
-          {/\.[a-z0-9]+$/i.test(source.name) && <FileTypeTag fileName={source.name} />}
-          <h2 class="mail-bar-name" title={source.name}>
-            {source.name}
-          </h2>
-          <span class="mail-bar-facts">
-            {formatBytes(source.size)}, {messages(mail.messageCount)}
-          </span>
-          <span class="toolbar-spacer" />
+        <WorkspaceBar
+          // Several files have no one name to read a type from.
+          fileName={/\.[a-z0-9]+$/i.test(source.name) ? source.name : undefined}
+          title={source.name}
+          facts={`${formatBytes(source.size)}, ${messages(mail.messageCount)}`}
+        >
           <Button size="sm" icon="folder" onClick={() => void openAnother()}>
             {kind.openAnother}
           </Button>
-        </div>
+        </WorkspaceBar>
         {leftOut.length > 0 && (
-          <div class="mail-note">
-            <Notice title={`${counted(leftOut.length, 'file was', 'files were')} left out`}>
+          <div class="workspace-note">
+            <Notice tone="warning" title={`${counted(leftOut.length, 'file was', 'files were')} left out`}>
               <LeftOut files={leftOut} />
             </Notice>
           </div>
         )}
-        <div class="mail-panes" data-folders={flat ? 'none' : undefined}>
+        <div class="workspace-panes mail-panes" data-folders={flat ? 'none' : undefined}>
           {!flat && <FolderTree folders={mail.folders} current={folderId} onChoose={store.showFolder} />}
           {!flat && <FolderPick folders={mail.folders} current={folderId} onChoose={store.showFolder} />}
-          <MessageList store={store} folderCount={folder?.messageCount ?? 0} flat={flat} />
+          <MessageList store={store} folderCount={folder?.messageCount ?? 0} />
           <MessagePane store={store} reading={reading} onBack={backToList} />
         </div>
       </section>

@@ -9,6 +9,9 @@ const planNames: Record<LicensePlan, string> = {
   week: '7-day pass',
 };
 
+/** Said where the free part of a tool ends, for as long as no plan can be bought in the visitor's currency. */
+export const plansNotOnSale = 'Plans are not on sale yet.';
+
 /** Said wherever a key could be entered on a page that cannot check one. */
 export const licencesUnavailable = 'Paid unlocks are not available here: this page cannot check licence keys.';
 
@@ -57,7 +60,7 @@ export function otherToolSentence(license: License): string {
 export function refusalSentence(reason: LicenseErrorCode, license: License | null): string {
   switch (reason) {
     case 'malformed':
-      return 'This is not a whole licence key. A key starts with "ODT1." and runs on as one long line of letters and digits. Copy all of it and paste it again.';
+      return 'This is not a whole licence key. A key starts with “ODT1.” and runs on as one long line of letters and digits. Copy all of it and paste it again.';
     case 'bad-signature':
       return 'This key was not issued for this site, or part of it has changed on the way. Copy it again from the message it came in.';
     case 'expired':

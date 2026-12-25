@@ -4,7 +4,12 @@ import { SIGNATURE_LENGTH } from './ecdsa';
 import { LicenseError, malformed } from './license-error';
 import { decodePayload, encodePayload } from './payload';
 
-/** Names the format and its version: a change to the payload or the signature gets a new prefix. */
+/**
+ * Names the format and its version. A change to how the payload is written or signed gets a new
+ * prefix. A new plan or product does not, because it is only a new name in the same payload: a site
+ * built before that name was added turns the key down as 'malformed', like one that is not whole. So
+ * put the new site online before you hand out the first key that uses the name.
+ */
 const PREFIX = 'ODT1';
 
 /**

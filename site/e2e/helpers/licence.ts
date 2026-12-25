@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { PLAN_DAYS } from '@odt/license';
 import type { License, LicenseKeyPair, LicensePlan, ProductId } from '@odt/license';
 import { mintLicenseKey } from '@odt/license/mint';
 
@@ -10,14 +11,6 @@ import { mintLicenseKey } from '@odt/license/mint';
 export const testKeyFile = fileURLToPath(new URL('../../.tmp/test-licence-keys.json', import.meta.url));
 
 const DAY = 86_400;
-
-/** How long each plan runs, in seconds. A lifetime licence has no end. */
-const planLength: Record<LicensePlan, number | null> = {
-  lifetime: null,
-  year: 365 * DAY,
-  month: 30 * DAY,
-  week: 7 * DAY,
-};
 
 /**
  * A licence key that the site under test accepts, for the given tools ('all' for every tool).
@@ -31,13 +24,12 @@ export async function mintTestLicence(
 ): Promise<string> {
   const { privateKey } = JSON.parse(await readFile(testKeyFile, 'utf8')) as LicenseKeyPair;
   const issuedAt = Math.floor(bought.getTime() / 1000);
-  const length = planLength[plan];
   const license: License = {
     id: 'TEST-0001',
     products,
     plan,
     issuedAt,
-    expiresAt: length === null ? null : issuedAt + length,
+    expiresAt: plan === 'lifetime' ? null : issuedAt + PLAN_DAYS[plan] * DAY,
   };
   return mintLicenseKey(privateKey, license);
 }

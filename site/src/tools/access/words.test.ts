@@ -77,9 +77,9 @@ describe('formatHint', () => {
 
 describe('exportSize', () => {
   it('counts the rows of one table, and the tables and rows of several', () => {
-    expect(exportSize(planExport('school.accdb', [fees], 'xlsx'))).toBe('48,210 rows');
-    expect(exportSize(planExport('school.accdb', [fees, classes], 'xlsx'))).toBe('2 tables, 48,222 rows in all');
-    expect(exportSize(planExport('school.accdb', [fees, classes], 'xlsx', 1000))).toBe('2 tables, 1,012 rows in all');
+    expect(exportSize(planExport('school.accdb', [fees], 'xlsx'))).toBe('48,210 rows.');
+    expect(exportSize(planExport('school.accdb', [fees, classes], 'xlsx'))).toBe('2 tables, 48,222 rows in all.');
+    expect(exportSize(planExport('school.accdb', [fees, classes], 'xlsx', 1000))).toBe('2 tables, 1,012 rows in all.');
   });
 });
 
@@ -133,24 +133,20 @@ describe('exportSummary', () => {
     ]);
   });
 
-  it('says where an export of one table was cut at the free limit', () => {
+  it('says of how many rows a free export holds the first, and does not call that a loss', () => {
     expect(exportSummary(planExport('school.accdb', [fees], 'xlsx', 1000), whole, school)).toEqual({
-      whole: false,
-      sentences: ['It holds 1,000 rows.', 'That is the first 1,000 of the 48,210 rows in Fees.'],
+      whole: true,
+      sentences: ['It holds the first 1,000 of 48,210 rows.'],
+    });
+    expect(exportSummary(planExport('school.accdb', [fees, classes, marks], 'xlsx', 1000), whole, school)).toEqual({
+      whole: true,
+      sentences: ['It holds the first 1,000 rows of each table: 2,012 of 51,522 rows in all.'],
     });
   });
 
-  it('says how many tables an export of several cut short', () => {
-    const three = planExport('school.accdb', [fees, classes, marks], 'xlsx', 1000);
-    const two = planExport('school.accdb', [fees, classes], 'xlsx', 1000);
-
-    expect(exportSummary(three, whole, school).sentences).toEqual([
-      'It holds 2,012 rows from 3 tables.',
-      'Each table stops at its first 1,000 rows, and 2 tables have more than that.',
-    ]);
-    expect(exportSummary(two, whole, school).sentences[1]).toBe(
-      'Each table stops at its first 1,000 rows, and 1 table has more than that.',
-    );
+  it('calls a free export that lost something else short', () => {
+    const free = planExport('school.accdb', [fees], 'xlsx', 1000);
+    expect(exportSummary(free, { truncatedCells: 2, unreadableCells: 0 }, school)).toMatchObject({ whole: false });
   });
 
   it('calls an export under the free limit whole, even when it was asked for with the limit', () => {
@@ -183,12 +179,12 @@ describe('exportSummary', () => {
       whole: false,
       sentences: [
         'It holds 48,210 rows.',
-        '2 cells say "[cannot be read]", because the file is damaged where the value was.',
+        '2 cells say “[cannot be read]”, because the file is damaged where the value was.',
         'Fees has lost rows that the damaged file no longer holds, and they are not in the export.',
       ],
     });
     expect(exportSummary(all, { truncatedCells: 0, unreadableCells: 1 }, damaged).sentences.slice(1)).toEqual([
-      '1 cell says "[cannot be read]", because the file is damaged where the value was.',
+      '1 cell says “[cannot be read]”, because the file is damaged where the value was.',
       '2 tables have lost rows that the damaged file no longer holds, and they are not in the export.',
     ]);
     // A table that lost rows is no concern of an export it is not part of.

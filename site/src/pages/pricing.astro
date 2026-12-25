@@ -1,31 +1,38 @@
 ---
-import type { ProductId } from '@odt/license';
-import CurrencySwitch from '../components/CurrencySwitch.astro';
+import '../styles/pricing.css';
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
-import PlanOffers from '../components/PlanOffers.astro';
-import { tools } from '../config/tools';
+import CurrencySwitch from '../components/pricing/CurrencySwitch.astro';
+import { FreeLine } from '../components/pricing/free-line';
+import PlanCards from '../components/pricing/PlanCards.astro';
+import ToolRows from '../components/pricing/ToolRows.astro';
+import { checkoutUrl } from '../config/checkout';
+import { offers } from '../content/pricing';
 import { pricingPage } from '../content/pricing-page';
-import { headings } from '../content/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { LicencePanel } from '../ui/licence-panel';
-
-const rows = tools.map((tool) => ({ tool, pricing: pricingPage.tools[tool.id as ProductId] }));
+import { plansOnSale } from '../ui/plans-on-sale';
 ---
 
 <BaseLayout title={pricingPage.meta.title} description={pricingPage.meta.description}>
-  <section class="hero">
+  <section class="hero plans-hero">
     <div class="container">
       <h1>{pricingPage.headline}</h1>
       <p class="lead">{pricingPage.support}</p>
+      <CurrencySwitch />
     </div>
   </section>
 
   <section class="section" data-flush>
     <div class="container">
-      <h2 class="sr-only">Plans</h2>
-      <CurrencySwitch />
-      <PlanOffers />
+      <h2 class="sr-only">{pricingPage.plansHeading}</h2>
+      <PlanCards />
+      <FreeLine
+        client:load
+        text={pricingPage.free.text}
+        link={pricingPage.free.link}
+        onSale={plansOnSale(offers, checkoutUrl)}
+      />
     </div>
   </section>
 
@@ -34,47 +41,28 @@ const rows = tools.map((tool) => ({ tool, pricing: pricingPage.tools[tool.id as 
       <div class="section-head">
         <h2>{pricingPage.toolsHeading}</h2>
       </div>
-      <div class="price-table">
-        {
-          rows.map(({ tool, pricing }) => (
-            <div class="price-row" data-tool={tool.id}>
-              <a class="price-row-tool" href={tool.path}>
-                <span class="tile" data-size="sm">
-                  <Icon name={tool.icon} size={16} />
-                </span>
-                {tool.name}
-              </a>
-              <div>
-                <h3>{headings.free}</h3>
-                <p>{pricing.free.summary}</p>
-              </div>
-              <div>
-                <h3>{headings.paid}</h3>
-                <p>{pricing.paid.summary}</p>
-              </div>
-            </div>
-          ))
-        }
-      </div>
+      <ToolRows />
     </div>
   </section>
 
   <section class="section" data-band id="licence">
     <div class="container">
-      <div class="section-head">
-        <h2>{pricingPage.licensing.heading}</h2>
+      <div class="key-columns">
+        <div>
+          <h2>{pricingPage.licensing.heading}</h2>
+          <ul class="ticks">
+            {
+              pricingPage.licensing.items.map((item) => (
+                <li>
+                  <Icon name="check" />
+                  <span>{item}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <LicencePanel client:load rows={2} />
       </div>
-      <ul class="ticks" data-columns="2">
-        {
-          pricingPage.licensing.items.map((item) => (
-            <li>
-              <Icon name="check" />
-              <span>{item}</span>
-            </li>
-          ))
-        }
-      </ul>
-      <LicencePanel client:load />
     </div>
   </section>
 

@@ -1,6 +1,20 @@
 import type { MailFolder } from '@odt/mail/model';
 import { useEffect, useId, useRef } from 'preact/hooks';
-import { Button, Field, Notice, Progress, Segmented, Select, Switch, UnlockPanel, formatCount, useLicence } from '../../ui';
+import {
+  DownloadedNotice,
+  Field,
+  firstControl,
+  MainAction,
+  Outcome,
+  ProblemNotice,
+  RunningAction,
+  SegmentedField,
+  Select,
+  Switch,
+  UnlockPanel,
+  formatCount,
+  useLicence,
+} from '../../ui';
 import { freeAllowance, scopeCount } from './export-plan';
 import type { ExportFormat, ExportScope } from './export-plan';
 import type { OpenedMail } from './mail.worker';
@@ -18,41 +32,31 @@ interface RunningProps {
 function Running({ store, state }: RunningProps) {
   const { done, total } = state;
   return (
-    <>
-      {/* Read out once, not on every count. */}
-      <p class="sr-only" role="status">
-        Exporting
-      </p>
-      <Progress
-        label={total === 0 ? 'Getting ready' : 'Exporting'}
-        value={done}
-        max={Math.max(total, 1)}
-        count={total === 0 ? undefined : exportCount(done, total)}
-      />
-      <Button block onClick={store.cancelExport}>
-        Cancel
-      </Button>
-    </>
+    <RunningAction
+      label={total === 0 ? 'Getting ready' : 'Exporting'}
+      value={done}
+      max={total}
+      count={total === 0 ? undefined : exportCount(done, total)}
+      onCancel={store.cancelExport}
+    />
   );
 }
 
-interface DoneProps {
+interface ResultProps {
   store: MailStore;
-  state: Extract<ExportState, { kind: 'done' }>;
+  state: Extract<ExportState, { kind: 'done' | 'failed' }>;
 }
 
-/** An export that has finished: what the ZIP holds, what it does not, and the ZIP itself once more. */
-function Done({ store, state }: DoneProps) {
+/** How the last export ended: what the ZIP holds and what it does not, or why there is none. */
+function Result({ store, state }: ResultProps) {
+  if (state.kind === 'failed') return <ProblemNotice problem={state.problem} />;
   return (
-    <>
-      <Notice tone={state.failed === 0 ? 'success' : 'warning'} title={`${state.fileName} was downloaded`}>
-        <p>{exportSummary(state.format, state.exported, state.failed)}</p>
-      </Notice>
-      <Button variant="primary" size="lg" block icon="download" onClick={store.downloadAgain}>
-        Download ZIP
-      </Button>
-      <p class="side-note">Change anything above to set up another export.</p>
-    </>
+    <DownloadedNotice
+      fileName={state.fileName}
+      whole={state.failed === 0}
+      text={exportSummary(state)}
+      onAgain={store.downloadAgain}
+    />
   );
 }
 
@@ -93,13 +97,14 @@ export function ExportPanel({ store, mail, unlockPrompt }: ExportPanelProps) {
   const settled = useRef(false);
 
   // The button that was pressed gives way to another when an export starts or ends, and the focus
-  // it held would be lost: the button that took its place gets it.
+  // it held would be lost: the button that took its place gets it. The page stays where it is, at
+  // the notice that says how the export ended.
   useEffect(() => {
     if (!settled.current) {
       settled.current = true;
       return;
     }
-    if (document.activeElement === document.body) actions.current?.querySelector<HTMLElement>('button, a')?.focus();
+    if (document.activeElement === document.body) firstControl(actions.current)?.focus({ preventScroll: true });
   }, [state.kind]);
 
   const scopes: { value: ExportScope; label: string }[] = flat
@@ -114,16 +119,19 @@ export function ExportPanel({ store, mail, unlockPrompt }: ExportPanelProps) {
       ];
 
   return (
-    <aside class="workspace-side mail-export" aria-labelledby={titleId}>
+    <aside class="workspace-side" aria-labelledby={titleId}>
       <div class="side-scroll">
         <section class="side-section">
           <h3 id={titleId}>Export</h3>
-          <div class="field">
-            <span class="field-label">Messages</span>
-            <Segmented label="Messages to export" value={scope} options={scopes} onChange={(next) => store.choose({ scope: next })} />
-            <p class="field-hint">{scopeFacts(scope, count, folder, mail)}</p>
-          </div>
-          <Field label="Export as" hint={FORMAT_WORDS[format].hint}>
+          <SegmentedField
+            caption="Messages"
+            label="Messages to export"
+            value={scope}
+            options={scopes}
+            hint={scopeFacts(scope, count, folder, mail)}
+            onChange={(next) => store.choose({ scope: next })}
+          />
+          <Field label="Format" hint={FORMAT_WORDS[format].hint}>
             <Select
               value={format}
               onChange={(event) => {
@@ -152,49 +160,44 @@ export function ExportPanel({ store, mail, unlockPrompt }: ExportPanelProps) {
             </Switch>
           )}
         </section>
+        {(state.kind === 'done' || state.kind === 'failed') && (
+          <Outcome>
+            <Result store={store} state={state} />
+          </Outcome>
+        )}
       </div>
       <div ref={actions} class="side-actions">
-        {state.kind === 'running' && <Running store={store} state={state} />}
-        {state.kind === 'done' && <Done store={store} state={state} />}
-        {(state.kind === 'idle' || state.kind === 'failed') && (
+        {state.kind === 'running' ? (
+          <Running store={store} state={state} />
+        ) : (
           <>
-            {state.kind === 'failed' && (
-              <Notice tone="danger" title={state.problem.message}>
-                <p>{state.problem.advice}</p>
-              </Notice>
-            )}
             {count === 0 && (
-              <>
-                <Button variant="primary" size="lg" block icon="download" disabled>
-                  Export
-                </Button>
-                <p class="side-note">
-                  {scope === 'ticked' ? 'Tick messages in the list, or choose a folder or the whole mailbox.' : 'There are no messages here to export.'}
-                </p>
-              </>
+              <MainAction
+                icon="download"
+                label="Download"
+                note={
+                  scope === 'ticked'
+                    ? 'Tick messages in the list, or choose a folder or the whole mailbox.'
+                    : 'There are no messages here to export.'
+                }
+                disabled
+              />
             )}
             {count > 0 && locked && (
               <UnlockPanel
                 product="mail"
                 title={`Export all ${messages(count)}`}
                 text={`${unlockPrompt} ${limitFacts(count)}`}
-                action={{ label: `Export the first ${free}`, onSelect: () => void store.runExport(free) }}
+                action={{ label: `Download the first ${messages(free)}`, onSelect: () => void store.runExport({ first: free, of: count }) }}
               />
             )}
             {count > 0 && !locked && (
-              <>
-                <Button
-                  variant="primary"
-                  size="lg"
-                  block
-                  icon="download"
-                  title={exportLabel(format, count)}
-                  onClick={() => void store.runExport(null)}
-                >
-                  <span class="mail-action-label">{exportLabel(format, count)}</span>
-                </Button>
-                <p class="side-note">You get one ZIP, with a report inside that names anything left out and why.</p>
-              </>
+              <MainAction
+                icon="download"
+                label={exportLabel(format, count)}
+                note="You get one ZIP, with a report inside that names anything left out and why."
+                onPress={() => void store.runExport(null)}
+              />
             )}
           </>
         )}

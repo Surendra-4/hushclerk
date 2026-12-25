@@ -1,15 +1,16 @@
-import { formatBytes } from '@odt/app-kit';
 import { useEffect } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Dropzone } from '../../ui/dropzone';
-import { Notice } from '../../ui/notice';
+import { OpeningPanel } from '../../ui/opening-panel';
 import { PageDropTarget } from '../../ui/page-drop-target';
+import { ProblemNotice } from '../../ui/problem-notice';
+import { ToolStart } from '../../ui/tool-start';
 import { FileNotes } from './file-notes';
 import { Legend } from './legend';
 import { ACCEPT, ScheduleBar } from './schedule-bar';
 import { ScheduleView } from './schedule-view';
 import { SidePanel } from './side-panel';
-import { openFiles, openPartOf, preloadExports, stage, startEngine } from './store';
+import { giveUp, openFiles, openPartOf, preloadExports, stage, startEngine } from './store';
 import { ViewTools } from './view-tools';
 import './xer.css';
 
@@ -20,8 +21,11 @@ export interface XerViewerProps {
   unlockPrompt: string;
 }
 
+/** Said over the page while a file is held above it. */
+const DROP_LABEL = 'Drop an .xer file to open it';
+
 /**
- * The Schedule Viewer. It opens on the drop panel; once a .xer file has been read it gives way to
+ * The Schedule Viewer. It opens on the drop panel; once an .xer file has been read it gives way to
  * the workspace: the activity table and Gantt chart, with the side panel beside them.
  */
 export function XerViewer({ prompt, unlockPrompt }: XerViewerProps) {
@@ -37,7 +41,7 @@ export function XerViewer({ prompt, unlockPrompt }: XerViewerProps) {
   if (current.kind === 'open') {
     return (
       <div class="workspace">
-        <PageDropTarget accept={ACCEPT} label="Drop a .xer file to open it" onFiles={openFiles} />
+        <PageDropTarget accept={ACCEPT} label={DROP_LABEL} onFiles={openFiles} />
         <section class="workspace-main xer-main" aria-label="Schedule">
           <ScheduleBar />
           <FileNotes />
@@ -50,27 +54,37 @@ export function XerViewer({ prompt, unlockPrompt }: XerViewerProps) {
     );
   }
 
-  const failure = current.kind === 'empty' ? current.failure : undefined;
+  if (current.kind === 'opening') {
+    return (
+      <ToolStart waiting={false}>
+        <OpeningPanel
+          icon="gantt"
+          name={current.fileName}
+          size={current.size}
+          step="Reading the schedule"
+          onCancel={giveUp}
+        />
+        {/* A file dropped anywhere while one is being read takes its place. */}
+        <PageDropTarget accept={ACCEPT} label={DROP_LABEL} onFiles={openFiles} />
+      </ToolStart>
+    );
+  }
+
+  const { failure } = current;
   return (
-    <>
-      <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} busy={current.kind === 'opening'} onFiles={openFiles} />
-      <p class="xer-opening" role="status">
-        {current.kind === 'opening' ? `Reading ${current.fileName} (${formatBytes(current.size)})` : ''}
-      </p>
+    <ToolStart waiting>
       {failure !== undefined && (
-        <div class="xer-hero-notice">
-          <Notice tone="danger" title={failure.problem.message}>
-            <p>{failure.problem.advice}</p>
-            {failure.problem.partReadable === true && failure.attempt !== null && (
-              <div class="xer-notice-actions">
-                <Button size="sm" onClick={() => failure.attempt !== null && openPartOf(failure.attempt)}>
-                  Open the part that is here
-                </Button>
-              </div>
-            )}
-          </Notice>
-        </div>
+        <ProblemNotice problem={failure.problem}>
+          {failure.problem.partReadable === true && failure.attempt !== null && (
+            <div class="notice-actions">
+              <Button size="sm" onClick={() => failure.attempt !== null && openPartOf(failure.attempt)}>
+                Open the part that is here
+              </Button>
+            </div>
+          )}
+        </ProblemNotice>
       )}
-    </>
+      <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} onFiles={openFiles} />
+    </ToolStart>
   );
 }

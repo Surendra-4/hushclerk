@@ -24,7 +24,7 @@ describe('notes and threaded comments', () => {
   it('reports a comment that mentions a person instead of changing it', async () => {
     const report = await scan(FILE, [RENAME]);
     expect(issueMessages(report, 'left-unchanged')).toEqual([
-      '"Acme Pvt Ltd" in Summary!F6 comment was left unchanged: it mentions a person, and the mention is tied to its position in the text.',
+      '“Acme Pvt Ltd” in Summary!F6 comment was left unchanged: it mentions a person, and the mention is tied to its position in the text.',
     ]);
   });
 

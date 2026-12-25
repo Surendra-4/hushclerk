@@ -29,6 +29,8 @@ interface GridCommon<Row> {
   onActivate?: (index: number) => void;
   /** Shown, muted, in a cell that has nothing to show. */
   emptyText?: string;
+  /** The most rows in view at a time, all of them whole; the rest are a scroll away. For a grid that sets its own height. */
+  rowsInView?: number;
 }
 
 interface AllRows<Row> {
@@ -64,13 +66,30 @@ function rowUnder(event: MouseEvent): number | undefined {
   return row?.dataset.row === undefined ? undefined : Number(row.dataset.row);
 }
 
+/** What is measured of a grid once it is laid out. Lengths are CSS pixels. */
+interface Box {
+  headHeight: number;
+  rowHeight: number;
+  viewportHeight: number;
+  /** The height a sideways scroll bar takes from the rows, where the browser draws one that does. */
+  scrollBar: number;
+}
+
+const sameBox = (a: Box | null, b: Box): boolean =>
+  a !== null &&
+  a.headHeight === b.headHeight &&
+  a.rowHeight === b.rowHeight &&
+  a.viewportHeight === b.viewportHeight &&
+  a.scrollBar === b.scrollBar;
+
 /**
- * A table for up to a million rows that draws only the rows in view. It fills the height of its
- * parent, so the parent needs one, and scrolls sideways inside its own box when the columns are
- * wider than it. One row can be selected, with the mouse or the arrow, page, Home and End keys.
+ * A table for up to a million rows that draws only the rows in view, and scrolls sideways inside its
+ * own box when the columns are wider than it. It fills a parent that has a height. In one that has
+ * none it is as tall as its rows, up to `rowsInView` of them or up to --grid-room, a length the
+ * parent sets. One row can be selected, with the mouse or the arrow, page, Home and End keys.
  */
 export function DataGrid<Row>(props: DataGridProps<Row>) {
-  const { label, columns, onSelect, onActivate, emptyText = '' } = props;
+  const { label, columns, onSelect, onActivate, emptyText = '', rowsInView } = props;
   const rowCount = 'rows' in props ? props.rows.length : props.rowCount;
   const rowAt = (index: number): Row | undefined => ('rows' in props ? props.rows[index] : props.row(index));
 
@@ -79,29 +98,48 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   const head = useRef<HTMLDivElement>(null);
   const sizer = useRef<HTMLDivElement>(null);
   // Unknown on the server and until the first layout, when the grid draws its header and no rows.
-  const [box, setBox] = useState<{ rowHeight: number; viewportHeight: number } | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [ownSelection, setOwnSelection] = useState<number | null>(null);
 
-  useLayoutEffect(() => {
-    const measure = (): void => {
-      if (scroller.current === null || head.current === null || sizer.current === null) return;
-      const rowHeight = sizer.current.getBoundingClientRect().height;
-      const viewportHeight = scroller.current.clientHeight - head.current.getBoundingClientRect().height;
-      // Without a height (the grid is not displayed) there is nothing to draw rows into yet.
-      const next = rowHeight > 0 && viewportHeight > 0 ? { rowHeight, viewportHeight } : null;
-      setBox((before) =>
-        before?.rowHeight === next?.rowHeight && before?.viewportHeight === next?.viewportHeight ? before : next,
-      );
+  /** Takes the grid's measure. One that is not displayed has none, and keeps the last it had for when it is shown again. */
+  const measure = (): void => {
+    if (scroller.current === null || head.current === null || sizer.current === null) return;
+    const rowHeight = sizer.current.getBoundingClientRect().height;
+    if (rowHeight === 0) return;
+    const headHeight = head.current.getBoundingClientRect().height;
+    const { clientHeight, offsetHeight } = scroller.current;
+    const next: Box = {
+      headHeight,
+      rowHeight,
+      viewportHeight: Math.max(0, clientHeight - headHeight),
+      scrollBar: offsetHeight - clientHeight,
     };
-    measure();
-    const observer = new ResizeObserver(measure);
+    setBox((before) => (sameBox(before, next) ? before : next));
+    setScrollTop(scroller.current.scrollTop);
+  };
+
+  // A grid that is as tall as its rows takes its height from what is drawn, so it is measured again
+  // each time that changes. It settles before the browser paints.
+  useLayoutEffect(measure, [box, rowCount]);
+
+  useEffect(() => {
+    let frame = 0;
+    // In the next frame: a height that changed while the browser is still telling of the last change is an error in Safari.
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     if (scroller.current !== null) observer.observe(scroller.current);
     if (sizer.current !== null) observer.observe(sizer.current);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, []);
 
-  const metrics: GridMetrics | null = box === null ? null : { rowCount, ...box };
+  const metrics: GridMetrics | null =
+    box === null ? null : { rowCount, rowHeight: box.rowHeight, viewportHeight: box.viewportHeight };
   const view = metrics === null ? null : gridWindow(metrics, scrollTop, OVERSCAN);
 
   const chosen = props.selected === undefined ? ownSelection : props.selected;
@@ -122,7 +160,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   // A newly selected row is brought into view, whichever way it came to be selected.
   const shown = useRef<number | null>(null);
   useLayoutEffect(() => {
-    if (metrics === null || scroller.current === null || selected === shown.current) return;
+    if (metrics === null || metrics.viewportHeight === 0 || scroller.current === null || selected === shown.current) return;
     shown.current = selected;
     if (selected === null) return;
     const target = scrollTopToShow(metrics, scroller.current.scrollTop, selected);
@@ -146,6 +184,10 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
   };
 
   const tracks = columnTracks(columns.map((column) => column.width));
+  const room =
+    box === null || rowsInView === undefined
+      ? undefined
+      : `${box.headHeight + rowsInView * box.rowHeight + box.scrollBar}px`;
   const rows = [];
   if (view !== null) {
     for (let index = view.first; index < view.end; index++) {
@@ -203,7 +245,9 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
         aria-rowcount={rowCount + 1}
         aria-activedescendant={selectedIsDrawn ? `${id}-${selected}` : undefined}
         style={
-          box === null ? undefined : { '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }
+          box === null
+            ? undefined
+            : { '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem`, '--grid-room': room }
         }
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         onKeyDown={onKeyDown}

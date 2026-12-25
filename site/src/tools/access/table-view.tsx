@@ -1,6 +1,6 @@
 import type { AccessCell, TableInfo } from '@odt/access';
 import { useMemo } from 'preact/hooks';
-import { counted, DataGrid, EmptyState, Notice } from '../../ui';
+import { counted, DataGrid, EmptyState, ProblemNotice } from '../../ui';
 import { gridColumns } from './grid-columns';
 import { missingRows, rowsProblem } from './problems';
 import type { AccessStore } from './store';
@@ -34,10 +34,8 @@ function Rows({ store, table, incomplete }: RowsProps) {
         <span class="side-note">{tableSize(table)}</span>
       </div>
       {problem !== undefined && (
-        <div class="access-note">
-          <Notice tone="warning" title={problem.message}>
-            <p>{problem.advice}</p>
-          </Notice>
+        <div class="workspace-note">
+          <ProblemNotice tone="warning" problem={problem} />
         </div>
       )}
       {table.rowCount === 0 ? (
@@ -47,7 +45,7 @@ function Rows({ store, table, incomplete }: RowsProps) {
           text={`It is set up with ${counted(table.columns.length, 'column')}, and nothing has been entered in it.`}
         />
       ) : (
-        <div class="access-table-body" data-rows="">
+        <div class="workspace-table access-table-body">
           <DataGrid
             key={table.name}
             label={`Rows of ${table.name}`}

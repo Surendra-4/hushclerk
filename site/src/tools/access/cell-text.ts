@@ -31,12 +31,12 @@ export function isNumberColumn(type: AccessColumnType): boolean {
 const twoDigits = (value: number): string => (value < 10 ? `0${value}` : String(value));
 
 /**
- * A date that reads the same in every country: "04 Jul 1996", with "14:30:05" after it when the
+ * A date that reads the same in every country: "4 Jul 1996", with "14:30:05" after it when the
  * value has a time of day. The engine puts the stored wall-clock time in the UTC fields.
  */
 function dateText(date: Date): string {
   if (Number.isNaN(date.getTime())) return '';
-  const day = `${twoDigits(date.getUTCDate())} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  const day = `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
   if (date.getTime() % MS_PER_DAY === 0) return day;
   const time = [date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()].map(twoDigits).join(':');
   return `${day} ${time}`;

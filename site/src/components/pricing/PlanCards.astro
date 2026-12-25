@@ -1,0 +1,44 @@
+---
+import {
+  currencies,
+  formatPrice,
+  noRenewal,
+  offers,
+  planTitles,
+  singlePayment,
+  suitedTo,
+  yearPerMonth,
+} from '../../content/pricing';
+import BuyLink from './BuyLink.astro';
+---
+
+<ul class="plans">
+  {
+    offers.map((offer) => (
+      <li class="plan" data-plan={offer.plan}>
+        <h3>{planTitles[offer.plan]}</h3>
+        {currencies.map((currency) => (
+          <p class="plan-amount" data-currency={currency}>
+            {formatPrice(offer.prices[currency])}
+          </p>
+        ))}
+        <div class="plan-words">
+          <p class="plan-suits">
+            {suitedTo[offer.plan]}
+            {offer.plan === 'year' &&
+              currencies.map((currency) => (
+                <span data-currency={currency}>, <strong>{yearPerMonth(currency)}</strong></span>
+              ))}.
+          </p>
+          {' '}
+          <p class="plan-payment">{singlePayment(offer)}</p>
+          {' '}
+          <p class="plan-renewal">{noRenewal}</p>
+        </div>
+        {currencies.map((currency) => (
+          <BuyLink offer={offer} currency={currency} />
+        ))}
+      </li>
+    ))
+  }
+</ul>

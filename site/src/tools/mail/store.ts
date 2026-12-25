@@ -3,7 +3,7 @@ import type { Remote } from '@odt/app-kit';
 import type { AttachmentInfo, MailFolder, MailMessage, MailSummary } from '@odt/mail/model';
 import { batch, signal } from '@preact/signals';
 import { counted, setToolStage, startWorker } from '../../ui';
-import type { OfferedFile } from '../../ui';
+import type { OfferedFile, Problem } from '../../ui';
 import { downloadName } from './download-name';
 import type { MailKind, OpenStep, SkippedFile, SourceFile } from './engine/open-files';
 import { exportOrder, scopeAfterTicking } from './export-plan';
@@ -11,8 +11,8 @@ import type { ExportChoice, ExportFormat, ExportScope } from './export-plan';
 import type { MailWorkerApi, OpenedMail } from './mail.worker';
 import workerUrl from './mail.worker?worker&url';
 import { RowPages } from './row-pages';
+import type { Search } from './search';
 import { exportFileName, exportProblem, messageProblem, openProblem } from './words';
-import type { Problem } from './words';
 
 /** What was opened, as the screen names it. The page never reads the files themselves. */
 export interface SourceInfo {
@@ -30,14 +30,6 @@ export type Stage =
   /** The inbox. `leftOut` are files that came with the ones that opened and could not be read. */
   | { kind: 'open'; source: SourceInfo; mail: OpenedMail; leftOut: readonly SkippedFile[] };
 
-/** The filter over the message list. */
-export type Search =
-  | { kind: 'off' }
-  /** The folder is being read through for the first search of it. */
-  | { kind: 'reading'; done: number; total: number }
-  | { kind: 'found'; count: number }
-  | { kind: 'failed' };
-
 /** The message in the reading pane. */
 export type Reading =
   | { kind: 'none' }
@@ -48,8 +40,11 @@ export type Reading =
 export type ExportState =
   | { kind: 'idle' }
   | { kind: 'running'; format: ExportFormat; done: number; total: number; failed: number }
-  /** The ZIP was downloaded, and is kept so that it can be downloaded again. */
-  | { kind: 'done'; format: ExportFormat; file: Blob; fileName: string; exported: number; failed: number }
+  /**
+   * The ZIP was downloaded, and is kept so that it can be downloaded again. `of` is how many messages
+   * there were, where a free export took the first of them; null where it took them all.
+   */
+  | { kind: 'done'; format: ExportFormat; file: Blob; fileName: string; of: number | null; exported: number; failed: number }
   | { kind: 'failed'; problem: Problem };
 
 export type MailStore = ReturnType<typeof createMailStore>;
@@ -99,7 +94,7 @@ export function createMailStore(kind: MailKind) {
   const reading = signal<Reading>({ kind: 'none' });
   /** Goes up whenever a message is ticked or unticked. */
   const ticksChanged = signal(0);
-  /** How far "select all" has read the folder, while it does. */
+  /** How far "Tick all" has read the folder, while it does. */
   const selecting = signal<{ done: number; total: number } | null>(null);
   const scope = signal<ExportScope>(flatByDefault ? 'mailbox' : 'folder');
   const format = signal<ExportFormat>(kind === 'messages' ? 'pdf' : 'eml');
@@ -282,12 +277,13 @@ export function createMailStore(kind: MailKind) {
       // The bar names what is open: the files that were read, not the ones that were turned down.
       const turnedDown = new Set(result.skipped.map((file) => file.path));
       const opened = sourceOf(files.filter((file) => !turnedDown.has(file.path)));
-      await setToolStage('working', () => {
+      const show = (): void => {
         stage.value = { kind: 'open', source: opened, mail, leftOut: skipped };
         scope.value = restingScope();
         const start = startFolder(mail.folders);
         if (start !== null) showFolder(start);
-      });
+      };
+      await setToolStage('working', show, () => turn === openTurn);
     } catch (error) {
       noteIfLost(error);
       if (turn !== openTurn || errorCode(error) === 'stopped') return;
@@ -493,7 +489,7 @@ export function createMailStore(kind: MailKind) {
       }
     },
 
-    /** Stops a "select all" that is still reading the folder. Nothing is ticked. */
+    /** Stops a "Tick all" that is still reading the folder. Nothing is ticked. */
     stopTicking(): void {
       selectTurn++;
       selecting.value = null;
@@ -516,10 +512,10 @@ export function createMailStore(kind: MailKind) {
     },
 
     /**
-     * Runs the export that is chosen and downloads the ZIP when it is ready. `limit` stops it
-     * after that many messages: the part of a large export that is free.
+     * Runs the export that is chosen and downloads the ZIP when it is ready. `part` makes it stop
+     * after the first messages of so many: the part of a large export that is free. Null takes them all.
      */
-    async runExport(limit: number | null): Promise<void> {
+    async runExport(part: { first: number; of: number } | null): Promise<void> {
       const current = stage.value;
       if (current.kind !== 'open') return;
       const turn = ++exportTurn;
@@ -532,7 +528,7 @@ export function createMailStore(kind: MailKind) {
       const order = exportOrder(
         chosen,
         { folderId: folderId.value, ticked: [...ticked] },
-        { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', limit },
+        { timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', limit: part?.first ?? null },
       );
       exporting.value = { kind: 'running', format: chosen.format, done: 0, total: 0, failed: 0 };
       try {
@@ -542,7 +538,7 @@ export function createMailStore(kind: MailKind) {
         if (turn !== exportTurn) return;
         const name = exportFileName(current.source.name, chosen.format);
         saveBlob(outcome.file, name);
-        exporting.value = { kind: 'done', format: chosen.format, fileName: name, ...outcome };
+        exporting.value = { kind: 'done', format: chosen.format, fileName: name, of: part?.of ?? null, ...outcome };
       } catch (error) {
         noteIfLost(error);
         if (turn !== exportTurn) return;

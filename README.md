@@ -69,14 +69,21 @@ All are read when the site is built.
 
 | Variable | Meaning |
 |---|---|
-| `SITE_URL` | The public address, for the sitemap and canonical links. |
+| `SITE_URL` | The public address, for the sitemap and canonical links. Set it in the environment: it is not read from a `.env` file. |
 | `PUBLIC_LICENSE_PUBLIC_KEY` | The public half of the seller's key pair. Without it no licence key is accepted. |
 | `PUBLIC_CHECKOUT_WEEK_USD`, `PUBLIC_CHECKOUT_WEEK_INR` | Where the buy button of the 7-day pass leads, for a visitor who pays in US dollars and for one who pays in rupees. While one is unset, the site tells those visitors that the plan is not on sale yet. |
 | `PUBLIC_CHECKOUT_MONTH_USD`, `PUBLIC_CHECKOUT_MONTH_INR` | The same for the one-month plan. |
 | `PUBLIC_CHECKOUT_YEAR_USD`, `PUBLIC_CHECKOUT_YEAR_INR` | The same for the one-year plan. |
+| `ALLOW_PROVISIONAL_PRICES_ON_SALE` | For tests and previews only, never for the real site. Set to `1`, it lets a plan have a buy button while its price is still provisional. Set it in the environment: unlike the `PUBLIC_` settings, it is not read from a `.env` file. |
 
 Prices are written in one place, `site/src/content/pricing.ts`, and are marked provisional until the
 owner confirms them.
+
+The build stops before it writes anything, and says which setting is at fault, in five cases: a checkout
+address is not a whole address that starts with `https://`; two settings hold the same address; there
+are checkout addresses but no `PUBLIC_LICENSE_PUBLIC_KEY`; that key is not the public half of a key
+pair, which matters most when it is the private half, because every `PUBLIC_` setting is published with
+the site; or a plan has an address in a currency in which its price is still provisional.
 
 A visitor sees rupees where their device is set to Indian time and US dollars everywhere else, and a
 button on the pricing page changes it. `site/src/config/currency.ts` holds that rule. Every price is in
@@ -92,6 +99,9 @@ The site checks the signature in the browser, so nothing is looked up on a serve
 # Once: make the seller's key pair. Do this on your own machine and keep the file out of the repository.
 npx tsx packages/license/scripts/license.ts keygen --out ~/hushclerk-licence.key
 
+# Whenever you need it again: print the public key that belongs to the private one.
+npx tsx packages/license/scripts/license.ts public --key ~/hushclerk-licence.key
+
 # For each sale: print a key for the plan that was bought.
 npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key --product all --plan week   # 7 days
 npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key --product all --plan month  # 31 days
@@ -101,7 +111,9 @@ npx tsx packages/license/scripts/license.ts mint --key ~/hushclerk-licence.key -
 npx tsx packages/license/scripts/license.ts inspect <key> --public <public-key>
 ```
 
-The days count from the moment the key is made. `--days` sets another number of them. A key can also be
+The days count from the moment the key is made, not from when the buyer first uses it. So never make
+keys ahead of a sale: a key that lies waiting is already running out. A new key does not add to the
+one before it either. It takes its place. `--days` sets another number of days. A key can also be
 made for some of the tools only, or with `--plan lifetime` for one that never ends. Neither is on sale,
 but the site accepts both.
 
@@ -112,8 +124,8 @@ the private key file can make keys for every tool, so it never goes on a shared 
 ## How the privacy promise is kept
 
 - **Content-Security-Policy.** `site/astro.config.ts` gives every built page a policy that allows
-  connections to the site's own origin only. `site/public/_headers` repeats it as a response header
-  on hosts that read that file. The policy is applied to production builds, not to `npm run dev`.
+  connections to the site's own origin only. `site/public/_headers` and, for Vercel, `site/vercel.json`
+  repeat it as a response header. The policy is applied to production builds, not to `npm run dev`.
 - **Workers.** A tool starts its worker through `startWorker` in `site/src/ui/start-worker.ts`, which
   makes the page's policy bind the worker as well.
 - **Browser tests.** Every test imports `test` from `site/e2e/helpers/test.ts`, which fails the test
@@ -123,9 +135,17 @@ the private key file can make keys for every tool, so it never goes on a shared 
 
 ## Deploying
 
-`npm run build -w site` writes a static site to `site/dist`. Any static host serves it. Cloudflare
-Pages and Netlify also apply `site/public/_headers`; on another host, set the same response headers
-in its own configuration.
+`npm run build -w site` writes a static site to `site/dist`. Any static host serves it. The response
+headers it should go out with are in two files: Cloudflare Pages and Netlify read
+`site/public/_headers`, and Vercel reads `site/vercel.json`. The two have to say the same, and a test
+fails when they do not. On another host, set the same headers in its own configuration.
+
+For a Vercel project, set:
+
+- Root Directory: `site`. Leave "Include files outside the root directory in the Build Step" on, as it
+  is by default, because the site is built from `packages/` too.
+- Framework Preset: Astro. Node.js Version: 22.x.
+- Environment variables: `SITE_URL`, and `PUBLIC_LICENSE_PUBLIC_KEY` once licence keys are sold.
 
 ## Before launch
 
@@ -139,11 +159,17 @@ These need the owner, or software this repository's tests do not have.
   on Linux: that is not Safari itself, and it has no real drag from the desktop or file dialog.
 - Make the production key pair, set up a payment provider and its checkout links, confirm the
   prices, and choose the domain.
+- At the payment provider, set the amount of each plan in each currency to the one in
+  `site/src/content/pricing.ts`, tax included. Nothing checks that the two agree.
+- Have the rupee checkout accept Indian payment methods only. Any visitor can switch the page to
+  rupees, which are the lower prices.
+- Write a refund and cancellation statement and give a way to contact the seller. The site has
+  neither yet, and Indian payment gateways and the e-commerce rules expect both.
 
 ## Known limits
 
 Each tool page lists what its tool does not do; the lists are the `limits` in `site/src/content`.
-Two that a buyer is likely to meet:
+Three that a buyer is likely to meet:
 
 - PDFs written by the mail and schedule tools show Latin, Greek, Cyrillic, Vietnamese and
   Devanagari text. Other scripts need more fonts in `site/src/ui/pdf-fonts.ts`.

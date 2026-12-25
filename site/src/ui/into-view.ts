@@ -1,0 +1,11 @@
+/**
+ * Brings a part of the settings into view when it appears there. In a narrow window the action rides
+ * at the foot over whatever is scrolled under it, as tall as its words make it: the part stops clear
+ * of it. Where nothing rides there, the room the settings end with, which is in the stylesheet, is kept.
+ */
+export function bringIntoView(part: HTMLElement): void {
+  const action = part.closest('.workspace')?.querySelector<HTMLElement>('.side-actions') ?? null;
+  const rides = action !== null && getComputedStyle(action).position === 'sticky';
+  part.style.scrollMarginBlockEnd = rides ? `${action.offsetHeight}px` : '';
+  part.scrollIntoView({ block: 'nearest' });
+}

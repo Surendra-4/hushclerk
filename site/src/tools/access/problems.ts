@@ -1,13 +1,7 @@
 import { errorCode } from '@odt/app-kit';
 import { hasEnding } from '../../ui/file-type';
-
-/** Something that went wrong, as the visitor is told about it. */
-export interface Problem {
-  /** What happened, in one sentence. */
-  message: string;
-  /** What to do next, in a sentence or two. */
-  advice: string;
-}
+import { unreadable } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 
 /** The size Access itself stops at. */
 const MAX_ACCESS_BYTES = 2 * 1024 ** 3;
@@ -71,17 +65,9 @@ export function openProblem(error: unknown, file: { name: string; size: number }
   }
   // The browser names the failure to read a file that was moved, deleted, or is still arriving.
   if (error instanceof Error && (error.name === 'NotReadableError' || error.name === 'NotFoundError')) {
-    return unreadable(name);
+    return unreadable([name]);
   }
   return { message: `${name} could not be opened.`, advice: 'Reload the page and try again.' };
-}
-
-/** For something the browser could not read at all: a file that has moved, or is still being downloaded. */
-export function unreadable(path: string): Problem {
-  return {
-    message: `${path} could not be read from your computer.`,
-    advice: 'Check that it has finished downloading or copying and has not been moved, then choose it again.',
-  };
 }
 
 /** Said above a table that has lost rows: what became of them, and that what is shown is what is left. */

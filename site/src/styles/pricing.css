@@ -1,0 +1,444 @@
+/*
+ * The pricing page: the plans, what each tool does free and with a plan, and where a key goes.
+ * A rule that changes a shared one is written one step more specific, so that the order in which
+ * the stylesheets arrive does not matter.
+ */
+
+/* The plans belong to the headline, and stand closer to it than the first section of another page. */
+.hero.plans-hero {
+  padding-block-end: var(--space-6);
+}
+
+/* Which currency the prices are in, and beside it the button that changes to the other one. */
+.currency-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-3);
+  margin-block-start: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
+/* It reads as a link in the line, and is as tall as a small button. */
+.currency-button {
+  min-block-size: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: underline 1px var(--accent-line);
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--fast) var(--ease);
+}
+
+.currency-button:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* On a small phone the sentence and the button stay on one line: in smaller letters, and on the smallest with a shorter label. */
+@media (width < 23rem) {
+  .currency-line {
+    column-gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+}
+
+@media (width < 21.5rem) {
+  .currency-long {
+    display: none;
+  }
+
+  /* The shorter label is marked hidden, so that whoever reads the page without this stylesheet gets one label. */
+  .currency-short[hidden] {
+    display: inline;
+  }
+}
+
+/* Without scripts the button could do nothing. */
+@media (scripting: none) {
+  .currency-button {
+    display: none;
+  }
+}
+
+/*
+ * Three plans in a row, two of one width and the year wider. The cards share their rows, so that the
+ * amounts, the words under them and the buttons stand in line.
+ */
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.24fr);
+  grid-template-rows: repeat(4, auto);
+  column-gap: var(--space-4);
+  max-inline-size: var(--stage);
+  margin-inline: auto;
+}
+
+.plan {
+  display: grid;
+  grid-row: span 4;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+
+.plan[data-plan='year'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.plan-amount {
+  grid-row: 2;
+  margin-block-start: var(--space-3);
+  font-size: var(--text-price-lg);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.028em;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-words {
+  grid-row: 3;
+  margin-block-start: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-words strong {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.plan-buy {
+  grid-row: 4;
+  margin-block-start: var(--space-5);
+}
+
+.plan > .btn.plan-buy {
+  padding-inline: var(--space-3);
+}
+
+/* It stands where the button will be and is as tall, but is flat: there is nothing to press yet. */
+.plan-closed {
+  display: grid;
+  place-items: center;
+  min-block-size: 3rem;
+  border-radius: var(--r-md);
+  background: var(--bg-sunken);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.plan[data-plan='year'] .plan-closed {
+  background: var(--accent-sunk);
+}
+
+/* What is free, with the way to the tools in the sentence, or under it as a button where nothing can be bought. */
+.free-part {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-6);
+}
+
+.free-line {
+  color: var(--ink-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.free-line > a {
+  font-weight: 600;
+}
+
+.free-line > .icon {
+  display: inline-block;
+  margin-inline-end: var(--space-1);
+  color: var(--success);
+  vertical-align: -0.2em;
+}
+
+/* Every tool with its free part, and beside that, on the tint the paid plan has everywhere, the rest. */
+.tool-rows {
+  --tool-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1.2fr);
+
+  max-inline-size: var(--stage);
+  margin-inline: auto;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.tool-rows-head,
+.tool-row {
+  display: grid;
+  grid-template-columns: var(--tool-columns);
+}
+
+.tool-rows-head {
+  font-size: var(--text-control);
+  font-weight: 650;
+}
+
+.tool-rows-head > span {
+  padding: var(--space-2) var(--space-6);
+}
+
+.tool-rows-head > :first-child {
+  grid-column: 2;
+}
+
+.tool-rows-head > :last-child {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.tool-row {
+  position: relative;
+  border-block-start: 1px solid var(--line);
+}
+
+.tool-row > * {
+  display: flex;
+  align-items: center;
+  padding: var(--space-3) var(--space-6);
+}
+
+.tool-row > p {
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  line-height: 1.45;
+}
+
+.tool-row > [data-paid] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.tool-row-link {
+  gap: var(--space-3);
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+/* The whole row is the link, and wears its focus ring inside the edge of the box that clips it. */
+.tool-row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.tool-row-link:focus-visible {
+  outline: 0;
+}
+
+.tool-row-link:focus-visible::after {
+  border-radius: var(--r-sm);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tool-row:last-child > .tool-row-link::after {
+  border-end-start-radius: calc(var(--r-lg) - 1px);
+  border-end-end-radius: calc(var(--r-lg) - 1px);
+}
+
+.tool-row-link > .icon {
+  margin-inline-start: calc(-1 * var(--space-2));
+  color: var(--ink-3);
+  transition: translate var(--fast) var(--ease);
+}
+
+.tool-row:hover {
+  background: var(--bg-soft);
+}
+
+.tool-row:hover .tool-row-link {
+  color: var(--accent-ink);
+}
+
+.tool-row:hover .tool-row-link > .icon {
+  color: inherit;
+  translate: 2px 0;
+}
+
+/* Side by side the headings at the top name the parts, and these are for screen readers alone. */
+.tool-row-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* How a key works, and beside it the box it goes into. */
+.key-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  max-inline-size: var(--stage);
+  margin-inline: auto;
+}
+
+.key-columns h2 {
+  margin-block-end: var(--space-5);
+}
+
+/* As tall as the rows it is given, which are fewer here than a text box takes elsewhere. */
+.key-columns .textarea {
+  min-block-size: 0;
+}
+
+/* Until the cards are as wide as they get, the sentences under an amount run on as one paragraph of even lines. */
+@media (width < 64rem) {
+  .plan-words {
+    text-wrap: balance;
+  }
+
+  .plan-words > p {
+    display: inline;
+  }
+}
+
+/* As wide as the page on a phone, like every other button there that stands by itself. */
+@media (width < 40rem) {
+  .free-part > .btn {
+    justify-self: stretch;
+  }
+}
+
+/* Three narrow cards. */
+@media (48rem <= width < 62rem) {
+  .plans {
+    column-gap: var(--space-3);
+  }
+
+  .plan {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .plan-amount {
+    font-size: var(--text-price-md);
+  }
+
+  .plan > .btn.plan-buy {
+    padding-inline: var(--space-1);
+    font-size: var(--text-control);
+  }
+}
+
+/* In the narrowest of them the longest label needs more of the card, and smaller letters, to stand clear of its button's edges. */
+@media (48rem <= width < 54rem) {
+  .plan {
+    padding-inline: var(--space-3);
+  }
+
+  .plan > .btn.plan-buy {
+    font-size: var(--text-sm);
+  }
+}
+
+@media (width < 54rem) {
+  .tool-rows-head {
+    display: none;
+  }
+
+  /* The tile stands at the side, and what the tool does runs under its name. */
+  .tool-row {
+    display: block;
+    padding: var(--space-3) var(--space-4) var(--space-4) calc(2rem + var(--space-3) + var(--space-4));
+  }
+
+  .tool-row:first-child {
+    border-block-start: 0;
+  }
+
+  .tool-row:first-child > .tool-row-link::after {
+    border-start-start-radius: calc(var(--r-lg) - 1px);
+    border-start-end-radius: calc(var(--r-lg) - 1px);
+  }
+
+  .tool-row > * {
+    padding: 0;
+  }
+
+  .tool-row > p {
+    display: block;
+    margin-block-start: var(--space-1);
+  }
+
+  .tool-row-link .tile {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-start: var(--space-4);
+  }
+
+  .tool-row > [data-paid] {
+    background: none;
+  }
+
+  .tool-row-label {
+    position: static;
+    clip-path: none;
+    font-weight: 600;
+  }
+
+  .key-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+}
+
+/* Tight enough that the first screen of a phone holds two plans, and of the third its length and amount. */
+@media (width < 48rem) {
+  .hero.plans-hero {
+    padding-block-end: var(--space-4);
+  }
+
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: var(--space-3);
+  }
+
+  /* The length and the amount share a line, and the rest runs under both. */
+  .plan {
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: none;
+    align-items: baseline;
+  }
+
+  .plan > * {
+    grid-column: 1 / -1;
+  }
+
+  .plan > h3 {
+    grid-area: 1 / 1;
+  }
+
+  .plan > .plan-amount {
+    grid-area: 1 / 2;
+    margin-block-start: 0;
+    font-size: var(--text-price-sm);
+  }
+
+  .plan > .plan-words {
+    margin-block-start: var(--space-1);
+  }
+
+  .plan > .plan-buy {
+    margin-block-start: var(--space-3);
+  }
+}

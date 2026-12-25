@@ -1,9 +1,9 @@
 import type { MailSummary } from '@odt/mail/model';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, counted, DataGrid, EmptyState, formatCount, Icon, TextInput } from '../../ui';
+import { Button, DataGrid, EmptyState, Icon, TextInput } from '../../ui';
 import type { GridColumn } from '../../ui';
 import type { MailStore } from './store';
-import { listDate, messages, senderText } from './words';
+import { listDate, listStatus, senderText } from './words';
 
 /** How long after the last key press a filter is applied, in milliseconds. */
 const FILTER_DELAY = 250;
@@ -15,17 +15,18 @@ interface ListToolsProps {
   store: MailStore;
   /** How many messages the folder on screen holds. */
   folderCount: number;
-  /** True when the mailbox is one list without folders. */
-  flat: boolean;
 }
 
-/** The filter over the list, what it found, and the ticking of every message at once. */
-function ListTools({ store, folderCount, flat }: ListToolsProps) {
+/**
+ * The filter over the list, what it found and how many messages are ticked, and the ticking of
+ * every message at once. None of it changes height, so the list under it never moves.
+ */
+function ListTools({ store, folderCount }: ListToolsProps) {
   const applied = store.query.value;
   const [typed, setTyped] = useState(applied);
   const search = store.search.value;
   const selecting = store.selecting.value;
-  // Read so that the count of ticked messages is drawn again when it changes.
+  // Read so that the count is drawn again when a message is ticked.
   const ticked = store.ticksChanged.value >= 0 ? store.tickedCount() : 0;
   const rowCount = store.rowCount();
 
@@ -38,11 +39,7 @@ function ListTools({ store, folderCount, flat }: ListToolsProps) {
     return () => clearTimeout(timer);
   }, [typed, applied, store]);
 
-  let status = messages(folderCount);
-  if (search.kind === 'reading') status = `Reading ${formatCount(search.done)} of ${messages(search.total)} to search them`;
-  else if (search.kind === 'found') status = `${formatCount(search.count)} of ${messages(folderCount)} ${search.count === 1 ? 'matches' : 'match'}`;
-  else if (search.kind === 'failed') status = 'This folder could not be searched.';
-  else if (selecting !== null) status = `Reading ${formatCount(selecting.done)} of ${messages(selecting.total)} to tick them`;
+  const status = listStatus(folderCount, search, selecting, ticked);
 
   return (
     <div class="mail-list-tools">
@@ -54,32 +51,29 @@ function ListTools({ store, folderCount, flat }: ListToolsProps) {
         value={typed}
         onInput={(event) => setTyped(event.currentTarget.value)}
       />
-      <p class="mail-list-status" role="status">
+      <p class="mail-list-status" role="status" title={status}>
         {status}
       </p>
       <div class="toolbar">
         {search.kind === 'reading' && (
-          <Button size="sm" variant="ghost" onClick={() => store.find('')}>
+          <Button size="sm" onClick={() => store.find('')}>
             Stop searching
           </Button>
         )}
         {selecting !== null && (
-          <Button size="sm" variant="ghost" onClick={store.stopTicking}>
+          <Button size="sm" onClick={store.stopTicking}>
             Stop
           </Button>
         )}
-        {search.kind !== 'reading' && selecting === null && rowCount > 0 && (
-          <Button size="sm" variant="ghost" onClick={() => void store.tickAll()}>
-            {search.kind === 'found' && `Select the ${counted(rowCount, 'match', 'matches')}`}
-            {search.kind !== 'found' && (flat ? 'Select all messages' : 'Select all in this folder')}
-          </Button>
-        )}
-        {ticked > 0 && (
+        {search.kind !== 'reading' && selecting === null && (rowCount > 0 || ticked > 0) && (
           <>
-            <span class="toolbar-spacer" />
-            <span class="mail-list-ticked">{formatCount(ticked)} ticked</span>
-            <Button size="sm" variant="ghost" onClick={store.untickAll}>
-              Clear
+            {/* All that is listed, which the line above counts. It says so in the same words under a filter, and stays,
+                switched off, with nothing to tick, so that the button after it never moves. */}
+            <Button size="sm" disabled={rowCount === 0} onClick={() => void store.tickAll()}>
+              Tick all
+            </Button>
+            <Button size="sm" onClick={store.untickAll}>
+              Untick all
             </Button>
           </>
         )}
@@ -91,7 +85,6 @@ function ListTools({ store, folderCount, flat }: ListToolsProps) {
 export interface MessageListProps {
   store: MailStore;
   folderCount: number;
-  flat: boolean;
 }
 
 /**
@@ -99,7 +92,7 @@ export interface MessageListProps {
  * attachments. Rows are fetched as they scroll into view. The arrow keys move through the list,
  * Enter opens a message, Space ticks it; a click moves and opens at once.
  */
-export function MessageList({ store, folderCount, flat }: MessageListProps) {
+export function MessageList({ store, folderCount }: MessageListProps) {
   const arrivals = store.rowsChanged.value;
   const ticks = store.ticksChanged.value;
   const selected = store.selected.value;
@@ -119,7 +112,7 @@ export function MessageList({ store, folderCount, flat }: MessageListProps) {
       {
         key: 'tick',
         header: '',
-        width: 2.75,
+        width: 3,
         cell: (summary) =>
           summary !== UNFETCHED && (
             <input
@@ -137,8 +130,9 @@ export function MessageList({ store, folderCount, flat }: MessageListProps) {
       },
       {
         key: 'message',
-        header: 'From and subject',
-        width: { min: 9 },
+        header: 'Message',
+        // Beside a message at its narrowest the list has 17rem.
+        width: { min: 7 },
         cell: (summary) =>
           summary === UNFETCHED ? (
             <span class="mail-row">
@@ -160,7 +154,7 @@ export function MessageList({ store, folderCount, flat }: MessageListProps) {
       {
         key: 'date',
         header: 'Date',
-        width: 6.5,
+        width: 6.75,
         align: 'end',
         cell: (summary) => (
           <span class="mail-row mail-row-when">
@@ -199,7 +193,7 @@ export function MessageList({ store, folderCount, flat }: MessageListProps) {
 
   return (
     <div class="mail-list">
-      <ListTools store={store} folderCount={folderCount} flat={flat} />
+      <ListTools store={store} folderCount={folderCount} />
       {rowCount === 0 && search.kind !== 'reading' ? (
         <EmptyState
           icon={search.kind === 'found' ? 'search' : 'mail'}
@@ -212,7 +206,7 @@ export function MessageList({ store, folderCount, flat }: MessageListProps) {
         />
       ) : (
         <div
-          class="mail-list-grid"
+          class="workspace-table mail-list-grid"
           onClick={(event) => {
             const index = clickedRow(event);
             if (index !== null) store.openRow(index);

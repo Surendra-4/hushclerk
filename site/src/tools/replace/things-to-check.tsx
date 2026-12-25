@@ -36,7 +36,7 @@ function byFile(items: readonly CheckItem[]): FileNotes[] {
 }
 
 /**
- * What the tool skips, could not read, or leaves unchanged on purpose, each with its reason. It
+ * What the tool leaves out, could not read, or leaves unchanged on purpose, each with its reason. It
  * is part of the result and always in view: a visitor who sends the files on has to know.
  */
 export function ThingsToCheck() {
@@ -51,14 +51,14 @@ export function ThingsToCheck() {
         Things to check
         <Badge tone="warning">{formatCount(items.length)}</Badge>
       </h3>
-      <p>What is skipped or left unchanged, and why. The download lists the same in not-changed.csv.</p>
+      <p>What is left out or left unchanged, and why. The download lists the same in not-changed.csv.</p>
       <ul class="replace-check-list">
         {byFile(shown).map(({ path, leftOut, messages }, group) => (
           <li key={group}>
             <div class="replace-check-file">
               <FileTypeTag fileName={path} />
               <FilePath path={path} />
-              {leftOut && <Badge tone="warning">Skipped</Badge>}
+              {leftOut && <Badge tone="warning">Left out</Badge>}
             </div>
             <ul>
               {messages.map((message, index) => (

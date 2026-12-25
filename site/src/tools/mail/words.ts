@@ -2,17 +2,13 @@ import { formatBytes } from '@odt/app-kit';
 import type { MailAddress } from '@odt/mail/model';
 import { hasEnding } from '../../ui/file-type';
 import { counted, formatCount } from '../../ui/format-count';
+import { unreadable } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 import type { MailKind, OpenStep } from './engine/open-files';
+import type { ExportOutcome } from './engine/run-export';
 import type { ExportFormat } from './export-plan';
 import { FREE_EXPORT_LIMIT } from './limits';
-
-/** Something that went wrong, as the visitor is told about it. */
-export interface Problem {
-  /** What happened, in one sentence. */
-  message: string;
-  /** What to do next, in a sentence or two. */
-  advice: string;
-}
+import type { Search } from './search';
 
 export function messages(count: number): string {
   return counted(count, 'message', 'messages');
@@ -73,10 +69,7 @@ export function openProblem(kind: MailKind, code: string | undefined, name: stri
         advice: 'A file that was not copied or downloaded completely looks like this. Copy it again from where it came from, then open the new copy.',
       };
     case 'unreadable':
-      return {
-        message: `The browser could not read ${name}.`,
-        advice: 'Check that it is still where it was and that you are allowed to open it, then add it again.',
-      };
+      return unreadable([name]);
     case 'worker-crashed':
       return {
         message: `The tool stopped before ${name} was open.`,
@@ -225,19 +218,19 @@ export const FORMAT_WORDS: Record<ExportFormat, { label: string; hint: string }>
   },
 };
 
-/** What the export button says it will do: "Export 1,204 messages as PDF". */
+/** What the export button says it will do: "Download 1,204 messages as PDF". */
 export function exportLabel(format: ExportFormat, count: number): string {
   switch (format) {
     case 'eml':
-      return `Export ${messages(count)} as EML`;
+      return `Download ${messages(count)} as EML`;
     case 'mbox':
-      return `Export ${messages(count)} as MBOX`;
+      return `Download ${messages(count)} as MBOX`;
     case 'pdf':
-      return `Export ${messages(count)} as PDF`;
+      return `Download ${messages(count)} as PDF`;
     case 'index':
-      return `List ${messages(count)} in a spreadsheet`;
+      return `Download a list of ${messages(count)}`;
     case 'attachments':
-      return `Export the attachments of ${messages(count)}`;
+      return `Download the attachments of ${messages(count)}`;
   }
 }
 
@@ -246,23 +239,50 @@ export function limitFacts(count: number): string {
   return `This export has ${messages(count)}. Without a plan an export stops at ${FREE_EXPORT_LIMIT}.`;
 }
 
+/** What the line over a list of messages says: how many there are, or how far a search or the ticking of them has got. */
+export function listStatus(folderCount: number, search: Search, selecting: { done: number; total: number } | null, ticked: number): string {
+  const reading = ({ done, total }: { done: number; total: number }): string => `Reading ${formatCount(done)} of ${messages(total)}`;
+  let status = messages(folderCount);
+  if (search.kind === 'reading') status = reading(search);
+  else if (search.kind === 'found') status = `${formatCount(search.count)} of ${messages(folderCount)} ${search.count === 1 ? 'matches' : 'match'}`;
+  else if (search.kind === 'failed') status = 'This folder could not be searched';
+  else if (selecting !== null) status = reading(selecting);
+  return ticked > 0 ? `${status}, ${formatCount(ticked)} ticked` : status;
+}
+
 /** How far an export has got: "412 of 1,204 messages". */
 export function exportCount(done: number, total: number): string {
   return `${formatCount(done)} of ${messages(total)}`;
 }
 
-/** How an export ended: what is in the ZIP, and what is not and where that is explained. */
-export function exportSummary(format: ExportFormat, exported: number, failed: number): string {
-  const verbs: Record<ExportFormat, [one: string, many: string]> = {
-    eml: ['was exported', 'were exported'],
-    mbox: ['was exported', 'were exported'],
-    pdf: ['was exported', 'were exported'],
-    index: ['is listed in the spreadsheet', 'are listed in the spreadsheet'],
-    attachments: ['was read for its attachments', 'were read for their attachments'],
+/** What is told of a finished export. `of` is how many messages there were, where it took the first of them; null for all. */
+export interface FinishedExport extends Pick<ExportOutcome, 'exported' | 'failed'> {
+  format: ExportFormat;
+  of: number | null;
+}
+
+/**
+ * How an export ended: what is in the ZIP, and of how much where it took the first messages only;
+ * then what could not be read, and where that is explained.
+ */
+export function exportSummary({ format, of, exported, failed }: FinishedExport): string {
+  let what = messages(exported);
+  if (of !== null) {
+    what =
+      failed === 0
+        ? `the first ${formatCount(exported)} of ${messages(of)}`
+        : `${messages(exported)} from the first ${formatCount(exported + failed)} of ${formatCount(of)}`;
+  }
+  // A message may have no attachment, so an export of attachments does not say that it holds any.
+  const holds: Record<ExportFormat, string> = {
+    eml: `It holds ${what}.`,
+    mbox: `It holds ${what}.`,
+    pdf: `It holds ${what}.`,
+    index: `It lists ${what}.`,
+    attachments: `It holds what was attached to ${what}.`,
   };
-  const done = `${messages(exported)} ${verbs[format][exported === 1 ? 0 : 1]}.`;
-  if (failed === 0) return done;
-  return `${done} ${counted(failed, 'message could not be read and was', 'messages could not be read and were')} left out: the report inside the ZIP names ${failed === 1 ? 'it' : 'each one'} with the reason.`;
+  if (failed === 0) return holds[format];
+  return `${holds[format]} ${counted(failed, 'message could not be read and was', 'messages could not be read and were')} left out: the report inside the ZIP names ${failed === 1 ? 'it' : 'each one'} with the reason.`;
 }
 
 /** Why an export did not finish. `code` is what the worker rejected with. */

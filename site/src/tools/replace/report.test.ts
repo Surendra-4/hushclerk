@@ -25,7 +25,7 @@ const FOOTNOTE = match(2, 'Footnote 1', 'Acme Pvt Ltd', 'Nova Technologies');
 const FORMULA: Note = {
   severity: 'warning',
   code: 'left-unchanged',
-  message: '"Acme Pvt Ltd" in Costs!C2 was left unchanged: it is part of a formula.',
+  message: '“Acme Pvt Ltd” in Costs!C2 was left unchanged: it is part of a formula.',
 };
 const SIGNED: Note = { severity: 'warning', code: 'signed', message: 'This file is digitally signed.' };
 
@@ -45,7 +45,7 @@ describe('outcomeOf', () => {
     const found = result([HEADER, BODY, FOOTNOTE]);
     const outcome = outcomeOf({ path: 'letter.docx', result: found, applied: found, off: new Set([1]) });
     expect(outcome.written).toEqual([HEADER, FOOTNOTE]);
-    expect(outcome.reasons).toEqual(['"ACME PVT LTD" in Body was left unchanged: it was switched off in the preview.']);
+    expect(outcome.reasons).toEqual(['“ACME PVT LTD” in Body was left unchanged: it was switched off in the preview.']);
   });
 
   it('passes on what the engine left unchanged, but not a caution about a file that did change', () => {
@@ -94,7 +94,7 @@ describe('report rows', () => {
 
   it('lists each thing that was not changed with its file and the reason', () => {
     expect(notChangedRows(outcomes)).toEqual([
-      ['Letters/offer.docx', '"ACME PVT LTD" in Body was left unchanged: it was switched off in the preview.'],
+      ['Letters/offer.docx', '“ACME PVT LTD” in Body was left unchanged: it was switched off in the preview.'],
       ['minutes.docx', 'No matches were found in this file.'],
       ['costs.xlsx', FORMULA.message],
     ]);

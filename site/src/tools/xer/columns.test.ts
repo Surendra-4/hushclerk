@@ -3,9 +3,9 @@ import { NARROWEST_PANE, arrowInset, clampTableWidth, idInset, startingTableWidt
 
 describe('the indent of a row', () => {
   it('begins each level of bands further in', () => {
-    expect(arrowInset(0)).toBe(0.25);
-    expect(arrowInset(1)).toBe(1);
-    expect(arrowInset(3)).toBe(2.5);
+    expect(arrowInset(0)).toBe(0.875);
+    expect(arrowInset(1)).toBe(1.625);
+    expect(arrowInset(3)).toBe(3.125);
   });
 
   it('begins an Activity ID under the name of its band, which comes after the band\u2019s arrow', () => {
@@ -15,8 +15,8 @@ describe('the indent of a row', () => {
     }
   });
 
-  it('begins an activity that has no band at the edge of its cell', () => {
-    expect(idInset(0)).toBe(0.5);
+  it('begins an activity that has no band in line with the bar over the table', () => {
+    expect(idInset(0)).toBe(1);
   });
 });
 
@@ -39,8 +39,8 @@ describe('tableColumns', () => {
       const { width } = tableColumns(depth, longestId)[0];
       return typeof width === 'number' ? width : width.min;
     };
-    expect(widthOfId(1, 5)).toBe(5.5);
-    expect(widthOfId(3, 5)).toBe(7);
+    expect(widthOfId(1, 5)).toBe(6.25);
+    expect(widthOfId(3, 5)).toBe(7.75);
     expect(widthOfId(3, 14)).toBeGreaterThan(widthOfId(3, 5));
     expect(widthOfId(9, 5)).toBeGreaterThan(widthOfId(3, 5));
     // An ID of a few characters and a runaway one are both given a sensible room.
@@ -49,32 +49,32 @@ describe('tableColumns', () => {
   });
 
   it('lets the name take the room that is left', () => {
-    expect(tableColumns(3, 5)[1].width).toEqual({ min: 9 });
+    expect(tableColumns(3, 5)[1].width).toEqual({ min: 8.5 });
   });
 });
 
 describe('startingTableWidth', () => {
-  // With a 7 rem first column the columns end at 112, 256, 324, 404, 516, 628, 688 and 764 pixels.
+  // With a 7.75 rem first column the columns end at 124, 260, 328, 408, 520, 632, 692 and 768 pixels.
   const columns = tableColumns(3, 5);
 
   it('shows the columns up to Finish beside the chart in a wide view', () => {
-    expect(startingTableWidth(columns, 928, 16)).toBe(628);
+    expect(startingTableWidth(columns, 928, 16)).toBe(632);
   });
 
   it('shows the dates of a WBS one level deeper in the same view', () => {
-    expect(startingTableWidth(tableColumns(4, 5), 928, 16)).toBe(640);
+    expect(startingTableWidth(tableColumns(4, 5), 928, 16)).toBe(644);
   });
 
   it('shows every column when the chart still has room', () => {
-    expect(startingTableWidth(columns, 1200, 16)).toBe(764);
+    expect(startingTableWidth(columns, 1200, 16)).toBe(768);
   });
 
   it('never ends between Start and Finish', () => {
-    expect(startingTableWidth(columns, 812, 16)).toBe(404);
+    expect(startingTableWidth(columns, 812, 16)).toBe(408);
   });
 
   it('ends after the name in a narrower view', () => {
-    expect(startingTableWidth(columns, 592, 16)).toBe(256);
+    expect(startingTableWidth(columns, 592, 16)).toBe(260);
   });
 
   it('gives each pane half of a view too narrow for two columns and a chart', () => {
@@ -82,8 +82,8 @@ describe('startingTableWidth', () => {
   });
 
   it('follows the size of the text', () => {
-    // At 20 pixels to the rem the columns up to Finish are 785 pixels wide, and no longer fit.
-    expect(startingTableWidth(columns, 928, 20)).toBe(505);
+    // At 20 pixels to the rem the columns up to Finish are 790 pixels wide, and no longer fit.
+    expect(startingTableWidth(columns, 928, 20)).toBe(510);
   });
 });
 

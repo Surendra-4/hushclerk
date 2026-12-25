@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  doneSentence,
   foundSentence,
   foundSoFarSentence,
   leadIn,
@@ -18,6 +19,16 @@ describe('the sentences of the screen', () => {
     expect(foundSentence(5, 2, 2)).toBe('5 matches in both files');
     expect(foundSentence(3, 1, 1)).toBe('3 matches in 1 file');
     expect(foundSentence(0, 0, 130)).toBe('No matches in 130 files');
+  });
+
+  it('say what the ZIP of a finished job holds, and what could not be changed', () => {
+    const job = { replacements: 412, files: 97, failed: [] };
+    expect(doneSentence(job, { changes: 'changes.csv', notChanged: null })).toBe(
+      'It holds 412 replacements in 97 files, and changes.csv, which lists each one.',
+    );
+    expect(doneSentence({ ...job, failed: ['a.docx'] }, { changes: 'changes.csv', notChanged: 'not-changed.csv' })).toBe(
+      'It holds 412 replacements in 97 files, and changes.csv, which lists each one. 1 file could not be changed: a.docx. What was left as it was, and why, is in not-changed.csv.',
+    );
   });
 
   it('say what has been found while files are still being checked', () => {

@@ -1,8 +1,9 @@
+import { createPrivateKey, createPublicKey } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import type { License, LicensePlan } from '../src/api';
 import { isExpired } from '../src/entitles';
-import { LicenseError, verifyLicenseKey } from '../src/index';
+import { LicenseError, PLAN_DAYS, verifyLicenseKey } from '../src/index';
 import { parseLicenseKey } from '../src/key-format';
 import { generateKeyPair, mintLicenseKey } from '../src/mint';
 import { isPlan, isProduct } from '../src/payload';
@@ -14,10 +15,13 @@ Commands:
       Create the seller's key pair. The private key is written to the file (mode 600; an
       existing file is never overwritten). The public key, which the site needs, is printed.
 
+  public --key <private-key-file>
+      Print the public key that belongs to a private key, as keygen did.
+
   mint --key <private-key-file> --product <product>[,<product>...] --plan <plan> [--days <n>]
       Print a new license key.
         product   replace, access, mail, xer, payslip, or all for every tool
-        plan      week (7 days), month (31 days), year (366 days) or lifetime (never expires)
+        plan      week (${PLAN_DAYS.week} days), month (${PLAN_DAYS.month} days), year (${PLAN_DAYS.year} days) or lifetime (never expires)
         --days    how long the key lasts, in place of the days of its plan
 
   inspect <license-key> [--public <public-key>]
@@ -29,10 +33,6 @@ Exit status:
   2  the arguments are wrong`;
 
 const SECONDS_PER_DAY = 86_400;
-
-// A month and a year are sold by those names, so a key never ends before the calendar does:
-// the longest month has 31 days, and a year with a leap day has 366.
-const DEFAULT_DAYS = { week: 7, month: 31, year: 366 } as const;
 
 /** Crockford's base32 has no I, L, O or U, so an id read out loud is not mistaken for digits. */
 const ID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -99,6 +99,25 @@ async function keygen(args: string[]): Promise<number> {
   return 0;
 }
 
+async function publicKeyOf(args: string[]): Promise<number> {
+  const { values } = parse({ args, options: { key: { type: 'string' } } });
+  const keyFile = required(values.key, '--key <private-key-file>');
+  const key = Buffer.from(await readFile(keyFile, 'utf8'), 'base64');
+  let publicKey;
+  try {
+    publicKey = createPublicKey(createPrivateKey({ key, format: 'der', type: 'pkcs8' }));
+  } catch {
+    // Answered below, with a private key of another kind.
+  }
+  if (publicKey?.asymmetricKeyDetails?.namedCurve !== 'prime256v1') throw notAPrivateKey(keyFile);
+  print(publicKey.export({ format: 'der', type: 'spki' }).toString('base64'));
+  return 0;
+}
+
+function notAPrivateKey(keyFile: string): Error {
+  return new Error(`${keyFile} does not hold a private key written by keygen`);
+}
+
 async function mint(args: string[]): Promise<number> {
   const { values } = parse({
     args,
@@ -130,9 +149,7 @@ async function mint(args: string[]): Promise<number> {
   } catch (error) {
     // The license is made of the arguments alone, so a license refused is an argument refused.
     if (error instanceof LicenseError) throw new UsageError(error.message);
-    if (error instanceof TypeError) {
-      throw new Error(`${keyFile} does not hold a private key written by keygen`);
-    }
+    if (error instanceof TypeError) throw notAPrivateKey(keyFile);
     throw error;
   }
   note(describe(license, new Date()));
@@ -162,7 +179,7 @@ function daysToLive(plan: LicensePlan, flag: string | undefined): number | null 
     }
     return null;
   }
-  if (flag === undefined) return DEFAULT_DAYS[plan];
+  if (flag === undefined) return PLAN_DAYS[plan];
   if (!/^[1-9]\d*$/.test(flag)) {
     throw new UsageError(`--days must be a whole number of days, 1 or more, not "${flag}"`);
   }
@@ -232,6 +249,7 @@ function utc(seconds: number): string {
 
 const COMMANDS = new Map([
   ['keygen', keygen],
+  ['public', publicKeyOf],
   ['mint', mint],
   ['inspect', inspect],
 ]);

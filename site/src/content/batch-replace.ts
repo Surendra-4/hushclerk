@@ -19,7 +19,7 @@ export const batchReplace: ToolPageCopy = {
     },
     {
       title: 'List the changes',
-      text: 'Type each phrase and what should replace it, such as Acme Pvt Ltd to Nova Technologies, or FY 2025-26 to FY 2026-27.',
+      text: 'Type each phrase and what should replace it, such as FY 2025-26 to FY 2026-27, or Acme Pvt Ltd to Nova Technologies.',
     },
     {
       title: 'Check the preview',
@@ -39,7 +39,7 @@ export const batchReplace: ToolPageCopy = {
     'A phrase stored in several differently formatted pieces, such as a company name that is partly bold',
   ],
   limits: [
-    'Old-format files (.doc, .xls, .ppt) and Excel binary workbooks (.xlsb) are skipped and named in the report.',
+    'Old-format files (.doc, .xls, .ppt) and Excel binary workbooks (.xlsb) are left out and named in the report.',
     'Password-protected files cannot be opened until you remove the password.',
     'Text inside pictures, such as a logo or a scanned page, is not read.',
     'Excel formulas, sheet tab names and table column headers are left unchanged, and the report lists any that contain your phrase.',
@@ -88,7 +88,7 @@ export const batchReplace: ToolPageCopy = {
     {
       question: 'Does it work with old .doc, .xls and .ppt files?',
       answer:
-        'No. It works with the current formats: .docx, .pptx and .xlsx. An old-format file is skipped and named in the report, with a note to save it in the current format and add it again.',
+        'No. It works with the current formats: .docx, .pptx and .xlsx. An old-format file is left out and named in the report, with a note to save it in the current format and add it again.',
     },
     {
       question: 'Does it change Excel formulas or sheet names?',
@@ -97,11 +97,11 @@ export const batchReplace: ToolPageCopy = {
     },
   ],
   free: {
-    summary: `Up to ${freeFileLimit} files`,
+    summary: `Replace in up to ${freeFileLimit} files`,
     text: `Up to ${freeFileLimit} files are free, with the full preview and the report, nothing to install and no account.`,
   },
   paid: {
-    summary: `More than ${freeFileLimit} files`,
+    summary: 'Replace in a whole folder as one job',
     text: `A paid plan lifts the ${freeFileLimit}-file limit, so a folder of 130 documents goes through as one job.`,
   },
   labels: {

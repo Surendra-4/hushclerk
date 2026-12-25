@@ -1,6 +1,6 @@
-import { formatBytes } from '@odt/app-kit';
+import { pickFiles } from '@odt/app-kit';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { Button, Dropzone, Icon, Notice, PageDropTarget, Progress } from '../../ui';
+import { Button, Dropzone, Icon, OpeningPanel, PageDropTarget, ProblemNotice, ToolStart } from '../../ui';
 import type { AccessStore, Stage } from './store';
 
 /** How the name of an Access database ends. A database saved under another name opens all the same. */
@@ -9,33 +9,10 @@ export const ACCEPT: readonly string[] = ['.accdb', '.mdb'];
 /** Said over the page while a file is held above it. */
 export const DROP_LABEL = 'Drop a database to open it';
 
-interface OpeningProps {
-  store: AccessStore;
-  stage: Extract<Stage, { kind: 'opening' }>;
-}
-
-/** The panel while a file is read: which file, how large, how far along, and a way out. */
-function Opening({ store, stage }: OpeningProps) {
-  const { file, phase, done, total } = stage;
-  return (
-    <div class="dropzone" data-layout="hero" aria-busy="true">
-      <Icon name="database" size={32} />
-      <h2 class="dropzone-title">{file.name}</h2>
-      <p class="dropzone-size">{formatBytes(file.size)}</p>
-      <p class="sr-only" role="status">
-        Reading {file.name}
-      </p>
-      <Progress
-        label={phase === 'reading' ? 'Reading the database' : 'Unlocking the database'}
-        value={done}
-        max={total}
-        count={`${Math.floor((done / total) * 100)}%`}
-      />
-      <button type="button" class="on-accent-link" onClick={store.giveUp}>
-        Cancel
-      </button>
-    </div>
-  );
+/** Asks for a database and opens it in place of the one on screen or the one that waits for its password. */
+export async function openAnother(store: AccessStore): Promise<void> {
+  const [picked] = await pickFiles({ accept: ACCEPT.join(',') });
+  if (picked !== undefined) store.openFile(picked.file);
 }
 
 interface PasswordFormProps {
@@ -93,8 +70,8 @@ function PasswordForm({ store, stage }: PasswordFormProps) {
           That password does not open this database. Check it and try again.
         </p>
       )}
-      <button type="button" class="on-accent-link" onClick={store.giveUp}>
-        Choose another file
+      <button type="button" class="on-accent-link" onClick={() => void openAnother(store)}>
+        Open another file
       </button>
     </form>
   );
@@ -112,27 +89,23 @@ export interface OpenPanelProps {
  * did not open; reading one; asking for its password.
  */
 export function OpenPanel({ store, stage, prompt }: OpenPanelProps) {
-  const panel = useRef<HTMLDivElement>(null);
-  const before = useRef(stage.kind);
-
-  // Back at the start after a file was given up or did not open: the button that adds one is where to go on.
-  useEffect(() => {
-    if (stage.kind === 'empty' && before.current !== 'empty') panel.current?.querySelector('button')?.focus();
-    before.current = stage.kind;
-  }, [stage.kind]);
-
   return (
-    <div ref={panel} class="tool-start">
-      {stage.kind === 'empty' && stage.problem !== undefined && (
-        <Notice tone="danger" title={stage.problem.message}>
-          <p>{stage.problem.advice}</p>
-        </Notice>
-      )}
+    <ToolStart waiting={stage.kind === 'empty'}>
+      {stage.kind === 'empty' && stage.problem !== undefined && <ProblemNotice problem={stage.problem} />}
       {stage.kind === 'empty' && <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} onFiles={store.takeFiles} />}
-      {stage.kind === 'opening' && <Opening store={store} stage={stage} />}
+      {stage.kind === 'opening' && (
+        <OpeningPanel
+          icon="database"
+          name={stage.file.name}
+          size={stage.file.size}
+          step={stage.phase === 'reading' ? 'Reading the database' : 'Unlocking the database'}
+          progress={{ value: stage.done, max: stage.total, count: `${Math.floor((stage.done / stage.total) * 100)}%` }}
+          onCancel={store.giveUp}
+        />
+      )}
       {stage.kind === 'password' && <PasswordForm store={store} stage={stage} />}
       {/* A file dropped anywhere while one is being read or is waiting for its password takes its place. */}
       {stage.kind !== 'empty' && <PageDropTarget accept={ACCEPT} label={DROP_LABEL} onFiles={store.takeFiles} />}
-    </div>
+    </ToolStart>
   );
 }

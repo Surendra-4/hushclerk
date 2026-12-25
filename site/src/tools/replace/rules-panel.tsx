@@ -95,7 +95,7 @@ function ClearAll({ typed }: { typed: number }) {
     );
   }
   return (
-    <div class="replace-confirm" role="group" aria-label={`Remove all ${counted(typed, 'change')}?`}>
+    <div class="side-confirm" role="group" aria-label={`Remove all ${counted(typed, 'change')}?`}>
       <span>Remove all {typed}?</span>
       <Button
         variant="danger"
@@ -128,7 +128,7 @@ export function RulesPanel() {
 
   return (
     <section ref={section} class="side-section" aria-labelledby="replace-changes">
-      <div class="replace-section-head">
+      <div class="side-head">
         <h3 id="replace-changes">Changes</h3>
         <ClearAll typed={list.filter((rule) => !isBlank(rule)).length} />
       </div>
@@ -153,9 +153,8 @@ export function RulesPanel() {
         </p>
       </div>
       {leftOut > 0 && (
-        <Notice tone="warning">
-          {counted(leftOut, 'line')} of what you pasted {leftOut === 1 ? 'was' : 'were'} left out: the list holds{' '}
-          {counted(MAX_RULES, 'change')}.
+        <Notice tone="warning" title={`${counted(leftOut, 'line was', 'lines were')} left out`}>
+          <p>What you pasted is longer than the list of changes, which holds {counted(MAX_RULES, 'change')}.</p>
         </Notice>
       )}
     </section>

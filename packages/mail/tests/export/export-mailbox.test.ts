@@ -480,8 +480,8 @@ describe.skipIf(!hasPython)('exportMailbox', () => {
       ]);
       const report = decoder.decode(zip.read(REPORT));
       expect(report).toContain('Read: 1 message\r\nAttachments saved: 1\r\nNot exported: 1 message, 1 other item. They are listed below.\r\n');
-      expect(report).toContain('1. Message: Inbox, 2024-03-21 14:05, "Unreadable"\r\n   Reason: XML is cut off\r\n');
-      expect(report).toContain('2. Attachment damaged.pdf: Inbox, 2024-03-22 09:00, "Mixed", <m2@fake.example>\r\n   Reason: bad CRC\r\n');
+      expect(report).toContain('1. Message: Inbox, 2024-03-21 14:05, “Unreadable”\r\n   Reason: XML is cut off\r\n');
+      expect(report).toContain('2. Attachment damaged.pdf: Inbox, 2024-03-22 09:00, “Mixed”, <m2@fake.example>\r\n   Reason: bad CRC\r\n');
     });
 
     it('rejects a request that asks for nothing at all', async () => {
@@ -579,9 +579,9 @@ describe.skipIf(!hasPython)('exportMailbox', () => {
     expect(report).toContain('  Inbox: 2 (2 not exported)\r\n  Broken folder: 0\r\n');
     expect(report).toContain(
       'Not exported\r\n' +
-        '1. Message: Inbox, 2024-03-22 09:00, "Unreadable"\r\n' +
+        '1. Message: Inbox, 2024-03-22 09:00, “Unreadable”\r\n' +
         '   Reason: XML is cut off at byte 1234\r\n' +
-        '2. Message: Inbox, 2024-03-23 18:45, "Bad attachment"\r\n' +
+        '2. Message: Inbox, 2024-03-23 18:45, “Bad attachment”\r\n' +
         '   Reason: bad CRC\r\n' +
         '3. Folder: Broken folder\r\n' +
         '   Reason: Its messages from number 1 on could not be listed: index is missing\r\n',
@@ -618,7 +618,7 @@ describe.skipIf(!hasPython)('exportMailbox', () => {
     const report = decoder.decode(zip.read(REPORT));
     expect(report).toContain('Exported: 1 message\r\n');
     expect(report).toContain('Not exported: 0 messages, 1 other item. They are listed below.\r\n');
-    expect(report).toContain('1. Attachment damaged.pdf: Inbox, 2024-03-23 18:45, "Bad attachment", <bad@example.com>\r\n   Reason: bad CRC\r\n');
+    expect(report).toContain('1. Attachment damaged.pdf: Inbox, 2024-03-23 18:45, “Bad attachment”, <bad@example.com>\r\n   Reason: bad CRC\r\n');
   });
 
   it('records a selected message that does not exist', async () => {

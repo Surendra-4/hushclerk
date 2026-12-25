@@ -42,7 +42,7 @@ const OPTIONS: readonly OptionText[] = [
 export function OptionsPanel() {
   const current = options.value;
   return (
-    <details class="side-section replace-options">
+    <details class="fold">
       <summary>
         <h3>Options</h3>
         <Icon name="chevron-down" />
@@ -52,12 +52,10 @@ export function OptionsPanel() {
           <Switch
             key={name}
             checked={current[name]}
+            hint={hint}
             onChange={(event) => setOption(name, event.currentTarget.checked)}
           >
-            <span class="replace-option">
-              {label}
-              <small>{hint}</small>
-            </span>
+            {label}
           </Switch>
         ))}
       </div>

@@ -92,7 +92,7 @@ export function TableGallery() {
     <Section title="Tables">
       <Specimen
         title="DataGrid with its rows in an array"
-        note="Fixed and flexible columns, numbers set to the right, and a muted word where a row has no value. The grid fills its parent, so give the parent a height. Narrow the window and the table scrolls sideways inside its own box."
+        note="Fixed and flexible columns, numbers set to the right, and a muted word where a row has no value. The grid fills a parent that has a height, and in one that has none it is as tall as its rows. Narrow the window and the table scrolls sideways inside its own box."
       >
         <CustomerTable />
       </Specimen>
@@ -103,7 +103,7 @@ export function TableGallery() {
         <LogTable />
       </Specimen>
       <Specimen title="Rows that have not arrived" note="What a row looks like for as long as row() returns undefined.">
-        <div class="kit-box kit-waiting-table">
+        <div class="kit-box fitted-table">
           <DataGrid label="Change log, loading" columns={logColumns} rowCount={5} row={() => undefined} />
         </div>
       </Specimen>

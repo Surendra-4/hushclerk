@@ -62,7 +62,7 @@ export const excelPlanner: FormatPlanner = async (pkg, options) => {
   const tabs = readSheets(source);
   plan(workbook, (session) => {
     for (const tab of tabs) {
-      session.leftUnchanged({ kind: 'cell', label: `the name of the sheet tab "${tab.name}"` }, tab.name, TAB_REASON);
+      session.leftUnchanged({ kind: 'cell', label: `the name of the sheet tab “${tab.name}”` }, tab.name, TAB_REASON);
     }
   });
 

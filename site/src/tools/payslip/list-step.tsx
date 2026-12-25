@@ -4,13 +4,13 @@ import { Button } from '../../ui/button';
 import { Switch } from '../../ui/check';
 import { Dropzone } from '../../ui/dropzone';
 import { Field, Select } from '../../ui/field';
-import { FileTypeTag } from '../../ui/file-type-tag';
 import { counted } from '../../ui/format-count';
-import { Notice } from '../../ui/notice';
-import { Spinner } from '../../ui/progress';
+import { ProblemNotice } from '../../ui/problem-notice';
+import { Waiting } from '../../ui/waiting';
 import { ColumnSelect } from './column-select';
 import type { ListColumns, ListTable } from './columns';
 import { maskPassword, passwordOf } from './passwords';
+import { StepFile } from './step-file';
 import { Step } from './step';
 import {
   addList,
@@ -21,9 +21,9 @@ import {
   list,
   LIST_TYPES,
   openSheet,
-  passedOver,
   pdf,
   pdfReady,
+  rowsLeftOut,
   setHeaderRow,
   sheetIndex,
   table,
@@ -79,7 +79,7 @@ function Layout({ sheet }: { sheet: ListTable }) {
   const sheets = list.value?.sheets ?? [];
   const { name, id } = columns.value;
   const count = employees.value.length;
-  const skipped = passedOver.value;
+  const leftOut = rowsLeftOut.value;
   return (
     <>
       <div class="payslip-list-setup">
@@ -119,8 +119,8 @@ function Layout({ sheet }: { sheet: ListTable }) {
           {count === 0
             ? 'No employee was read: the chosen columns are empty in every row.'
             : `${counted(count, 'employee')} read from this list.`}
-          {skipped > 0 &&
-            ` ${counted(skipped, 'row has', 'rows have')} neither a name nor an ID and ${skipped === 1 ? 'is' : 'are'} passed over.`}
+          {leftOut > 0 &&
+            ` ${counted(leftOut, 'row has', 'rows have')} neither a name nor an ID and ${leftOut === 1 ? 'is' : 'are'} left out.`}
         </p>
       )}
       <Sample sheet={sheet} />
@@ -142,7 +142,7 @@ export function ListStep() {
     return <Step number={2} title="Employee list" state="waiting" waiting={waiting} />;
   }
 
-  const choose = async (): Promise<void> => {
+  const openAnother = async (): Promise<void> => {
     const picked = await pickFiles({ accept: LIST_TYPES.join(',') });
     if (picked.length > 0) addList(picked);
   };
@@ -158,21 +158,13 @@ export function ListStep() {
         />
       ) : (
         <>
-          <div class="payslip-file">
-            <FileTypeTag fileName={current.file.name} />
-            <span class="file-name">{current.file.name}</span>
-            <span class="file-meta">{formatBytes(current.file.size)}</span>
-            <Button size="sm" onClick={() => void choose()}>
-              Choose another list
+          <StepFile name={current.file.name} facts={formatBytes(current.file.size)}>
+            <Button size="sm" icon="folder" onClick={() => void openAnother()}>
+              Open another list
             </Button>
-          </div>
-          {current.sheets === null && current.failure === null && (
-            <p class="payslip-status" role="status">
-              <Spinner />
-              Reading the list
-            </p>
-          )}
-          {current.failure !== null && <Notice tone="danger">{current.failure}</Notice>}
+          </StepFile>
+          {current.sheets === null && current.failure === null && <Waiting>Reading the list</Waiting>}
+          {current.failure !== null && <ProblemNotice problem={current.failure} />}
           {sheet !== null && <Layout sheet={sheet} />}
         </>
       )}

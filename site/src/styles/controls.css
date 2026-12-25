@@ -103,7 +103,7 @@
 .btn[data-size='sm'] {
   min-block-size: 2rem;
   padding: 0 var(--space-3);
-  border-radius: 8px;
+  border-radius: var(--r-control-sm);
   font-size: var(--text-sm);
 }
 
@@ -117,7 +117,7 @@
   min-block-size: 3.75rem;
   padding: 0 var(--space-8);
   border-radius: var(--r-lg);
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 650;
 }
 
@@ -199,7 +199,7 @@
 .input[data-size='sm'],
 .select[data-size='sm'] {
   min-block-size: 2rem;
-  border-radius: 8px;
+  border-radius: var(--r-control-sm);
   font-size: var(--text-sm);
 }
 
@@ -215,7 +215,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
   border-color: var(--accent);
-  border-radius: var(--r-md);
 }
 
 .input[aria-invalid='true'],
@@ -239,7 +238,7 @@
   .select,
   .select[data-size='sm'],
   .textarea {
-    font-size: 1rem;
+    font-size: var(--text-md);
   }
 }
 
@@ -257,9 +256,10 @@
   flex: none;
 }
 
+/* On a label of two lines the switch stays level with the first. */
 .switch {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   font-size: var(--text-control);
   cursor: pointer;
@@ -271,7 +271,9 @@
   flex: none;
   inline-size: 2.25rem;
   block-size: 1.25rem;
-  border-radius: 999px;
+  /* Half of what a line of the label is taller than the switch. */
+  margin-block-start: 0.125rem;
+  border-radius: var(--r-full);
   background: var(--field-line);
   transition: background-color var(--fast) var(--ease);
 }
@@ -295,6 +297,17 @@
 
 .switch input:checked::before {
   translate: 1rem 0;
+}
+
+/* A label with a line under it that says what the setting does. */
+.switch-text {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.switch-text > small {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
 }
 
 /* A small toggle that stays pressed: "match case", a filter. */
@@ -326,6 +339,16 @@
   border-color: var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent-ink);
+}
+
+/* How many there are of what a filter shows: a plain number after its words. */
+.chip-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[aria-pressed='true'] > .chip-count {
+  color: inherit;
 }
 
 .segmented {
@@ -371,7 +394,7 @@
   align-items: center;
   gap: var(--space-1);
   padding: 0.125rem var(--space-2);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--bg-sunken);
   color: var(--ink-2);
   font-size: var(--text-xs);
@@ -421,12 +444,21 @@
 
 .notice-body {
   display: grid;
+  flex: 1;
   gap: var(--space-1);
   min-inline-size: 0;
 }
 
 .notice-title {
   font-weight: 650;
+}
+
+/* What can be done about it on the spot: small buttons under the words. */
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
 }
 
 .notice[data-tone='info'] {
@@ -472,7 +504,7 @@
   block-size: 0.5rem;
   overflow: hidden;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--bg-sunken);
 }
 
@@ -481,13 +513,13 @@
 }
 
 .progress::-webkit-progress-value {
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--accent);
   transition: inline-size var(--slow) var(--ease);
 }
 
 .progress::-moz-progress-bar {
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--accent);
 }
 
@@ -508,6 +540,15 @@
   }
 }
 
+/* A spinner beside the words that say what is under way. */
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-control);
+}
+
 .skeleton {
   border-radius: var(--r-sm);
   background: linear-gradient(90deg, var(--bg-sunken), var(--bg-soft), var(--bg-sunken));
@@ -520,16 +561,6 @@
   to {
     background-position: -200% 0;
   }
-}
-
-.card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--bg);
-}
-
-.card[data-raised] {
-  box-shadow: var(--shadow-2);
 }
 
 .dialog {
@@ -629,12 +660,16 @@
   flex: 1;
 }
 
+/* An area with nothing to show says so in its middle. */
 .empty {
   display: grid;
+  flex: 1;
+  align-content: center;
   justify-items: center;
   gap: var(--space-2);
   padding: var(--space-10) var(--space-6);
   color: var(--ink-2);
+  font-size: var(--text-control);
   text-align: center;
 }
 
@@ -644,6 +679,8 @@
 
 .empty h3 {
   color: var(--ink);
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
 }
 
 .empty p {

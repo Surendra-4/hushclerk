@@ -1,7 +1,7 @@
 import type { Currency } from '../content/types';
 
 /** Where the browser keeps the currency a visitor chose. */
-const STORAGE_KEY = 'odt.currency';
+export const STORAGE_KEY = 'odt.currency';
 
 /**
  * Marks the page with the visitor's currency: the one they chose, or else rupees where the device is

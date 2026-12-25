@@ -1,9 +1,9 @@
 import { Button } from '../../ui/button';
-import { Check, Switch } from '../../ui/check';
+import { Switch } from '../../ui/check';
 import { useLicence } from '../../ui/licence-store';
+import { LockBadge } from '../../ui/lock-badge';
 import { DatedText } from './dated-text';
 import { formatSpan } from './format';
-import { LockBadge } from './lock-badge';
 import {
   askToUnlock,
   chain,
@@ -18,6 +18,7 @@ import {
   showChain,
 } from './store';
 import type { Chain } from './store';
+import { UnlockSlot } from './unlock-slot';
 import { criticalCountSentence, criticalRuleSentence } from './words';
 
 function ChainList({ listed }: { listed: Chain }) {
@@ -53,11 +54,16 @@ function ChainList({ listed }: { listed: Chain }) {
           ))}
         </ol>
       )}
-      <Button size="sm" variant="ghost" onClick={hideChain}>
+      <Button size="sm" onClick={hideChain}>
         Hide this list
       </Button>
     </>
   );
+}
+
+export interface CriticalSectionProps {
+  /** Said in the unlock panel: what is free and what a plan covers. */
+  unlockPrompt: string;
 }
 
 /**
@@ -65,7 +71,7 @@ function ChainList({ listed }: { listed: Chain }) {
  * them in the table and the chart, a filter for them, and the chain that drives the selected
  * activity. The count is free to see; the rest needs a licence.
  */
-export function CriticalSection() {
+export function CriticalSection({ unlockPrompt }: CriticalSectionProps) {
   const shown = project.value;
   const { unlocked } = useLicence('xer');
   if (shown === null) return null;
@@ -74,7 +80,7 @@ export function CriticalSection() {
 
   return (
     <section class="side-section">
-      <div class="xer-section-head">
+      <div class="side-head">
         <h3>Critical path</h3>
         {!unlocked && <LockBadge />}
       </div>
@@ -88,32 +94,35 @@ export function CriticalSection() {
             setMarkCritical(event.currentTarget.checked);
           } else {
             event.currentTarget.checked = false;
-            askToUnlock('critical');
+            askToUnlock('mark-critical');
           }
         }}
       >
         Mark critical activities
       </Switch>
-      <Check
+      <UnlockSlot control="mark-critical" text={unlockPrompt} />
+      <Switch
         checked={criticalOnly.value}
         onChange={(event) => {
           if (unlocked) {
             setCriticalOnly(event.currentTarget.checked);
           } else {
             event.currentTarget.checked = false;
-            askToUnlock('critical');
+            askToUnlock('critical-only');
           }
         }}
       >
         Show critical activities only
-      </Check>
+      </Switch>
+      <UnlockSlot control="critical-only" text={unlockPrompt} />
       <Button
         size="sm"
         disabled={target === undefined}
-        onClick={() => (unlocked ? void showChain() : askToUnlock('critical'))}
+        onClick={() => (unlocked ? void showChain() : askToUnlock('driving-chain'))}
       >
         Show what drives this
       </Button>
+      <UnlockSlot control="driving-chain" text={unlockPrompt} />
       {listed === null ? (
         <p class="side-note">
           {target === undefined

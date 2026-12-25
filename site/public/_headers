@@ -1,4 +1,5 @@
-# Response headers for hosts that read this file (Netlify, Cloudflare Pages).
+# Response headers for hosts that read this file (Netlify, Cloudflare Pages). Vercel reads vercel.json,
+# beside astro.config.ts, instead: the two have to say the same, and a test holds them to it.
 # The policy in each page already keeps scripts, styles and connections on this origin; a header
 # also reaches the script files themselves and can forbid framing, which a page-level policy cannot.
 /*

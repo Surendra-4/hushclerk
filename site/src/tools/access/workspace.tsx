@@ -1,8 +1,7 @@
-import { pickFiles } from '@odt/app-kit';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
-import { Button, counted, FileTypeTag, focusWithRing, Notice, PageDropTarget } from '../../ui';
+import { Button, counted, focusWithRing, Notice, PageDropTarget, WorkspaceBar } from '../../ui';
 import { ExportPanel } from './export-panel';
-import { ACCEPT, DROP_LABEL } from './open-panel';
+import { ACCEPT, DROP_LABEL, openAnother } from './open-panel';
 import type { AccessStore, Stage } from './store';
 import { tableEntries } from './table-entries';
 import { TableList } from './table-list';
@@ -31,36 +30,23 @@ export function Workspace({ store, stage, unlockPrompt }: WorkspaceProps) {
     else focusWithRing(workspace.current?.querySelector('select'));
   }, [database]);
 
-  const openAnother = async (): Promise<void> => {
-    const [picked] = await pickFiles({ accept: ACCEPT.join(',') });
-    if (picked !== undefined) store.openFile(picked.file);
-  };
-
   return (
     <div ref={workspace} class="workspace">
       <PageDropTarget accept={ACCEPT} label={DROP_LABEL} onFiles={store.takeFiles} />
       <section class="workspace-main" aria-label={file.name}>
-        <div class="workspace-bar">
-          <FileTypeTag fileName={file.name} />
-          <h2 class="access-bar-name" title={file.name}>
-            {file.name}
-          </h2>
-          <span class="access-bar-facts">
-            {database.format}, {tableTally(database)}
-          </span>
-          <span class="toolbar-spacer" />
-          <Button size="sm" icon="folder" onClick={() => void openAnother()}>
+        <WorkspaceBar fileName={file.name} title={file.name} facts={`${database.format},`} moreFacts={tableTally(database)}>
+          <Button size="sm" icon="folder" onClick={() => void openAnother(store)}>
             Open another file
           </Button>
-        </div>
+        </WorkspaceBar>
         {leftOut > 0 && (
-          <div class="access-note">
-            <Notice>
-              One database opens at a time, so {counted(leftOut, 'other file was', 'other files were')} left out.
+          <div class="workspace-note">
+            <Notice tone="warning" title={`${counted(leftOut, 'file was', 'files were')} left out`}>
+              <p>One database opens at a time.</p>
             </Notice>
           </div>
         )}
-        <div class="access-panes">
+        <div class="workspace-panes access-panes">
           <TableList entries={entries} selected={selected} onSelect={store.showTable} />
           <TableView store={store} entries={entries} entry={entries.find((entry) => entry.name === selected)} />
         </div>

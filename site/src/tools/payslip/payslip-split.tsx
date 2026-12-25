@@ -4,10 +4,12 @@ import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
 import { hasAcceptedType } from '../../ui/intake';
 import { useLicence } from '../../ui/licence-store';
-import { Notice } from '../../ui/notice';
 import { PageDropTarget } from '../../ui/page-drop-target';
+import { ProblemNotice } from '../../ui/problem-notice';
 import { setToolStage } from '../../ui/tool-stage';
-import { ActionPanel } from './action-panel';
+import { ToolStart } from '../../ui/tool-start';
+import { WorkspaceBar } from '../../ui/workspace-bar';
+import { ActionPanel, SplitOutcome } from './action-panel';
 import { FileNamesPanel } from './file-names-panel';
 import { ListStep } from './list-step';
 import { PasswordsPanel } from './passwords-panel';
@@ -31,7 +33,8 @@ const BOTH_TYPES = [...PDF_TYPES, ...LIST_TYPES];
  * check), and on the other the file names, the passwords and the one action that is due.
  */
 export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
-  const root = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLDivElement>(null);
+  const returning = useRef(false);
   const { unlocked } = useLicence('payslip');
   const working = pdf.value !== null;
 
@@ -46,22 +49,21 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
       return;
     }
     void setToolStage('working', () => addFiles(offered, unread)).then(() => {
-      root.current?.querySelector<HTMLElement>('.workspace-bar h2')?.focus({ preventScroll: true });
+      workspace.current?.querySelector<HTMLElement>('.workspace-bar h2')?.focus({ preventScroll: true });
     });
   };
 
   const reset = (): void => {
-    void setToolStage('empty', startOver).then(() => {
-      root.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
-    });
+    returning.current = true;
+    void setToolStage('empty', startOver);
   };
 
   if (!working) {
     return (
-      <div ref={root} class="tool-start">
+      <ToolStart waiting returning={returning.current}>
+        {intakeNote.value !== null && <ProblemNotice problem={intakeNote.value} />}
         <Dropzone layout="hero" accept={PDF_TYPES} prompt={prompt} onFiles={take} />
-        {intakeNote.value !== null && <Notice tone="warning">{intakeNote.value}</Notice>}
-      </div>
+      </ToolStart>
     );
   }
 
@@ -69,18 +71,17 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   const busy = activity.value !== null && activity.value.name !== 'reading';
 
   return (
-    <div ref={root} class="workspace">
+    <div ref={workspace} class="workspace">
       <PageDropTarget accept={BOTH_TYPES} label="Drop the payroll PDF or the employee list" onFiles={take} />
       <section class="workspace-main" aria-label="The steps of the split">
-        <div class="workspace-bar">
-          <h2 tabIndex={-1}>Split by employee</h2>
-          <Button class="payslip-start-over" variant="ghost" size="sm" icon="refresh" onClick={reset}>
+        <WorkspaceBar title="Split by employee">
+          <Button variant="ghost" size="sm" icon="refresh" onClick={reset}>
             Start over
           </Button>
-        </div>
+        </WorkspaceBar>
         {intakeNote.value !== null && (
-          <div class="payslip-intake">
-            <Notice tone="warning">{intakeNote.value}</Notice>
+          <div class="workspace-note">
+            <ProblemNotice tone="warning" problem={intakeNote.value} />
           </div>
         )}
         <fieldset class="payslip-steps" disabled={busy}>
@@ -91,14 +92,13 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
       </section>
       <aside class="workspace-side" aria-label="File names, passwords and the download">
         <div class="side-scroll">
-          <fieldset class="payslip-settings" disabled={busy}>
+          <fieldset class="side-settings" disabled={busy}>
             <FileNamesPanel />
             <PasswordsPanel unlockPrompt={unlockPrompt} />
           </fieldset>
+          <SplitOutcome />
         </div>
-        <div class="side-actions">
-          <ActionPanel />
-        </div>
+        <ActionPanel />
       </aside>
     </div>
   );

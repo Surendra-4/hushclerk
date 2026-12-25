@@ -92,7 +92,7 @@ describe('page headers and footers', () => {
       evenHeader: '&C&14Nova Technologies Group&8 2026',
     });
     expect(issueMessages(over.result, 'left-unchanged')).toContain(
-      '"Acme Pvt Ltd" in Summary: page footer (even pages) was left unchanged: it would grow past the 255 characters Excel allows in a header or footer; change it in Excel.',
+      '“Acme Pvt Ltd” in Summary: page footer (even pages) was left unchanged: it would grow past the 255 characters Excel allows in a header or footer; change it in Excel.',
     );
   });
 
@@ -112,7 +112,7 @@ describe('page headers and footers', () => {
   it('reports a header stored as a CDATA section and leaves it as it is', async () => {
     const { result, changed } = await apply(FILE, [RENAME]);
     expect(issueMessages(result, 'left-unchanged')).toEqual([
-      '"Acme Pvt Ltd" in Archive: page header was left unchanged: it is stored in an unusual form; change it in Excel.',
+      '“Acme Pvt Ltd” in Archive: page header was left unchanged: it is stored in an unusual form; change it in Excel.',
     ]);
     expect(changed).toEqual([SHEET]);
   });

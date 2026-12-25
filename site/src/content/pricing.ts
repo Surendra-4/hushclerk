@@ -1,4 +1,4 @@
-import type { Currency, CurrencyWords, Offer, Price } from './types';
+import type { Currency, CurrencyWords, Offer, PlanOnSale, Price } from './types';
 
 /** Batch Replace handles this many files without a plan. */
 export const freeFileLimit = 3;
@@ -42,25 +42,47 @@ const year: Offer = {
  */
 export const offers: readonly Offer[] = [week, month, year];
 
+/** The lengths in a sentence: "7 days, one month or one year". */
+export const planLengths = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(
+  offers.map(({ length }) => length),
+);
+
 /** The offer behind every "from" price. */
 export const startingOffer = week;
 
-/** True until the owner has confirmed every price. */
-export const pricesAreProvisional = offers.some(({ prices }) =>
-  currencies.some((currency) => prices[currency].provisional),
-);
+/** For each currency, whether the "from" price still waits for the owner to confirm it. */
+export const startingPriceIsProvisional: Readonly<Record<Currency, boolean>> = {
+  USD: startingOffer.prices.USD.provisional,
+  INR: startingOffer.prices.INR.provisional,
+};
 
-/** What a buyer must know before paying, said beside every buy button. */
-export function paymentTerms({ length }: Offer): string {
-  return `A single payment for ${length}. It does not renew.`;
+/** The lengths as the headings of the three plans, where they stand side by side. */
+export const planTitles: Record<PlanOnSale, string> = { week: '7 days', month: '1 month', year: '1 year' };
+
+/** Who each length suits, said under its amount. The card of the year adds what it comes to a month. */
+export const suitedTo: Record<PlanOnSale, string> = {
+  week: 'For a single job',
+  month: 'For a project of a few weeks',
+  year: 'For regular work',
+};
+
+/**
+ * Said above the buy button of every plan. The spaces inside the length and after "A" do not break, so
+ * that in a narrow card no line ends in "7" or in "A".
+ */
+export function singlePayment({ length }: Offer): string {
+  return `A\u00a0single payment for ${length.replaceAll(' ', '\u00a0')}.`;
 }
+
+/** The last thing said before the buy button of every plan. */
+export const noRenewal = 'It does not renew.';
 
 export function buyLabel({ name }: Offer): string {
   return `Buy the ${name.toLowerCase()}`;
 }
 
 /** Stands in for the buy button of a plan that has no checkout address. */
-export const notOnSale = 'Not on sale yet.';
+export const notOnSale = 'Not on sale yet';
 
 /** Caption for a price whose `provisional` flag is set. */
 export const provisionalLabel = 'Provisional price';
@@ -68,9 +90,19 @@ export const provisionalLabel = 'Provisional price';
 /** The same, said once where there is no room for a caption on each price. */
 export const provisionalNote = 'Prices are provisional.';
 
+/**
+ * The line that names the currency, and the one place where the pricing page calls prices provisional.
+ * It is short enough to stand on one line of a phone together with the button beside it.
+ */
+function pricesIn(currency: Currency, name: string): string {
+  const provisional = offers.filter(({ prices }) => prices[currency].provisional).length;
+  if (provisional === 0) return `Prices in ${name}.`;
+  return provisional === offers.length ? `Provisional prices in ${name}.` : `Prices in ${name}, some of them provisional.`;
+}
+
 export const currencyWords: Record<Currency, CurrencyWords> = {
-  USD: { shown: 'Prices are in US dollars ($).', change: 'Show prices in rupees (₹)' },
-  INR: { shown: 'Prices are in Indian rupees (₹).', change: 'Show prices in US dollars ($)' },
+  USD: { shown: pricesIn('USD', 'US dollars'), change: 'Show rupees', changeShort: 'Show ₹' },
+  INR: { shown: pricesIn('INR', 'rupees'), change: 'Show US dollars', changeShort: 'Show US$' },
 };
 
 // Each currency is written the way its own country writes it, which is why INR takes en-IN.
@@ -82,4 +114,15 @@ const formats: Record<Currency, Intl.NumberFormat> = {
 /** The amount with its currency sign: "$79", "₹3,499". */
 export function formatPrice(price: Price): string {
   return formats[price.currency].format(price.amount);
+}
+
+// A share of a price is rounded to what people pay in: cents, but no paise.
+const shares: Record<Currency, Intl.NumberFormat> = {
+  USD: formats.USD,
+  INR: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }),
+};
+
+/** What the year comes to a month: "about $6.58 a month". */
+export function yearPerMonth(currency: Currency): string {
+  return `about ${shares[currency].format(year.prices[currency].amount / 12)} a month`;
 }

@@ -111,7 +111,7 @@ describe('document properties', () => {
 
     expect(after.get('customXml/item1.xml')).toContain('>Nova Technologies</Client_x0020_Name>');
     expect(issueMessages(result, 'left-unchanged')).toEqual([
-      '"Acme Pvt Ltd" in the name of the sheet tab "Acme Pvt Ltd" was left unchanged: sheet tab names are used by formulas; rename the tab in Excel.',
+      '“Acme Pvt Ltd” in the name of the sheet tab “Acme Pvt Ltd” was left unchanged: sheet tab names are used by formulas; rename the tab in Excel.',
     ]);
   });
 

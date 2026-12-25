@@ -66,7 +66,7 @@ function FileState({ row }: { row: FileRow }) {
     case 'waiting':
       return <>Not checked yet</>;
     case 'skipped':
-      return <Badge tone="warning">Skipped</Badge>;
+      return <Badge tone="warning">Left out</Badge>;
     case 'none':
       return <>No matches</>;
     case 'matches': {
@@ -161,7 +161,7 @@ function MatchCell({ row }: { row: MatchRow }) {
 }
 
 const columns: readonly GridColumn<PreviewRow>[] = [
-  { key: 'use', header: 'Use', width: 3.5, cell: (row) => <UseCell row={row} /> },
+  { key: 'use', header: 'Use', width: 3.75, cell: (row) => <UseCell row={row} /> },
   {
     key: 'match',
     header: 'Match',
@@ -199,7 +199,7 @@ export function PreviewList() {
   };
 
   return (
-    <div class="replace-grid replace-preview" style={{ '--rows': String(list.length) }} onKeyDown={onKeyDown}>
+    <div class="workspace-table fitted-table replace-grid replace-preview" onKeyDown={onKeyDown}>
       <p class="sr-only">
         In this list the arrow keys move from row to row. Space switches a match, or all the matches of a file, on or
         off. Enter opens or closes a file.

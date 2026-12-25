@@ -32,16 +32,14 @@ export function FindSection() {
           </Chip>
         ))}
       </div>
-      <div class="xer-listed">
-        <p class="side-note" role="status">
-          {filtering.value ? `Showing ${listedSentence(view.value.matchCount, shown.activityCount)}.` : ''}
-        </p>
-        {filtering.value && (
-          <Button size="sm" variant="ghost" onClick={clearFilter}>
-            Show all
-          </Button>
-        )}
-      </div>
+      <p class="side-note" role="status">
+        {filtering.value ? `Showing ${listedSentence(view.value.matchCount, shown.activityCount)}.` : ''}
+      </p>
+      {filtering.value && (
+        <Button size="sm" onClick={clearFilter}>
+          Show every activity
+        </Button>
+      )}
     </section>
   );
 }

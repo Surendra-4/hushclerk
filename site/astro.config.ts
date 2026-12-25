@@ -2,6 +2,33 @@ import preact from '@astrojs/preact';
 import sitemap from '@astrojs/sitemap';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
+import { checkCheckout } from './src/config/checkout-check';
+import { offers } from './src/content/pricing';
+
+/**
+ * Stops a build with settings the site cannot stand behind before anything is written. A build that
+ * stopped later would leave what it was given, a private key too, among the files in dist.
+ */
+const settingsCheck: AstroIntegration = {
+  name: 'settings-check',
+  hooks: {
+    'astro:config:setup': ({ command, updateConfig }) => {
+      if (command !== 'build') return;
+      const { ALLOW_PROVISIONAL_PRICES_ON_SALE } = process.env;
+      updateConfig({
+        vite: {
+          plugins: [
+            {
+              name: 'settings-check',
+              // `env` holds every PUBLIC_ setting, from the environment and from .env files, as the pages get them.
+              configResolved: ({ env }) => checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers),
+            },
+          ],
+        },
+      });
+    },
+  },
+};
 
 /** Serves the component gallery at /dev/kit/ while developing. A production build has no such route. */
 const devGallery: AstroIntegration = {
@@ -18,7 +45,7 @@ export default defineConfig({
   site: process.env.SITE_URL || 'https://hushclerk.example',
   output: 'static',
   trailingSlash: 'always',
-  integrations: [preact(), sitemap(), devGallery],
+  integrations: [settingsCheck, preact(), sitemap(), devGallery],
   devToolbar: { enabled: false },
   // The default highlighter, Shiki, colours code with inline styles, which the policy below refuses.
   markdown: { syntaxHighlight: false },

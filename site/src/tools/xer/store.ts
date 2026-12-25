@@ -8,11 +8,13 @@ import type { Remote } from '@odt/app-kit';
 import type { ActivityStatus, XerEncoding } from '@odt/xer';
 import { batch, computed, signal } from '@preact/signals';
 import type { OfferedFile } from '../../ui/intake';
+import { unreadable } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 import { startWorker } from '../../ui/start-worker';
 import { setToolStage } from '../../ui/tool-stage';
 import { exportFileName } from './file-names';
-import { compareProblem, exportProblem, lostProblem, openProblem, unreadable } from './problems';
-import type { Problem } from './problems';
+import { compareProblem, exportProblem, lostProblem, openProblem } from './problems';
+import type { OpenProblem } from './problems';
 import type {
   ActivityRow,
   BandRow,
@@ -30,6 +32,7 @@ import type {
 import { BLOCK_SIZE, blockRange, createRowCache } from './row-cache';
 import type { RowRange } from './row-cache';
 import type { Session } from './session';
+import { exportSummary } from './words';
 import workerUrl from './xer.worker?worker&url';
 
 /** How long the search waits for the next key before it filters. */
@@ -44,7 +47,7 @@ export interface OpenSchedule {
 
 /** Why a file did not open. */
 export interface OpenFailure {
-  problem: Problem;
+  problem: OpenProblem;
   /** The file and how it was read, so that it can be tried another way; null when the browser could not read it at all. */
   attempt: { file: File; options: OpenOptions } | null;
 }
@@ -57,8 +60,8 @@ export type Stage =
   /** The workspace. */
   | { kind: 'open' };
 
-/** The features a plan adds. */
-export type PaidFeature = 'critical' | 'compare' | 'export';
+/** The controls that need a plan. Each has a place of its own where the unlock panel appears once it is used without one. */
+export type PaidControl = 'mark-critical' | 'critical-only' | 'driving-chain' | 'compare' | 'export';
 
 export type ComparisonState =
   | { kind: 'none'; failure?: Problem }
@@ -81,7 +84,8 @@ export type PaperSize = 'a4' | 'a3';
 export type ExportState =
   | { kind: 'idle' }
   | { kind: 'running' }
-  | { kind: 'done'; fileName: string }
+  /** The file was downloaded, and is kept so that it can be downloaded again. `holds` says what is in it. */
+  | { kind: 'done'; fileName: string; file: Blob; holds: string }
   | { kind: 'failed'; problem: Problem };
 
 /** The driving chain of one activity. */
@@ -135,8 +139,8 @@ export const exportFormat = signal<ExportFormat>('xlsx');
 export const paperSize = signal<PaperSize>('a4');
 export const exporting = signal<ExportState>({ kind: 'idle' });
 
-/** The paid feature the visitor last reached for without a licence. */
-export const unlockAsked = signal<PaidFeature | null>(null);
+/** The paid control the visitor last used without a licence. */
+export const unlockAsked = signal<PaidControl | null>(null);
 
 /** The chart's zoom: the width of a day now, and at which the whole project is in view. */
 export const zoom = signal<{ pxPerDay: number; fit: number } | null>(null);
@@ -147,6 +151,8 @@ let viewHandle: ViewHandle | null = null;
 let openTurn = 0;
 /** Counts the changes asked of the view, for the same reason. */
 let viewTurn = 0;
+/** Counts the files compared with. Apart from the view's own count: the schedule can be searched while a version is read. */
+let compareTurn = 0;
 let exportTurn = 0;
 /** The rows the view last said it draws. */
 let rowsInView: RowRange = { from: 0, to: BLOCK_SIZE };
@@ -319,6 +325,7 @@ async function changeView(change: (request: ViewRequest) => Promise<ViewUpdate>,
 function resetWorkspace(): void {
   clearTimeout(searchTimer);
   viewTurn++;
+  compareTurn++;
   exportTurn++;
   changeCache.reset(0, 0, []);
   search.value = '';
@@ -328,6 +335,7 @@ function resetWorkspace(): void {
   chain.value = null;
   comparison.value = { kind: 'none' };
   exporting.value = { kind: 'idle' };
+  unlockAsked.value = null;
   lost.value = null;
 }
 
@@ -353,6 +361,8 @@ async function openFile(file: File, options: OpenOptions): Promise<void> {
 
   try {
     const schedule = await connect().open(file, options);
+    // Given up, or another file was added, while this one was read: nothing more is asked of it.
+    if (turn !== openTurn) return;
     const first = fullestProject(schedule.projects);
     const update = await connect().showProject(first.uid, viewRequest(true).rows);
     if (turn !== openTurn) return;
@@ -370,7 +380,7 @@ async function openFile(file: File, options: OpenOptions): Promise<void> {
       show();
       viewHandle?.scrollToTop();
     } else {
-      await setToolStage('working', show);
+      await setToolStage('working', show, () => turn === openTurn);
     }
   } catch (error) {
     noteIfLost(error);
@@ -379,7 +389,15 @@ async function openFile(file: File, options: OpenOptions): Promise<void> {
   }
 }
 
-/** Says why a file did not open: beside the open schedule when there is one, under the drop panel otherwise. */
+/** Gives up on the file that is being read and shows the drop panel again. */
+export function giveUp(): void {
+  openTurn++;
+  stage.value = { kind: 'empty' };
+  // The worker cannot stop a read that is under way, but takes nothing from it once it ends.
+  void engine?.close().catch(noteIfLost);
+}
+
+/** Says why a file did not open: beside the open schedule when there is one, over the drop panel otherwise. */
 function showFailure(failure: OpenFailure): void {
   if (stage.value.kind === 'open') {
     batch(() => {
@@ -399,9 +417,8 @@ function chosenFile(files: readonly OfferedFile[]): File | undefined {
 /** Opens what the visitor added. The tool shows one schedule, so one file is taken. */
 export function openFiles(files: readonly OfferedFile[], unreadablePaths: readonly string[]): void {
   const file = chosenFile(files);
-  const path = unreadablePaths[0];
   if (file !== undefined) void openFile(file, {});
-  else if (path !== undefined) showFailure({ problem: unreadable(path), attempt: null });
+  else if (unreadablePaths.length > 0) showFailure({ problem: unreadable(unreadablePaths), attempt: null });
 }
 
 /** Opens a file that is cut off before its end as far as it goes. */
@@ -536,16 +553,15 @@ export async function compareFiles(files: readonly OfferedFile[], unreadablePath
   if (current === null) return;
   const file = chosenFile(files);
   if (file === undefined) {
-    const path = unreadablePaths[0];
-    if (path !== undefined) comparison.value = { kind: 'none', failure: unreadable(path) };
+    if (unreadablePaths.length > 0) comparison.value = { kind: 'none', failure: unreadable(unreadablePaths) };
     return;
   }
 
-  const turn = ++viewTurn;
+  const turn = ++compareTurn;
   comparison.value = { kind: 'reading', fileName: file.name };
   try {
     const outcome = await connect().compareWith(file, {}, viewRequest(false));
-    if (turn !== viewTurn) return;
+    if (turn !== compareTurn) return;
     const swapped = outcome.nowShowing !== null;
     changeCache.reset(outcome.summary.changeCount, 0, []);
     batch(() => {
@@ -568,7 +584,9 @@ export async function compareFiles(files: readonly OfferedFile[], unreadablePath
     });
   } catch (error) {
     noteIfLost(error);
-    if (turn === viewTurn) comparison.value = { kind: 'none', failure: compareProblem(error, file.name) };
+    if (turn !== compareTurn) return;
+    // Stopped by another file or project that is about to be on show: nothing went wrong with this one.
+    comparison.value = errorCode(error) === 'stopped' ? { kind: 'none' } : { kind: 'none', failure: compareProblem(error, file.name) };
   }
 }
 
@@ -585,25 +603,35 @@ export async function exportSchedule(): Promise<void> {
   if (current === null || shown === null) return;
   const turn = ++exportTurn;
   const format = exportFormat.value;
+  const paper = paperSize.value;
+  const holds = exportSummary(shown.activityCount, format === 'pdf' ? { paper } : { comparing: comparison.value.kind === 'done' });
   exporting.value = { kind: 'running' };
   try {
-    const blob = format === 'pdf' ? await connect().exportPdf(paperSize.value) : await connect().exportWorkbook();
+    const file = format === 'pdf' ? await connect().exportPdf(paper) : await connect().exportWorkbook();
     if (turn !== exportTurn) return;
     const fileName = exportFileName(current.file.name, shown.projectId, current.schedule.projects.length, format);
-    saveBlob(blob, fileName);
-    exporting.value = { kind: 'done', fileName };
+    saveBlob(file, fileName);
+    exporting.value = { kind: 'done', fileName, file, holds };
   } catch (error) {
     noteIfLost(error);
     if (turn === exportTurn) exporting.value = { kind: 'failed', problem: exportProblem(error) };
   }
 }
 
-/** Chooses the kind of file to export. What was said about the last download no longer applies. */
-export function chooseExportFormat(format: ExportFormat): void {
-  exportFormat.value = format;
-  if (exporting.value.kind !== 'running') exporting.value = { kind: 'idle' };
+/** Downloads the last export again. */
+export function downloadAgain(): void {
+  if (exporting.value.kind === 'done') saveBlob(exporting.value.file, exporting.value.fileName);
 }
 
-export function askToUnlock(feature: PaidFeature): void {
-  unlockAsked.value = feature;
+/** Chooses the kind of file to export. What was said about the last one no longer applies. */
+export function chooseExportFormat(format: ExportFormat): void {
+  batch(() => {
+    exportFormat.value = format;
+    if (exporting.value.kind !== 'running') exporting.value = { kind: 'idle' };
+    if (unlockAsked.value === 'export') unlockAsked.value = null;
+  });
+}
+
+export function askToUnlock(control: PaidControl): void {
+  unlockAsked.value = control;
 }

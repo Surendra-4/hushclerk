@@ -20,7 +20,7 @@ export function notOfficeFile(): FileIssue {
   return {
     code: 'not-office-file',
     severity: 'error',
-    message: 'This is not a Word, PowerPoint or Excel file (.docx, .pptx or .xlsx), so it was skipped.',
+    message: 'This is not a Word, PowerPoint or Excel file (.docx, .pptx or .xlsx), so it was left out.',
   };
 }
 
@@ -101,7 +101,7 @@ export function partWithDoctype(part: string, kind: OfficeKind): FileIssue {
  * it is, and `reason` a clause that completes "… was left unchanged:".
  */
 export function leftUnchanged(part: string, place: string, found: string, reason: string): FileIssue {
-  const message = `"${found}" in ${place} was left unchanged: ${reason}`;
+  const message = `“${found}” in ${place} was left unchanged: ${reason}`;
   return {
     code: 'left-unchanged',
     severity: 'warning',

@@ -9,6 +9,8 @@ import type { EngineOptions, FileReport, OfficeKind, Rule } from '@odt/replace';
 import { batch, computed, effect, signal } from '@preact/signals';
 import { freeFileLimit } from '../../content/pricing';
 import { counted } from '../../ui/format-count';
+import { NOT_STARTED } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 import { startEnginePool } from './engine-pool';
 import type { Engine, EnginePool } from './engine-pool';
 import { withAdded } from './files';
@@ -22,14 +24,14 @@ import type { RuleDraft } from './rules';
 import { loadSettings, saveSettings } from './settings';
 
 /** The name of the download. */
-const ZIP_NAME = 'updated-files.zip';
+export const ZIP_NAME = 'updated-files.zip';
 
 /** Results arrive file by file; the screen is told about them at most this often. */
 const PUBLISH_EVERY_MS = 150;
 
 const NOT_OFFICE: Note = {
   severity: 'error',
-  message: 'This is not a Word, PowerPoint or Excel file, so it is skipped.',
+  message: 'This is not a Word, PowerPoint or Excel file, so it is left out.',
 };
 
 const NOT_READ: Note = {
@@ -48,9 +50,15 @@ const NOT_WRITTEN =
 
 const HELD = `This file has matches but was not changed: without a paid plan a job changes up to ${counted(freeFileLimit, 'file')}.`;
 
-const NO_ENGINE = 'The tool could not start. Check your internet connection, reload this page and add your files again.';
+const STOPPED: Problem = {
+  message: 'The job stopped before it was finished.',
+  advice: 'Nothing was downloaded, and your files are untouched. Try again.',
+};
 
-const STOPPED = 'Something went wrong and the job stopped. Your files are untouched; try again.';
+const NOT_SAVED: Problem = {
+  message: 'The files could not be saved to that folder.',
+  advice: 'Pick another folder, or download the ZIP instead.',
+};
 
 /** How to name what a file holds, and the ending its name should have, when the two disagree. */
 const INSIDE: Readonly<Record<OfficeKind, string>> = {
@@ -101,18 +109,18 @@ export const includeUnchanged = signal(false);
 /** Whether the visitor's licence key unlocks this tool. The screen keeps it up to date. */
 export const licensed = signal(false);
 
-/** Why each file that is not taken is skipped, by file id. */
+/** Why each file that is not taken is left out, by file id. */
 const refusals = signal<ReadonlyMap<number, Note>>(new Map());
 /** Paths of dropped items the browser could not read. */
-export const unreadable = signal<readonly string[]>([]);
+export const unreadPaths = signal<readonly string[]>([]);
 
 /** The last preview, also while it is being made and after it has gone out of date. */
 export const preview = signal<Preview | null>(null);
 export const switchedOff = signal<SwitchedOff>(new Map());
 /** What is running, or null when the screen is waiting for the visitor. */
 export const activity = signal<Activity | null>(null);
-/** What went wrong with the last thing the visitor asked for, as a sentence to show beside the action. */
-export const problem = signal<string | null>(null);
+/** What went wrong with the last thing the visitor asked for. */
+export const problem = signal<Problem | null>(null);
 /** Lines of a pasted list that did not fit in the list of changes. */
 export const pasteLeftOut = signal(0);
 /** Where the last "Save to a folder" put the files. */
@@ -176,7 +184,7 @@ export const rows = computed(() =>
 /** Everything listed under "Things to check". */
 export const checks = computed<CheckItem[]>(() => [
   ...thingsToCheck(files.value, refusals.value, results.value),
-  ...unreadable.value.map((path) => ({ path, note: NOT_ADDED })),
+  ...unreadPaths.value.map((path) => ({ path, note: NOT_ADDED })),
 ]);
 
 /** The finished job, for as long as what it was run from is still what the screen shows. */
@@ -209,10 +217,10 @@ function end(signal: AbortSignal): void {
   activity.value = null;
 }
 
-/** The engine's workers, once they have loaded. Without any, says so beside the action and gives none. */
+/** The engine's workers, once they have loaded. Without any, says so and gives none. */
 async function loadedEngines(): Promise<Engine[]> {
   const engines = (await pool?.engines()) ?? [];
-  if (engines.length === 0) problem.value = NO_ENGINE;
+  if (engines.length === 0) problem.value = NOT_STARTED;
   return engines;
 }
 
@@ -274,7 +282,7 @@ export function addFiles(added: readonly IntakeFile[], unread: readonly string[]
   batch(() => {
     files.value = next;
     refusals.value = new Map([...refusals.value, ...strangers.map((file) => [file.id, refusalByName(file)] as const)]);
-    unreadable.value = [...new Set([...unreadable.value, ...unread])];
+    unreadPaths.value = [...new Set([...unreadPaths.value, ...unread])];
   });
   if (strangers.length > 0) void explainRefusals(strangers);
 }
@@ -294,7 +302,7 @@ export function startOver(): void {
   batch(() => {
     files.value = [];
     refusals.value = new Map();
-    unreadable.value = [];
+    unreadPaths.value = [];
     preview.value = null;
     switchedOff.value = new Map();
     finished.value = null;
@@ -486,6 +494,7 @@ async function replaceIn(now: readonly JobFile[], held: readonly JobFile[]): Pro
     problem.value = null;
     savedTo.value = null;
     askedToReplace.value = false;
+    finished.value = null;
     activity.value = { name: 'replacing', done: 0, total: now.length };
   });
 
@@ -521,7 +530,7 @@ async function replaceIn(now: readonly JobFile[], held: readonly JobFile[]): Pro
         applied: written.get(file.id)?.result,
         leftOut: leftOut(file),
       })),
-      ...unreadable.value.map((path) => ({ path, refusal: NOT_ADDED })),
+      ...unreadPaths.value.map((path) => ({ path, refusal: NOT_ADDED })),
     ];
     const outcomes = fates.map(outcomeOf);
     const changes = changeRows(outcomes);
@@ -614,6 +623,6 @@ export async function saveInFolder(): Promise<void> {
     const count = await saveToFolder(folder, done.entries);
     savedTo.value = { folder: folder.name, count };
   } catch {
-    problem.value = 'The files could not be saved to that folder. Pick another folder, or download the ZIP instead.';
+    problem.value = NOT_SAVED;
   }
 }

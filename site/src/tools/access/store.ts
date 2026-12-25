@@ -2,13 +2,12 @@ import type { AccessCell, DatabaseInfo, ExportProgress, ExportedFile, OpenProgre
 import { errorCode, saveBlob, wrap } from '@odt/app-kit';
 import type { Remote } from '@odt/app-kit';
 import { batch, signal } from '@preact/signals';
-import { setToolStage, startWorker } from '../../ui';
-import type { OfferedFile } from '../../ui';
+import { setToolStage, startWorker, unreadable } from '../../ui';
+import type { OfferedFile, Problem } from '../../ui';
 import type { AccessWorkerApi } from './access.worker';
 import workerUrl from './access.worker?worker&url';
 import type { ExportFormat, ExportPlan, ExportScope } from './export-plan';
-import { exportProblem, openProblem, unreadable } from './problems';
-import type { Problem } from './problems';
+import { exportProblem, openProblem } from './problems';
 import { PAGE_ROWS, RowPages } from './row-pages';
 
 /**
@@ -136,11 +135,12 @@ export function createAccessStore() {
         if (turn === openTurn) stage.value = opening(progress);
       });
       if (turn !== openTurn) return;
-      await setToolStage('working', () => {
+      const show = (): void => {
         stage.value = { kind: 'open', file: source, database, leftOut };
         // The first table opens by itself; a database with none to read shows what it does name.
         showTable(database.tables[0]?.name ?? database.linkedTables[0]?.name ?? database.unreadableTables[0]);
-      });
+      };
+      await setToolStage('working', show, () => turn === openTurn);
     } catch (error) {
       noteIfLost(error);
       if (turn !== openTurn) return;
@@ -184,7 +184,7 @@ export function createAccessStore() {
       if (offered !== undefined) {
         void open(offered.file, files.length - 1);
       } else if (unreadablePaths.length > 0 && stage.value.kind === 'empty') {
-        stage.value = { kind: 'empty', problem: unreadable(unreadablePaths[0]) };
+        stage.value = { kind: 'empty', problem: unreadable(unreadablePaths) };
       }
     },
 
@@ -198,7 +198,7 @@ export function createAccessStore() {
       if (stage.value.kind === 'password') void open(stage.value.file, stage.value.leftOut, password);
     },
 
-    /** Gives up on the file that is being read or is waiting for its password, and shows the drop panel again. */
+    /** Gives up on the file that is being read, and shows the drop panel again. */
     giveUp(): void {
       openTurn++;
       stage.value = { kind: 'empty' };

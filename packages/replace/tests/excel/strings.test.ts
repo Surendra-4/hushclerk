@@ -78,8 +78,8 @@ describe('shared strings', () => {
     expect(sheet).toContain('<f>IF(A1="Acme Pvt Ltd","ours","theirs")</f><v>ours</v>');
     expect(sheet).toContain('<formula1>"Acme Pvt Ltd,Other Co"</formula1>');
     expect(issueMessages(result, 'left-unchanged').slice(0, 2)).toEqual([
-      '"Acme Pvt Ltd" in the formulas and rules of Summary was left unchanged: formulas, data-validation lists and formatting rules are not changed; edit them in Excel where they should use the new text.',
-      '"Acme Pvt Ltd" in the formula results of Summary was left unchanged: they are worked out again from their formulas when Excel recalculates.',
+      '“Acme Pvt Ltd” in the formulas and rules of Summary was left unchanged: formulas, data-validation lists and formatting rules are not changed; edit them in Excel where they should use the new text.',
+      '“Acme Pvt Ltd” in the formula results of Summary was left unchanged: they are worked out again from their formulas when Excel recalculates.',
     ]);
   });
 
@@ -128,7 +128,7 @@ describe('shared strings', () => {
     const over = await scan(workbook, [rule('Acme Pvt Ltd', 'Nova Tech Ltd!!')]);
     expect(over.matches.some((match) => match.where.label === 'Summary!A8')).toBe(false);
     expect(issueMessages(over, 'left-unchanged')).toContain(
-      '"Acme Pvt Ltd" in Summary!A8 was left unchanged: the text would grow past the 32,767 characters Excel allows there; change it in Excel.',
+      '“Acme Pvt Ltd” in Summary!A8 was left unchanged: the text would grow past the 32,767 characters Excel allows there; change it in Excel.',
     );
   });
 
@@ -148,7 +148,7 @@ describe('shared strings', () => {
   it('reports a formatted string with phonetic guides instead of changing it', async () => {
     const report = await scan(FILE, [RENAME]);
     expect(issueMessages(report, 'left-unchanged')).toContain(
-      '"Acme Pvt Ltd" in Data!A7 was left unchanged: it has phonetic guides (furigana) that are tied to positions in its formatted text; change it in Excel.',
+      '“Acme Pvt Ltd” in Data!A7 was left unchanged: it has phonetic guides (furigana) that are tied to positions in its formatted text; change it in Excel.',
     );
   });
 });
@@ -158,7 +158,7 @@ describe('sheet tabs', () => {
     const report = await scan(FILE, [rule('Summary', 'Overview')]);
     expect(report.matches).toEqual([]);
     expect(issueMessages(report, 'left-unchanged')).toEqual([
-      '"Summary" in the name of the sheet tab "Summary" was left unchanged: sheet tab names are used by formulas; rename the tab in Excel.',
+      '“Summary” in the name of the sheet tab “Summary” was left unchanged: sheet tab names are used by formulas; rename the tab in Excel.',
     ]);
     const { result, changed } = await apply(FILE, [rule('Summary', 'Overview')]);
     expect(result.output).toBeNull();

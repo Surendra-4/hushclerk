@@ -3,13 +3,14 @@ import { DataGrid } from '../../ui/data-grid';
 import type { GridColumn } from '../../ui/data-grid';
 import { Dropzone } from '../../ui/dropzone';
 import { useLicence } from '../../ui/licence-store';
-import { Notice } from '../../ui/notice';
+import { LockBadge } from '../../ui/lock-badge';
+import { ProblemNotice } from '../../ui/problem-notice';
 import { DatedText } from './dated-text';
-import { LockBadge } from './lock-badge';
 import type { ChangeRow } from './protocol';
 import { ACCEPT } from './schedule-bar';
 import { askToUnlock, changeAt, changesArrived, clearComparison, compareFiles, comparison, reveal, showChanges } from './store';
 import type { ComparisonState } from './store';
+import { UnlockSlot } from './unlock-slot';
 import {
   addedDeletedSentence,
   finishChange,
@@ -72,9 +73,6 @@ function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }
   const order = orderSentence(summary);
   const unrelated = unrelatedSentence(summary);
 
-  // The header is 2.25 rem high and has a line under it, each row is 3.25 rem, and the box has its two edges.
-  const gridHeight = `calc(2.25rem + ${Math.min(summary.changeCount, CHANGES_IN_VIEW)} * 3.25rem + 3px)`;
-
   return (
     <>
       <div class="xer-versions">
@@ -97,11 +95,12 @@ function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }
       </div>
       {summary.changeCount > 0 && (
         <>
-          <div class="xer-changes" style={{ blockSize: gridHeight }}>
+          <div class="fitted-table xer-changes">
             <DataGrid
               label="Activities whose finish moved, the largest slip first"
               columns={CHANGE_COLUMNS}
               rowCount={summary.changeCount}
+              rowsInView={CHANGES_IN_VIEW}
               row={changeAt}
               onRange={showChanges}
               onSelect={show}
@@ -120,18 +119,23 @@ function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }
   );
 }
 
+export interface CompareSectionProps {
+  /** Said in the unlock panel: what is free and what a plan covers. */
+  unlockPrompt: string;
+}
+
 /**
  * Compares the open schedule with another version of it. With a licence the visitor adds the
  * other file; the section then says in sentences how far the finish moved, and lists the
  * activities whose finish moved.
  */
-export function CompareSection() {
+export function CompareSection({ unlockPrompt }: CompareSectionProps) {
   const state = comparison.value;
   const { unlocked } = useLicence('xer');
 
   return (
     <section class="side-section">
-      <div class="xer-section-head">
+      <div class="side-head">
         <h3>Compare</h3>
         {!unlocked && <LockBadge />}
       </div>
@@ -147,23 +151,22 @@ export function CompareSection() {
             <Dropzone
               layout="compact"
               accept={ACCEPT}
-              prompt="The other version, as a .xer file"
+              prompt="The other version, as an .xer file"
               buttonLabel="Add the other version"
               busy={state.kind === 'reading'}
               onFiles={(files, unreadable) => void compareFiles(files, unreadable)}
             />
           ) : (
-            <Button icon="plus" onClick={() => askToUnlock('compare')}>
+            <Button size="sm" icon="plus" onClick={() => askToUnlock('compare')}>
               Add the other version
             </Button>
           )}
+          <UnlockSlot control="compare" text={unlockPrompt} />
           <p class="side-note" role="status">
             {state.kind === 'reading' ? `Reading ${state.fileName}` : ''}
           </p>
           {state.kind === 'none' && state.failure !== undefined && (
-            <Notice tone="danger" title={state.failure.message}>
-              <p>{state.failure.advice}</p>
-            </Notice>
+            <ProblemNotice problem={state.failure} />
           )}
         </>
       )}

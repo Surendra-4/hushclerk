@@ -19,7 +19,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--ink);
-  font-size: 1.1875rem;
+  font-size: var(--text-lg);
   font-weight: 700;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -124,11 +124,14 @@
   letter-spacing: -0.028em;
 }
 
-.lead {
+/* The sentence under a centred heading. Its lines are balanced as the heading's are. */
+.lead,
+.section-head p {
   max-inline-size: 40rem;
   color: var(--ink-2);
   font-size: var(--text-lg);
   line-height: 1.55;
+  text-wrap: balance;
 }
 
 .hero .lead {
@@ -137,10 +140,8 @@
 
 /* Where a tool mounts. It starts as a drop panel and widens when it becomes a workspace. */
 .tool-stage {
-  max-inline-size: 60rem;
+  max-inline-size: var(--stage);
   margin: var(--space-8) auto 0;
-  /* When the tool takes the page it is scrolled to the top, leaving this much above it. */
-  scroll-margin-block-start: var(--space-4);
   /* The drop panel turning into the workspace is the one animated moment on a tool page. */
   view-transition-name: tool-stage;
 }
@@ -179,9 +180,10 @@
   display: none;
 }
 
+/* A little more than the room left above the stage at the top of the window, so that no tail of the heading's letters shows there. */
 .hero[data-state='working'] .tool-stage {
   max-inline-size: none;
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-5);
 }
 
 .section {
@@ -200,32 +202,52 @@
 
 .section-head p {
   margin-block-start: var(--space-3);
-  color: var(--ink-2);
-  font-size: var(--text-lg);
-  line-height: 1.55;
 }
 
+/* Three steps stand in one row. Four do on a wide page and go two by two on a narrower one, so that none is left alone on a line. */
 .steps {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: var(--space-8);
-  counter-reset: step;
+}
+
+@media (width >= 40rem) {
+  .steps:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 48rem) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 62rem) {
+  .steps:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .step {
   display: grid;
   align-content: start;
   gap: var(--space-2);
-  counter-increment: step;
 }
 
-.step::before {
+.steps,
+.prose ol {
+  counter-reset: step;
+}
+
+/* Steps are numbered in a circle, whether they stand side by side or run down a page of text. */
+.step::before,
+.prose ol li::before {
   content: counter(step);
+  counter-increment: step;
   display: grid;
   place-items: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  margin-block-end: var(--space-2);
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-ink);
@@ -233,16 +255,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+.step::before {
+  margin-block-end: var(--space-2);
+}
+
 .step p {
   color: var(--ink-2);
 }
 
-/* Two lists side by side, each as tall as what it says. */
+/* Two panels side by side. They end level, however much each has to say. */
 .split {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: var(--space-6);
-  align-items: start;
 }
 
 .panel {
@@ -252,13 +277,16 @@
   background: var(--bg);
 }
 
-.panel > h2 {
-  margin-block-end: var(--space-4);
+/* The heading of a panel looks like any subtitle, whatever its level in the page's outline. */
+.panel > h2,
+.price-side > h2 {
   font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.35;
   letter-spacing: -0.01em;
 }
 
-.panel > h3 {
+.panel > h2 {
   margin-block-end: var(--space-4);
 }
 
@@ -283,17 +311,17 @@
   color: var(--ink-3);
 }
 
-.ticks[data-columns='2'] {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  column-gap: var(--space-10);
-  max-inline-size: 60rem;
-  margin-inline: auto;
-}
-
 .faq {
   max-inline-size: var(--measure);
   margin-inline: auto;
   border-block-start: 1px solid var(--line);
+}
+
+/* Where the page is too narrow for the questions to be clearly the narrower column, they are as wide as the rest. */
+@media (width < 62rem) {
+  .faq {
+    max-inline-size: none;
+  }
 }
 
 .faq details {
@@ -306,7 +334,7 @@
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4) 0;
-  font-size: 1.0625rem;
+  font-size: var(--text-md);
   font-weight: 600;
   list-style: none;
   cursor: pointer;
@@ -334,25 +362,17 @@
 /* What is free, and under it what the paid plan adds: two rows, each as tall as what it says. */
 .price-box {
   display: grid;
-  max-inline-size: 54rem;
-  margin-inline: auto;
   overflow: clip;
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--bg);
-  box-shadow: var(--shadow-1);
 }
 
 .price-side {
   display: grid;
   align-content: start;
   gap: var(--space-3);
-  padding: var(--space-6) var(--space-8);
-}
-
-.price-side > h2 {
-  font-size: var(--text-lg);
-  letter-spacing: -0.01em;
+  padding: var(--space-6);
 }
 
 /* The free row says what it is on the left and has its action on the right. */
@@ -367,7 +387,7 @@
 }
 
 .price-side > p {
-  max-inline-size: 38rem;
+  max-inline-size: 40rem;
 }
 
 .price-side[data-paid] {
@@ -378,13 +398,12 @@
   color: var(--ink-2);
 }
 
-.price-amount,
 .price-from strong {
   color: var(--ink);
-  font-size: 2.25rem;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -411,7 +430,7 @@
 
   .price-side:not([data-paid]) > .btn {
     grid-area: auto;
-    justify-self: start;
+    margin-block-start: var(--space-2);
   }
 }
 
@@ -423,24 +442,6 @@
 :root[data-currency='INR'] [data-currency='USD'],
 :root:not([data-currency='INR']) [data-currency='INR'] {
   display: none;
-}
-
-.currency-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2) var(--space-4);
-  margin-block-end: var(--space-6);
-  color: var(--ink-2);
-  font-size: var(--text-control);
-}
-
-/* Without scripts the button could do nothing. */
-@media (scripting: none) {
-  .currency-switch > .btn {
-    display: none;
-  }
 }
 
 .tool-grid {
@@ -465,7 +466,8 @@
 .tool-card {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  /* The sentence takes the spare height, so that the last row of every card in a line is level. */
+  grid-template-rows: auto auto 1fr;
   gap: var(--space-3);
   padding: var(--space-6);
   border: 1px solid var(--line);
@@ -523,14 +525,46 @@
 .tile[data-size='sm'] {
   inline-size: 2rem;
   block-size: 2rem;
-  border-radius: 8px;
+  border-radius: var(--r-control-sm);
 }
 
+/*
+ * Buttons that lead to other pages, centred and in one row where they fit. Where they do not, four go
+ * two by two and five three over two, so that none is left alone on a line. Otherwise they stack and
+ * share one width.
+ */
 .link-list {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   justify-content: center;
   gap: var(--space-3);
+}
+
+@media (width >= 48rem) {
+  .link-list {
+    grid-auto-flow: column;
+  }
+}
+
+@media (40rem <= width < 62rem) {
+  .link-list:has(> :nth-child(4):last-child) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, auto);
+  }
+}
+
+@media (48rem <= width < 70rem) {
+  .link-list:has(> :nth-child(5)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, auto);
+  }
+
+  .link-list:has(> :nth-child(5)) > .btn {
+    grid-column: span 2;
+  }
+
+  .link-list:has(> :nth-child(5)) > .btn:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
 }
 
 /* A link here can be a whole sentence, which on a phone takes two lines. */
@@ -539,50 +573,14 @@
   white-space: normal;
 }
 
-.price-table {
-  inline-size: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  overflow: clip;
-  background: var(--bg);
-}
+/* On a phone, buttons that stand one under another are as wide as the page. */
+@media (width < 40rem) {
+  .link-list {
+    justify-content: stretch;
+  }
 
-.price-row {
-  display: grid;
-  grid-template-columns: minmax(12rem, 1fr) minmax(10rem, 1fr) minmax(10rem, 1.3fr);
-  gap: var(--space-6);
-  align-items: center;
-  padding: var(--space-5) var(--space-6);
-}
-
-/* A plan: its name, its price, the terms and the button that buys it. */
-.price-row[data-plan] {
-  grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 1.4fr) minmax(12rem, 1.6fr) minmax(12rem, 1.2fr);
-}
-
-.price-row + .price-row {
-  border-block-start: 1px solid var(--line);
-}
-
-.price-row-tool {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--ink);
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.price-row p {
-  color: var(--ink-2);
-  font-size: var(--text-control);
-}
-
-@media (width < 54rem) {
-  .price-row,
-  .price-row[data-plan] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+  .price-actions > .btn {
+    inline-size: 100%;
   }
 }
 
@@ -598,42 +596,21 @@
   margin-block-start: 0;
 }
 
-.prose p + p,
-.prose ol + p,
-.prose ul + p {
+.prose p + p {
   margin-block-start: var(--space-4);
-}
-
-.prose ul {
-  display: grid;
-  gap: var(--space-2);
-  padding-inline-start: 1.25rem;
-  list-style: disc;
 }
 
 .prose ol {
   display: grid;
   gap: var(--space-4);
-  counter-reset: item;
 }
 
+/* The number stands on the first line of its text. */
 .prose ol li {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr);
   gap: var(--space-3);
-  counter-increment: item;
-}
-
-.prose ol li::before {
-  content: counter(item);
-  display: grid;
-  place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 700;
+  align-items: baseline;
 }
 
 .site-footer {
@@ -709,17 +686,26 @@
 .plain-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: var(--space-5) var(--space-10);
-  max-inline-size: 60rem;
-  margin-inline: auto;
+  gap: var(--space-5) var(--space-6);
+}
+
+/* Three of them stand in one row or stack, so that none is left alone on a line. */
+.plain-list:has(> :nth-child(3):last-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width >= 62rem) {
+  .plain-list:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .plain-list li {
   padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--line-strong);
+  border-block-start: 1px solid var(--line);
 }
 
-/* A section that follows the hero directly needs no top padding of its own. */
+/* A white section right after the hero, or after another white one, needs no top padding of its own. */
 .section[data-flush] {
   padding-block-start: 0;
 }
@@ -745,28 +731,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--line);
   font-size: var(--text-control);
 }
 
 .tool-card-also a {
   position: relative;
   z-index: 1;
-}
-
-.price-row h3 {
-  font-size: var(--text-sm);
-  letter-spacing: 0;
-}
-
-.price-row .price-amount {
-  margin-inline-end: var(--space-3);
-  font-size: var(--text-xl);
-}
-
-.price-row > .btn {
-  justify-self: start;
 }
 
 @media (width < 62rem) {
@@ -807,7 +777,7 @@
 .feature {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--space-14);
+  gap: var(--space-6);
   align-items: center;
 }
 
@@ -833,7 +803,7 @@
 
 .pieces-demo > div {
   display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
+  grid-template-columns: 4.5rem minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }

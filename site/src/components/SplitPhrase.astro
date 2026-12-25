@@ -9,8 +9,8 @@ interface Props {
 const { copy } = Astro.props;
 ---
 
-<section class="section">
-  <div class="container">
+<section class="section" data-flush>
+  <div class="container" data-width="stage">
     <div class="feature">
       <div class="feature-text">
         <h2>{copy.heading}</h2>

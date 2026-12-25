@@ -1,5 +1,5 @@
 import type { Match } from '@odt/replace';
-import { counted, formatCount } from '../../ui/format-count';
+import { counted, formatCount, listed } from '../../ui/format-count';
 
 const matches = (count: number): string => counted(count, 'match', 'matches');
 
@@ -27,6 +27,19 @@ export function willChangeSentence(files: number): string {
 /** What a finished job did: "412 replacements in 97 files". */
 export function replacedSentence(replacements: number, files: number): string {
   return `${counted(replacements, 'replacement')} in ${counted(files, 'file')}`;
+}
+
+/** A finished job as the visitor is told about it: what the ZIP holds, and which files it could not change. */
+export function doneSentence(
+  job: { replacements: number; files: number; failed: readonly string[] },
+  reports: { changes: string; notChanged: string | null },
+): string {
+  const { replacements, files, failed } = job;
+  const { changes, notChanged } = reports;
+  const sentences = [`It holds ${replacedSentence(replacements, files)}, and ${changes}, which lists each one.`];
+  if (failed.length > 0) sentences.push(`${counted(failed.length, 'file')} could not be changed: ${listed(failed)}.`);
+  if (notChanged !== null) sentences.push(`What was left as it was, and why, is in ${notChanged}.`);
+  return sentences.join(' ');
 }
 
 /** The engine gives about this much text on each side of a match; a side this long was cut. */

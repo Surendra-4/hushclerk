@@ -637,7 +637,8 @@ for (const { way, covered } of WAYS) {
     await page.mouse.click(top.x, top.y);
     await expectLinkTo(page, 'https://northwind.example/0');
 
-    // A line far down: the bar comes to the reader, at the foot of the pane, and nothing else moves.
+    // A line far down: the bar comes to the reader, at the foot of the pane, and nothing else moves. Bringing
+    // the line to the middle can leave the end of the pane under the window's edge: the foot is then the window's.
     const low = await placeInMessage(page, '#n40');
     const at = await scrolled();
     expect(at[0]).toBeGreaterThan(500);
@@ -645,7 +646,8 @@ for (const { way, covered } of WAYS) {
     await expectLinkTo(page, 'https://northwind.example/40');
     expect(await scrolled()).toEqual(at);
     const [barBox, paneBox] = [await bar.boundingBox(), await reading(page).boundingBox()];
-    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeCloseTo((paneBox?.y ?? 0) + (paneBox?.height ?? 0), 0);
+    const foot = Math.min((paneBox?.y ?? 0) + (paneBox?.height ?? 0), page.viewportSize()?.height ?? 0);
+    expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeCloseTo(foot, 0);
 
     // With the bar open the message still scrolls to its end, and the last line answers above the bar.
     const last = await placeInMessage(page, '#n59');
@@ -792,26 +794,45 @@ test('the filter finds messages by sender or subject, and what it finds can be t
   expect(await shownRow(page, 0)).toEqual(rowText(fromPriya[0]));
 
   // What was found is ticked at once, and the export turns to the ticked messages without being told.
+  const listTop = async (): Promise<number | undefined> => (await grid(page).boundingBox())?.y;
+  const before = await listTop();
+  const tickAll = page.getByRole('button', { name: 'Tick all', exact: true });
+  const untickAll = page.getByRole('button', { name: 'Untick all' });
+  const untickPlace = await untickAll.boundingBox();
   const scopes = exportPanel(page).getByRole('group', { name: 'Messages to export' });
   await expect(scopes.getByRole('button', { name: 'This folder' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: `Select the ${fromPriya.length} matches` }).click();
-  await expect(page.getByText(`${fromPriya.length} ticked`)).toBeVisible();
+  await tickAll.click();
+  await expect(page.locator('.mail-list-status')).toContainText(`, ${fromPriya.length} ticked`);
+  // The list stays where it is under the pointer that ticks.
+  expect(await listTop()).toBe(before);
   await expect(scopes.getByRole('button', { name: 'Ticked' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(exportPanel(page).getByRole('button', { name: `Export ${fromPriya.length} messages as EML` })).toBeVisible();
+  await expect(exportPanel(page).getByRole('button', { name: `Download ${fromPriya.length} messages as EML` })).toBeVisible();
 
+  // Where nothing is listed there is nothing to tick, but what is ticked elsewhere can still be let go, by a button
+  // that stands where it did.
   await filter.fill('nothing like this anywhere');
   await expect(page.getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
+  await expect(tickAll).toBeDisabled();
+  expect(await untickAll.boundingBox()).toEqual(untickPlace);
   await filter.fill('');
+  await expect(grid(page)).toHaveAttribute('aria-rowcount', String(inbox.messageCount + 1));
+  await expect(tickAll).toBeEnabled();
+  expect(await untickAll.boundingBox()).toEqual(untickPlace);
+  await folders(page).getByRole('button', { name: 'Drafts' }).click();
+  await expect(page.getByRole('heading', { name: 'No messages' })).toBeVisible();
+  await expect(tickAll).toBeDisabled();
+  expect(await untickAll.boundingBox()).toEqual(untickPlace);
+  await folders(page).getByRole('button', { name: 'Inbox' }).click();
   await expect(grid(page)).toHaveAttribute('aria-rowcount', String(inbox.messageCount + 1));
 
   // The whole folder, and none: with nothing ticked the export is of the folder on screen again.
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await untickAll.click();
   await expect(scopes.getByRole('button', { name: 'This folder' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Select all in this folder' }).click();
-  await expect(page.getByText(`${inbox.messageCount} ticked`)).toBeVisible();
+  await tickAll.click();
+  await expect(page.locator('.mail-list-status')).toHaveText(`${messages(inbox.messageCount)}, ${inbox.messageCount} ticked`);
   await expect(grid(page).locator('[data-row="0"]').getByRole('checkbox')).toBeChecked();
   await expect(scopes.getByRole('button', { name: 'Ticked' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await untickAll.click();
   await expect(grid(page).locator('[data-row="0"]').getByRole('checkbox')).not.toBeChecked();
   await expect(scopes.getByRole('button', { name: 'This folder' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -835,7 +856,7 @@ test('an export stops at the free limit without a licence, and takes everything 
   ).toBeVisible();
 
   // The first of them go ahead: as EML files in the folder's own directory, with the index and the report.
-  const first = await download(page, side.getByRole('button', { name: `Export the first ${FREE_EXPORT_LIMIT}` }));
+  const first = await download(page, side.getByRole('button', { name: `Download the first ${FREE_EXPORT_LIMIT} messages` }));
   expect(first.name).toBe('Ada Osei - EML.zip');
   const firstIds = (await mailbox.list(inbox.id, 0, FREE_EXPORT_LIMIT)).map((row) => row.id);
   const expected = await engineNames(mailbox, {
@@ -848,7 +869,7 @@ test('an export stops at the free limit without a licence, and takes everything 
   expect(expected.filter((name) => name.endsWith('.eml'))).toHaveLength(FREE_EXPORT_LIMIT);
   // The file is named by the visitor's clock: 14:05 UTC is 19:35 in India.
   expect(expected).toContain(`${inboxPath}/2024-03-21 1935 - ${FIGURES_MESSAGE.subject}.eml`);
-  await expect(side.getByText(`${FREE_EXPORT_LIMIT} messages were exported.`)).toBeVisible();
+  await expect(side.getByText(`It holds the first ${FREE_EXPORT_LIMIT} of ${messages(inbox.messageCount)}.`)).toBeVisible();
   await expect(side.getByText('Ada Osei - EML.zip was downloaded')).toBeVisible();
 
   // An exported message is a mail file that parses back to what was shown, attachments included.
@@ -867,15 +888,15 @@ test('an export stops at the free limit without a licence, and takes everything 
   expect(report).toContain(`Exported: ${FREE_EXPORT_LIMIT} messages`);
   expect(report).toContain('Not exported: nothing.');
 
-  // The ZIP downloads again from the button the export ends with.
-  const again = await download(page, side.getByRole('button', { name: 'Download ZIP' }));
+  // The ZIP downloads again from the notice the export ends with.
+  const again = await download(page, side.getByRole('button', { name: 'Download again' }));
   expect(await namesIn(again.file)).toEqual(expected);
 
   // A few ticked messages are within the limit and need no licence: ticking them is all it takes.
   await grid(page).locator('[data-row="1"]').getByRole('checkbox').check();
   await grid(page).locator('[data-row="2"]').getByRole('checkbox').check();
   await side.getByRole('switch', { name: 'Include a spreadsheet listing every message' }).uncheck();
-  const ticked = await download(page, side.getByRole('button', { name: 'Export 2 messages as EML' }));
+  const ticked = await download(page, side.getByRole('button', { name: 'Download 2 messages as EML' }));
   expect(await namesIn(ticked.file)).toEqual([
     'Export report.txt',
     `${inboxPath}/2024-03-19 2215 - Signed contract.eml`,
@@ -889,21 +910,21 @@ test('an export stops at the free limit without a licence, and takes everything 
   await expect(side.getByRole('heading', { name: /^Export all/ })).toHaveCount(0);
 
   // The whole mailbox as one mbox file for each folder.
-  await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'MBOX files' });
-  const whole = await download(page, side.getByRole('button', { name: `Export ${messages(mailbox.messageCount)} as MBOX` }));
+  await side.getByRole('combobox', { name: 'Format' }).selectOption({ label: 'MBOX files' });
+  const whole = await download(page, side.getByRole('button', { name: `Download ${messages(mailbox.messageCount)} as MBOX` }));
   expect(whole.name).toBe('Ada Osei - MBOX.zip');
   expect(await namesIn(whole.file)).toEqual(
     await engineNames(mailbox, { selection: { kind: 'all' }, messages: 'mbox', attachments: 'none', index: 'none' }),
   );
-  await expect(side.getByText(`${messages(mailbox.messageCount)} were exported.`)).toBeVisible();
+  await expect(side.getByText(`It holds ${messages(mailbox.messageCount)}.`)).toBeVisible();
 
   // This folder as PDFs, with the attachments beside them and the index.
   await side.getByRole('button', { name: 'This folder' }).click();
-  await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'PDF files' });
+  await side.getByRole('combobox', { name: 'Format' }).selectOption({ label: 'PDF files' });
   await expect(side.getByText('text in other scripts is kept in EML and MBOX exports')).toBeVisible();
   await expect(side.getByRole('switch', { name: 'Save attachments beside each PDF' })).toBeChecked();
   await side.getByRole('switch', { name: 'Include a spreadsheet listing every message' }).check();
-  const pdfs = await download(page, side.getByRole('button', { name: `Export ${messages(inbox.messageCount)} as PDF` }));
+  const pdfs = await download(page, side.getByRole('button', { name: `Download ${messages(inbox.messageCount)} as PDF` }));
   expect(pdfs.name).toBe('Ada Osei - PDF.zip');
   const pdfNames = await namesIn(pdfs.file);
   expect(pdfNames.filter((name) => name.endsWith('.pdf') && !name.includes('Contract'))).toHaveLength(inbox.messageCount);
@@ -928,13 +949,13 @@ test('an export stops at the free limit without a licence, and takes everything 
   }
 
   // Only the spreadsheet, and only the attachments.
-  await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'Spreadsheet only' });
-  const listed = await download(page, side.getByRole('button', { name: `List ${messages(inbox.messageCount)} in a spreadsheet` }));
+  await side.getByRole('combobox', { name: 'Format' }).selectOption({ label: 'Spreadsheet only' });
+  const listed = await download(page, side.getByRole('button', { name: `Download a list of ${messages(inbox.messageCount)}` }));
   expect(await namesIn(listed.file)).toEqual(['Export report.txt', 'Index.xlsx']);
-  await expect(side.getByText(`${messages(inbox.messageCount)} are listed in the spreadsheet.`)).toBeVisible();
-  await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'Attachments only' });
+  await expect(side.getByText(`It lists ${messages(inbox.messageCount)}.`)).toBeVisible();
+  await side.getByRole('combobox', { name: 'Format' }).selectOption({ label: 'Attachments only' });
   await side.getByRole('switch', { name: 'Include a spreadsheet listing every message' }).uncheck();
-  const files = await download(page, side.getByRole('button', { name: `Export the attachments of ${messages(inbox.messageCount)}` }));
+  const files = await download(page, side.getByRole('button', { name: `Download the attachments of ${messages(inbox.messageCount)}` }));
   expect(await namesIn(files.file)).toEqual(
     await engineNames(mailbox, {
       selection: { kind: 'folders', folderIds: [inbox.id] },
@@ -955,12 +976,12 @@ test('an export under way can be cancelled, and the mailbox stays open', async (
   await chooseFiles(page, page.getByRole('button', { name: 'Choose a file' }), [picked('Long.olm', await bytesOf(archive))]);
   const side = exportPanel(page);
   await enterLicence(page, await mintTestLicence(['all'], 'month'));
-  await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'PDF files' });
+  await side.getByRole('combobox', { name: 'Format' }).selectOption({ label: 'PDF files' });
   let downloads = 0;
   page.on('download', () => downloads++);
 
   // Three thousand PDFs take a few seconds: long enough to see the count move and to stop it.
-  const whole = side.getByRole('button', { name: 'Export 3,000 messages as PDF' });
+  const whole = side.getByRole('button', { name: 'Download 3,000 messages as PDF' });
   await whole.click();
   await expect(side.getByText(/^[\d,]+ of 3,000 messages$/)).toBeVisible();
   await side.getByRole('button', { name: 'Cancel' }).click();
@@ -970,7 +991,7 @@ test('an export under way can be cancelled, and the mailbox stays open', async (
   // The worker has let go of the export and still holds the mailbox: a message opens, and a small export runs at once.
   await openRow(page, 5, 'Invoice 1006');
   await grid(page).locator('[data-row="5"]').getByRole('checkbox').check();
-  const one = await download(page, side.getByRole('button', { name: 'Export 1 message as PDF' }));
+  const one = await download(page, side.getByRole('button', { name: 'Download 1 message as PDF' }));
   expect((await namesIn(one.file)).filter((name) => name.endsWith('.pdf'))).toHaveLength(1);
   expect(downloads).toBe(1);
   expect(errors).toEqual([]);
@@ -1012,7 +1033,7 @@ test('a Google Takeout mbox opens under its labels, and exports each message onc
   const side = exportPanel(page);
   await side.getByRole('button', { name: 'Whole mailbox' }).click();
   await side.getByRole('switch', { name: 'Include a spreadsheet listing every message' }).uncheck();
-  const whole = await download(page, side.getByRole('button', { name: `Export ${messages(mailbox.messageCount)} as EML` }));
+  const whole = await download(page, side.getByRole('button', { name: `Download ${messages(mailbox.messageCount)} as EML` }));
   expect(whole.name).toBe('All mail Including Spam and Trash - EML.zip');
   const names = await namesIn(whole.file);
   expect(names).toEqual(await engineNames(mailbox, { selection: { kind: 'all' }, messages: 'eml', attachments: 'none', index: 'none' }));
@@ -1024,10 +1045,10 @@ test('a Google Takeout mbox opens under its labels, and exports each message onc
   const exportedText = new TextDecoder('latin1').decode(exported);
   expect(exportedText.startsWith(`X-GM-THRID: 1700000000000000000\r\nX-Gmail-Labels: ${FIGURES_MESSAGE.labels}\r\nFrom: `)).toBe(true);
   expect(exportedText).toContain(emlOf(FIGURES_MESSAGE, 0).trimEnd());
-  await expect(side.getByText(`${messages(mailbox.messageCount)} were exported.`)).toBeVisible();
+  await expect(side.getByText(`It holds ${messages(mailbox.messageCount)}.`)).toBeVisible();
 
   // Two files at once stand side by side, each under its own name; a third that is no mailbox is named.
-  await chooseFiles(page, page.getByRole('button', { name: 'Open another file' }), [
+  await chooseFiles(page, page.getByRole('button', { name: 'Open other files' }), [
     picked('work.mbox', text),
     picked('plain.mbox', `From jan@contoso.example Wed Mar 20 09:30:00 2024\r\n${emlOf(LUNCH_MESSAGE, 9)}\r\n`),
     picked('notes.mbox', 'not a mailbox'),
@@ -1072,9 +1093,9 @@ test('loose message files open as one list and convert to PDF', async ({ page, r
 
   // This page is for PDFs: that is the format it starts on, and all messages are what it takes.
   const side = exportPanel(page);
-  await expect(side.getByRole('combobox', { name: 'Export as' })).toHaveValue('pdf');
+  await expect(side.getByRole('combobox', { name: 'Format' })).toHaveValue('pdf');
   await expect(side.getByRole('group', { name: 'Messages to export' }).getByRole('button')).toHaveText(['Ticked', 'All messages']);
-  const pdfs = await download(page, side.getByRole('button', { name: 'Export 3 messages as PDF' }));
+  const pdfs = await download(page, side.getByRole('button', { name: 'Download 3 messages as PDF' }));
   expect(pdfs.name).toBe('3 files - PDF.zip');
   const names = await namesIn(pdfs.file);
   expect(names.filter((name) => name.endsWith('.pdf') && !name.includes('Contract'))).toHaveLength(3);
@@ -1085,7 +1106,7 @@ test('loose message files open as one list and convert to PDF', async ({ page, r
     const lunch = names.find((name) => name.endsWith(`${LUNCH_MESSAGE.subject}.pdf`)) ?? '';
     expect(await pdfText(await archive.read(lunch))).toContain('Are you free for lunch on Friday?');
   }
-  await expect(side.getByText('3 messages were exported.')).toBeVisible();
+  await expect(side.getByText('It holds 3 messages.')).toBeVisible();
 
   expect(errors).toEqual(consoleAfterFigures(browserName));
 });
@@ -1140,7 +1161,7 @@ test('Outlook .msg files open and convert to PDF', async ({ page }) => {
   const side = exportPanel(page);
   await side.getByRole('switch', { name: 'Include a spreadsheet listing every message' }).uncheck();
   await side.getByRole('switch', { name: 'Save attachments beside each PDF' }).uncheck();
-  const pdfs = await download(page, side.getByRole('button', { name: `Export ${messages(readable.length)} as PDF` }));
+  const pdfs = await download(page, side.getByRole('button', { name: `Download ${messages(readable.length)} as PDF` }));
   const names = await namesIn(pdfs.file);
   expect(names.filter((name) => name.endsWith('.pdf'))).toHaveLength(readable.length);
   expect(names).toHaveLength(readable.length + 1);
@@ -1176,8 +1197,8 @@ test('the whole job runs with the network switched off', async ({ page, context,
   const side = exportPanel(page);
   await grid(page).locator('[data-row="0"]').getByRole('checkbox').check();
   await grid(page).locator('[data-row="1"]').getByRole('checkbox').check();
-  await side.getByRole('combobox', { name: 'Export as' }).selectOption({ label: 'PDF files' });
-  const pdfs = await download(page, side.getByRole('button', { name: 'Export 2 messages as PDF' }));
+  await side.getByRole('combobox', { name: 'Format' }).selectOption({ label: 'PDF files' });
+  const pdfs = await download(page, side.getByRole('button', { name: 'Download 2 messages as PDF' }));
   const names = await namesIn(pdfs.file);
   expect(names.filter((name) => name.endsWith('.pdf'))).toHaveLength(2);
   if (hasPdfToText) {
@@ -1206,6 +1227,45 @@ test('a file that is not mail is turned down with the reason, and the next one s
   await chooseFiles(page, page.getByRole('button', { name: 'Choose a file' }), [picked('Ada Osei.olm', await bytesOf(await sampleOlm()))]);
   await expect(page.getByRole('region', { name: 'Ada Osei.olm' })).toBeVisible();
   await expect(notice).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('between a phone and a wide window the message keeps the width to be read in', async ({ page }) => {
+  const errors = watchForErrors(page);
+  const { mailbox, inbox } = await openArchive(page);
+  await openRow(page, 1, LUNCH_MESSAGE.subject);
+  const pick = page.getByRole('combobox', { name: 'Folder', exact: true });
+
+  // Either side of the widths at which the folders fold away and the export comes beside the mail.
+  for (const { width, folded } of [
+    { width: 704, folded: true },
+    { width: 991, folded: true },
+    { width: 992, folded: true },
+    { width: 1024, folded: true },
+    { width: 1247, folded: true },
+    { width: 1248, folded: false },
+    { width: 1440, folded: false },
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(folders(page)).toBeVisible({ visible: !folded });
+    await expect(pick).toBeVisible({ visible: folded });
+    expect((await reading(page).boundingBox())?.width, `the message in a window ${width} wide`).toBeGreaterThanOrEqual(288);
+    // The list that gives way to it still fits its box, and so do the panes.
+    const cut = await page.evaluate(() =>
+      ['.mail-panes', '.mail-list-grid .grid'].filter((part) => {
+        const element = document.querySelector(part);
+        return element === null || element.scrollWidth > element.clientWidth;
+      }),
+    );
+    expect(cut, `wider than their boxes in a window ${width} wide`).toEqual([]);
+  }
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(pick).toHaveValue(inbox.id);
+  const projects = mailbox.folders.find((folder) => folder.name === 'Projects');
+  await pick.selectOption(projects?.id ?? '');
+  expect(await shownRow(page, 0)).toEqual(rowText((await mailbox.list(projects?.id ?? '', 0, 1))[0]));
+
   expect(errors).toEqual([]);
 });
 
@@ -1246,8 +1306,37 @@ test.describe('on a phone', () => {
     const projects = mailbox.folders.find((folder) => folder.name === 'Projects');
     await pick.selectOption(projects?.id ?? '');
     expect(await shownRow(page, 0)).toEqual(rowText((await mailbox.list(projects?.id ?? '', 0, 1))[0]));
-    await expect(exportPanel(page).getByRole('button', { name: 'Export 3 messages as EML' })).toBeVisible();
+    await expect(exportPanel(page).getByRole('button', { name: 'Download 3 messages as EML' })).toBeVisible();
     expect(await fits()).toBe(true);
     expect(errors).toEqual(consoleAfterFigures(browserName));
+  });
+
+  test('on the smallest phone the list stays put while it is filtered, and what was downloaded is said in view', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const { inbox } = await openArchive(page);
+    const side = exportPanel(page);
+    const notice = side.locator('.side-outcome .notice');
+    const listTop = (): Promise<number> => grid(page).evaluate((list) => Math.round(list.getBoundingClientRect().top + window.scrollY));
+
+    // An export of more than is free: the panel with the plans takes the focus, and the page does not follow it.
+    await download(page, side.getByRole('button', { name: `Download the first ${FREE_EXPORT_LIMIT} messages` }));
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await expect(side.getByRole('group', { name: `Export all ${messages(inbox.messageCount)}` }).locator(':focus')).toHaveCount(1);
+    await expect(notice).toBeInViewport({ ratio: 1 });
+
+    const before = await listTop();
+    await page.getByRole('searchbox', { name: 'Filter messages by sender or subject' }).fill('invoice');
+    await expect(page.locator('.mail-list-status')).toContainText('match');
+    await page.getByRole('button', { name: 'Tick all', exact: true }).click();
+    await expect(page.locator('.mail-list-status')).toContainText('ticked');
+    expect(await listTop()).toBe(before);
+
+    // An export that is free whole: its button rides at the foot of the window, and the notice stops above it.
+    await page.getByRole('button', { name: 'Untick all' }).click();
+    await grid(page).locator('[data-row="0"]').getByRole('checkbox').click();
+    await download(page, side.getByRole('button', { name: 'Download 1 message as EML' }));
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    const [said, foot] = [await notice.boundingBox(), await side.locator('.side-actions').boundingBox()];
+    expect((said?.y ?? Infinity) + (said?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
   });
 });

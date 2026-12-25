@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { verifyLicenseKey } from '../src/index';
+import { PLAN_DAYS, verifyLicenseKey } from '../src/index';
 import type { License, LicenseKeyPair } from '../src/index';
 import { generateKeyPair, mintLicenseKey } from '../src/mint';
 import {
@@ -18,9 +18,9 @@ const PRODUCTS = ['replace', 'access', 'mail', 'xer', 'payslip', 'all'] as const
 /** Every plan, with the days its keys run. A lifetime key has no end. */
 const PLANS = [
   ['lifetime', null],
-  ['year', 365],
-  ['month', 30],
-  ['week', 7],
+  ['year', PLAN_DAYS.year],
+  ['month', PLAN_DAYS.month],
+  ['week', PLAN_DAYS.week],
 ] as const;
 const BASE64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
@@ -81,7 +81,7 @@ function publicKeyOnCurve(namedCurve: string): string {
 describe('the browser entry', () => {
   it('exports nothing that can sign a key', async () => {
     const entry = await import('../src/index');
-    expect(Object.keys(entry).sort()).toEqual(['LicenseError', 'entitles', 'verifyLicenseKey']);
+    expect(Object.keys(entry).sort()).toEqual(['LicenseError', 'PLAN_DAYS', 'entitles', 'verifyLicenseKey']);
   });
 });
 

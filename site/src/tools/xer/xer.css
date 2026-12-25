@@ -5,8 +5,6 @@
   --xer-row: 1.75rem;
   /* The table's header and the two tiers of the time scale beside it. */
   --xer-head: 2.75rem;
-  /* The table and chart take what the window has left under the bar, within reason. */
-  --xer-view: clamp(20rem, calc(100dvh - 19rem), 56rem);
 
   /* The chart's colours. The canvas reads them from here, and the legend uses the same ones. */
   --xer-done: var(--ink-2);
@@ -18,99 +16,34 @@
   --xer-data-date: var(--accent);
 }
 
-/* Under the drop panel: what is being read, or why a file did not open. */
-.xer-opening {
-  margin-block-start: var(--space-4);
-  color: var(--ink-2);
-  font-size: var(--text-control);
-}
-
-/* The line is always there, so that what appears in it is read out; empty, it takes no room. */
-.xer-opening:empty {
-  margin: 0;
-}
-
-.xer-hero-notice {
-  max-inline-size: 44rem;
-  margin: var(--space-4) auto 0;
-}
-
-.notice .xer-notice-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
-}
-
-/* The bar: which project, its dates, and the way to another file. */
-.xer-project {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  max-inline-size: 20rem;
-}
-
-.xer-project > h2 {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.xer-project-id {
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
+/* Which project of the file, in the title's place. */
 .workspace-bar .xer-project-picker {
   inline-size: auto;
-  max-inline-size: min(100%, 15rem);
+  /* As much as leaves the facts beside it on one line in the widest workspace. */
+  max-inline-size: 13.5rem;
+  min-inline-size: 0;
   font-weight: 600;
   text-overflow: ellipsis;
 }
 
-.xer-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.xer-facts strong {
-  color: var(--ink);
-  font-weight: 600;
+/* Where the facts have a line of their own, from the widths at which tool.css gives them one. */
+@media (width < 48rem) or (62rem <= width < 72rem) {
+  .workspace-bar .xer-project-picker {
+    max-inline-size: 100%;
+  }
 }
 
 /* A date in running text, which a browser may otherwise break after a hyphen. */
-.xer-date,
-.xer-facts strong {
+.xer-date {
   white-space: nowrap;
 }
 
-.xer-bar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-inline-start: auto;
+/* What the engine could not read as written, a line each, folded away until it is wanted. */
+.xer-warnings > summary {
+  font-weight: 650;
 }
 
-/* Notes about the file, between the bar and the schedule. */
-.xer-notes {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--line);
-}
-
-.xer-notes summary {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.xer-notes ul {
+.xer-warnings > ul {
   display: grid;
   gap: var(--space-1);
   margin-block-start: var(--space-2);
@@ -124,7 +57,7 @@
   align-items: center;
   gap: var(--space-2);
   min-inline-size: 0;
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--space-1);
 }
 
 /* As wide as its longest name, or on a phone as the notice it stands in. */
@@ -134,8 +67,9 @@
   text-overflow: ellipsis;
 }
 
+/* The first button has no edge: its mark starts in line with the bar above. */
 .xer-tools {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-1);
   border-block-end: 1px solid var(--line);
 }
 
@@ -146,7 +80,9 @@
  */
 .xer-view {
   position: relative;
-  block-size: var(--xer-view);
+  block-size: 100%;
+  /* The stage inside takes its height from this box, which no longer takes any from what it holds. */
+  container-type: size;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -158,7 +94,7 @@
   inset-block-start: 0;
   display: grid;
   grid-template-columns: var(--xer-table-width, 50%) auto minmax(0, 1fr);
-  block-size: var(--xer-view);
+  block-size: 100cqb;
 }
 
 /* The table: the kit's grid, with lower rows and smaller text. It scrolls sideways in its own pane. */
@@ -191,6 +127,11 @@
 .xer-table .grid-cell {
   padding-inline: var(--space-2);
   line-height: calc(var(--xer-row) - 1px);
+}
+
+/* The table ends at the chart, not at the edge of the workspace. */
+.workspace-table.xer-table .grid-cell:last-child {
+  padding-inline-end: var(--space-2);
 }
 
 /*
@@ -287,8 +228,7 @@
 .xer-empty {
   position: absolute;
   inset: var(--xer-head) 0 0;
-  display: grid;
-  place-content: center;
+  display: flex;
   background: var(--bg);
 }
 
@@ -351,7 +291,7 @@
   block-size: 100%;
   padding: var(--space-6);
   color: var(--ink-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-control);
   text-align: center;
 }
 
@@ -455,27 +395,9 @@
 }
 
 /* The side panel. */
-.xer-section-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.xer-section-head > h3 {
-  font-size: var(--text-md);
-}
-
 .xer-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.xer-listed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
@@ -576,17 +498,7 @@
   color: var(--ink-2);
 }
 
-.xer-export {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-}
-
 @media (width < 62rem) {
-  .xer-main {
-    --xer-view: clamp(20rem, calc(100dvh - 14rem), 40rem);
-  }
-
   .xer-legend-note {
     margin-inline-start: 0;
   }

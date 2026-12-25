@@ -91,11 +91,11 @@ export const payslipSplitter: ToolPageCopy = {
     },
   ],
   free: {
-    summary: 'Splitting',
+    summary: 'Split the PDF, one file per employee',
     text: 'Split the payroll PDF into one named file per employee and download them all as a ZIP, with nothing to install and no account.',
   },
   paid: {
-    summary: 'A password on every payslip',
+    summary: 'Put a password on every payslip',
     text: 'A paid plan protects each file with that employee’s own password. Where the list has no usable password for someone, the tool stops and asks: you fix the list, or you choose to send those payslips without a password. None goes out unprotected by accident.',
   },
   labels: {

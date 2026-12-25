@@ -53,6 +53,16 @@ const FINISH_CONSTRAINTS: ReadonlySet<ConstraintType> = new Set([
   'mandatoryFinish',
 ]);
 
+/** Ends the reading of a file that was given up, or that another file or project overtook. The page knows it by its code. */
+class ReadStopped extends Error {
+  override readonly name = 'ReadStopped';
+  readonly code = 'stopped';
+
+  constructor() {
+    super('The file is no longer wanted');
+  }
+}
+
 const NO_FILTER: Filter = { search: '', statuses: [], criticalOnly: false };
 
 /** A file that has been read, with what is looked up in it. */
@@ -275,6 +285,10 @@ export function createSession(loadFonts: () => Promise<PdfFonts>) {
   let shown: ShownProject | null = null;
   let opened: OpenedFile | null = null;
   let viewId = 0;
+  /** Counts the files asked for and given up, so that one still on its way can tell that it is no longer wanted. */
+  let openTurn = 0;
+  /** The same for the files compared with. */
+  let compareTurn = 0;
 
   const shownProject = (): ShownProject => {
     if (shown === null) throw new Error('No project is on show');
@@ -299,15 +313,28 @@ export function createSession(loadFonts: () => Promise<PdfFonts>) {
   return {
     /**
      * Reads a file and makes it the open one. A file that cannot be read leaves the one that was
-     * open as it was.
+     * open as it was, and so does one that is overtaken by another call to `open` or `close` while
+     * its bytes are on their way, as they can be for seconds from a network drive.
      *
-     * @throws the engine's XerError, whose `code` says why the file could not be read
+     * @throws the engine's XerError, whose `code` says why the file could not be read; or an error
+     * with the code 'stopped' when it was overtaken
      */
     async open(file: Blob, options: OpenOptions): Promise<ScheduleSummary> {
-      opened = readFile(new Uint8Array(await file.arrayBuffer()), options);
+      const turn = ++openTurn;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (turn !== openTurn) throw new ReadStopped();
+      opened = readFile(bytes, options);
       shown = null;
       viewId++;
       return summarize(opened);
+    },
+
+    /** Lets go of the open file, and of one that is on its way. */
+    close(): void {
+      openTurn++;
+      opened = null;
+      shown = null;
+      viewId++;
     },
 
     /** Puts a project of the open file on show, with every band open and nothing filtered out. */
@@ -397,11 +424,16 @@ export function createSession(loadFonts: () => Promise<PdfFonts>) {
      * that is the file given here, it takes the place of the open file, and the project that was
      * on show becomes the earlier version. With equal or missing data dates the open one is later.
      *
-     * @throws the engine's XerError when the other file cannot be read
+     * @throws the engine's XerError when the other file cannot be read; or an error with the code
+     * 'stopped' when another project was put on show, or another file was given, while its bytes
+     * were on their way
      */
     async compareWith(file: Blob, options: OpenOptions, request: ViewRequest): Promise<CompareOutcome> {
       const view = shownProject();
-      const other = readFile(new Uint8Array(await file.arrayBuffer()), options);
+      const turn = ++compareTurn;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (shown !== view || turn !== compareTurn) throw new ReadStopped();
+      const other = readFile(bytes, options);
 
       const asEarlier = compareSchedules(other.file, view.source.file, { laterProject: view.project });
       const otherProject = other.file.projects.find((project) => project.uid === asEarlier.earlier.uid);

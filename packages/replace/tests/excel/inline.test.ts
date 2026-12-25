@@ -37,7 +37,7 @@ describe('inline strings', () => {
     const { result, after } = await apply(FILE, [RENAME]);
     expect(after.get(SHEET)).toContain('<c r="B7" t="str"><f>A1&amp;"!"</f><v>Acme Pvt Ltd!</v></c>');
     expect(issueMessages(result, 'left-unchanged')).toEqual([
-      '"Acme Pvt Ltd" in the formula results of Sheet1 was left unchanged: they are worked out again from their formulas when Excel recalculates.',
+      '“Acme Pvt Ltd” in the formula results of Sheet1 was left unchanged: they are worked out again from their formulas when Excel recalculates.',
     ]);
   });
 

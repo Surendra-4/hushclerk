@@ -26,27 +26,11 @@
   margin-block-start: 0.125rem;
 }
 
-.access-bar-name {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.access-bar-facts {
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-}
-
-.access-note {
-  margin: var(--space-3) var(--space-4);
-}
-
-/* The list of tables beside the table that is open. The grid on the right needs a height to fill. */
+/* The list of tables beside the table that is open. */
 .access-panes {
   display: grid;
   grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
-  block-size: clamp(24rem, 100dvh - 15rem, 44rem);
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .access-tables {
@@ -56,9 +40,17 @@
   border-inline-end: 1px solid var(--line);
 }
 
-.access-tables-filter {
-  padding: var(--space-2);
+/* What stands at the top of either pane is of one height, so that the line under it runs across both. */
+.access-tables > :first-child,
+.access-table-bar {
+  min-block-size: 3rem;
   border-block-end: 1px solid var(--line);
+}
+
+.access-tables-filter {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-4);
 }
 
 .access-tables-head {
@@ -86,62 +78,8 @@
   outline-offset: -2px;
 }
 
-.access-table-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: 2.25rem;
-  padding: 0 var(--space-2);
-  border-radius: var(--r-sm);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.access-table-item:hover {
-  background: var(--bg-soft);
-}
-
-.access-table-item > .icon {
-  color: var(--ink-3);
-}
-
-.access-table-item[aria-selected='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-
-.access-table-item[aria-selected='true'] > .icon {
-  color: inherit;
-}
-
-.access-table-name {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.access-table-count {
-  color: var(--ink-2);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-}
-
-.access-table-item[aria-selected='true'] > .access-table-count {
-  color: inherit;
-}
-
 .access-tables-none {
-  padding: var(--space-2);
-}
-
-/* On a narrow screen the list gives way to the browser's own drop-down, above the table. */
-.access-table-pick {
-  display: none;
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--line);
+  padding: var(--space-2) var(--space-4);
 }
 
 .access-table {
@@ -154,16 +92,14 @@
 .access-table-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0 var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--line);
+  padding: var(--space-2) var(--space-4);
 }
 
 .access-table-bar > h3 {
   min-inline-size: 0;
   overflow: hidden;
-  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -195,28 +131,6 @@
   color: var(--ink-3);
 }
 
-/*
- * The side panel is sized to fill the window once it has stuck to its top. Before the page is
- * scrolled it starts below the site's header and the page's heading, and the unlock panel makes
- * it tall enough for its foot, with the one action, to fall out of view. So it is kept to what
- * fits from where it starts: the header, and as much again for the heading and the gaps. Below
- * this width the panel lies under the table and has no height to keep to.
- */
-@media (width >= 62rem) {
-  .workspace-side.access-export {
-    max-block-size: calc(100dvh - 2 * var(--header) - var(--space-4));
-  }
-}
-
-.access-export .segmented {
-  display: flex;
-}
-
-.access-export .segmented > button {
-  flex: 1;
-  padding: 0 var(--space-2);
-}
-
 .access-choose {
   display: grid;
   gap: var(--space-2);
@@ -237,27 +151,10 @@
   font-size: var(--text-sm);
 }
 
-/* A file name can be longer than the button that carries it. */
-.access-action-label {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.access-result-actions {
-  margin-block-start: var(--space-1);
-}
-
-/* The side panel is narrower than what its longest buttons say, so their words may run on to a second line. */
-.access-export .unlock-actions > .btn {
-  padding-block: var(--space-2);
-  text-align: center;
-  white-space: normal;
-}
-
 @media (width < 48rem) {
-  .access-panes {
+  .workspace-panes.access-panes {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
     block-size: auto;
   }
 
@@ -265,29 +162,16 @@
     display: none;
   }
 
-  .access-table-pick {
+  .workspace-pick.access-pick {
     display: block;
   }
 
-  /* The panes have no height of their own here, so the grid is given one. */
-  .access-table-body[data-rows] {
+  /* As tall as its rows here, up to a good part of the window. */
+  .access-table-body {
+    --grid-height: auto;
+    --grid-overlap: 1px;
+    --grid-room: min(60dvh, 30rem);
+
     flex: none;
-    block-size: min(60dvh, 30rem);
-  }
-}
-
-/*
- * Below the width at which the side panel drops under the table, its action sticks to the foot of
- * the screen. That suits a button. The unlock panel is as tall as half a phone and would cover
- * the settings above it, so it stays in its place.
- */
-@media (width < 62rem) {
-  .access-export > .side-actions:has(.unlock) {
-    position: static;
-  }
-
-  /* What is said about a finished export is brought into view clear of the action stuck below it. */
-  .access-result {
-    scroll-margin-block-end: calc(var(--space-24) + var(--space-8));
   }
 }

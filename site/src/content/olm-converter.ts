@@ -1,3 +1,4 @@
+import { FREE_EXPORT_LIMIT } from '../tools/mail/limits';
 import { pageLink } from './page-link';
 import type { ToolPageCopy } from './types';
 
@@ -86,11 +87,11 @@ export const olmConverter: ToolPageCopy = {
     },
   ],
   free: {
-    summary: 'Reading',
+    summary: `Read mail, save attachments, and export up to ${FREE_EXPORT_LIMIT} messages`,
     text: 'Open the archive, go through every folder, read any message and save its attachments.',
   },
   paid: {
-    summary: 'Bulk export',
+    summary: 'Export in bulk: EML, MBOX or PDF',
     text: 'A paid plan exports the mailbox in bulk: EML, MBOX or a PDF per message, with the attachments and the spreadsheet index.',
   },
   labels: {

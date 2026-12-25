@@ -1,7 +1,7 @@
 /** The sentences the Schedule Viewer says about a schedule, kept apart from the screen so that they can be tested. */
 import type { ActivityStatus } from '@odt/xer';
 import { counted, formatCount } from '../../ui/format-count';
-import { daysInWords, formatDate, formatDays } from './format';
+import { daysInWords, formatDate, formatDays, formatSpan } from './format';
 import type { ChangeRow, ComparedVersion, ComparisonSummary, CriticalRule, ProjectSummary } from './protocol';
 
 const activities = (count: number): string => counted(count, 'activity', 'activities');
@@ -12,6 +12,25 @@ export const STATUS_NAMES: Readonly<Record<ActivityStatus, string>> = {
   inProgress: 'In progress',
   completed: 'Completed',
 };
+
+/**
+ * What the bar says of a project, in the two parts that each stay on one line: "Data date 16-Mar-26,
+ * 13 activities," and then "02-Mar-26 to 07-Apr-26", for a project that has dates. `withId` puts its
+ * Project ID first, for a bar that shows only the project's name.
+ */
+export function projectFacts(
+  { projectId, dataDate, activityCount, start, finish }: ProjectSummary,
+  withId: boolean,
+): { facts: string; dates: string | undefined } {
+  const parts = [
+    withId ? projectId : '',
+    dataDate === null ? '' : `${withId ? 'data' : 'Data'} date ${formatDate(dataDate)}`,
+    activities(activityCount),
+  ];
+  const facts = parts.filter((part) => part !== '').join(', ');
+  const span = formatSpan(start, finish);
+  return span === '' ? { facts, dates: undefined } : { facts: `${facts},`, dates: span };
+}
 
 /** How many activities the table lists: "9 activities", or "3 of 9 activities" under a filter. */
 export function listedSentence(matchCount: number, activityCount: number): string {
@@ -130,4 +149,17 @@ export function finishChange({ kind, finishBefore, finishAfter, movedDays }: Cha
   // A finish that moved within its day shows the same date on both sides, so the date is said once.
   if (movedDays === 0) return { moved: later ? 'Later the same day' : 'Earlier the same day', dates: now };
   return { moved: `${formatDays(Math.abs(movedDays))} ${later ? 'later' : 'earlier'}`, dates: `${was} to ${now}` };
+}
+
+/**
+ * What a finished export holds: "It holds 13 activities, with their relationships and WBS." for a
+ * workbook, and for a PDF what is drawn and on which paper.
+ */
+export function exportSummary(activityCount: number, kind: { comparing: boolean } | { paper: 'a4' | 'a3' }): string {
+  if ('paper' in kind) {
+    return `It holds the table and the chart of ${activities(activityCount)}, on ${kind.paper.toUpperCase()} pages.`;
+  }
+  return kind.comparing
+    ? `It holds ${activities(activityCount)}, with their relationships and WBS, and the comparison.`
+    : `It holds ${activities(activityCount)}, with their relationships and WBS.`;
 }

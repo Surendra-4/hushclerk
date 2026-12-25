@@ -170,7 +170,7 @@ describe('charts and SmartArt in a Word document', () => {
         code: 'left-unchanged',
         severity: 'warning',
         message:
-          '"Acme Pvt Ltd" in Chart data sheet was left unchanged: the data sheet stored inside the chart ' +
+          '“Acme Pvt Ltd” in Chart data sheet was left unchanged: the data sheet stored inside the chart ' +
           "keeps the old text; edit the chart's data in Word to change it there too.",
         part: 'word/charts/chart1.xml',
       },

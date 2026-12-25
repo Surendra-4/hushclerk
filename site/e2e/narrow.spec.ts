@@ -37,13 +37,16 @@ test.describe('on the narrowest phone', () => {
     ['/xer-viewer/', fixture('xer/synthetic.xer'), 'Critical path'],
     ['/payslip-splitter/', fixture('payslip/payroll.pdf'), 'Split by employee'],
   ] as const) {
-    test(`${path} does not scroll sideways with a file open`, async ({ page }) => {
+    test(`${path} with a file open starts at the top of the window and does not scroll sideways`, async ({ page }) => {
       await page.goto(path, { waitUntil: 'networkidle' });
       await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
       const chooser = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: /^Choose (a file|files)$/ }).click();
       await (await chooser).setFiles(file);
       await expect(page.getByRole('heading', { name: shown, exact: true })).toBeVisible();
+      // The file's name shows while it is still being read, so this waits for the tool to take the page.
+      const stage = page.locator('.tool-stage');
+      await expect.poll(() => stage.evaluate((box) => Math.round(box.getBoundingClientRect().top))).toBe(16);
       expect(await sideways(page)).toBe(0);
     });
   }
@@ -68,6 +71,30 @@ test.describe('on the narrowest phone, without a licence', () => {
     expect(await panel.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
     expect(await sideways(page)).toBe(0);
   });
+});
+
+test('no step, statement or link is left alone on a line under a fuller one', async ({ page }) => {
+  const alone: string[] = [];
+  for (const path of [...routes, '/no-such-page/']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    for (const width of [1440, 1024, 900, 768, 700, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const lines = await page.locator('.steps, .plain-list, .link-list').evaluateAll((lists) =>
+        lists.map((list) => {
+          const perLine = new Map<number, number>();
+          for (const item of list.children) {
+            const top = Math.round(item.getBoundingClientRect().top);
+            perLine.set(top, (perLine.get(top) ?? 0) + 1);
+          }
+          return { name: list.className, counts: [...perLine.values()] };
+        }),
+      );
+      for (const { name, counts } of lines) {
+        if (counts.includes(1) && Math.max(...counts) > 1) alone.push(`${path} at ${width}: ${name} ${counts.join(' + ')}`);
+      }
+    }
+  }
+  expect(alone).toEqual([]);
 });
 
 test.describe('on a phone', () => {

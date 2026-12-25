@@ -38,8 +38,9 @@ export const privacy: PrivacyCopy = {
       'Each tool is a library that runs in a Web Worker inside your browser. Its code makes no network calls: no fetch, no XMLHttpRequest, no WebSocket and no beacon.',
       'Every page carries a Content-Security-Policy that lets it connect only to this site’s own address. You can read the policy in the page source, and your browser enforces it.',
       'The site is static files with no backend, so no address accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, and nothing leave while a job runs.',
-      'A licence key is verified in the browser against a public key that ships with the site (ECDSA P-256 with SHA-256), and it is kept in the browser’s local storage. There is no licence server.',
+      'A licence key is verified in the browser against a public key that ships with the site (ECDSA on P-256 with SHA-256), and it is kept in the browser’s local storage. There is no licence server.',
       'Prices are shown in rupees or US dollars by the time zone your device is set to. The page reads it in your browser and sends it nowhere. If you choose the other currency, that choice is kept in the browser’s local storage too.',
+      'Batch Replace keeps your list of changes and its options there as well, so that they are ready on your next visit. Anyone who uses the same browser after you can see them: on a shared computer, press Clear all in the list before you leave.',
     ],
   },
   boundary: {

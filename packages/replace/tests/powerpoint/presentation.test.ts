@@ -264,7 +264,7 @@ describe('charts and SmartArt on slides', () => {
         code: 'left-unchanged',
         severity: 'warning',
         message:
-          '"Acme Pvt Ltd" in Slide 1 chart data sheet was left unchanged: the data sheet stored inside the chart ' +
+          '“Acme Pvt Ltd” in Slide 1 chart data sheet was left unchanged: the data sheet stored inside the chart ' +
           "keeps the old text; edit the chart's data in PowerPoint to change it there too.",
         part: 'ppt/charts/chart1.xml',
       },

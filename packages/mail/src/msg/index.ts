@@ -21,7 +21,7 @@ const FILES_PROBED_AT_A_TIME = 32;
 export async function openMsgFiles(files: { name: string; blob: Blob }[]): Promise<Mailbox> {
   if (files.length === 0) throw new MsgError('empty', 'No files were given.');
   await mapInBatches(files, FILES_PROBED_AT_A_TIME, async (file) => {
-    if (file.blob.size === 0) throw new MsgError('empty', `"${file.name}" is empty.`, file.name);
+    if (file.blob.size === 0) throw new MsgError('empty', `“${file.name}” is empty.`, file.name);
     const start = new Uint8Array(await file.blob.slice(0, CFB_SIGNATURE.length).arrayBuffer());
     if (!isCompoundFile(start)) throw notAMessage(file);
   });
@@ -29,13 +29,13 @@ export async function openMsgFiles(files: { name: string; blob: Blob }[]): Promi
 }
 
 function notAMessage(file: MessageFile, cause?: unknown): MsgError {
-  return new MsgError('not-msg', `"${file.name}" is not an Outlook message file.`, file.name, { cause });
+  return new MsgError('not-msg', `“${file.name}” is not an Outlook message file.`, file.name, { cause });
 }
 
 /** Any failure to read a compound file that starts like one means the file is not what it should be. */
 function failure(file: MessageFile, error: unknown): MsgError {
   if (error instanceof MsgError && error.code === 'not-msg') return notAMessage(file, error);
-  return new MsgError('damaged', `"${file.name}" is damaged and cannot be read.`, file.name, { cause: error });
+  return new MsgError('damaged', `“${file.name}” is damaged and cannot be read.`, file.name, { cause: error });
 }
 
 const MSG: MessageFileFormat = {

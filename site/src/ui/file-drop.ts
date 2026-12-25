@@ -1,6 +1,6 @@
 import { filesFromDataTransfer } from '@odt/app-kit';
 import type { DroppedFiles } from '@odt/app-kit';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 /**
  * A drag that moves from an element onto one of its children leaves the first and at once enters
@@ -67,7 +67,9 @@ export function useFileDrop(take: (dropped: DroppedFiles) => void): FileDrop {
   const latestTake = useRef(take);
   latestTake.current = take;
 
-  useEffect(() => {
+  // As the target is drawn, not after the next paint: one target often takes the place of another, and
+  // in between the browser would open a file that is dropped.
+  useLayoutEffect(() => {
     const release = refuseStrayDrops();
     return () => {
       release();

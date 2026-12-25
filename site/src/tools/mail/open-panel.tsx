@@ -1,6 +1,4 @@
-import { formatBytes } from '@odt/app-kit';
-import { useEffect, useRef } from 'preact/hooks';
-import { Dropzone, Icon, Notice, PageDropTarget, Progress, Spinner } from '../../ui';
+import { Dropzone, OpeningPanel, PageDropTarget, ProblemNotice, ToolStart } from '../../ui';
 import type { SkippedFile } from './engine/open-files';
 import { KINDS } from './kinds';
 import type { MailStore, Stage } from './store';
@@ -28,30 +26,20 @@ interface OpeningProps {
   stage: Extract<Stage, { kind: 'opening' }>;
 }
 
-/** The panel while files are opened: which, how large, how far along, and a way out. */
+/** The panel while files are opened. How far along it is shows only while bytes are counted against a known total. */
 function Opening({ store, stage }: OpeningProps) {
   const { source, step } = stage;
   const { label, count } = openingStep(step);
+  const measured = step !== null && step.total !== null && step.unit === 'bytes';
   return (
-    <div class="dropzone" data-layout="hero" aria-busy="true">
-      <Icon name="mail" size={32} />
-      <h2 class="dropzone-title">{source.name}</h2>
-      <p class="dropzone-size">{formatBytes(source.size)}</p>
-      <p class="sr-only" role="status">
-        Opening {source.name}
-      </p>
-      {step !== null && step.total !== null && step.unit === 'bytes' ? (
-        <Progress label={label} value={step.done} max={Math.max(step.total, 1)} count={count} />
-      ) : (
-        <p class="mail-panel-step">
-          <Spinner />
-          {label}
-        </p>
-      )}
-      <button type="button" class="on-accent-link" onClick={store.giveUp}>
-        Cancel
-      </button>
-    </div>
+    <OpeningPanel
+      icon="mail"
+      name={source.name}
+      size={source.size}
+      step={label}
+      progress={measured ? { value: step.done, max: Math.max(step.total ?? 0, 1), count } : undefined}
+      onCancel={store.giveUp}
+    />
   );
 }
 
@@ -68,22 +56,12 @@ export interface OpenPanelProps {
  */
 export function OpenPanel({ store, stage, prompt }: OpenPanelProps) {
   const kind = KINDS[store.kind];
-  const panel = useRef<HTMLDivElement>(null);
-  const before = useRef(stage.kind);
-
-  // Back at the start after an opening was given up or failed: the button that adds files is where to go on.
-  useEffect(() => {
-    if (stage.kind === 'empty' && before.current !== 'empty') panel.current?.querySelector('button')?.focus();
-    before.current = stage.kind;
-  }, [stage.kind]);
-
   return (
-    <div ref={panel} class="tool-start">
+    <ToolStart waiting={stage.kind === 'empty'}>
       {stage.kind === 'empty' && stage.problem !== undefined && (
-        <Notice tone="danger" title={stage.problem.message}>
-          <p>{stage.problem.advice}</p>
+        <ProblemNotice problem={stage.problem}>
           {stage.leftOut.length > 0 && <LeftOut files={stage.leftOut} />}
-        </Notice>
+        </ProblemNotice>
       )}
       {stage.kind === 'empty' && (
         <Dropzone
@@ -98,6 +76,6 @@ export function OpenPanel({ store, stage, prompt }: OpenPanelProps) {
       {stage.kind === 'opening' && <Opening store={store} stage={stage} />}
       {/* Files dropped anywhere while others are being opened take their place. */}
       {stage.kind === 'opening' && <PageDropTarget accept={kind.accept} label={kind.dropLabel} onFiles={store.takeFiles} />}
-    </div>
+    </ToolStart>
   );
 }

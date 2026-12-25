@@ -65,7 +65,7 @@ describe('what an export covers', () => {
       'Sent/Golf.eml',
     ]);
     expect(outcome).toMatchObject({ exported: 8, failed: 1 });
-    expect(await reportOf(outcome.file)).toMatch(/Message: Drafts, .*"Hotel"[\s\S]*Reason: Message m7 cannot be read/);
+    expect(await reportOf(outcome.file)).toMatch(/Message: Drafts, .*“Hotel”[\s\S]*Reason: Message m7 cannot be read/);
   });
 
   it('takes one folder', async () => {

@@ -1,0 +1,40 @@
+---
+import { tools } from '../../config/tools';
+import { pricingPage } from '../../content/pricing-page';
+import { headings } from '../../content/shared';
+import Icon from '../Icon.astro';
+
+// Beside each other the two parts stand under the headings at the top. Stacked, on a phone, each
+// carries a label of its own, which is also what a screen reader reads out at every width.
+const { tools: parts, partLabels } = pricingPage;
+---
+
+<div class="tool-rows">
+  <div class="tool-rows-head" aria-hidden="true">
+    <span>{headings.free}</span>
+    <span>{headings.paid}</span>
+  </div>
+  <ul>
+    {
+      tools.map((tool) => (
+        <li class="tool-row">
+          <a class="tool-row-link" href={tool.path} data-tool={tool.id}>
+            <span class="tile" data-size="sm">
+              <Icon name={tool.icon} size={16} />
+            </span>
+            {tool.name}
+            <Icon name="chevron-right" size={16} />
+          </a>
+          <p>
+            <span class="tool-row-label">{partLabels.free}: </span>
+            {parts[tool.id].free.summary}
+          </p>
+          <p data-paid>
+            <span class="tool-row-label">{partLabels.paid}: </span>
+            {parts[tool.id].paid.summary}
+          </p>
+        </li>
+      ))
+    }
+  </ul>
+</div>

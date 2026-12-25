@@ -11,6 +11,8 @@ import type { EmployeeList, FileNamePreview } from '@odt/payslip/plan';
 import type { SheetData } from '@odt/sheets';
 import { batch, computed, signal } from '@preact/signals';
 import { hasAcceptedType } from '../../ui/intake';
+import { unreadable } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 import { startWorker } from '../../ui/start-worker';
 import { cellText, employeeLabel, employeeRows, guessColumns, listTable, looksLikeHeader } from './columns';
 import type { ListColumns, ListTable } from './columns';
@@ -23,21 +25,37 @@ import { listAndLock, planSplit } from './plan';
 import type { Locking, SplitPlan } from './plan';
 import { reviewSplit } from './review';
 import type { Review, ReviewRow } from './review';
-import { listFailure, NO_ENGINE, pdfFailure, STOPPED, zipName } from './words';
+import { listFailure, notAList, pdfFailure, STOPPED, zipName } from './words';
 
 /** The file types of the two things the tool takes. */
 export const PDF_TYPES: readonly string[] = ['.pdf'];
 export const LIST_TYPES: readonly string[] = ['.xlsx', '.xlsm', '.csv', '.tsv', '.txt'];
 
-const LIST_BEFORE_PDF = 'That is the employee list. Add the payroll PDF first: the one PDF that holds every payslip.';
-const NOT_A_PDF = 'That is not a PDF. Add the payroll PDF: a file whose name ends in .pdf.';
-const NEITHER = 'That is neither a PDF nor an employee list, so it was not added.';
-const ONE_AT_A_TIME = 'One payroll PDF and one list are used at a time. The first of each was taken.';
-const UNREADABLE = 'Your browser could not read what was dropped. Add the file with the button instead.';
-const PDF_AS_LIST = 'That is a PDF. The employee list is an Excel workbook or a CSV file.';
-const NOT_A_LIST =
-  'This kind of file cannot be read as a list. Save the list as an Excel workbook (.xlsx) or a CSV file and add that.';
-const EMPTY_LIST = 'This file has no rows in it. Add the list with one row for each employee.';
+/** For the list added before the PDF it goes with. */
+const listBeforePdf = (name: string): Problem => ({
+  message: `${name} is the employee list, which comes second.`,
+  advice: 'Add the payroll PDF first: the one PDF that holds every payslip.',
+});
+const notAPdf = (name: string): Problem => ({
+  message: `${name} is not a PDF.`,
+  advice: 'Add the payroll PDF: a file whose name ends in .pdf.',
+});
+const neither = (name: string): Problem => ({
+  message: `${name} was left out.`,
+  advice: 'It is neither a PDF nor an employee list, which is an Excel workbook or a CSV file.',
+});
+const ONE_AT_A_TIME: Problem = {
+  message: 'One payroll PDF and one employee list are used at a time.',
+  advice: 'The first of each was taken, and the others were left out.',
+};
+const pdfAsList = (name: string): Problem => ({
+  message: `${name} is a PDF.`,
+  advice: 'The employee list is an Excel workbook or a CSV file.',
+});
+const emptyList = (name: string): Problem => ({
+  message: `${name} has no rows in it.`,
+  advice: 'Add the list with one row for each employee.',
+});
 
 const NO_COLUMNS: ListColumns = { name: undefined, id: undefined, password: undefined };
 
@@ -48,8 +66,8 @@ export interface PdfState {
   file: File;
   /** Null until every page has been read, and for a file that cannot be. */
   facts: PdfFacts | null;
-  /** Why the file cannot be used, as a sentence. */
-  failure: string | null;
+  /** Why the file cannot be used. */
+  failure: Problem | null;
 }
 
 /** The file the employee list comes from. */
@@ -57,7 +75,7 @@ export interface ListState {
   file: File;
   /** Null until the file has been read, and for a file that cannot be. */
   sheets: SheetData[] | null;
-  failure: string | null;
+  failure: Problem | null;
 }
 
 /** The long piece of work that is under way. */
@@ -108,10 +126,10 @@ export const leaveUnlocked = signal<readonly number[]>([]);
 export const licensed = signal(false);
 
 export const activity = signal<Activity | null>(null);
-/** What went wrong with the last thing the visitor asked for, as a sentence to show beside the action. */
-export const problem = signal<string | null>(null);
-/** What was wrong with the files last added, as a sentence. */
-export const intakeNote = signal<string | null>(null);
+/** What went wrong with the last thing the visitor asked for. */
+export const problem = signal<Problem | null>(null);
+/** What was wrong with the files last added. */
+export const intakeNote = signal<Problem | null>(null);
 
 /** What the visitor decided for a page: an employee's row, or null to leave the page out. */
 export const choices = signal<ReadonlyMap<number, number | null>>(new Map());
@@ -147,7 +165,7 @@ export const table = computed<ListTable | null>(() => {
 export const employees = computed(() => (table.value === null ? [] : employeeRows(table.value, columns.value)));
 
 /** How many rows of the list have something in them and still are no employee: no name and no ID. */
-export const passedOver = computed(() => {
+export const rowsLeftOut = computed(() => {
   const filled = table.value?.rows.filter((row) => row.some((text) => text.trim() !== '')).length ?? 0;
   return filled - employees.value.length;
 });
@@ -368,7 +386,7 @@ function readPdf(file: File): void {
     .then(
       (facts) => settle({ facts, failure: null }),
       (error: unknown) => {
-        if (!isAbort(error)) settle({ facts: null, failure: pdfFailure(error) });
+        if (!isAbort(error)) settle({ facts: null, failure: pdfFailure(error, file.name) });
       },
     );
 }
@@ -389,12 +407,12 @@ function takeSheet(index: number, sheetRows: string[][], headersBefore: readonly
 function readList(file: File): void {
   const token = ++lastList;
   const headersBefore = table.value?.headers;
-  const failed = (failure: string): void => {
+  const failed = (failure: Problem): void => {
     if (token === lastList) list.value = { file, sheets: null, failure };
   };
   list.value = { file, sheets: null, failure: null };
   if (!hasAcceptedType(file.name, LIST_TYPES)) {
-    failed(hasAcceptedType(file.name, PDF_TYPES) ? PDF_AS_LIST : NOT_A_LIST);
+    failed(hasAcceptedType(file.name, PDF_TYPES) ? pdfAsList(file.name) : notAList(file.name));
     return;
   }
   engine?.readList(file, file.name).then(
@@ -402,7 +420,7 @@ function readList(file: File): void {
       if (token !== lastList) return;
       const filled = sheets.findIndex((sheet) => sheet.rows.some((row) => row.length > 0));
       if (filled === -1) {
-        failed(EMPTY_LIST);
+        failed(emptyList(file.name));
         return;
       }
       batch(() => {
@@ -410,7 +428,7 @@ function readList(file: File): void {
         takeSheet(filled, sheets[filled].rows, headersBefore);
       });
     },
-    (error: unknown) => failed(listFailure(error)),
+    (error: unknown) => failed(listFailure(error, file.name)),
   );
 }
 
@@ -421,12 +439,11 @@ function readList(file: File): void {
 export function addFiles(added: readonly IntakeFile[], unread: readonly string[] = []): void {
   const pdfs = added.filter(({ file }) => hasAcceptedType(file.name, PDF_TYPES));
   const lists = added.filter(({ file }) => hasAcceptedType(file.name, LIST_TYPES));
-  if (pdfs.length === 0 && pdf.value === null) {
-    intakeNote.value = lists.length > 0 ? LIST_BEFORE_PDF : unread.length > 0 ? UNREADABLE : NOT_A_PDF;
-    return;
-  }
-  if (pdfs.length === 0 && lists.length === 0) {
-    intakeNote.value = unread.length > 0 ? UNREADABLE : NEITHER;
+  if (pdfs.length === 0 && (lists.length === 0 || pdf.value === null)) {
+    // Nothing of what was added can be used now. A drop brings at least one of the two: files, or what was unreadable.
+    if (lists.length > 0) intakeNote.value = listBeforePdf(lists[0].file.name);
+    else if (unread.length > 0) intakeNote.value = unreadable(unread);
+    else if (added.length > 0) intakeNote.value = (pdf.value === null ? notAPdf : neither)(added[0].file.name);
     return;
   }
   intakeNote.value = pdfs.length > 1 || lists.length > 1 ? ONE_AT_A_TIME : null;
@@ -522,7 +539,7 @@ export async function findPayslips(): Promise<void> {
     if (run !== lastRun) return;
     batch(() => {
       activity.value = null;
-      if (!isAbort(error)) problem.value = pdfFailure(error);
+      if (!isAbort(error)) problem.value = pdfFailure(error, file.file.name);
     });
   }
 }
@@ -567,11 +584,11 @@ export function leaveOutUndecided(): void {
   choices.value = next;
 }
 
-/** Why a build stopped, as a sentence. */
-function buildFailure(error: unknown): string {
+/** Why a build stopped: something about the PDF itself, or else the work. */
+function buildFailure(error: unknown, name: string): Problem {
   const code = errorCode(error);
-  if (code === 'worker-crashed') return NO_ENGINE;
-  return code === 'unsupported' || code === 'damaged' || code === 'password-protected' ? pdfFailure(error) : STOPPED;
+  const known = code === 'unsupported' || code === 'damaged' || code === 'password-protected' || code === 'worker-crashed';
+  return known ? pdfFailure(error, name) : STOPPED;
 }
 
 /** Hands the finished ZIP to the browser as a download. */
@@ -586,6 +603,7 @@ export async function split(): Promise<void> {
   const current = plan.value;
   const order = current?.order ?? null;
   if (engine === undefined || file === null || current === null || order === null) return;
+  finished.value = null;
   const run = begin({ name: 'writing', done: 0, total: current.naming.names.length });
   try {
     const built = await engine.build(file.file, order, (done, total) => {
@@ -601,7 +619,7 @@ export async function split(): Promise<void> {
     if (run !== lastRun) return;
     batch(() => {
       activity.value = null;
-      if (!isAbort(error)) problem.value = buildFailure(error);
+      if (!isAbort(error)) problem.value = buildFailure(error, file.file.name);
     });
   }
 }

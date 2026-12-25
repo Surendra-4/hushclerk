@@ -23,7 +23,7 @@ function match(id: number, rule: number, found = 'Acme Pvt Ltd'): Match {
 const found = (...matches: Match[]): FileResult => ({ matches, notes: [] });
 
 const PROTECTED: Note = { severity: 'error', code: 'password-protected', message: 'This file is protected with a password.' };
-const FORMULA: Note = { severity: 'warning', code: 'left-unchanged', message: '"Acme" in Costs!C2 was left unchanged: it is a formula.' };
+const FORMULA: Note = { severity: 'warning', code: 'left-unchanged', message: '“Acme” in Costs!C2 was left unchanged: it is a formula.' };
 const NOT_OFFICE: Note = { severity: 'error', message: 'This is not a Word, PowerPoint or Excel file.' };
 
 const [letter, deck, budget, locked, scan]: JobFile[] = withAdded(

@@ -5,7 +5,7 @@ import { tools } from '../config/tools';
 import { home } from '../content/home';
 import { pricingPage } from '../content/pricing-page';
 import { privacy } from '../content/privacy';
-import { privacyLine } from '../content/shared';
+import { privacyLine, seePlans } from '../content/shared';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -34,13 +34,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 </a>
               </h3>
               <p>{home.jobs[tool.id]}</p>
-              <div class="tool-card-foot">
-                <FormatTags formats={[...tool.formats, ...tool.companions.flatMap((page) => page.formats)]} />
-                <span class="tool-card-go">
-                  Open
-                  <Icon name="arrow-right" size={16} />
-                </span>
-              </div>
               {tool.companions.length > 0 && (
                 <p class="tool-card-also">
                   {tool.companions.map((page) => (
@@ -48,6 +41,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                   ))}
                 </p>
               )}
+              <div class="tool-card-foot">
+                <FormatTags formats={[...tool.formats, ...tool.companions.flatMap((page) => page.formats)]} />
+                <span class="tool-card-go">
+                  Open
+                  <Icon name="arrow-right" size={16} />
+                </span>
+              </div>
             </li>
           ))
         }
@@ -88,7 +88,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
       <div class="link-list">
         <a class="btn" data-variant="primary" data-size="lg" href="/pricing/">
-          See what is free and what is paid
+          {seePlans}
           <Icon name="arrow-right" size={16} />
         </a>
       </div>

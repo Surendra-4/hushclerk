@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { Button } from '../../ui/button';
+import { firstControl } from '../../ui/first-control';
 import { counted, formatCount } from '../../ui/format-count';
-import { Notice } from '../../ui/notice';
-import { Progress } from '../../ui/progress';
+import { MainAction, RunningAction } from '../../ui/main-action';
+import { DownloadedNotice, Outcome } from '../../ui/outcome';
+import { ProblemNotice } from '../../ui/problem-notice';
 import type { Blocker, SplitPlan } from './plan';
 import {
   activity,
@@ -23,8 +24,8 @@ import {
   split,
   wantsPasswords,
 } from './store';
-import type { Activity, Finished } from './store';
-import { listed, progressCount, writtenSentence } from './words';
+import type { Activity } from './store';
+import { leftOutSentence, progressCount, writtenSentence } from './words';
 
 /** Why "Find payslips" cannot be pressed yet, or undefined when it can. */
 function notReadyToFind(): string | undefined {
@@ -79,110 +80,86 @@ function readySentence(current: SplitPlan): string {
 function Running({ running }: { running: Activity }) {
   const finding = running.name === 'finding';
   return (
-    <>
-      <div aria-live="polite">
-        <Progress
-          label={finding ? 'Finding payslips' : 'Writing'}
-          value={running.done}
-          max={Math.max(running.total, 1)}
-          count={progressCount(running.done, running.total, finding ? 'page' : 'payslip')}
-        />
-      </div>
-      <Button block onClick={cancel}>
-        Cancel
-      </Button>
-    </>
+    <RunningAction
+      label={finding ? 'Finding payslips' : 'Writing'}
+      value={running.done}
+      max={running.total}
+      count={progressCount(running.done, running.total, finding ? 'page' : 'payslip')}
+      onCancel={cancel}
+    />
   );
 }
 
-function Done({ done }: { done: Finished }) {
+/** How the last piece of work ended, at the end of the settings: the ZIP and what it holds, or what went wrong. */
+export function SplitOutcome() {
+  const done = result.value;
+  const failure = problem.value;
+  if (failure !== null) {
+    return (
+      <Outcome key="failure">
+        <ProblemNotice problem={failure} />
+      </Outcome>
+    );
+  }
+  if (done === null) return null;
   const { files, missingPassword, unusablePassword, annotationsDropped } = done.built;
-  const heldBack = [...missingPassword, ...unusablePassword].sort((a, b) => a - b);
+  const leftOut = [...missingPassword, ...unusablePassword].sort((a, b) => a - b);
+  const sentences = [
+    writtenSentence(files, done.lockingAsked),
+    leftOut.length > 0 ? leftOutSentence(leftOut.map(label)) : '',
+    annotationsDropped
+      ? 'Links and form fields on the pages are not carried over: each payslip keeps what is printed on its pages.'
+      : '',
+  ];
   return (
-    <>
-      <p class="payslip-done" role="status">
-        {writtenSentence(files, done.lockingAsked)}
-      </p>
-      <Button variant="primary" size="lg" block icon="download" onClick={download}>
-        Download ZIP
-      </Button>
-      <p class="side-note">
-        The download starts by itself. The ZIP holds one PDF for each employee and a summary sheet that lists them.
-      </p>
-      {heldBack.length > 0 && (
-        <Notice tone="warning" title={`${counted(heldBack.length, 'payslip was', 'payslips were')} held back`}>
-          <p>
-            The list has no password that can be used for {listed(heldBack.map(label))}, so no file was written for{' '}
-            {heldBack.length === 1 ? 'this employee' : 'them'}.
-          </p>
-        </Notice>
-      )}
-      {annotationsDropped && (
-        <p class="side-note">
-          Links and form fields on the pages are not carried into the payslips. Each one keeps what is printed on its
-          pages.
-        </p>
-      )}
-    </>
+    <Outcome key="done">
+      <DownloadedNotice
+        fileName={done.zipName}
+        whole={leftOut.length === 0}
+        text={sentences.filter((sentence) => sentence !== '').join(' ')}
+        onAgain={download}
+      />
+    </Outcome>
   );
 }
 
 function ToSplit({ current }: { current: SplitPlan }) {
   const blocker = current.blockers.at(0);
   return (
-    <>
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        icon="download"
-        disabled={blocker !== undefined}
-        aria-describedby="payslip-split-note"
-        onClick={() => void split()}
-      >
-        Split and download
-      </Button>
-      <p class="side-note" id="payslip-split-note" role="status">
-        {blocker === undefined ? readySentence(current) : blockerSentence(blocker, current)}
-      </p>
-    </>
+    <MainAction
+      icon="download"
+      label="Split and download"
+      note={blocker === undefined ? readySentence(current) : blockerSentence(blocker, current)}
+      disabled={blocker !== undefined}
+      onPress={() => void split()}
+    />
   );
 }
 
 function ToFind() {
   const reason = notReadyToFind();
   return (
-    <>
-      <Button
-        variant="primary"
-        size="lg"
-        block
-        icon="search"
-        disabled={reason !== undefined}
-        aria-describedby="payslip-find-note"
-        onClick={() => void findPayslips()}
-      >
-        Find payslips
-      </Button>
-      <p class="side-note" id="payslip-find-note">
-        {reason ?? 'This shows who gets which pages. Nothing is written yet.'}
-      </p>
-    </>
+    <MainAction
+      icon="search"
+      label="Find payslips"
+      note={reason ?? 'This shows who gets which pages. Nothing is written yet.'}
+      disabled={reason !== undefined}
+      onPress={() => void findPayslips()}
+    />
   );
 }
 
 /**
  * The one action that is due, pinned under the settings: find the payslips, then split and
- * download, then the download itself, with the progress of whatever is running in between.
+ * download, with the progress of whatever is running in between.
  */
 export function ActionPanel() {
   const panel = useRef<HTMLDivElement>(null);
   const active = activity.value;
   // Reading the PDF shows its progress in the first step, where the file is.
   const running = active !== null && active.name !== 'reading' ? active : null;
-  const done = result.value;
   const current = plan.value;
-  const step = running?.name ?? (done !== null ? 'done' : current !== null ? 'split' : 'find');
+  const step = running?.name ?? (current !== null ? 'split' : 'find');
 
   // A step takes the button that was pressed away with it. The focus then goes to the next
   // step's first button, unless the visitor has meanwhile put it somewhere else on the page.
@@ -192,21 +169,12 @@ export function ActionPanel() {
     lastStep.current = step;
     const focused = document.activeElement;
     if (focused !== null && focused !== document.body && panel.current?.contains(focused) !== true) return;
-    panel.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
+    firstControl(panel.current)?.focus({ preventScroll: true });
   }, [step]);
 
   return (
-    <div ref={panel} class="payslip-action">
-      {problem.value !== null && <Notice tone="danger">{problem.value}</Notice>}
-      {running !== null ? (
-        <Running running={running} />
-      ) : done !== null ? (
-        <Done done={done} />
-      ) : current !== null ? (
-        <ToSplit current={current} />
-      ) : (
-        <ToFind />
-      )}
+    <div ref={panel} class="side-actions">
+      {running !== null ? <Running running={running} /> : current !== null ? <ToSplit current={current} /> : <ToFind />}
     </div>
   );
 }

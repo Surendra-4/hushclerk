@@ -36,10 +36,10 @@ export function formatHint(format: ExportFormat, tableCount: number): string {
   return tableCount > 1 ? 'A ZIP file with a CSV file for each table.' : 'One CSV file.';
 }
 
-/** How much an export holds, said under the button that starts it: "5 tables, 3,014 rows in all". */
+/** How much an export holds, said under the button that starts it: "5 tables, 3,014 rows in all." */
 export function exportSize(plan: ExportPlan): string {
   const tables = plan.request.tables.length;
-  return tables === 1 ? counted(plan.rows, 'row') : `${counted(tables, 'table')}, ${counted(plan.rows, 'row')} in all`;
+  return tables === 1 ? `${counted(plan.rows, 'row')}.` : `${counted(tables, 'table')}, ${counted(plan.rows, 'row')} in all.`;
 }
 
 /** What an export is doing, above its progress bar. */
@@ -62,15 +62,15 @@ export function exportCount(plan: ExportPlan, progress: ExportProgress): string 
 
 /** A finished export as the visitor is told about it. */
 export interface ExportSummary {
-  /** False when the file holds less than the tables do: it was cut at the free limit, or something could not be written whole. */
+  /** False when something is missing that the button did not say would be: it could not be written whole, or the database had lost it. */
   whole: boolean;
-  /** How much the file holds, then one sentence for each thing that is missing from it. */
+  /** How much the file holds, then one sentence for each such thing. */
   sentences: string[];
 }
 
 /**
- * What a finished export holds: how much, where it was cut at the free limit, what Excel could
- * not take, and what a damaged file no longer had to give.
+ * What a finished export holds: how much, and of how much where it took the first rows only, what
+ * Excel could not take, and what a damaged file no longer had to give.
  */
 export function exportSummary(
   plan: ExportPlan,
@@ -79,18 +79,12 @@ export function exportSummary(
 ): ExportSummary {
   const { tables, rowLimit } = plan.request;
   const single = tables.length === 1;
-  const sentences = [
-    single ? `It holds ${counted(plan.rows, 'row')}.` : `It holds ${counted(plan.rows, 'row')} from ${counted(tables.length, 'table')}.`,
-  ];
+  const allRows = database.tables.reduce((sum, table) => (tables.includes(table.name) ? sum + table.rowCount : sum), 0);
+  const ofAll = `${formatCount(plan.rows)} of ${counted(allRows, 'row')}`;
+  const holds = single ? counted(plan.rows, 'row') : `${counted(plan.rows, 'row')} from ${counted(tables.length, 'table')}`;
+  const firstRows = single ? `the first ${ofAll}` : `the first ${formatCount(rowLimit ?? 0)} rows of each table: ${ofAll} in all`;
+  const sentences = [`It holds ${plan.rows < allRows ? firstRows : holds}.`];
 
-  const cut = database.tables.filter((table) => tables.includes(table.name) && rowLimit !== undefined && table.rowCount > rowLimit);
-  if (rowLimit !== undefined && cut.length > 0) {
-    sentences.push(
-      single
-        ? `That is the first ${formatCount(rowLimit)} of the ${formatCount(cut[0].rowCount)} rows in ${cut[0].name}.`
-        : `Each table stops at its first ${formatCount(rowLimit)} rows, and ${counted(cut.length, 'table has', 'tables have')} more than that.`,
-    );
-  }
   if (file.truncatedCells > 0) {
     sentences.push(
       `${counted(file.truncatedCells, 'cell')} held more text than an Excel cell takes, which is 32,767 characters, and ${
@@ -100,7 +94,7 @@ export function exportSummary(
   }
   if (file.unreadableCells > 0) {
     sentences.push(
-      `${counted(file.unreadableCells, 'cell says', 'cells say')} "[cannot be read]", because the file is damaged where the value was.`,
+      `${counted(file.unreadableCells, 'cell says', 'cells say')} “[cannot be read]”, because the file is damaged where the value was.`,
     );
   }
   const incomplete = database.incompleteTables.filter((name) => tables.includes(name));

@@ -18,12 +18,24 @@ export function Check({ children, ...rest }: CheckProps) {
   );
 }
 
+export type SwitchProps = CheckProps & {
+  /** What the setting does, on a quieter line under its label. */
+  hint?: string;
+};
+
 /** A switch with its label: a checkbox in function, for a setting that takes effect at once. */
-export function Switch({ children, ...rest }: CheckProps) {
+export function Switch({ hint, children, ...rest }: SwitchProps) {
   return (
     <label class="switch">
       <input type="checkbox" role="switch" {...rest} />
-      {children}
+      {hint === undefined ? (
+        children
+      ) : (
+        <span class="switch-text">
+          {children}
+          <small>{hint}</small>
+        </span>
+      )}
     </label>
   );
 }

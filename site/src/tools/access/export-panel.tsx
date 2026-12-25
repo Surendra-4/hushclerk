@@ -1,6 +1,19 @@
 import type { DatabaseInfo, TableInfo } from '@odt/access';
 import { useEffect, useId, useRef } from 'preact/hooks';
-import { Button, Check, formatCount, Notice, Progress, Segmented, UnlockPanel, useLicence } from '../../ui';
+import {
+  Button,
+  Check,
+  DownloadedNotice,
+  firstControl,
+  formatCount,
+  MainAction,
+  Outcome,
+  ProblemNotice,
+  RunningAction,
+  SegmentedField,
+  UnlockPanel,
+  useLicence,
+} from '../../ui';
 import {
   downloadLabel,
   FREE_ROWS_PER_TABLE,
@@ -65,8 +78,8 @@ function ChosenTables({ store, tables }: ChosenTablesProps) {
               checked={chosen.has(table.name)}
               onChange={(event) => store.choose(table.name, event.currentTarget.checked)}
             >
-              <span class="access-table-name">{table.name}</span>
-              <span class="access-table-count">
+              <span class="pick-name">{table.name}</span>
+              <span class="pick-count">
                 {formatCount(table.rowCount)}
                 <span class="sr-only"> rows</span>
               </span>
@@ -86,25 +99,15 @@ interface RunningProps {
 /** An export under way: what it is writing, how many rows so far, and a way to stop it. */
 function Running({ store, state }: RunningProps) {
   const { plan, progress } = state;
-  const step = exportStep(plan, progress);
   return (
-    <>
-      {/* Read out when the step changes, which is once a table, and not on every count. */}
-      <p class="sr-only" role="status">
-        {step}
-      </p>
-      <Progress
-        label={step}
-        value={progress === undefined ? 0 : rowsWritten(plan, progress)}
-        // A bar cannot be measured against nothing, and an export of empty tables has no rows.
-        max={Math.max(plan.rows, 1)}
-        count={progress === undefined ? undefined : exportCount(plan, progress)}
-      />
-      <p class="side-note">{exportTarget(plan, progress)}</p>
-      <Button block onClick={store.cancelExport}>
-        Cancel
-      </Button>
-    </>
+    <RunningAction
+      label={exportStep(plan, progress)}
+      value={progress === undefined ? 0 : rowsWritten(plan, progress)}
+      max={plan.rows}
+      count={progress === undefined ? undefined : exportCount(plan, progress)}
+      note={exportTarget(plan, progress)}
+      onCancel={store.cancelExport}
+    />
   );
 }
 
@@ -116,23 +119,15 @@ interface ResultProps {
 
 /** How the last export ended: the file that was downloaded and what it holds, or why there is none. */
 function Result({ store, state, database }: ResultProps) {
-  if (state.kind === 'failed') {
-    return (
-      <Notice tone="danger" title={state.problem.message}>
-        <p>{state.problem.advice}</p>
-      </Notice>
-    );
-  }
+  if (state.kind === 'failed') return <ProblemNotice problem={state.problem} />;
   const { whole, sentences } = exportSummary(state.plan, state.file, database);
   return (
-    <Notice tone={whole ? 'success' : 'warning'} title={`${state.plan.fileName} was downloaded`}>
-      <p>{sentences.join(' ')}</p>
-      <div class="access-result-actions">
-        <Button size="sm" icon="download" onClick={store.downloadAgain}>
-          Download again
-        </Button>
-      </div>
-    </Notice>
+    <DownloadedNotice
+      fileName={state.plan.fileName}
+      whole={whole}
+      text={sentences.join(' ')}
+      onAgain={store.downloadAgain}
+    />
   );
 }
 
@@ -164,24 +159,21 @@ export function ExportPanel({ store, database, file, unlockPrompt }: ExportPanel
   const state = store.exporting.value;
   const titleId = useId();
   const actions = useRef<HTMLDivElement>(null);
-  const result = useRef<HTMLDivElement>(null);
   const settled = useRef(false);
 
   const tables = tablesToExport(database.tables, scope, selected, store.chosen.value);
   const over = unlocked ? [] : tablesOverLimit(tables);
   const plan = planExport(file.name, tables, format);
-  const label = downloadLabel(plan);
 
+  // The button that was pressed gives way to another when an export starts or ends, and the focus
+  // it held would be lost: the button that took its place gets it. The page stays where it is, at
+  // the notice that says how the export ended.
   useEffect(() => {
     if (!settled.current) {
       settled.current = true;
       return;
     }
-    // How the export ended is said at the foot of the settings, which may be scrolled out of view.
-    result.current?.scrollIntoView({ block: 'nearest' });
-    // The button that was pressed gives way to another when an export starts or ends, and the
-    // focus it held would be lost: the button that took its place gets it.
-    if (document.activeElement === document.body) actions.current?.querySelector<HTMLElement>('button, a')?.focus();
+    if (document.activeElement === document.body) firstControl(actions.current)?.focus({ preventScroll: true });
   }, [state.kind]);
 
   const chooseScope = (next: ExportScope): void => {
@@ -191,32 +183,33 @@ export function ExportPanel({ store, database, file, unlockPrompt }: ExportPanel
   };
 
   return (
-    <aside class="workspace-side access-export" aria-labelledby={titleId}>
+    <aside class="workspace-side" aria-labelledby={titleId}>
       <div class="side-scroll">
         <section class="side-section">
           <h3 id={titleId}>Export</h3>
-          <div class="field">
-            <span class="field-label">Tables</span>
-            <Segmented label="Tables to export" value={scope} options={SCOPES} onChange={chooseScope} />
-          </div>
+          <SegmentedField
+            caption="Tables"
+            label="Tables to export"
+            value={scope}
+            options={SCOPES}
+            onChange={chooseScope}
+          />
           {scope === 'chosen' && <ChosenTables store={store} tables={database.tables} />}
-          <div class="field">
-            <span class="field-label">Format</span>
-            <Segmented
-              label="File format"
-              value={format}
-              options={FORMATS}
-              onChange={(next) => {
-                store.format.value = next;
-              }}
-            />
-            <p class="field-hint">{formatHint(format, tables.length)}</p>
-          </div>
+          <SegmentedField
+            caption="Format"
+            label="File format"
+            value={format}
+            options={FORMATS}
+            hint={formatHint(format, tables.length)}
+            onChange={(next) => {
+              store.format.value = next;
+            }}
+          />
         </section>
         {(state.kind === 'done' || state.kind === 'failed') && (
-          <div ref={result} class="access-result">
+          <Outcome>
             <Result store={store} state={state} database={database} />
-          </div>
+          </Outcome>
         )}
       </div>
       <div ref={actions} class="side-actions">
@@ -225,12 +218,12 @@ export function ExportPanel({ store, database, file, unlockPrompt }: ExportPanel
         ) : (
           <>
             {tables.length === 0 && (
-              <>
-                <Button variant="primary" size="lg" block icon="download" disabled>
-                  Download
-                </Button>
-                <p class="side-note">{nothingToExport(scope, database.tables.length, selected)}</p>
-              </>
+              <MainAction
+                icon="download"
+                label="Download"
+                note={nothingToExport(scope, database.tables.length, selected)}
+                disabled
+              />
             )}
             {tables.length > 0 && over.length > 0 && (
               <UnlockPanel
@@ -244,20 +237,12 @@ export function ExportPanel({ store, database, file, unlockPrompt }: ExportPanel
               />
             )}
             {tables.length > 0 && over.length === 0 && (
-              <>
-                {/* The whole label as a tooltip too: a long file name is cut off inside the button. */}
-                <Button
-                  variant="primary"
-                  size="lg"
-                  block
-                  icon="download"
-                  title={label}
-                  onClick={() => void store.runExport(plan)}
-                >
-                  <span class="access-action-label">{label}</span>
-                </Button>
-                <p class="side-note">{exportSize(plan)}</p>
-              </>
+              <MainAction
+                icon="download"
+                label={downloadLabel(plan)}
+                note={exportSize(plan)}
+                onPress={() => void store.runExport(plan)}
+              />
             )}
           </>
         )}

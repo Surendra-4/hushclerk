@@ -5,7 +5,7 @@ export const xerViewer: ToolPageCopy = {
   meta: {
     title: 'XER viewer: open a Primavera P6 schedule without P6',
     description:
-      'Open a .xer file in your browser: activities by WBS, a Gantt chart, dates, durations and float. No P6 licence, nothing to install, and no upload.',
+      'Open an .xer file in your browser: activities by WBS, a Gantt chart, dates, durations and float. No P6 licence, nothing to install, and no upload.',
   },
   headline: 'Read a P6 schedule without a P6 licence',
   support:
@@ -39,7 +39,7 @@ export const xerViewer: ToolPageCopy = {
     'A PDF prints names in Latin, Greek, Cyrillic, Vietnamese and Devanagari letters. Names in other scripts come out as placeholder marks in the PDF, while the screen and the Excel export show them as written.',
   ],
   audience: [
-    'A contractor has sent you a schedule as a .xer file, and you have no P6 licence.',
+    'A contractor has sent you a schedule as an .xer file, and you have no P6 licence.',
     'You are a site engineer and need to check the dates and float of the activities you are building.',
     'You are a client or a subcontractor reviewing the schedule a contractor has submitted.',
     'You are a claims consultant comparing an updated schedule with an earlier one.',
@@ -56,7 +56,7 @@ export const xerViewer: ToolPageCopy = {
         'No. Your browser reads the file on your own computer, and nothing is sent to a server. To check, load this page, switch off your internet connection and open the file, which still works.',
     },
     {
-      question: 'What is a .xer file?',
+      question: 'What is an .xer file?',
       answer:
         'It is the export format of Oracle Primavera P6: one file that holds a project’s activities, WBS, relationships and calendars.',
     },
@@ -86,7 +86,7 @@ export const xerViewer: ToolPageCopy = {
     },
   ],
   free: {
-    summary: 'Viewing',
+    summary: 'Read the activities and Gantt chart',
     text: 'Open any .xer file and read the activity table, the Gantt chart, and the dates, durations and float.',
   },
   paid: {
@@ -95,7 +95,7 @@ export const xerViewer: ToolPageCopy = {
   },
   labels: {
     privacy: 'Your schedule stays on this computer. Nothing is uploaded.',
-    emptyState: 'A Primavera P6 schedule: a .xer file',
+    emptyState: 'A Primavera P6 schedule: an .xer file',
     unlockPrompt: 'Viewing is free. Export, the critical path and comparison need a paid plan.',
   },
 };

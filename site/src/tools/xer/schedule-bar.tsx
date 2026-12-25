@@ -1,11 +1,12 @@
 import { pickFiles } from '@odt/app-kit';
 import { Button } from '../../ui/button';
 import { Select } from '../../ui/field';
-import { formatCount } from '../../ui/format-count';
 import { markAccepted } from '../../ui/intake';
-import { formatDate } from './format';
+import { WorkspaceBar } from '../../ui/workspace-bar';
+import { DatedText } from './dated-text';
 import type { ProjectSummary } from './protocol';
 import { chooseProject, openFiles, opened, project, replacing } from './store';
+import { projectFacts } from './words';
 
 /** The one kind of file the tool takes, as the file dialog and the drop targets name it. */
 export const ACCEPT: readonly string[] = ['.xer'];
@@ -26,11 +27,14 @@ export function ScheduleBar() {
     openFiles(markAccepted(await pickFiles({ mode: 'single', accept: ACCEPT.join(',') }), ACCEPT), []);
   };
 
+  const several = projects.length > 1;
+  const { facts, dates } = projectFacts(shown, !several && shown.name !== shown.projectId);
   return (
-    <div class="workspace-bar">
-      {projects.length > 1 ? (
-        <>
-          <h2 class="sr-only">{shown.name}</h2>
+    <WorkspaceBar
+      fileName={current.file.name}
+      title={shown.name}
+      picker={
+        several ? (
           <Select
             class="xer-project-picker"
             size="sm"
@@ -44,33 +48,14 @@ export function ScheduleBar() {
               </option>
             ))}
           </Select>
-        </>
-      ) : (
-        <div class="xer-project">
-          <h2 title={shown.name}>{shown.name}</h2>
-          {shown.name !== shown.projectId && <span class="xer-project-id">{shown.projectId}</span>}
-        </div>
-      )}
-      <ul class="xer-facts" aria-label="About the project">
-        {shown.dataDate !== null && (
-          <li>
-            Data date <strong>{formatDate(shown.dataDate)}</strong>
-          </li>
-        )}
-        <li>
-          <strong>{formatCount(shown.activityCount)}</strong> {shown.activityCount === 1 ? 'activity' : 'activities'}
-        </li>
-        {shown.start !== null && shown.finish !== null && (
-          <li>
-            <strong>{formatDate(shown.start)}</strong> to <strong>{formatDate(shown.finish)}</strong>
-          </li>
-        )}
-      </ul>
-      <div class="xer-bar-actions">
-        <Button size="sm" icon="file" busy={replacing.value !== null} onClick={() => void openAnother()}>
-          Open another file
-        </Button>
-      </div>
-    </div>
+        ) : undefined
+      }
+      facts={<DatedText text={facts} />}
+      moreFacts={dates === undefined ? undefined : <DatedText text={dates} />}
+    >
+      <Button size="sm" icon="folder" busy={replacing.value !== null} onClick={() => void openAnother()}>
+        Open another file
+      </Button>
+    </WorkspaceBar>
   );
 }

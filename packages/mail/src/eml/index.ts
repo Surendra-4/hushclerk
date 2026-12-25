@@ -41,7 +41,7 @@ const EML: MessageFileFormat = {
     try {
       return await parseMime(bytes);
     } catch (cause) {
-      throw new EmlError('damaged', `"${file.name}" cannot be read as an email message.`, file.name, { cause });
+      throw new EmlError('damaged', `“${file.name}” cannot be read as an email message.`, file.name, { cause });
     }
   },
 
@@ -60,12 +60,12 @@ const EML: MessageFileFormat = {
  * or the "From " line of the mailbox the message was copied out of.
  */
 async function messageIn(file: { name: string; blob: Blob }): Promise<MessageFile> {
-  if (file.blob.size === 0) throw new EmlError('empty', `"${file.name}" is empty.`, file.name);
+  if (file.blob.size === 0) throw new EmlError('empty', `“${file.name}” is empty.`, file.name);
   const head = latin1.decode(await file.blob.slice(0, PROBE_BYTES).arrayBuffer());
   const preamble = /^(?:\xef\xbb\xbf)?[\r\n]*(?:From [^\n]*\n)?/.exec(head)?.[0] ?? '';
   // A header field: a name of printable ASCII, then a colon (RFC 5322 2.2).
   if (!/^[!-9;-~]+[ \t]*:/.test(head.slice(preamble.length))) {
-    throw new EmlError('not-eml', `"${file.name}" is not an email message file.`, file.name);
+    throw new EmlError('not-eml', `“${file.name}” is not an email message file.`, file.name);
   }
   return { name: file.name, blob: preamble === '' ? file.blob : file.blob.slice(preamble.length) };
 }

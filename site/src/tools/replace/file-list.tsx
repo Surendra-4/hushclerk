@@ -11,7 +11,7 @@ const columns: readonly GridColumn<JobFile>[] = [
   {
     key: 'type',
     header: 'Type',
-    width: 4.25,
+    width: 4.5,
     cell: (file) => (
       <span class="replace-type">
         <FileTypeTag fileName={file.file.name} />
@@ -21,27 +21,26 @@ const columns: readonly GridColumn<JobFile>[] = [
   {
     key: 'file',
     header: 'File',
-    width: { min: 12 },
+    width: { min: 11.5 },
     cell: (file) => (
-      <span class="replace-listed" data-skipped={file.kind === null ? '' : undefined}>
+      <span class="replace-listed" data-left-out={file.kind === null ? '' : undefined}>
         <FilePath path={file.path} />
-        {file.kind === null && <Badge tone="warning">Skipped</Badge>}
+        {file.kind === null && <Badge tone="warning">Left out</Badge>}
       </span>
     ),
   },
-  { key: 'size', header: 'Size', width: 6, align: 'end', cell: (file) => formatBytes(file.file.size) },
+  { key: 'size', header: 'Size', width: 6.25, align: 'end', cell: (file) => formatBytes(file.file.size) },
 ];
 
 /** The files as they were added, before any preview: what each is, where it sat, and how large it is. */
 export function FileList() {
-  const listed = files.value;
   return (
     <>
       <div class="replace-summary">
-        <p class="replace-lead">Nothing has been changed. List your changes, then preview every match.</p>
+        <p class="side-note">Nothing has been changed. List your changes, then preview every match.</p>
       </div>
-      <div class="replace-grid" style={{ '--rows': String(listed.length) }}>
-        <DataGrid label="Files" columns={columns} rows={listed} />
+      <div class="workspace-table fitted-table replace-grid">
+        <DataGrid label="Files" columns={columns} rows={files.value} />
       </div>
     </>
   );

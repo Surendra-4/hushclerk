@@ -222,7 +222,7 @@ export function ScheduleView() {
     metrics === null || measured === null ? undefined : canvasHeight(metrics) + measured.stageHeight - measured.bodyHeight;
 
   return (
-    <div class="focus-frame">
+    <div class="focus-frame workspace-panes">
       <div
         ref={scroller}
         class="xer-view"
@@ -244,7 +244,7 @@ export function ScheduleView() {
           <div class="xer-stage" style={tableWidth === null ? undefined : { '--xer-table-width': `${tableWidth}px` }}>
             <div
               ref={table}
-              class="grid xer-table"
+              class="grid workspace-table xer-table"
               style={{ '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }}
             >
               <ActivityTable

@@ -1,6 +1,6 @@
 import type { DroppedFiles } from '@odt/app-kit';
 import { createPortal } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
 import type { FilesHandler } from './dropzone';
 import { useFileDrop } from './file-drop';
 import { markAccepted } from './intake';
@@ -22,7 +22,8 @@ export function PageDropTarget({ accept, label, onFiles }: PageDropTargetProps) 
     if (files.length > 0 || unreadable.length > 0) onFiles(markAccepted(files, accept), unreadable);
   });
 
-  useEffect(() => {
+  // As it is drawn, so that no drop falls between this target and the one it takes over from.
+  useLayoutEffect(() => {
     document.addEventListener('dragenter', handlers.enter);
     document.addEventListener('dragover', handlers.over);
     document.addEventListener('dragleave', handlers.leave);

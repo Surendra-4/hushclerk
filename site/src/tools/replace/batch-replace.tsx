@@ -2,18 +2,22 @@ import { useEffect, useRef } from 'preact/hooks';
 import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
 import { useLicence } from '../../ui/licence-store';
-import { Notice } from '../../ui/notice';
 import { PageDropTarget } from '../../ui/page-drop-target';
+import { unreadable } from '../../ui/problem';
+import { ProblemNotice } from '../../ui/problem-notice';
 import { setToolStage } from '../../ui/tool-stage';
+import { ToolStart } from '../../ui/tool-start';
 import { ActionPanel } from './action-panel';
+import { DownloadPanel } from './download-panel';
 import { FileList } from './file-list';
 import { ACCEPT } from './files';
+import { FilesBar } from './files-bar';
+import { JobOutcome } from './job-outcome';
 import { OptionsPanel } from './options-panel';
 import { PreviewPanel } from './preview-panel';
 import { RulesPanel } from './rules-panel';
-import { activity, addFiles, files, licensed, mountStore, preview, startOver, unreadable } from './store';
+import { activity, addFiles, files, licensed, mountStore, preview, startOver, unreadPaths } from './store';
 import { ThingsToCheck } from './things-to-check';
-import { WorkspaceBar } from './workspace-bar';
 import './replace.css';
 
 export interface BatchReplaceProps {
@@ -31,7 +35,8 @@ const SIDE_BY_SIDE = '(min-width: 62rem)';
  * files and every match on one side, the list of changes and the one action that is due on the other.
  */
 export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
-  const root = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLDivElement>(null);
+  const returning = useRef(false);
   const { unlocked } = useLicence('replace');
   const working = files.value.length > 0;
 
@@ -47,28 +52,22 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
     }
     void setToolStage('working', () => addFiles(offered, unread)).then(() => {
       if (matchMedia(SIDE_BY_SIDE).matches) {
-        root.current?.querySelector<HTMLElement>('[data-find-of]')?.focus({ preventScroll: true });
+        workspace.current?.querySelector<HTMLElement>('[data-find-of]')?.focus({ preventScroll: true });
       }
     });
   };
 
   const reset = (): void => {
-    void setToolStage('empty', startOver).then(() => {
-      root.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
-    });
+    returning.current = true;
+    void setToolStage('empty', startOver);
   };
 
   if (!working) {
-    const unread = unreadable.value;
     return (
-      <div ref={root} class="tool-start">
+      <ToolStart waiting returning={returning.current}>
+        {unreadPaths.value.length > 0 && <ProblemNotice problem={unreadable(unreadPaths.value)} />}
         <Dropzone layout="hero" accept={ACCEPT} multiple folders prompt={prompt} onFiles={take} />
-        {unread.length > 0 && (
-          <Notice tone="warning" title="Some of what you dropped could not be read">
-            <p>Your browser could not read {unread.join(', ')}. Choose the files with the button instead.</p>
-          </Notice>
-        )}
-      </div>
+      </ToolStart>
     );
   }
 
@@ -77,23 +76,23 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
   const previewed = current !== null && (current.results.size > 0 || running?.name === 'checking');
 
   return (
-    <div ref={root} class="workspace" data-narrow="side-first">
+    <div ref={workspace} class="workspace" data-narrow="side-first">
       <PageDropTarget accept={ACCEPT} label="Drop files to add them" onFiles={take} />
       <section class="workspace-main" aria-label="Files and matches">
-        <WorkspaceBar onStartOver={reset} />
+        <FilesBar onStartOver={reset} />
         {previewed ? <PreviewPanel /> : <FileList />}
         <ThingsToCheck />
       </section>
       <aside class="workspace-side" aria-label="Changes and options">
         <div class="side-scroll">
-          <fieldset class="replace-settings" disabled={running !== null}>
+          <fieldset class="side-settings" disabled={running !== null}>
             <RulesPanel />
             <OptionsPanel />
+            <DownloadPanel />
           </fieldset>
+          <JobOutcome />
         </div>
-        <div class="side-actions">
-          <ActionPanel unlockPrompt={unlockPrompt} />
-        </div>
+        <ActionPanel unlockPrompt={unlockPrompt} />
       </aside>
     </div>
   );

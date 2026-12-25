@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
 import { routes } from '../src/config/routes';
@@ -6,25 +7,41 @@ import {
   currencies,
   currencyWords,
   formatPrice,
+  noRenewal,
   notOnSale,
   offers,
+  singlePayment,
   startingOffer,
+  suitedTo,
 } from '../src/content/pricing';
-import { seePlans } from '../src/content/shared';
+import { inNewTab, planFacts, seePlans } from '../src/content/shared';
 import type { Currency, Offer } from '../src/content/types';
+import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
 
 const SCHEDULE = fileURLToPath(new URL('./fixtures/xer/synthetic.xer', import.meta.url));
 
-const amountsOf = (currency: Currency): string[] => offers.map(({ prices }) => formatPrice(prices[currency]));
+/** What a twelfth of the year comes to, reckoned here from the amount alone: in cents, and in whole rupees. */
+function yearPerMonth(currency: Currency): string {
+  const amount = offers.find(({ plan }) => plan === 'year')?.prices[currency].amount ?? NaN;
+  return currency === 'USD' ? `$${(amount / 12).toFixed(2)}` : `₹${Math.round(amount / 12)}`;
+}
+
+/** Every price on the pricing page, in the order it is read: the three plans, then the year by the month. */
+const amountsOf = (currency: Currency): string[] => [
+  ...offers.map(({ prices }) => formatPrice(prices[currency])),
+  yearPerMonth(currency),
+];
 const startingAmount = (currency: Currency): string => formatPrice(startingOffer.prices[currency]);
 /** Where build-for-tests.ts has the buy button of a plan lead. */
 const checkoutOf = ({ plan }: Offer, currency: Currency): string =>
   `https://checkout.example/${plan}-${currency.toLowerCase()}`;
+/** What build-for-tests.ts puts on sale: every plan in both currencies, except the year, in dollars only. */
+const isOnSale = ({ plan }: Offer, currency: Currency): boolean => plan !== 'year' || currency === 'USD';
 const other = (currency: Currency): Currency => (currency === 'USD' ? 'INR' : 'USD');
 
 /** Every price in a text, in whichever currency. */
-const pricesIn = (text: string): string[] => text.match(/[$₹]\d[\d,]*/g) ?? [];
+const pricesIn = (text: string): string[] => text.match(/[$₹]\d[\d,]*(?:\.\d+)?/g) ?? [];
 
 /** The prices a visitor sees in `part` of the page, and the ones a screen reader is given there. */
 const seen = async (part: Locator): Promise<string[]> => pricesIn(await part.innerText());
@@ -33,6 +50,9 @@ const heard = async (part: Locator): Promise<string[]> => pricesIn(await part.ar
 const main = (page: Page): Locator => page.locator('main');
 const priceBox = (page: Page): Locator => page.locator('#pricing');
 const unlockPanel = (page: Page): Locator => page.locator('.unlock');
+const planCard = (page: Page, { plan }: Offer): Locator => page.locator(`[data-plan="${plan}"]`);
+/** The buy button of a plan, or the words that stand in its place while the plan is not on sale. */
+const buyPlace = (page: Page, offer: Offer): Locator => planCard(page, offer).locator('.plan-buy').filter({ visible: true });
 const switchTo = (page: Page, currency: Currency): Locator =>
   page.getByRole('button', { name: currencyWords[other(currency)].change, exact: true });
 
@@ -62,15 +82,25 @@ for (const [timezoneId, currency] of [
       expect(await seen(main(page))).toEqual(amountsOf(currency));
       expect(await heard(main(page))).toEqual(amountsOf(currency));
 
-      // A plan with a checkout address has one buy button, which leads to that address in this currency.
-      for (const offer of offers.filter(({ plan }) => plan !== 'year')) {
-        const buy = page.getByRole('link', { name: buyLabel(offer) });
-        await expect(buy).toHaveCount(1);
-        await expect(buy).toHaveAttribute('href', checkoutOf(offer, currency));
+      for (const offer of offers) {
+        const card = planCard(page, offer);
+        // What a buyer must know before paying stands in the card, around the button.
+        const terms = card.locator('.plan-payment, .plan-renewal').filter({ visible: true });
+        expect((await terms.allInnerTexts()).join(' ')).toBe(`${singlePayment(offer)} ${noRenewal}`);
+        await expect(card.getByText(noRenewal, { exact: true })).toBeVisible();
+
+        // A plan with a checkout address in this currency has one buy button, which leads there. One
+        // without says that it is not on sale yet, whatever the other currency has.
+        const onSale = isOnSale(offer, currency);
+        const buy = card.getByRole('link');
+        await expect(buy).toHaveCount(onSale ? 1 : 0);
+        if (onSale) {
+          await expect(buy).toHaveAccessibleName(buyLabel(offer));
+          await expect(buy).toHaveAttribute('href', checkoutOf(offer, currency));
+          await expect(buy).toHaveAttribute('rel', 'noreferrer');
+        }
+        await expect(card.getByText(notOnSale).filter({ visible: true })).toHaveCount(onSale ? 0 : 1);
       }
-      // The other one says that it is not on sale yet.
-      await expect(page.locator('[data-plan="year"]').getByRole('link')).toHaveCount(0);
-      await expect(page.getByText(notOnSale).filter({ visible: true })).toHaveCount(1);
 
       // The links to the other currency's checkout cannot be reached with the keyboard either.
       const reachable = await page.locator(`a[data-currency="${other(currency)}"]`).evaluateAll((links) =>
@@ -88,6 +118,7 @@ for (const [timezoneId, currency] of [
 
       expect(await seen(priceBox(page))).toEqual(starting);
       expect(await heard(priceBox(page))).toEqual(starting);
+      await expect(priceBox(page)).toContainText(planFacts);
       expect(await seen(unlockPanel(page))).toEqual(starting);
       expect(await heard(unlockPanel(page))).toEqual(starting);
       expect(await seen(main(page))).toEqual([...starting, ...starting]);
@@ -98,44 +129,49 @@ for (const [timezoneId, currency] of [
 test.describe('in India', () => {
   test.use({ timezoneId: 'Asia/Kolkata' });
 
-  test('no page ever draws a dollar price, not even before its scripts have arrived', async ({ page }) => {
-    // Looks at the page as it stands at every frame, from before the first one is painted.
-    await page.addInitScript(() => {
-      const drawn = { USD: 0, INR: 0 };
-      Object.assign(window, { drawn });
-      const look = (): void => {
-        for (const currency of ['USD', 'INR'] as const) {
-          const parts = document.querySelectorAll(`main [data-currency="${currency}"]`);
-          if ([...parts].some((part) => part.getClientRects().length > 0)) drawn[currency]++;
-        }
+  for (const [path, prices] of [
+    ['/pricing/', amountsOf('INR')],
+    ['/batch-replace/', [startingAmount('INR')]],
+  ] as const) {
+    test(`${path} never draws a dollar price, not even before its scripts have arrived`, async ({ page }) => {
+      // Looks at the page as it stands at every frame, from before the first one is painted.
+      await page.addInitScript(() => {
+        const drawn = { USD: 0, INR: 0 };
+        Object.assign(window, { drawn });
+        const look = (): void => {
+          for (const currency of ['USD', 'INR'] as const) {
+            const parts = document.querySelectorAll(`main [data-currency="${currency}"]`);
+            if ([...parts].some((part) => part.getClientRects().length > 0)) drawn[currency]++;
+          }
+          requestAnimationFrame(look);
+        };
         requestAnimationFrame(look);
-      };
-      requestAnimationFrame(look);
-    });
-    const drawn = (): Promise<Record<Currency, number>> =>
-      page.evaluate(() => (window as unknown as { drawn: Record<Currency, number> }).drawn);
+      });
+      const drawn = (): Promise<Record<Currency, number>> =>
+        page.evaluate(() => (window as unknown as { drawn: Record<Currency, number> }).drawn);
 
-    // Every script file waits, so whatever shows by then is the work of the page itself.
-    let release = (): void => {};
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route('**/*.js', async (route) => {
-      await released;
-      await route.continue();
-    });
+      // Every script file waits, so whatever shows by then is the work of the page itself.
+      let release = (): void => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**/*.js', async (route) => {
+        await released;
+        await route.continue();
+      });
 
-    await page.goto('/pricing/', { waitUntil: 'commit' });
-    await expect(page.locator('[data-plan="week"]').getByText(startingAmount('INR'))).toBeVisible();
-    await expect.poll(async () => (await drawn()).INR).toBeGreaterThan(5);
-    expect((await drawn()).USD).toBe(0);
-    expect(await seen(main(page))).toEqual(amountsOf('INR'));
+      await page.goto(path, { waitUntil: 'commit' });
+      await expect(main(page).getByText(startingAmount('INR'))).toBeVisible();
+      await expect.poll(async () => (await drawn()).INR).toBeGreaterThan(5);
+      expect((await drawn()).USD).toBe(0);
+      expect(await seen(main(page))).toEqual(prices);
 
-    release();
-    await page.waitForLoadState('networkidle');
-    expect((await drawn()).USD).toBe(0);
-    expect(await seen(main(page))).toEqual(amountsOf('INR'));
-  });
+      release();
+      await page.waitForLoadState('networkidle');
+      expect((await drawn()).USD).toBe(0);
+      expect(await seen(main(page))).toEqual(prices);
+    });
+  }
 
   test('the policy of the page allows the script that picks the currency', async ({ page }) => {
     // In the page the policy stands below that script, and a policy governs only what follows it. Sent
@@ -154,6 +190,30 @@ test.describe('in India', () => {
     await page.goto('/pricing/', { waitUntil: 'networkidle' });
     expect(await page.locator('html').getAttribute('data-currency')).toBe('INR');
     expect(refused).toEqual([]);
+  });
+
+  test('a page that nothing has marked sells in dollars, prices and buttons alike', async ({ page }) => {
+    // The same policy without the hash of the script that marks the page, so that the browser refuses it.
+    await page.route('**/pricing/', async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const policy = /http-equiv="content-security-policy" content="([^"]+)"/.exec(html)?.[1];
+      const script = /<script>(.*?)<\/script>/s.exec(html)?.[1];
+      if (policy === undefined || script === undefined) throw new Error('The page carries no policy or no script');
+      const hash = `'sha256-${createHash('sha256').update(script).digest('base64')}'`;
+      expect(policy).toContain(hash);
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'content-security-policy': policy.replace(hash, '') },
+      });
+    });
+
+    await page.goto('/pricing/', { waitUntil: 'networkidle' });
+    expect(await page.locator('html').getAttribute('data-currency')).toBeNull();
+    expect(await seen(main(page))).toEqual(amountsOf('USD'));
+    for (const offer of offers) {
+      await expect(buyPlace(page, offer)).toHaveAttribute('href', checkoutOf(offer, 'USD'));
+    }
   });
 
   test('a choice made on the pricing page reaches the tool it was opened from', async ({ page, context }) => {
@@ -214,6 +274,170 @@ test.describe('outside India', () => {
     await page.reload();
     expect(await seen(main(page))).toEqual(amountsOf('USD'));
   });
+});
+
+test.describe('the pricing page on a laptop', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Kolkata' });
+
+  test('shows all three plans, their terms and their buttons before any scrolling', async ({ page }) => {
+    await page.goto('/pricing/', { waitUntil: 'networkidle' });
+    for (const currency of ['INR', 'USD'] as const) {
+      if (currency === 'USD') await switchTo(page, 'USD').click();
+      const heights = new Set<number>();
+      const lines = new Set<number>();
+      for (const offer of offers) {
+        const card = planCard(page, offer);
+        await expect(card.getByText(formatPrice(offer.prices[currency]), { exact: true })).toBeInViewport({ ratio: 1 });
+        await expect(card.getByText(suitedTo[offer.plan])).toBeInViewport({ ratio: 1 });
+        await expect(card.getByText(singlePayment(offer))).toBeInViewport({ ratio: 1 });
+        await expect(card.getByText(noRenewal)).toBeInViewport({ ratio: 1 });
+        await expect(buyPlace(page, offer)).toHaveCount(1);
+        await expect(buyPlace(page, offer)).toBeInViewport({ ratio: 1 });
+        heights.add(Math.round((await buyPlace(page, offer).boundingBox())?.y ?? NaN));
+        lines.add(Math.round((await card.locator('.plan-suits').boundingBox())?.height ?? NaN));
+      }
+      // The buttons stand level, and no card has a line more than the others above its own.
+      expect(heights.size).toBe(1);
+      expect(lines.size).toBe(1);
+    }
+  });
+
+  test('keeps the two quiet cards equally wide, no word alone on a last line, and room for every amount, down to a tablet', async ({ page }) => {
+    await page.goto('/pricing/', { waitUntil: 'networkidle' });
+    for (const currency of ['INR', 'USD'] as const) {
+      if (currency === 'USD') await switchTo(page, 'USD').click();
+      for (const width of [768, 800, 900, 991, 992, 1023, 1024, 1100, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const cards = await page.locator('[data-plan]').evaluateAll((found) =>
+          found.map((card) => {
+            // Where each word under the amount stands, to tell how many share the last line.
+            const bottoms: number[] = [];
+            const words = document.createTreeWalker(card.querySelector('.plan-words') ?? card, NodeFilter.SHOW_TEXT);
+            for (let node = words.nextNode(); node !== null; node = words.nextNode()) {
+              for (const { 0: word, index } of (node.textContent ?? '').matchAll(/[\p{L}\p{N}$₹.,]+/gu)) {
+                const range = document.createRange();
+                range.setStart(node, index);
+                range.setEnd(node, index + word.length);
+                const box = range.getClientRects()[0];
+                if (box !== undefined && /[\p{L}\p{N}]/u.test(word)) bottoms.push(box.bottom);
+              }
+            }
+            const amount = document.createRange();
+            for (const part of card.querySelectorAll('.plan-amount')) {
+              if (part.getClientRects().length > 0) amount.selectNodeContents(part);
+            }
+            const { paddingLeft, paddingRight } = getComputedStyle(card);
+            return {
+              width: card.getBoundingClientRect().width,
+              lastLine: bottoms.filter((bottom) => Math.max(...bottoms) - bottom < 8).length,
+              spare:
+                card.clientWidth -
+                parseFloat(paddingLeft) -
+                parseFloat(paddingRight) -
+                amount.getBoundingClientRect().width,
+            };
+          }),
+        );
+        const at = `${currency} at ${width}`;
+        const [week, month, year] = cards.map((card) => card.width);
+        expect(week, at).toBeCloseTo(month ?? NaN, 0);
+        expect(year, at).toBeGreaterThan(month ?? NaN);
+        expect(Math.min(...cards.map(({ lastLine }) => lastLine)), at).toBeGreaterThan(1);
+        expect(Math.min(...cards.map(({ spare }) => spare)), at).toBeGreaterThan(8);
+      }
+    }
+  });
+
+  test('tells a visitor who has a plan until when it runs, where the others read what is free', async ({ page }) => {
+    const free = 'Every tool opens your files and shows you the result free';
+    await page.goto('/pricing/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.free-line')).toContainText(free);
+
+    const key = await mintTestLicence(['all'], 'month');
+    await page.evaluate((stored) => localStorage.setItem('odt.license', stored), key);
+    await page.reload();
+    await expect(page.locator('.free-line')).toContainText(/^\s*Your one-month plan for every tool is active until /);
+    await expect(page.locator('.free-line')).not.toContainText(free);
+  });
+});
+
+test.describe('the pricing page on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Kolkata' });
+
+  test('stacks the plans in the order they are read, and never scrolls sideways down to the narrowest', async ({ page }) => {
+    await page.goto('/pricing/', { waitUntil: 'networkidle' });
+    const cards = await page.locator('[data-plan]').evaluateAll((found) =>
+      found.map((card) => ({ plan: card.getAttribute('data-plan'), top: card.getBoundingClientRect().top })),
+    );
+    expect(cards.map(({ plan }) => plan)).toEqual(offers.map(({ plan }) => plan));
+    expect(cards.toSorted((a, b) => a.top - b.top)).toEqual(cards);
+
+    for (const currency of ['INR', 'USD'] as const) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      if (currency === 'USD') await switchTo(page, 'USD').click();
+      // The first screen reaches as far as the length and the amount of the last plan, the dominant one.
+      await page.evaluate(() => scrollTo(0, 0));
+      for (const offer of offers) {
+        const card = planCard(page, offer);
+        await expect(card.getByRole('heading')).toBeInViewport({ ratio: 1 });
+        await expect(card.getByText(formatPrice(offer.prices[currency]), { exact: true })).toBeInViewport({ ratio: 1 });
+      }
+
+      await page.setViewportSize({ width: 320, height: 640 });
+      // The sentence that names the currency and the button beside it share one line.
+      const line = await page.locator('.currency-line').boundingBox();
+      expect(line?.height, currency).toBeLessThan(40);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(over, currency).toBe(0);
+    }
+  });
+});
+
+// A browser's reader view takes the page as its scripts have left it, and drops its stylesheets.
+for (const [timezoneId, currency] of [
+  ['Asia/Kolkata', 'INR'],
+  ['Europe/London', 'USD'],
+] as const) {
+  test.describe(`without stylesheets, on a device set to ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    test('the pricing page still shows one currency, and the switch still changes it', async ({ page }) => {
+      await page.goto('/pricing/', { waitUntil: 'networkidle' });
+      await page.evaluate(() => {
+        for (const sheet of document.querySelectorAll('link[rel="stylesheet"], style')) sheet.remove();
+      });
+      expect(await seen(main(page))).toEqual(amountsOf(currency));
+
+      await switchTo(page, other(currency)).click();
+      expect(await seen(main(page))).toEqual(amountsOf(other(currency)));
+    });
+  });
+}
+
+test('a tool page opens the plans and the place for a key beside itself, and says so', async ({ page, context }) => {
+  await page.goto('/batch-replace/', { waitUntil: 'networkidle' });
+  for (const [name, address] of [
+    [seePlans, '/pricing/'],
+    ['Enter a licence key', '/pricing/#licence'],
+  ] as const) {
+    const opening = context.waitForEvent('page');
+    await priceBox(page).getByRole('link', { name: `${name} ${inNewTab}`, exact: true }).click();
+    const opened = await opening;
+    await expect(opened).toHaveURL(address);
+    expect(await opened.evaluate(() => window.opener)).toBeNull();
+    await expect(page).toHaveURL('/batch-replace/');
+  }
+});
+
+test('the word provisional stands once beside the prices of a page, and nowhere without prices', async ({ page }) => {
+  const saying = (part: Locator): Locator => part.getByText(/provisional/i).filter({ visible: true });
+  for (const route of routes) {
+    await page.goto(route);
+    const prices = route === '/pricing/' ? page.locator('.currency-line') : priceBox(page);
+    const expected = route === '/' || route === '/privacy/' ? 0 : 1;
+    await expect(saying(main(page)), route).toHaveCount(expected);
+    await expect(saying(prices), route).toHaveCount(expected);
+  }
 });
 
 test.describe('without scripts', () => {

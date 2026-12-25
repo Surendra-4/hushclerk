@@ -48,17 +48,24 @@ function followWorkspace(hero: HTMLElement): () => void {
  * workspace, or the other way round on "Start over".
  *
  * The two changes are made together as one view transition where the browser has them, and at once
- * where it does not, or when the page is in that state already. Resolves when the DOM has changed,
- * which is before the animation ends.
+ * where it does not, or when the page is in that state already. A transition comes a frame later at
+ * the soonest, and until then the visitor can still press Cancel or drop another file: `wanted` is
+ * asked when it comes, and when it says no nothing changes. Resolves when the DOM has changed, which
+ * is before the animation ends.
  */
-export async function setToolStage(state: 'empty' | 'working', apply?: () => void): Promise<void> {
+export async function setToolStage(
+  state: 'empty' | 'working',
+  apply: () => void,
+  wanted: () => boolean = () => true,
+): Promise<void> {
   const hero = document.querySelector<HTMLElement>('[data-tool-hero]');
   // A page starts in its opening state without saying so.
   const staged = hero?.getAttribute('data-state') ?? 'empty';
 
   const change = async (): Promise<void> => {
+    if (!wanted()) return;
     hero?.setAttribute('data-state', state);
-    apply?.();
+    apply();
     await settled();
     unfollow?.();
     unfollow = undefined;

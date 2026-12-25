@@ -2,61 +2,87 @@
 import { errorCode } from '@odt/app-kit';
 import type { MatchReason, PayslipFile } from '@odt/payslip';
 import type { FileNameFault } from '@odt/payslip/plan';
-import { counted, formatCount } from '../../ui/format-count';
+import { counted, formatCount, listed } from '../../ui/format-count';
+import { NOT_STARTED, unreadable } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 import type { PasswordProblem } from './passwords';
 
-/** "A", "A and B", "A, B and C"; a long list is cut short: "A, B, C and 7 more". */
-export function listed(names: readonly string[], atMost = 3): string {
-  if (names.length <= 1) return names.join('');
-  const shown = names.length > atMost ? names.slice(0, atMost) : names.slice(0, -1);
-  const last = names.length > atMost ? `${formatCount(names.length - atMost)} more` : names[names.length - 1];
-  return `${shown.join(', ')} and ${last}`;
-}
-
-export const NO_ENGINE = 'The tool could not start. Check your internet connection, reload this page and add your files again.';
-
-const NOT_READ =
-  'This file could not be read. It may have been moved, renamed or changed since you added it; add it again.';
-
-export const STOPPED = 'Something went wrong and the work stopped. Nothing was downloaded; try again.';
-
-const PDF_FAILURES: Readonly<Record<string, string>> = {
-  'not-pdf': 'This file is not a PDF. Choose the PDF that holds the payslips.',
-  'password-protected':
-    'This PDF is protected with a password, so it cannot be read. Open it, save a copy without the password and add that copy.',
-  damaged: 'This PDF is damaged and cannot be read. Export it from your payroll software again and add the new file.',
-  unsupported:
-    'The pages of this PDF share parts in a way that cannot be split safely. Print it to a new PDF from a PDF reader and add that.',
-};
-
-const LIST_FAILURES: Readonly<Record<string, string>> = {
-  encrypted: 'This workbook is protected with a password. Save a copy without the password and add that copy.',
-  'unsupported-format':
-    'This kind of file cannot be read. Save the list as an Excel workbook (.xlsx) or a CSV file and add that.',
-  corrupt: 'This workbook is damaged and cannot be read. Save it again from Excel and add the new file.',
+export const STOPPED: Problem = {
+  message: 'The work stopped before it was finished.',
+  advice: 'Nothing was downloaded. Try again.',
 };
 
 /** Why a payroll PDF cannot be used, and what to do about it. */
-export function pdfFailure(error: unknown): string {
-  const code = errorCode(error);
-  if (code === 'worker-crashed') return NO_ENGINE;
-  return (code !== undefined && PDF_FAILURES[code]) || NOT_READ;
+export function pdfFailure(error: unknown, name: string): Problem {
+  switch (errorCode(error)) {
+    case 'not-pdf':
+      return { message: `${name} is not a PDF.`, advice: 'Choose the PDF that holds the payslips.' };
+    case 'password-protected':
+      return {
+        message: `${name} is protected with a password.`,
+        advice: 'It cannot be read like that. Open it, save a copy without the password and add that copy.',
+      };
+    case 'damaged':
+      return {
+        message: `${name} is damaged and cannot be read.`,
+        advice: 'Export it from your payroll software again and add the new file.',
+      };
+    case 'unsupported':
+      return {
+        message: `${name} cannot be split safely.`,
+        advice: 'Its pages share parts that cannot be taken apart. Print it to a new PDF from a PDF reader and add that.',
+      };
+    case 'worker-crashed':
+      return NOT_STARTED;
+    default:
+      return unreadable([name]);
+  }
+}
+
+/** For a file of a kind that no list of employees comes in. */
+export function notAList(name: string): Problem {
+  return {
+    message: `${name} cannot be read as a list.`,
+    advice: 'Save the list as an Excel workbook (.xlsx) or a CSV file and add that.',
+  };
 }
 
 /** Why an employee list cannot be used, and what to do about it. */
-export function listFailure(error: unknown): string {
-  const code = errorCode(error);
-  if (code === 'worker-crashed') return NO_ENGINE;
-  return (code !== undefined && LIST_FAILURES[code]) || NOT_READ;
+export function listFailure(error: unknown, name: string): Problem {
+  switch (errorCode(error)) {
+    case 'encrypted':
+      return {
+        message: `${name} is protected with a password.`,
+        advice: 'Save a copy without the password and add that copy.',
+      };
+    case 'unsupported-format':
+      return notAList(name);
+    case 'corrupt':
+      return {
+        message: `${name} is damaged and cannot be read.`,
+        advice: 'Save it again from Excel and add the new file.',
+      };
+    case 'worker-crashed':
+      return NOT_STARTED;
+    default:
+      return unreadable([name]);
+  }
 }
 
 /** What to say of a PDF in which `textless` of `pages` pages are pictures. */
-export function scannedSentence(textless: number, pages: number): string {
+export function scanProblem(name: string, textless: number, pages: number): Problem {
   if (textless === pages) {
-    return 'This PDF is a scan: its pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDF as your payroll software saves it, not a scan of the printout.';
+    return {
+      message: `${name} is a scan.`,
+      advice:
+        'Its pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDF as your payroll software saves it, not a scan of the printout.',
+    };
   }
-  const are = textless === 1 ? 'is a picture' : 'are pictures';
-  return `${counted(textless, 'page')} of ${formatCount(pages)} ${are} of text, as a scanned page is, and cannot be read. You place such a page yourself when you check the split.`;
+  const one = textless === 1;
+  return {
+    message: `${counted(textless, 'page')} of ${formatCount(pages)} cannot be read.`,
+    advice: `${one ? 'It is a picture' : 'They are pictures'} of text, as a scanned page is. You place ${one ? 'it' : 'them'} yourself when you check the split.`,
+  };
 }
 
 /** How far a long piece of work has come: "120 of 300 pages". */
@@ -96,12 +122,25 @@ export function unusablePasswordSentence(who: string, reason: PasswordProblem): 
   }
 }
 
-/** What a finished split wrote: "300 payslips, 298 locked". */
+/** What a finished split wrote: "It holds 300 payslips, 298 of them locked, and a summary sheet that lists them." */
 export function writtenSentence(files: readonly PayslipFile[], lockingAsked: boolean): string {
   const payslips = counted(files.length, 'payslip');
   const locked = files.filter((file) => file.protected).length;
-  if (locked === 0) return lockingAsked ? `${payslips}, not locked` : payslips;
-  return locked === files.length ? `${payslips}, all locked` : `${payslips}, ${formatCount(locked)} locked`;
+  const state =
+    locked === 0
+      ? lockingAsked
+        ? ', not locked,'
+        : ''
+      : locked === files.length
+        ? `, ${files.length === 1 ? 'locked' : 'all locked'},`
+        : `, ${formatCount(locked)} of them locked,`;
+  return `It holds ${payslips}${state} and a summary sheet that lists ${files.length === 1 ? 'it' : 'them'}.`;
+}
+
+/** Whose payslips were not written, because the list has no password that can lock them. */
+export function leftOutSentence(names: readonly string[]): string {
+  const one = names.length === 1;
+  return `${counted(names.length, 'payslip was', 'payslips were')} left out: the list has no password that can be used for ${listed(names)}, so no file was written for ${one ? 'this employee' : 'them'}.`;
 }
 
 /** The name of the download: "payslips_Nov2026.zip". */

@@ -1,12 +1,10 @@
 import { errorCode } from '@odt/app-kit';
 import { hasEnding } from '../../ui/file-type';
+import { unreadable } from '../../ui/problem';
+import type { Problem } from '../../ui/problem';
 
-/** Something that went wrong, as the visitor is told about it. */
-export interface Problem {
-  /** What happened, in one sentence. */
-  message: string;
-  /** What to do next, in a sentence or two. */
-  advice: string;
+/** Why a schedule did not open. */
+export interface OpenProblem extends Problem {
   /** True when the file is cut off and the part of it that is there can still be opened. */
   partReadable?: boolean;
 }
@@ -31,7 +29,7 @@ function notXer(fileName: string): Problem {
 }
 
 /** Why the schedule in a file did not open, and what to do about it. `error` is what the worker's `open` rejected with. */
-export function openProblem(error: unknown, fileName: string): Problem {
+export function openProblem(error: unknown, fileName: string): OpenProblem {
   switch (errorCode(error)) {
     case 'not-xer':
       return notXer(fileName);
@@ -61,17 +59,9 @@ export function openProblem(error: unknown, fileName: string): Problem {
   }
   // The browser names the failure to read a file that was moved, deleted, or is still arriving.
   if (error instanceof Error && (error.name === 'NotReadableError' || error.name === 'NotFoundError')) {
-    return unreadable(fileName);
+    return unreadable([fileName]);
   }
   return { message: `${fileName} could not be opened.`, advice: 'Reload the page and try again.' };
-}
-
-/** For something the browser could not read at all: a file that has moved, or is still being downloaded. */
-export function unreadable(path: string): Problem {
-  return {
-    message: `${path} could not be read from your computer.`,
-    advice: 'Check that it has finished downloading or copying and has not been moved, then choose it again.',
-  };
 }
 
 /**

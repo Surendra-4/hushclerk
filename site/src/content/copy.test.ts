@@ -15,18 +15,21 @@ import {
   currencies,
   currencyWords,
   formatPrice,
+  noRenewal,
   notOnSale,
   offers,
-  paymentTerms,
+  planLengths,
   provisionalLabel,
   provisionalNote,
+  singlePayment,
   startingOffer,
 } from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import { headings, offlineCheck, planFacts, privacyLine, seePlans, startFree } from './shared';
+import { headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, startFree } from './shared';
 import type { PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
+import { plansNotOnSale } from '../ui/licence-words';
 
 const toolPages: Record<string, ToolPageCopy> = {
   batchReplace,
@@ -63,18 +66,20 @@ const lines = Object.entries({
   // Its `tools` repeat the free and paid parts of the tool pages.
   pricingPage: { ...pricingPage, tools: undefined },
   privacy,
-  shared: { headings, privacyLine, offlineCheck, startFree, planFacts, seePlans },
+  shared: { headings, privacyLine, offlineCheck, startFree, planFacts, seePlans, inNewTab },
   pricing: {
     offers: offers.map((offer) => ({
       name: offer.name,
       length: offer.length,
-      terms: paymentTerms(offer),
+      payment: singlePayment(offer),
       buy: buyLabel(offer),
     })),
     currencyWords,
     notOnSale,
+    plansNotOnSale,
     provisionalLabel,
     provisionalNote,
+    noRenewal,
   },
 }).flatMap(([name, value]) => linesIn(value, name));
 
@@ -145,6 +150,14 @@ describe('voice', () => {
     expect(offenders(({ text }) => /[!—–]| - /.test(text))).toEqual([]);
   });
 
+  it('writes quotation marks and apostrophes as curly ones', () => {
+    expect(offenders(({ text }) => /['"]/.test(text))).toEqual([]);
+  });
+
+  it('chooses a or an by how the letters of a file type are said', () => {
+    expect(offenders(({ text }) => /\ba \.?(?:accdb|eml|mbox|mdb|msg|olm|xer|xlsx?)\b/i.test(text))).toEqual([]);
+  });
+
   it('asks questions in the questions sections and nowhere else', () => {
     expect(offenders(({ path, text }) => text.includes('?') !== path.endsWith('.question'))).toEqual([]);
   });
@@ -179,11 +192,26 @@ describe('offers', () => {
   });
 
   it('say beside the buy button that the payment is single, how long it lasts and that it does not renew', () => {
-    expect(offers.map(paymentTerms)).toEqual([
-      'A single payment for 7 days. It does not renew.',
-      'A single payment for one month. It does not renew.',
-      'A single payment for one year. It does not renew.',
+    expect(offers.map(singlePayment)).toEqual([
+      // With no-break spaces, which keep each length on one line.
+      'A\u00a0single payment for 7\u00a0days.',
+      'A\u00a0single payment for one\u00a0month.',
+      'A\u00a0single payment for one\u00a0year.',
     ]);
+    expect(noRenewal).toBe('It does not renew.');
+  });
+});
+
+describe('the lengths of the plan', () => {
+  it('read as a sentence would list them', () => {
+    expect(planLengths).toBe('7 days, one month or one year');
+  });
+
+  it('are listed from the offers and never typed out', () => {
+    const lengths = offers.map(({ length }) => length);
+    const named = (text: string): number => lengths.filter((length) => text.includes(length)).length;
+    // Words that name two of them list them, and have to change with what is on sale.
+    expect(offenders(({ text }) => named(text) > 1 && !text.includes(planLengths))).toEqual([]);
   });
 });
 

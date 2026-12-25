@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { generateKeyPairSync } from 'node:crypto';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -81,6 +82,29 @@ describe('license keygen', { concurrent: true, timeout: TIMEOUT }, () => {
     expect(again.stderr).toContain('seller.key already exists');
     expect(await readFile(join(directory, 'seller.key'), 'utf8')).toBe(privateKey);
     expect(await modeOf('seller.key')).toBe(0o600);
+  });
+});
+
+describe('license public', { concurrent: true, timeout: TIMEOUT }, () => {
+  it('prints the public key that keygen printed, and nothing else', async () => {
+    expect(await run('public', '--key', 'seller.key')).toEqual({ status: 0, stdout: keygen.stdout, stderr: '' });
+  });
+
+  it('fails when the file holds the public key', async () => {
+    await writeFile(join(directory, 'wrong-half.key'), keygen.stdout);
+
+    expect(await run('public', '--key', 'wrong-half.key')).toEqual({
+      status: 1,
+      stdout: '',
+      stderr: 'error: wrong-half.key does not hold a private key written by keygen\n',
+    });
+  });
+
+  it('fails for a private key on another curve', async () => {
+    const { privateKey: other } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
+    await writeFile(join(directory, 'other.key'), other.export({ format: 'der', type: 'pkcs8' }).toString('base64'));
+
+    expect(await run('public', '--key', 'other.key')).toMatchObject({ status: 1, stdout: '' });
   });
 });
 
@@ -249,6 +273,7 @@ describe('license', { concurrent: true, timeout: TIMEOUT }, () => {
     expect(help).toMatchObject({ status: 0, stderr: '' });
     expect(help.stdout).toContain('Usage: npx tsx packages/license/scripts/license.ts <command>');
     expect(help.stdout).toContain('keygen --out <private-key-file>');
+    expect(help.stdout).toContain('public --key <private-key-file>');
     expect(help.stdout).toContain('mint --key <private-key-file>');
     expect(help.stdout).toContain('week (7 days), month (31 days), year (366 days) or lifetime');
     expect(help.stdout).toContain('inspect <license-key>');
@@ -259,6 +284,7 @@ describe('license', { concurrent: true, timeout: TIMEOUT }, () => {
     ['no command', []],
     ['an unknown command', ['sign']],
     ['keygen without --out', ['keygen']],
+    ['public without --key', ['public']],
     ['mint without --key', ['mint', '--product', 'mail', '--plan', 'week']],
     ['mint without --product', ['mint', '--key', 'seller.key', '--plan', 'week']],
     ['mint without --plan', MINT],

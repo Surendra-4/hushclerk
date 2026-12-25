@@ -30,7 +30,7 @@ describe('a fixed scope', () => {
     const result = part(fileSession(ACME), 'Acme and Acme', { fixed: 'it names a field' });
     expect(result.matches).toEqual([]);
     expect(result.src).toBe('Acme and Acme');
-    expect(messages(result)).toEqual(['left-unchanged: "Acme" in Body was left unchanged: it names a field.']);
+    expect(messages(result)).toEqual(['left-unchanged: “Acme” in Body was left unchanged: it names a field.']);
   });
 
   it('says nothing when no rule would change its text', () => {
@@ -61,7 +61,7 @@ describe('a scope with a limit on its length', () => {
     const result = part(fileSession([rule('Acme', 'Nova1')]), 'Acme Ltd', noRoom(8));
     expect(result.matches).toEqual([]);
     expect(result.src).toBe('Acme Ltd');
-    expect(messages(result)).toEqual(['left-unchanged: "Acme" in Body was left unchanged: there is no room for more.']);
+    expect(messages(result)).toEqual(['left-unchanged: “Acme” in Body was left unchanged: there is no room for more.']);
   });
 
   it('counts what the matches before it add', () => {
@@ -78,7 +78,7 @@ describe('a scope with a limit on its length', () => {
     const result = part(fileSession(rules), 'Pvt Ltd then Acme', noRoom(18));
     expect(result.matches.map((match) => match.found)).toEqual(['Pvt Ltd']);
     expect(result.src).toBe('Co then Acme');
-    expect(messages(result)).toEqual(['left-unchanged: "Acme" in Body was left unchanged: there is no room for more.']);
+    expect(messages(result)).toEqual(['left-unchanged: “Acme” in Body was left unchanged: there is no room for more.']);
   });
 
   it('lets a text that is already too long get shorter, not longer', () => {

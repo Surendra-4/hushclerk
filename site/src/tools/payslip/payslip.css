@@ -1,26 +1,12 @@
 /* PayslipSplit: what its screen needs beyond the shared controls, built from the same tokens. */
 
-.payslip-start-over {
-  margin-inline-start: auto;
-}
-
-.payslip-intake {
-  padding: var(--space-4) var(--space-4) 0;
-}
-
-/* The groups that are switched off together while payslips are found or written. */
+/* Groups of controls that need no box of their own. */
 .payslip-steps,
-.payslip-settings,
 .payslip-choice {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.payslip-settings {
-  display: grid;
-  gap: var(--space-6);
 }
 
 /* The three steps, one under the other, all in view. */
@@ -39,10 +25,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-
-.payslip-step-head h3 {
-  font-size: var(--text-lg);
 }
 
 .payslip-step-mark {
@@ -66,7 +48,7 @@
 
 .payslip-step[data-state='waiting'] .payslip-step-mark {
   background: var(--bg-sunken);
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .payslip-step[data-state='waiting'] h3 {
@@ -85,28 +67,11 @@
   font-size: var(--text-control);
 }
 
-/* A file that was added: its type, its name, what is known of it, and the way to change it. */
-.payslip-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: var(--space-2) var(--space-3);
+/* The file a step has: the bar over a workspace as a box of its own. */
+.workspace-bar.payslip-file {
+  padding-inline: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
-  background: var(--bg-soft);
-  font-size: var(--text-control);
-}
-
-.payslip-file .file-name {
-  flex: 1 1 8rem;
-}
-
-.payslip-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-2);
   font-size: var(--text-control);
 }
 
@@ -121,8 +86,9 @@
   flex: 0 1 16rem;
 }
 
+/* Level with the words in the field beside it. */
 .payslip-list-setup > .switch {
-  min-block-size: 2.5rem;
+  padding-block: var(--space-2);
 }
 
 .payslip-columns {
@@ -146,7 +112,8 @@
 .payslip-sample th,
 .payslip-sample td {
   max-inline-size: 16rem;
-  padding: var(--space-2) var(--space-3);
+  block-size: 2.25rem;
+  padding: 0 var(--space-3);
   overflow: hidden;
   border-block-end: 1px solid var(--line);
   text-align: start;
@@ -167,17 +134,6 @@
 
 .payslip-sample tbody tr:last-child > td {
   border-block-end: 0;
-}
-
-/* What was found, said first and in one sentence. */
-.payslip-found {
-  font-size: var(--text-lg);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.payslip-notice-actions {
-  margin-block-start: var(--space-1);
 }
 
 .payslip-review-tools {
@@ -226,6 +182,7 @@
   min-inline-size: 0;
 }
 
+.payslip-page > p,
 .payslip-page-title > p {
   color: var(--ink-2);
   font-size: var(--text-control);
@@ -304,17 +261,6 @@
   padding: 0;
   font-size: var(--text-sm);
   font-weight: 600;
-}
-
-.payslip-action {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.payslip-done {
-  font-size: var(--text-lg);
-  font-weight: 650;
-  letter-spacing: -0.01em;
 }
 
 @media (width >= 40rem) {

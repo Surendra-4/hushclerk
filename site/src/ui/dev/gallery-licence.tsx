@@ -1,3 +1,4 @@
+import { PLAN_DAYS } from '@odt/license';
 import type { License } from '@odt/license';
 import { useEffect, useState } from 'preact/hooks';
 import { UnlockPanel } from '..';
@@ -23,7 +24,7 @@ function samplesAt(now: number): Samples {
   return {
     lifetime: { id: 'K7QD-2MHW-R4TX', products: ['all'], plan: 'lifetime', issuedAt: bought, expiresAt: null },
     otherTool: { id: '8QMA-71TT-C0PX', products: ['access'], plan: 'lifetime', issuedAt: bought, expiresAt: null },
-    month: { id: 'W3LP-6YNC-A0HB', products: ['all'], plan: 'month', issuedAt: bought, expiresAt: bought + 30 * DAY },
+    month: { id: 'W3LP-6YNC-A0HB', products: ['all'], plan: 'month', issuedAt: bought, expiresAt: bought + PLAN_DAYS.month * DAY },
     lapsedPass: {
       id: 'J4XD-9R2W-KK31',
       products: ['all'],
@@ -35,6 +36,9 @@ function samplesAt(now: number): Samples {
 }
 
 const noKey: StoredLicence = { license: null, expired: false, available: true };
+
+const everything = { USD: true, INR: true };
+const nothing = { USD: false, INR: false };
 
 const idle: Omit<LicenceFormViewProps, 'stored'> = {
   entry: '',
@@ -79,9 +83,20 @@ export function LicenceGallery() {
               product="payslip"
               title="Put a password on every payslip"
               text="Splitting is free. A paid plan adds a password of its own to each employee's file."
+              onSale={everything}
               stored={noKey}
             />
           </div>
+        </Specimen>
+        <Specimen title="While no plan is on sale" note="The free part leads, and the panel says that there is nothing to buy yet.">
+          <UnlockPanelView
+            product="replace"
+            title="Replace in all 97 files"
+            text="The first 3 files are free. A paid plan covers every file in this job."
+            action={{ label: 'Download the first 3 files', onSelect: () => {} }}
+            onSale={nothing}
+            stored={noKey}
+          />
         </Specimen>
         <Specimen title="On a page that cannot check keys">
           <div data-tool="mail">
@@ -89,6 +104,7 @@ export function LicenceGallery() {
               product="mail"
               title="Export the whole mailbox"
               text="Reading the mailbox is free. A paid plan exports every folder at once."
+              onSale={everything}
               stored={{ license: null, expired: false, available: false }}
             />
           </div>
@@ -100,6 +116,7 @@ export function LicenceGallery() {
                 product="replace"
                 title="Replace in all 97 files"
                 text="The first 3 files are free. A paid plan covers every file in this job."
+                onSale={everything}
                 stored={{ license: samples.otherTool, expired: false, available: true }}
               />
             </Specimen>
@@ -108,6 +125,7 @@ export function LicenceGallery() {
                 product="replace"
                 title="Replace in all 97 files"
                 text="The first 3 files are free. A paid plan covers every file in this job."
+                onSale={everything}
                 stored={{ license: samples.lapsedPass, expired: true, available: true }}
               />
             </Specimen>

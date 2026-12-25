@@ -4,11 +4,13 @@ import {
   addedDeletedSentence,
   criticalCountSentence,
   criticalRuleSentence,
+  exportSummary,
   finishChange,
   finishSentence,
   listedSentence,
   noMatchSentence,
   orderSentence,
+  projectFacts,
   slippedSentence,
   unrelatedSentence,
   versionSentence,
@@ -45,6 +47,19 @@ const comparison = (fields: Partial<ComparisonSummary>): ComparisonSummary => ({
   earlierStart: at(3, 2, 8),
   earlierFinish: at(5, 1, 16),
   ...fields,
+});
+
+describe('projectFacts', () => {
+  it('gives the data date, the number of activities and the span', () => {
+    const dates = '02-Mar-26 to 01-May-26';
+    expect(projectFacts(project({}), false)).toEqual({ facts: 'Data date 16-Mar-26, 1,204 activities,', dates });
+    expect(projectFacts(project({}), true)).toEqual({ facts: 'DEPOT, data date 16-Mar-26, 1,204 activities,', dates });
+  });
+
+  it('leaves out what the file does not say', () => {
+    const empty = project({ dataDate: null, start: null, finish: null, activityCount: 0 });
+    expect(projectFacts(empty, false)).toEqual({ facts: '0 activities', dates: undefined });
+  });
 });
 
 describe('listedSentence', () => {
@@ -226,5 +241,18 @@ describe('a row of the table of changes', () => {
       moved: 'Deleted',
       dates: '',
     });
+  });
+});
+
+describe('a finished export in a sentence', () => {
+  it('says what a workbook holds, with the comparison when there is one', () => {
+    expect(exportSummary(1204, { comparing: false })).toBe('It holds 1,204 activities, with their relationships and WBS.');
+    expect(exportSummary(13, { comparing: true })).toBe(
+      'It holds 13 activities, with their relationships and WBS, and the comparison.',
+    );
+  });
+
+  it('says what a PDF holds, and on which paper', () => {
+    expect(exportSummary(1, { paper: 'a3' })).toBe('It holds the table and the chart of 1 activity, on A3 pages.');
   });
 });

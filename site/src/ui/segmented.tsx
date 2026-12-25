@@ -1,3 +1,5 @@
+import type { ComponentChildren } from 'preact';
+
 export interface SegmentedProps<Value extends string> {
   /** Names the choice for screen readers. */
   label: string;
@@ -20,6 +22,24 @@ export function Segmented<Value extends string>({ label, value, options, onChang
           {option.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+export interface SegmentedFieldProps<Value extends string> extends SegmentedProps<Value> {
+  /** The short name over the choice. `label`, which only screen readers get, may say more. */
+  caption: string;
+  /** Help that stays in view under the choice, or what it comes to as things stand. */
+  hint?: ComponentChildren;
+}
+
+/** A Segmented as a field: its name above it, and room for a hint below. */
+export function SegmentedField<Value extends string>({ caption, hint, ...choice }: SegmentedFieldProps<Value>) {
+  return (
+    <div class="field">
+      <span class="field-label">{caption}</span>
+      <Segmented {...choice} />
+      {hint !== undefined && <p class="field-hint">{hint}</p>}
     </div>
   );
 }

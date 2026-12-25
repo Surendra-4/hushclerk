@@ -26,17 +26,24 @@
 
 /*
  * DataGrid: a scroll box that holds the header and a canvas as tall as the whole table, in a frame
- * that draws its focus ring. The ring takes the corners of the box the table was put in.
+ * that draws its focus ring. The ring takes the corners of the box the table was put in. The table
+ * fills that box, unless --grid-height says otherwise; --grid-overlap is how much of its lower end
+ * lies beneath the edge of the box, where the ring does not go.
  */
 .grid-frame {
-  block-size: 100%;
+  block-size: var(--grid-height, 100%);
+  margin-block-end: calc(-1 * var(--grid-overlap, 0px));
   border-radius: inherit;
 }
 
+.focus-frame.grid-frame:has(> :focus-visible)::after {
+  inset-block-end: var(--grid-overlap, 0px);
+}
+
 .grid {
-  block-size: 100%;
-  /* A parent with no height of its own would otherwise let the grid grow to its full length. */
-  max-block-size: 100dvh;
+  block-size: var(--grid-height, 100%);
+  /* In a parent with no height of its own the grid is as tall as its rows, up to the room it is given. */
+  max-block-size: var(--grid-room, 100dvh);
   /* The table takes the width it is given and scrolls inside it: its columns never widen the page. */
   contain: inline-size;
 }
@@ -118,23 +125,7 @@
   gap: var(--space-4);
 }
 
-.licence-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.notice .licence-form-actions {
-  margin-block-start: var(--space-2);
-}
-
 /* The header's licence button once a licence is active. */
 .licence-button[data-active] > .icon {
   color: var(--success);
-}
-
-/* The pricing page's key entry, set under the list that explains how a licence key works. */
-.licence-panel {
-  max-inline-size: var(--measure);
-  margin: var(--space-10) auto 0;
 }

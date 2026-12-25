@@ -1,6 +1,7 @@
 import { Check, Switch } from '../../ui/check';
 import { Field, Select } from '../../ui/field';
-import { counted } from '../../ui/format-count';
+import { counted, listed } from '../../ui/format-count';
+import { LockBadge } from '../../ui/lock-badge';
 import { Notice } from '../../ui/notice';
 import { UnlockPanel } from '../../ui/unlock-panel';
 import { ColumnSelect } from './column-select';
@@ -18,7 +19,7 @@ import {
   table,
   wantsPasswords,
 } from './store';
-import { listed, unusablePasswordSentence } from './words';
+import { unusablePasswordSentence } from './words';
 
 export interface PasswordsPanelProps {
   /** The page's sentence for where the free part ends. */
@@ -148,7 +149,10 @@ export function PasswordsPanel({ unlockPrompt }: PasswordsPanelProps) {
   const wanted = wantsPasswords.value;
   return (
     <section class="side-section">
-      <h3>Passwords</h3>
+      <div class="side-head">
+        <h3>Passwords</h3>
+        {!licensed.value && <LockBadge />}
+      </div>
       <Switch
         checked={wanted}
         onChange={(event) => {
@@ -157,7 +161,9 @@ export function PasswordsPanel({ unlockPrompt }: PasswordsPanelProps) {
       >
         Lock each payslip with the employee’s own password
       </Switch>
-      {wanted && !licensed.value && <UnlockPanel product="payslip" title="A password on every payslip" text={unlockPrompt} />}
+      {wanted && !licensed.value && (
+        <UnlockPanel product="payslip" title="A password on every payslip" text={unlockPrompt} arrival="view" />
+      )}
       {wanted && licensed.value && (
         <>
           <Gaps />
