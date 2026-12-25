@@ -1,11 +1,13 @@
 ---
 import FormatTags from '../components/FormatTags.astro';
 import Icon from '../components/Icon.astro';
+import StructuredData from '../components/StructuredData.astro';
 import { tools } from '../config/tools';
 import { home } from '../content/home';
 import { pricingPage } from '../content/pricing-page';
 import { privacy } from '../content/privacy';
 import { privacyLine, seePlans } from '../content/shared';
+import { siteData } from '../content/structured-data';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
@@ -94,4 +96,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
     </div>
   </section>
+
+  <StructuredData data={siteData()} />
 </BaseLayout>

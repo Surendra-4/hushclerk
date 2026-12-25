@@ -64,6 +64,12 @@ is served on, so that two runs can share a machine. `--project=webkit` runs one 
 
 `npm run shot -w site -- /pricing/` saves screenshots of a page.
 
+Some files in `site/public` are drawn by scripts, which need Playwright's Chromium: `npm run icons -w site`
+makes `favicon.ico` and `apple-touch-icon.png` from `favicon.svg`, and `npm run og -w site` makes the
+picture in `og/` that stands for each page where a link to it is shared. A unit test says when a picture
+no longer shows its page's heading. Another says when a page's copy has changed and its date in
+`site/src/content/updated.ts` has not: that date is shown on the page and given in the sitemap.
+
 ## Settings
 
 All are read when the site is built.
@@ -71,6 +77,7 @@ All are read when the site is built.
 | Variable | Meaning |
 |---|---|
 | `SITE_URL` | The public address, for the sitemap and canonical links. Set it in the environment: it is not read from a `.env` file. |
+| `PUBLIC_GOOGLE_SITE_VERIFICATION` | The code that Google Search Console gives the owner of the site: the `content` of its tag, without the tag. The home page carries it. Without it no page does. |
 | `PUBLIC_LICENSE_PUBLIC_KEY` | The public half of the seller's key pair. Without it no licence key is accepted. |
 | `PUBLIC_CHECKOUT_WEEK_USD`, `PUBLIC_CHECKOUT_WEEK_INR` | Where the buy button of the 7-day pass leads, for a visitor who pays in US dollars and for one who pays in rupees. While one is unset, the site tells those visitors that the plan is not on sale yet. |
 | `PUBLIC_CHECKOUT_MONTH_USD`, `PUBLIC_CHECKOUT_MONTH_INR` | The same for the one-month plan. |
@@ -80,16 +87,20 @@ All are read when the site is built.
 Prices are written in one place, `site/src/content/pricing.ts`, and are marked provisional until the
 owner confirms them.
 
-The build stops before it writes anything, and says which setting is at fault, in five cases: a checkout
+The build stops before it writes anything, and says which setting is at fault, in seven cases: it runs on
+Vercel without a `SITE_URL`, so that every canonical link would name a site that does not exist;
+`PUBLIC_GOOGLE_SITE_VERIFICATION` holds more than letters, digits, `-` and `_`; a checkout
 address is not a whole address that starts with `https://`; two settings hold the same address; there
 are checkout addresses but no `PUBLIC_LICENSE_PUBLIC_KEY`; that key is not the public half of a key
 pair, which matters most when it is the private half, because every `PUBLIC_` setting is published with
 the site; or a plan has an address in a currency in which its price is still provisional.
 
-A visitor sees rupees where their device is set to Indian time and US dollars everywhere else, and a
-button on the pricing page changes it. `site/src/config/currency.ts` holds that rule. Every price is in
-the page in both currencies, and a script in the head marks the page with one of them before anything
-is painted: CSS hides the other. Nothing is looked up.
+A visitor sees rupees in India and US dollars everywhere else, and a button on the pricing page changes
+it. Every price is in the page in both currencies, and a script in the head marks the page with one of
+them before anything is painted: CSS hides the other. The script goes by the visitor's own choice, then
+by the country the host last named, then by the time zone of the device. Once a page is up it asks the
+host for the country again, in one request for the headers of `/country.txt`, and changes its prices if
+the answer calls for it. `site/src/config/currency.ts` holds that rule.
 
 ## Licences
 
@@ -148,6 +159,10 @@ For a Vercel project, set:
 - Framework Preset: Astro. Node.js Version: 22.x.
 - Environment variables: `SITE_URL`, and `PUBLIC_LICENSE_PUBLIC_KEY` once licence keys are sold.
 
+On Vercel a rule in `site/vercel.json` sends `/country.txt` with an `X-Country` header: the country Vercel
+finds by IP address. `_headers` has no way to say that, so on the other hosts, as on localhost, the file
+comes without it and the time zone decides the currency.
+
 ## Before launch
 
 These need the owner, or software this repository's tests do not have.
@@ -162,6 +177,9 @@ These need the owner, or software this repository's tests do not have.
   prices, and choose the domain.
 - At the payment provider, set the amount of each plan in each currency to the one in
   `site/src/content/pricing.ts`, tax included. Nothing checks that the two agree.
+- On the day the checkout addresses or the public key are set, give the tool pages and the pricing page
+  that day's date in `site/src/content/updated.ts`, and run the unit tests for the new seals. Settings
+  change what these pages say, and no test notices that.
 - Have the rupee checkout accept Indian payment methods only. Any visitor can switch the page to
   rupees, which are the lower prices.
 - Write a refund and cancellation statement and give a way to contact the seller. The site has

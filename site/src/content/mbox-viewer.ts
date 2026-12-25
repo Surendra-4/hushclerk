@@ -5,13 +5,14 @@ import type { ToolPageCopy } from './types';
 /** Copy for /mbox-viewer/. */
 export const mboxViewer: ToolPageCopy = {
   meta: {
-    title: 'MBOX viewer: open a Google Takeout .mbox file, no upload',
+    title: 'Online MBOX viewer: open a Google Takeout file, no upload',
     description:
-      'Read the .mbox file from Google Takeout in your browser, with no mail program to install. Open any message and save its attachments. Nothing is uploaded.',
+      'Read the .mbox file from Google Takeout in your browser, with no mail program to install. Save attachments, export emails to PDF. Nothing is uploaded.',
   },
   headline: 'Open a Google Takeout .mbox file',
   support:
-    'Read your Gmail backup under its own labels, save the attachments and export what you need, with no mail program to install and nothing uploaded.',
+    'MBOX Viewer opens the .mbox file from Google Takeout in your browser, with nothing to install, to read your Gmail backup by label, save attachments and export mail.',
+  stepsHeading: 'How to open an .mbox file from Google Takeout',
   steps: [
     {
       title: 'Find the .mbox file',
@@ -27,7 +28,7 @@ export const mboxViewer: ToolPageCopy = {
     },
     {
       title: 'Export what you need',
-      text: 'Take everything, some labels or single messages as EML, MBOX or one PDF per message, with the attachments and a spreadsheet that lists them all.',
+      text: `Take the messages you tick, the label you have open or the whole mailbox as EML, MBOX or one PDF per message, with the attachments and a spreadsheet that lists the messages: more than ${FREE_EXPORT_LIMIT} at a time need a paid plan.`,
     },
   ],
   handles: [
@@ -35,7 +36,8 @@ export const mboxViewer: ToolPageCopy = {
     'Gmail labels shown as folders, with each message under every label it has',
     '.mbox files from other mail programs, shown as one folder',
     'Every message and attachment, read in the browser',
-    'Export to EML, MBOX or one PDF per message, with attachments and a spreadsheet index',
+    'A filter that finds messages under a label by sender or subject',
+    `Export to EML, MBOX or one PDF per message, with attachments and a spreadsheet index: up to ${FREE_EXPORT_LIMIT} messages at a time free, and more with a paid plan`,
   ],
   limits: [
     'The Takeout .zip or .tgz does not open directly: unpack it first and add the .mbox file inside.',
@@ -56,18 +58,33 @@ export const mboxViewer: ToolPageCopy = {
         'It is one file that holds many emails, one after another. Google Takeout delivers your Gmail in this form, and it takes a program that understands the format to read it.',
     },
     {
+      question: 'Is it free?',
+      answer:
+        `Opening the file, reading the mail and saving attachments from a message are free, and so is an export of up to ${FREE_EXPORT_LIMIT} messages at a time. A larger export needs a paid plan.`,
+    },
+    {
       question: 'Is my mail uploaded?',
       answer:
         'No. Your browser reads the file on your own computer, and no message is sent to a server. To check, load this page, switch off your internet connection and open the file, which still works.',
     },
     {
-      question: 'Do I need to install a mail program?',
-      answer: 'No. The file opens in the browser you already have, with nothing to install or set up.',
+      question: 'Can I open it without installing a mail program?',
+      answer: 'Yes. The file opens in the browser you already have, with nothing to install or set up.',
+    },
+    {
+      question: 'Can I convert an .mbox file to PDF or Excel?',
+      answer:
+        `Yes. An export makes one PDF for each message, as text, or an Excel sheet that lists every message with its folder, date, sender, recipients, subject and attachment names. Up to ${FREE_EXPORT_LIMIT} messages are free, and a paid plan exports them all.`,
     },
     {
       question: 'Where is the .mbox file in my Takeout download?',
       answer:
         'Unpack the .zip or .tgz file that Google gave you. Inside the Takeout folder there is a Mail folder, and the file in it is usually called All mail Including Spam and Trash.mbox.',
+    },
+    {
+      question: 'Why did Takeout give me several .mbox files?',
+      answer:
+        'Takeout writes one .mbox file for each label when you choose labels instead of all your mail. Add the files together and they open as one mailbox.',
     },
     {
       question: 'My file is several gigabytes. Will it open?',
@@ -79,15 +96,10 @@ export const mboxViewer: ToolPageCopy = {
       answer:
         'Yes. Each label is shown as a folder, with Inbox, Sent and the other Gmail labels first and your own labels after them. A message that has several labels appears under each of them.',
     },
-    {
-      question: 'Can I save the attachments?',
-      answer:
-        'Yes. Save them from any message as you read it, or save every attachment in the file with an export.',
-    },
   ],
   free: {
     summary: `Read mail, save attachments, and export up to ${FREE_EXPORT_LIMIT} messages`,
-    text: 'Open the file, go through your labels, read any message and save its attachments.',
+    text: `Open the file, go through your labels, read any message and save its attachments. An export takes up to ${FREE_EXPORT_LIMIT} messages.`,
   },
   paid: {
     summary: 'Bulk export',

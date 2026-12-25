@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import { routes } from '../src/config/routes';
 import {
   buyLabel,
@@ -65,6 +65,59 @@ async function reachUnlockPanel(page: Page): Promise<void> {
   await (await chooser).setFiles(SCHEDULE);
   await page.getByRole('switch', { name: 'Mark critical activities' }).click();
   await expect(unlockPanel(page)).toBeVisible();
+}
+
+interface Drawn {
+  /** In how many frames main showed a price in each currency. */
+  frames: Record<Currency, number>;
+  /** The currencies it showed, in turn: one entry for a page that never changed. */
+  order: Currency[];
+}
+
+/** Looks at the page as it stands at every frame, from before the first one is painted. */
+async function watchFrames(page: Page): Promise<() => Promise<Drawn>> {
+  await page.addInitScript(() => {
+    const drawn: Drawn = { frames: { USD: 0, INR: 0 }, order: [] };
+    Object.assign(window, { drawn });
+    const look = (): void => {
+      for (const currency of ['USD', 'INR'] as const) {
+        const parts = document.querySelectorAll(`main [data-currency="${currency}"]`);
+        if (![...parts].some((part) => part.getClientRects().length > 0)) continue;
+        drawn.frames[currency]++;
+        if (drawn.order.at(-1) !== currency) drawn.order.push(currency);
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  return () => page.evaluate(() => (window as unknown as { drawn: Drawn }).drawn);
+}
+
+/** Loads a page whose scripts are held back, and fails if any frame of it shows a price in the other currency. */
+async function expectOnlyDraws(page: Page, currency: Currency, path: string, prices: readonly string[]): Promise<void> {
+  const drawn = await watchFrames(page);
+
+  // Every script file waits, so whatever shows by then is the work of the page itself.
+  let release = (): void => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/*.js', async (route) => {
+    await released;
+    await route.continue();
+  });
+
+  await page.goto(path, { waitUntil: 'commit' });
+  // Whole, or the $7 of the shortest plan would be found in the $79 of the longest too.
+  await expect(main(page).getByText(startingAmount(currency), { exact: true })).toBeVisible();
+  await expect.poll(async () => (await drawn()).frames[currency]).toBeGreaterThan(5);
+  expect((await drawn()).frames[other(currency)]).toBe(0);
+  expect(await seen(main(page))).toEqual(prices);
+
+  release();
+  await page.waitForLoadState('networkidle');
+  expect((await drawn()).frames[other(currency)]).toBe(0);
+  expect(await seen(main(page))).toEqual(prices);
 }
 
 // Set to India's time zone, Chromium calls it Asia/Calcutta, and Firefox and WebKit call it
@@ -134,42 +187,7 @@ test.describe('in India', () => {
     ['/batch-replace/', [startingAmount('INR')]],
   ] as const) {
     test(`${path} never draws a dollar price, not even before its scripts have arrived`, async ({ page }) => {
-      // Looks at the page as it stands at every frame, from before the first one is painted.
-      await page.addInitScript(() => {
-        const drawn = { USD: 0, INR: 0 };
-        Object.assign(window, { drawn });
-        const look = (): void => {
-          for (const currency of ['USD', 'INR'] as const) {
-            const parts = document.querySelectorAll(`main [data-currency="${currency}"]`);
-            if ([...parts].some((part) => part.getClientRects().length > 0)) drawn[currency]++;
-          }
-          requestAnimationFrame(look);
-        };
-        requestAnimationFrame(look);
-      });
-      const drawn = (): Promise<Record<Currency, number>> =>
-        page.evaluate(() => (window as unknown as { drawn: Record<Currency, number> }).drawn);
-
-      // Every script file waits, so whatever shows by then is the work of the page itself.
-      let release = (): void => {};
-      const released = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await page.route('**/*.js', async (route) => {
-        await released;
-        await route.continue();
-      });
-
-      await page.goto(path, { waitUntil: 'commit' });
-      await expect(main(page).getByText(startingAmount('INR'))).toBeVisible();
-      await expect.poll(async () => (await drawn()).INR).toBeGreaterThan(5);
-      expect((await drawn()).USD).toBe(0);
-      expect(await seen(main(page))).toEqual(prices);
-
-      release();
-      await page.waitForLoadState('networkidle');
-      expect((await drawn()).USD).toBe(0);
-      expect(await seen(main(page))).toEqual(prices);
+      await expectOnlyDraws(page, 'INR', path, prices);
     });
   }
 
@@ -232,7 +250,7 @@ test.describe('in India', () => {
     await expect(page.getByRole('heading', { name: 'See the critical path' })).toBeVisible();
   });
 
-  test('a page the browser had kept shows the choice made since', async ({ page }) => {
+  test('a page the browser had kept shows the choice made since', async ({ page, requests }) => {
     await page.goto('/batch-replace/', { waitUntil: 'networkidle' });
     expect(await seen(priceBox(page))).toEqual([startingAmount('INR')]);
 
@@ -242,6 +260,8 @@ test.describe('in India', () => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     });
     expect(await seen(priceBox(page))).toEqual([startingAmount('USD')]);
+    // It goes by what the browser keeps, and does not ask the host again.
+    expect(requests.filter((url) => url.endsWith('/country.txt'))).toHaveLength(1);
   });
 });
 
@@ -275,6 +295,122 @@ test.describe('outside India', () => {
     expect(await seen(main(page))).toEqual(amountsOf('USD'));
   });
 });
+
+/** What the browser keeps of the country the host named. */
+const keptCountry = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem('odt.country'));
+
+/** Has the host name `country` in answer to every page, as Vercel does. */
+async function nameCountry(page: Page, country: string): Promise<void> {
+  await page.unroute('**/country.txt');
+  await page.route('**/country.txt', (route) => route.fulfill({ headers: { 'X-Country': country } }));
+}
+
+/** Leaves the page's request for the country without an answer, and hands it over once it is made. */
+async function holdCountry(page: Page): Promise<{ asked: Promise<Route> }> {
+  let hand = (_route: Route): void => {};
+  const asked = new Promise<Route>((resolve) => {
+    hand = resolve;
+  });
+  await page.route('**/country.txt', (route) => hand(route));
+  return { asked };
+}
+
+for (const [timezoneId, first, country, then] of [
+  ['Asia/Kolkata', 'INR', 'US', 'USD'],
+  ['Europe/London', 'USD', 'IN', 'INR'],
+] as const) {
+  test.describe(`where the host says ${country}, on a device set to ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    for (const [path, pricesOf] of [
+      ['/pricing/', amountsOf],
+      ['/batch-replace/', (currency: Currency) => [startingAmount(currency)]],
+    ] as const) {
+      test(`${path} changes to ${then} once on the first visit, and starts in it on the next`, async ({ page, requests }) => {
+        const drawn = await watchFrames(page);
+        // The answer waits until the page has been shown for a while: nothing on the page waits for it.
+        const { asked } = await holdCountry(page);
+        await page.goto(path, { waitUntil: 'commit' });
+        const route = await asked;
+        await expect.poll(async () => (await drawn()).frames[first]).toBeGreaterThan(5);
+        expect(await seen(main(page))).toEqual(pricesOf(first));
+
+        expect(route.request().method()).toBe('HEAD');
+        await route.fulfill({ headers: { 'X-Country': country } });
+        await expect.poll(() => seen(main(page))).toEqual(pricesOf(then));
+        expect(await heard(main(page))).toEqual(pricesOf(then));
+        // The watcher sees the change in the next frame, which may be later than this.
+        await expect.poll(async () => (await drawn()).order).toEqual([first, then]);
+        expect(await keptCountry(page)).toBe(country);
+        expect(requests.filter((url) => url.endsWith('/country.txt'))).toHaveLength(1);
+
+        // The switch and the marks for a reader view have followed.
+        const stale = `main [data-currency="${first}"]:not([hidden], astro-island *)`;
+        expect(await page.evaluate((selector) => document.querySelectorAll(selector).length, stale)).toBe(0);
+        if (path === '/pricing/') {
+          await expect(page.getByRole('status').getByText(currencyWords[then].shown)).toBeVisible();
+          await expect(switchTo(page, first)).toBeVisible();
+        }
+
+        await nameCountry(page, country);
+        await expectOnlyDraws(page, then, path, pricesOf(then));
+      });
+    }
+
+    test('a choice made with the switch holds, whatever the host says before or after', async ({ page }) => {
+      const { asked } = await holdCountry(page);
+      await page.goto('/pricing/', { waitUntil: 'commit' });
+      const route = await asked;
+      // To the other currency and back: the visitor wants the one that the country would change.
+      await switchTo(page, then).click();
+      await switchTo(page, first).click();
+      await route.fulfill({ headers: { 'X-Country': country } });
+      await expect.poll(() => keptCountry(page)).toBe(country);
+      expect(await seen(main(page))).toEqual(amountsOf(first));
+
+      await nameCountry(page, country);
+      await expectOnlyDraws(page, first, '/pricing/', amountsOf(first));
+    });
+  });
+}
+
+for (const [timezoneId, currency] of [
+  ['Asia/Kolkata', 'INR'],
+  ['Europe/London', 'USD'],
+] as const) {
+  test.describe(`where the host names no country, on a device set to ${timezoneId}`, () => {
+    test.use({ timezoneId });
+
+    for (const country of [undefined, 'in', 'INDIA', '<script>']) {
+      test(`the pricing page goes by the device (${country ?? 'no header'})`, async ({ page, requests }) => {
+        // Without a header of its own the answer is that of the test server, which knows no country.
+        if (country !== undefined) await nameCountry(page, country);
+        await page.goto('/pricing/', { waitUntil: 'networkidle' });
+        expect(requests.filter((url) => url.endsWith('/country.txt'))).toHaveLength(1);
+        expect(await seen(main(page))).toEqual(amountsOf(currency));
+        expect(await keptCountry(page)).toBeNull();
+      });
+    }
+
+    test('a request for the country that fails changes nothing and breaks nothing', async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        // The browser itself notes a request that failed, and no page can keep it from doing so.
+        const ofTheBrowser = /Failed to load resource|country\.txt/.test(message.text());
+        if (message.type() === 'error' && !ofTheBrowser) errors.push(message.text());
+      });
+      await page.route('**/country.txt', (route) => route.abort());
+      await page.goto('/pricing/', { waitUntil: 'networkidle' });
+      expect(await seen(main(page))).toEqual(amountsOf(currency));
+      expect(await keptCountry(page)).toBeNull();
+
+      await switchTo(page, other(currency)).click();
+      expect(await seen(main(page))).toEqual(amountsOf(other(currency)));
+      expect(errors).toEqual([]);
+    });
+  });
+}
 
 test.describe('the pricing page on a laptop', () => {
   test.use({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Kolkata' });

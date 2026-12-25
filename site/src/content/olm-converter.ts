@@ -5,13 +5,14 @@ import type { ToolPageCopy } from './types';
 /** Copy for /olm-converter/. */
 export const olmConverter: ToolPageCopy = {
   meta: {
-    title: 'Open an .olm file and convert it to EML, MBOX or PDF',
+    title: 'OLM viewer and converter: .olm to EML, MBOX or PDF',
     description:
-      'Open an Outlook for Mac archive in your browser, on Windows or Mac. Read mail, save attachments, export EML, MBOX or PDF. The mailbox is never uploaded.',
+      'Open an Outlook for Mac .olm file on Windows or a Mac, in your browser. Read the mail, save attachments, export EML, MBOX or PDF. Nothing is uploaded.',
   },
-  headline: 'Open an .olm mailbox without Outlook for Mac',
+  headline: 'Open an .olm file without Outlook for Mac',
   support:
-    'Go through the folders as you would an inbox, read any message, save attachments and export the mail as EML, MBOX or PDF, on Windows or on a Mac.',
+    'Mailbox Converter opens an Outlook for Mac .olm file in your browser, on Windows or a Mac, to read the mail, save attachments and export messages as EML, MBOX or PDF.',
+  stepsHeading: 'How to open an .olm file on Windows or a Mac',
   steps: [
     {
       title: 'Open the archive',
@@ -23,20 +24,22 @@ export const olmConverter: ToolPageCopy = {
     },
     {
       title: 'Export what you need',
-      text: 'Take the whole mailbox, some folders or single messages as EML, MBOX or one PDF per message, with a spreadsheet that lists them all.',
+      text: `Take the messages you tick, the folder you have open or the whole mailbox as EML, MBOX or one PDF per message, with a spreadsheet that lists them: more than ${FREE_EXPORT_LIMIT} messages at a time need a paid plan.`,
     },
   ],
   handles: [
     '.olm archives from Outlook for Mac, including ones of several gigabytes',
     'Every mail folder with its messages and attachments, read in the browser like an inbox',
-    'Export of the whole mailbox, chosen folders or chosen messages, as EML, MBOX or one PDF per message',
+    `Export as EML, MBOX or one PDF per message: up to ${FREE_EXPORT_LIMIT} messages at a time free, and any number with a paid plan`,
+    'A filter that finds messages in a folder by sender or subject',
     'Attachments saved as files of their own, named after their message',
-    'A spreadsheet index of every message: folder, date, sender, recipients, subject and attachment names',
+    'A spreadsheet index of the messages you export: folder, date, sender, recipients, subject and attachment names',
     'A report with every export that names anything left out, and why',
   ],
   limits: [
     'Contacts and calendars are not exported: the tool handles mail and its attachments.',
     'It does not create .pst files.',
+    'You cannot edit the mail: the archive is only read, and never changed.',
     'A PDF shows the message as text: the pictures and layout of the original email are not reproduced.',
     'A PDF shows text in Latin, Greek, Cyrillic and Devanagari letters. Text in other scripts, and emoji, comes out as placeholder marks in the PDF, while the EML and MBOX exports keep it.',
   ],
@@ -47,19 +50,38 @@ export const olmConverter: ToolPageCopy = {
   ],
   questions: [
     {
+      question: 'Can I open an .olm file on Windows?',
+      answer:
+        'Yes. The tool runs in your browser, so it works on Windows the same way it does on a Mac. Outlook for Windows cannot open .olm files itself.',
+      source: {
+        text: 'Can’t import (.olm) files from Outlook for Mac to Outlook for Windows, Microsoft Learn',
+        href: 'https://learn.microsoft.com/en-us/troubleshoot/outlook/import-export/cannot-import-olm-files',
+      },
+    },
+    {
+      question: 'What is an .olm file?',
+      answer:
+        'It is the archive that Outlook for Mac writes when a mailbox is exported: one file that holds the mail folders, the messages and their attachments, and sometimes contacts and calendars. It is saved in the folder picked for the export. Outlook for Windows does not open it.',
+    },
+    {
+      question: 'Is it free?',
+      answer:
+        `Opening the archive, reading the mail and saving attachments from a message are free, and so is an export of up to ${FREE_EXPORT_LIMIT} messages at a time. A larger export needs a paid plan.`,
+    },
+    {
       question: 'Is my mailbox uploaded?',
       answer:
         'No. Your browser reads the archive on your own computer, and no message or attachment is sent to a server. To check, load this page, switch off your internet connection and open the archive, which still works.',
     },
     {
-      question: 'Can I open an .olm file on Windows?',
-      answer:
-        'Yes. The tool runs in your browser, so it works on Windows the same way it does on a Mac. Outlook for Windows cannot open .olm files itself.',
-    },
-    {
       question: 'Does it convert OLM to PST?',
       answer:
-        'No. It exports EML, MBOX and PDF, and it does not create .pst files. To move mail into another mail program, use EML or MBOX.',
+        'No. It does not create .pst files, the format Outlook for Windows imports. You can read the whole archive here on Windows, and export the mail as EML, MBOX or PDF.',
+    },
+    {
+      question: 'Can I import the mail into Apple Mail?',
+      answer:
+        `Yes. Export the mail as MBOX, which gives a ZIP with one file for each folder, and needs a paid plan for more than ${FREE_EXPORT_LIMIT} messages. Unpack the ZIP, choose Import Mailboxes in the File menu of Apple Mail, then “Files in mbox format”, and pick those files.`,
     },
     {
       question: 'How large an archive can it open?',
@@ -69,26 +91,17 @@ export const olmConverter: ToolPageCopy = {
     {
       question: 'Are attachments included?',
       answer:
-        'Yes. You can save the attachments of any message while you read it, and an export can save every attachment as a file of its own, named after its message.',
+        'Yes. You can save the attachments of any message while you read it. With a paid plan, one export can save every attachment in the archive as a file of its own, named after its message.',
     },
     {
       question: 'Which should I choose: EML, MBOX or PDF?',
       answer:
         'EML is one file per message, which most mail programs can open. MBOX keeps a whole folder in one file and is the usual way to move a mailbox between mail programs. PDF is for reading, printing and filing, and shows each message as text.',
     },
-    {
-      question: 'Does it export contacts and calendars?',
-      answer:
-        'No. It exports mail and attachments. Contacts and calendar entries in the archive are left out.',
-    },
-    {
-      question: 'Does opening the archive change it?',
-      answer: 'No. The file is only read, and nothing is written back to it.',
-    },
   ],
   free: {
     summary: `Read mail, save attachments, and export up to ${FREE_EXPORT_LIMIT} messages`,
-    text: 'Open the archive, go through every folder, read any message and save its attachments.',
+    text: `Open the archive, go through every folder, read any message and save its attachments. An export takes up to ${FREE_EXPORT_LIMIT} messages.`,
   },
   paid: {
     summary: 'Export in bulk: EML, MBOX or PDF',

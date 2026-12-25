@@ -18,10 +18,14 @@ import BuyLink from './BuyLink.astro';
       <li class="plan" data-plan={offer.plan}>
         <h3>{planTitles[offer.plan]}</h3>
         {currencies.map((currency) => (
-          <p class="plan-amount" data-currency={currency}>
-            {formatPrice(offer.prices[currency])}
-          </p>
+          <>
+            {' '}
+            <p class="plan-amount" data-currency={currency}>
+              {formatPrice(offer.prices[currency])}
+            </p>
+          </>
         ))}
+        {' '}
         <div class="plan-words">
           <p class="plan-suits">
             {suitedTo[offer.plan]}

@@ -12,3 +12,8 @@ export const site = {
    */
   licensePublicKey: import.meta.env.PUBLIC_LICENSE_PUBLIC_KEY ?? '',
 } as const;
+
+/** The whole address of a page or a file of the site, for what is read away from it. */
+export function absoluteUrl(path: string): string {
+  return new URL(path, site.url).href;
+}

@@ -9,7 +9,9 @@
     "preview": "astro preview --host 127.0.0.1 --port 47322",
     "check": "astro check",
     "e2e": "playwright test",
-    "shot": "tsx scripts/shot.ts"
+    "shot": "tsx scripts/shot.ts",
+    "icons": "tsx scripts/icons.ts",
+    "og": "tsx scripts/og.ts"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.7",

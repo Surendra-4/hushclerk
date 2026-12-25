@@ -1,12 +1,18 @@
 ---
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
+import PageDate from '../components/PageDate.astro';
 import PageLinks from '../components/PageLinks.astro';
+import StructuredData from '../components/StructuredData.astro';
+import { checkoutUrl } from '../config/checkout';
 import { site } from '../config/site';
-import { type Tool, tools } from '../config/tools';
-import { currencies, provisionalLabel, startingPriceIsProvisional } from '../content/pricing';
-import { headings, inNewTab, offlineCheck, planFacts, seePlans, startFree } from '../content/shared';
+import { type Tool, toolPageAt, tools } from '../config/tools';
+import { offers, provisionalLabel, startingPriceIsProvisional } from '../content/pricing';
+import { headings, inNewTab, offlineCheck, planFacts, seePlans, seePrivacy, startFree } from '../content/shared';
+import { toolData } from '../content/structured-data';
 import type { ToolPageCopy } from '../content/types';
+import { plansNotOnSale } from '../ui/licence-words';
+import { perCurrency, plansOnSale } from '../ui/plans-on-sale';
 import { StartingPrice } from '../ui/starting-price';
 import BaseLayout from './BaseLayout.astro';
 
@@ -18,10 +24,14 @@ interface Props {
 
 const { tool, copy } = Astro.props;
 
-const related = copy.related ?? {
+const otherTools = {
   heading: headings.otherTools,
-  items: tools.filter(({ id }) => id !== tool.id).map(({ path, name }) => ({ path, text: name })),
+  items: tools
+    .filter(({ id }) => id !== tool.id)
+    .flatMap((other) => [other, ...other.companions])
+    .map(({ path, linkText }) => ({ path, text: linkText })),
 };
+const linkSections = copy.related === undefined ? [otherTools] : [copy.related, otherTools];
 ---
 
 <BaseLayout title={copy.meta.title} description={copy.meta.description} tool={tool.id}>
@@ -32,7 +42,11 @@ const related = copy.related ?? {
       <div class="tool-stage" id="tool">
         <slot />
       </div>
-      <p class="privacy-line"><Icon name="laptop-check" />{copy.labels.privacy} {offlineCheck}</p>
+      <p class="privacy-line">
+        {/* The link opens in a new tab for the reason given at the link to the prices. */}
+        <Icon name="laptop-check" />{copy.labels.privacy} {offlineCheck}{' '}
+        <a href="/privacy/" target="_blank" rel="noopener"><Icon name="external" size={16} />{seePrivacy}<span class="sr-only"> {inNewTab}</span></a>
+      </p>
     </div>
   </section>
 
@@ -41,7 +55,7 @@ const related = copy.related ?? {
   <section class="section" data-band>
     <div class="container" data-width="stage">
       <div class="section-head">
-        <h2>{headings.steps}</h2>
+        <h2>{copy.stepsHeading}</h2>
       </div>
       <ol class="steps">
         {
@@ -111,11 +125,11 @@ const related = copy.related ?? {
         <div class="price-side" data-paid>
           <h2>{headings.paid}</h2>
           <p class="price-from">
-            <StartingPrice />
+            <StartingPrice />{' '}
             {
-              currencies
-                .filter((currency) => startingPriceIsProvisional[currency])
-                .map((currency) => (
+              perCurrency(startingPriceIsProvisional)
+                .filter(({ value: provisional }) => provisional)
+                .map(({ currency }) => (
                   <span class="badge" data-currency={currency}>
                     {provisionalLabel}
                   </span>
@@ -123,6 +137,11 @@ const related = copy.related ?? {
             }
           </p>
           <p>{copy.paid.text} {planFacts}</p>
+          {
+            perCurrency(plansOnSale(offers, checkoutUrl))
+              .filter(({ value: onSale }) => !onSale)
+              .map(({ currency }) => <p data-currency={currency}>{plansNotOnSale}</p>)
+          }
           <div class="price-actions">
             {/* In a new tab: files opened in the tool above live in this one and must still be here afterwards. */}
             <a class="btn" data-variant="primary" href="/pricing/" target="_blank" rel="noopener">
@@ -151,14 +170,22 @@ const related = copy.related ?? {
     </div>
   </section>
 
-  <section class="section">
-    <div class="container" data-width="stage">
-      <div class="section-head">
-        <h2>{related.heading}</h2>
-      </div>
-      <PageLinks links={related.items} />
-    </div>
-  </section>
+  {
+    linkSections.map(({ heading, items }, index) => (
+      <section class="section" data-flush={index > 0 ? '' : undefined}>
+        <div class="container" data-width="stage">
+          <div class="section-head">
+            <h2>{heading}</h2>
+          </div>
+          <PageLinks links={items} />
+        </div>
+      </section>
+    ))
+  }
+
+  <PageDate />
+
+  <StructuredData data={toolData(toolPageAt(Astro.url.pathname), copy)} />
 
   <script>
     import '../scripts/whole-typeface';

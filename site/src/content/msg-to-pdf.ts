@@ -1,22 +1,22 @@
 import { FREE_EXPORT_LIMIT } from '../tools/mail/limits';
 import { pageLink } from './page-link';
-import { planLengths } from './pricing';
 import type { ToolPageCopy } from './types';
 
 /** Copy for /msg-to-pdf/. */
 export const msgToPdf: ToolPageCopy = {
   meta: {
-    title: 'Convert Outlook .msg files to PDF in bulk, without Outlook',
+    title: 'Convert MSG and EML files to PDF in bulk, without Outlook',
     description:
-      'Turn a folder of Outlook .msg emails into PDFs in one go, in your browser, on Windows or Mac. No Outlook needed, and the emails are never uploaded.',
+      'Turn a folder of .msg or .eml emails into PDFs in one go, in your browser, on Windows or a Mac. No Outlook needed, and the emails are never uploaded.',
   },
-  headline: 'Convert Outlook .msg files to PDF in bulk',
+  headline: 'Convert MSG and EML to PDF in bulk',
   support:
-    'Add a folder of saved emails, read any of them in your browser and get one PDF for each message, whether or not you have Outlook.',
+    'MSG to PDF opens a folder of .msg or .eml files in your browser, whether or not you have Outlook, so that you can read any of them and get one PDF for each message.',
+  stepsHeading: 'How to convert .msg files to PDF without Outlook',
   steps: [
     {
-      title: 'Add the .msg files',
-      text: 'Choose the files, or the folder that holds them, and your browser reads them on your own computer.',
+      title: 'Add the email files',
+      text: 'Choose the .msg or .eml files, or the folder that holds them, and your browser reads them on your own computer.',
     },
     {
       title: 'Check the messages',
@@ -28,8 +28,8 @@ export const msgToPdf: ToolPageCopy = {
     },
   ],
   handles: [
-    '.msg files, the single-email files that Outlook for Windows saves',
-    'Many files at once, or a whole folder',
+    '.msg files, the single-email files that Outlook for Windows saves, and .eml files from other mail programs',
+    `Many files at once, or a whole folder: up to ${FREE_EXPORT_LIMIT} messages at a time converted free, and more with a paid plan`,
     'One PDF for each message: subject, From, To, Cc, Bcc, date and attachment names, then the text',
     'Attachments, saved as separate files in their original formats',
     'A report with every export that names any file left out, and why',
@@ -38,7 +38,7 @@ export const msgToPdf: ToolPageCopy = {
     'The PDF shows each message as text: the pictures and layout of the original email are not reproduced.',
     'A PDF shows text in Latin, Greek, Cyrillic and Devanagari letters. Text in other scripts, and emoji, comes out as placeholder marks in the PDF, while the EML and MBOX exports keep it.',
     'Contacts and calendar entries saved as .msg are not converted.',
-    'It converts the .msg files you add and cannot fetch mail from Outlook or a mail server.',
+    'It converts the .msg and .eml files you add and cannot fetch mail from Outlook or a mail server.',
   ],
   audience: [
     'You have a folder of emails saved from Outlook and need them as PDFs for a case file, an audit or a records system.',
@@ -52,8 +52,18 @@ export const msgToPdf: ToolPageCopy = {
         'It is a single email saved from Outlook for Windows, with its attachments inside. Few programs other than Outlook can open it.',
     },
     {
-      question: 'Do I need Outlook?',
-      answer: 'No. The tool reads .msg files itself, in your browser, on Windows, a Mac or a Chromebook.',
+      question: 'Can I open .msg files on a Mac, without Outlook?',
+      answer:
+        'Yes. The tool reads .msg files itself, in your browser, on a Mac, on Windows or on a Chromebook. Reading them is free.',
+    },
+    {
+      question: 'Does it convert .eml files too?',
+      answer: 'Yes. Add .eml files, or a folder that holds both kinds, and each message becomes its own PDF.',
+    },
+    {
+      question: 'Is it free?',
+      answer:
+        `Reading the emails and saving their attachments are free, and so is converting up to ${FREE_EXPORT_LIMIT} messages at a time. Converting more than that in one go needs a paid plan.`,
     },
     {
       question: 'Are my emails uploaded?',
@@ -75,19 +85,10 @@ export const msgToPdf: ToolPageCopy = {
       answer:
         'It stays in the list under its file name, and the export report names it with the reason. The other files are converted as usual.',
     },
-    {
-      question: 'Can I read one .msg file without converting it?',
-      answer: 'Yes. Add the file and open it. Reading is free.',
-    },
-    {
-      question: 'Which plan do I need?',
-      answer:
-        `There is one paid plan, and it covers every tool on this site, .olm archives and .mbox files included. You choose only how long it lasts: ${planLengths}.`,
-    },
   ],
   free: {
     summary: `Read mail, save attachments, and export up to ${FREE_EXPORT_LIMIT} messages`,
-    text: 'Add your .msg files and read any of them, attachments included.',
+    text: `Add your .msg or .eml files and read any of them, attachments included. An export takes up to ${FREE_EXPORT_LIMIT} messages.`,
   },
   paid: {
     summary: 'Bulk conversion to PDF',
@@ -95,7 +96,7 @@ export const msgToPdf: ToolPageCopy = {
   },
   labels: {
     privacy: 'Your emails stay on this computer. Nothing is uploaded.',
-    emptyState: 'Outlook .msg files, or the folder that holds them',
+    emptyState: 'Outlook .msg files or .eml files, or the folder that holds them',
     unlockPrompt: 'Reading is free. Converting in bulk needs a paid plan.',
   },
   related: {

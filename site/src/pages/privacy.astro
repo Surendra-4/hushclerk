@@ -1,6 +1,7 @@
 ---
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
+import PageDate from '../components/PageDate.astro';
 import { privacy } from '../content/privacy';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
@@ -61,4 +62,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <Faq questions={privacy.questions.items} />
     </div>
   </section>
+
+  <PageDate />
 </BaseLayout>

@@ -1,6 +1,6 @@
 import { generateKeyPair } from '@odt/license/mint';
 import type { AstroIntegration } from 'astro';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import config from '../../astro.config';
 
 interface SettingsPlugin {
@@ -21,6 +21,8 @@ function pluginsFor(command: 'build' | 'dev'): SettingsPlugin[] {
 }
 
 describe('the settings of a build', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('are checked by the config itself, so that a private key stops the build before anything is written', async () => {
     const { publicKey, privateKey } = await generateKeyPair();
     const build = (key: string) => (): void => {
@@ -29,6 +31,20 @@ describe('the settings of a build', () => {
 
     expect(build(privateKey)).toThrow('PUBLIC_LICENSE_PUBLIC_KEY holds a private key');
     expect(build(publicKey)).not.toThrow();
+  });
+
+  it('have to give the address of the site on Vercel, where a build goes on the web', () => {
+    vi.stubEnv('VERCEL', '1');
+    vi.stubEnv('SITE_URL', '');
+    expect(() => pluginsFor('build')).toThrow('SITE_URL is not set');
+    vi.stubEnv('SITE_URL', 'https://hushclerk.example');
+    expect(() => pluginsFor('build')).not.toThrow();
+  });
+
+  it('may leave the address out on any other machine', () => {
+    vi.stubEnv('VERCEL', undefined);
+    vi.stubEnv('SITE_URL', undefined);
+    expect(() => pluginsFor('build')).not.toThrow();
   });
 
   it('are left alone while developing', () => {

@@ -15,6 +15,8 @@ export interface ToolPage {
   /** Route, with leading and trailing slash. */
   readonly path: string;
   readonly name: string;
+  /** What a link to the page says where nothing beside it explains the name. */
+  readonly linkText: string;
   /** The files the page takes in. */
   readonly formats: readonly FileFormat[];
 }
@@ -39,6 +41,7 @@ export const tools: readonly Tool[] = [
     id: 'replace',
     number: 1,
     name: 'Batch Replace',
+    linkText: 'Find and replace in many files',
     shortName: 'Replace',
     icon: 'replace',
     path: '/batch-replace/',
@@ -53,6 +56,7 @@ export const tools: readonly Tool[] = [
     id: 'access',
     number: 2,
     name: 'Access to Excel',
+    linkText: 'Open an Access database',
     shortName: 'Access',
     icon: 'database',
     path: '/access-to-excel/',
@@ -66,6 +70,7 @@ export const tools: readonly Tool[] = [
     id: 'mail',
     number: 3,
     name: 'Mailbox Converter',
+    linkText: 'OLM viewer and converter',
     shortName: 'Mail',
     icon: 'mail',
     path: '/olm-converter/',
@@ -74,12 +79,17 @@ export const tools: readonly Tool[] = [
       {
         path: '/mbox-viewer/',
         name: 'MBOX Viewer',
+        linkText: 'MBOX viewer',
         formats: [{ label: 'MBOX', kind: 'mail' }],
       },
       {
         path: '/msg-to-pdf/',
         name: 'MSG to PDF',
-        formats: [{ label: 'MSG', kind: 'mail' }],
+        linkText: 'MSG and EML to PDF',
+        formats: [
+          { label: 'MSG', kind: 'mail' },
+          { label: 'EML', kind: 'mail' },
+        ],
       },
     ],
   },
@@ -87,6 +97,7 @@ export const tools: readonly Tool[] = [
     id: 'xer',
     number: 4,
     name: 'Schedule Viewer',
+    linkText: 'XER viewer for P6 schedules',
     shortName: 'Schedules',
     icon: 'gantt',
     path: '/xer-viewer/',
@@ -97,6 +108,7 @@ export const tools: readonly Tool[] = [
     id: 'payslip',
     number: 5,
     name: 'PayslipSplit',
+    linkText: 'Split a payroll PDF',
     shortName: 'Payslips',
     icon: 'payslip',
     path: '/payslip-splitter/',
@@ -104,6 +116,9 @@ export const tools: readonly Tool[] = [
     companions: [],
   },
 ];
+
+/** Every page that runs a tool: each tool's main page, then its companions. */
+export const toolPages: readonly ToolPage[] = tools.flatMap((tool) => [tool, ...tool.companions]);
 
 /** The tool a license key names as `id`. */
 export function toolById(id: ProductId): Tool {
@@ -114,7 +129,7 @@ export function toolById(id: ProductId): Tool {
 
 /** The tool page, main or companion, served at `path`. */
 export function toolPageAt(path: string): ToolPage {
-  const page = tools.flatMap((tool) => [tool, ...tool.companions]).find((candidate) => candidate.path === path);
+  const page = toolPages.find((candidate) => candidate.path === path);
   if (page === undefined) throw new Error(`No tool page is configured at ${path}`);
   return page;
 }

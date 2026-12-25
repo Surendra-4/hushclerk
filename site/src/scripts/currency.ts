@@ -1,4 +1,4 @@
-import { refreshCurrency, STORAGE_KEY, switchCurrency } from '../config/currency';
+import { learnCountry, refreshCurrency, STORAGE_KEY, switchCurrency } from '../config/currency';
 
 /**
  * Hides what is in the other currency by the markup too. The stylesheet does it before the first
@@ -37,3 +37,4 @@ window.addEventListener('pageshow', ({ persisted }) => {
 });
 
 hideOther();
+void learnCountry().then(hideOther);

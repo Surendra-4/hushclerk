@@ -1,13 +1,12 @@
 ---
 import { site } from '../config/site';
-import { tools } from '../config/tools';
+import { toolPages } from '../config/tools';
 import { home } from '../content/home';
 import { pricingPage } from '../content/pricing-page';
 import { privacy } from '../content/privacy';
 import { privacyLine } from '../content/shared';
 import BrandMark from './BrandMark.astro';
 
-const pages = tools.flatMap((tool) => [tool, ...tool.companions]);
 const year = new Date().getFullYear();
 ---
 
@@ -22,10 +21,12 @@ const year = new Date().getFullYear();
         <h2 id="footer-tools">Tools</h2>
         <ul class="footer-links">
           {
-            pages.map((page) => (
-              <li>
-                <a href={page.path}>{page.name}</a>
-              </li>
+            toolPages.map((page) => (
+              <>
+                <li>
+                  <a href={page.path}>{page.linkText}</a>
+                </li>{' '}
+              </>
             ))
           }
         </ul>
@@ -33,7 +34,7 @@ const year = new Date().getFullYear();
       <nav aria-labelledby="footer-site">
         <h2 id="footer-site">{site.name}</h2>
         <ul class="footer-links">
-          <li><a href="/pricing/">{pricingPage.navLabel}</a></li>
+          <li><a href="/pricing/">{pricingPage.navLabel}</a></li>{' '}
           <li><a href="/privacy/">{privacy.navLabel}</a></li>
         </ul>
       </nav>

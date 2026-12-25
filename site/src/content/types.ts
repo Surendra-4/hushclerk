@@ -29,6 +29,14 @@ export interface Question {
   question: string;
   /** One to three sentences. */
   answer: string;
+  /** The page of somebody else that a fact in the answer rests on, linked under it. */
+  source?: Source;
+}
+
+export interface Source {
+  /** The title of the page, then whose it is. */
+  text: string;
+  href: string;
 }
 
 export type Currency = 'USD' | 'INR';
@@ -99,13 +107,18 @@ export interface ToolLabels {
   unlockPrompt: string;
 }
 
-/** The copy of a tool page. Its headings are `headings` in shared.ts. */
+/** The copy of a tool page. The headings that are not here are `headings` in shared.ts. */
 export interface ToolPageCopy extends ToolPricing {
   meta: PageMeta;
   /** What the tool does, in eight words at most. */
   headline: string;
-  /** One sentence. */
+  /**
+   * One sentence with the tool's name as its subject, so that it says what the tool is wherever it is
+   * quoted. It stands above the tool, and is short enough to leave the tool on a phone's first screen.
+   */
   support: string;
+  /** Over the steps, naming the job they do: "How to open an .xer file without P6". */
+  stepsHeading: string;
   /** Three or four. */
   steps: readonly Step[];
   /** Phrases, without a closing full stop. */
@@ -114,12 +127,12 @@ export interface ToolPageCopy extends ToolPricing {
   limits: readonly string[];
   /** The situations the tool is for, each a sentence. */
   audience: readonly string[];
-  /** Six to eight. */
+  /** Six to nine, one of them "Is it free?". */
   questions: readonly Question[];
   labels: ToolLabels;
   /**
-   * Pages for neighbouring jobs, linked at the end of the page: the three mail pages point at one
-   * another. A page that names none links to the other tools there.
+   * Pages for neighbouring jobs, linked near the end of the page, above the other tools: the three
+   * mail pages point at one another.
    */
   related?: Section<PageLink>;
 }

@@ -3,6 +3,7 @@
  * long, a fourth sentence in an answer or a stray sales word is easy to add and hard to see.
  */
 import { describe, expect, it } from 'vitest';
+import { toolPages as toolLinks } from '../config/tools';
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
 import { home } from './home';
@@ -26,9 +27,10 @@ import {
 } from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
-import { headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, startFree } from './shared';
+import { headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
 import type { PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
+import { ACCEPT as replaceTakes } from '../tools/replace/files';
 import { plansNotOnSale } from '../ui/licence-words';
 
 const toolPages: Record<string, ToolPageCopy> = {
@@ -66,7 +68,8 @@ const lines = Object.entries({
   // Its `tools` repeat the free and paid parts of the tool pages.
   pricingPage: { ...pricingPage, tools: undefined },
   privacy,
-  shared: { headings, privacyLine, offlineCheck, startFree, planFacts, seePlans, inNewTab },
+  shared: { headings, privacyLine, offlineCheck, seePrivacy, startFree, planFacts, seePlans, inNewTab },
+  links: Object.fromEntries(toolLinks.map(({ path, linkText }) => [path, linkText])),
   pricing: {
     offers: offers.map((offer) => ({
       name: offer.name,
@@ -124,8 +127,15 @@ describe.each(Object.entries(toolPages))('%s', (_name, page) => {
     expect(wordCount(page.headline)).toBeLessThanOrEqual(8);
   });
 
-  it('supports the headline with one sentence', () => {
+  it('supports the headline with one sentence of 170 characters at most, which says what the tool of that name does', () => {
     expect(sentenceCount(page.support)).toBe(1);
+    expect(page.support.length).toBeLessThanOrEqual(170);
+    expect(toolLinks.filter(({ name }) => page.support.startsWith(`${name} `))).toHaveLength(1);
+  });
+
+  it('heads its steps with the job they do, in 50 characters at most', () => {
+    expect(page.stepsHeading).toMatch(/^How to /);
+    expect(page.stepsHeading.length).toBeLessThanOrEqual(50);
   });
 
   it('explains itself in three or four steps of one sentence each', () => {
@@ -134,10 +144,32 @@ describe.each(Object.entries(toolPages))('%s', (_name, page) => {
     expect(page.steps.filter((step) => sentenceCount(step.text) !== 1)).toEqual([]);
   });
 
-  it('answers six to eight questions in one to three sentences each', () => {
-    expect(page.questions.length).toBeGreaterThanOrEqual(6);
-    expect(page.questions.length).toBeLessThanOrEqual(8);
+  // The limit was eight. The ninth is for "Is it free?", which every page answers, and for nothing else.
+  it('says whether it is free, and answers five to eight other questions, in one to three sentences each', () => {
+    const others = page.questions.filter(({ question }) => question !== 'Is it free?');
+    expect(page.questions.length - others.length).toBe(1);
+    expect(others.length).toBeGreaterThanOrEqual(5);
+    expect(others.length).toBeLessThanOrEqual(8);
     expect(page.questions.filter(({ answer }) => sentenceCount(answer) > 3)).toEqual([]);
+  });
+});
+
+describe('links between the tool pages', () => {
+  it('say what the page does in six words at most, and in 32 characters, which a button on a phone holds', () => {
+    expect(toolLinks.filter(({ linkText }) => wordCount(linkText) > 6 || linkText.length > 32)).toEqual([]);
+  });
+
+  it('are worded differently for every page, and so are the headings over the steps', () => {
+    expect(new Set(toolLinks.map(({ linkText }) => linkText)).size).toBe(toolLinks.length);
+    const stepsHeadings = Object.values(toolPages).map(({ stepsHeading }) => stepsHeading);
+    expect(new Set(stepsHeadings).size).toBe(stepsHeadings.length);
+  });
+});
+
+describe('the page of Batch Replace', () => {
+  it('names every kind of file the tool takes', () => {
+    const named = batchReplace.handles.join(' ').match(/\.[a-z]{4}\b/g);
+    expect(named?.toSorted()).toEqual(replaceTakes.toSorted());
   });
 });
 

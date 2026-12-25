@@ -162,6 +162,11 @@
   vertical-align: -0.2em;
 }
 
+.privacy-line a .icon {
+  margin-inline-end: var(--space-1);
+  color: inherit;
+}
+
 /* Once files are in, the heading steps back and the tool takes the page. */
 .hero[data-state='working'] {
   padding-block: var(--space-6) var(--space-10);
@@ -359,6 +364,18 @@
   color: var(--ink-2);
 }
 
+/* It belongs to the answer above it, and stands closer to it than the next question does. */
+.faq details .faq-source {
+  margin-block-start: calc(-1 * var(--space-3));
+  font-size: var(--text-control);
+}
+
+.faq-source .icon {
+  display: inline-block;
+  margin-inline-end: var(--space-1);
+  vertical-align: -0.2em;
+}
+
 /* What is free, and under it what the paid plan adds: two rows, each as tall as what it says. */
 .price-box {
   display: grid;
@@ -492,11 +509,12 @@
   color: var(--ink-2);
 }
 
+/* The tags stand close, so that four of them and the last word share a line in the narrowest of three columns. */
 .tool-card-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-1);
   margin-block-start: var(--space-1);
 }
 
@@ -529,9 +547,9 @@
 }
 
 /*
- * Buttons that lead to other pages, centred and in one row where they fit. Where they do not, four go
- * two by two and five three over two, so that none is left alone on a line. Otherwise they stack and
- * share one width.
+ * Buttons that lead to other pages, centred. Three at the most share one row. Four go two by two, six
+ * three by two where there is room and two by three where there is less, and seven three over two over
+ * two, so that none is left alone on a line. Otherwise they stack and share one width.
  */
 .link-list {
   display: grid;
@@ -545,24 +563,31 @@
   }
 }
 
-@media (40rem <= width < 62rem) {
-  .link-list:has(> :nth-child(4):last-child) {
+@media (width >= 40rem) {
+  .link-list:has(> :nth-child(4)) {
     grid-auto-flow: row;
+  }
+
+  .link-list:has(> :nth-child(4):last-child),
+  .link-list:has(> :nth-child(6):last-child) {
     grid-template-columns: repeat(2, auto);
   }
 }
 
-@media (48rem <= width < 70rem) {
-  .link-list:has(> :nth-child(5)) {
-    grid-auto-flow: row;
+@media (width >= 62rem) {
+  .link-list:has(> :nth-child(6):last-child) {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .link-list:has(> :nth-child(7):last-child) {
     grid-template-columns: repeat(6, auto);
   }
 
-  .link-list:has(> :nth-child(5)) > .btn {
+  .link-list:has(> :nth-child(7):last-child) > .btn {
     grid-column: span 2;
   }
 
-  .link-list:has(> :nth-child(5)) > .btn:nth-child(4) {
+  .link-list:has(> :nth-child(7):last-child) > .btn:is(:nth-child(4), :nth-child(6)) {
     grid-column: 2 / span 2;
   }
 }
@@ -621,9 +646,10 @@
   font-size: var(--text-control);
 }
 
+/* The column of the tools is never narrower than its longest link. */
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(14rem, 1.5fr) repeat(2, minmax(9rem, 1fr));
+  grid-template-columns: minmax(12rem, 1.5fr) minmax(max-content, 1fr) minmax(6rem, 1fr);
   gap: var(--space-10);
 }
 
@@ -644,7 +670,13 @@
 
 .footer-links {
   display: grid;
-  gap: var(--space-2);
+}
+
+/* The space between the links is part of them, so that a finger finds the right one. */
+.footer-links a {
+  display: block;
+  inline-size: fit-content;
+  padding-block: var(--space-1);
 }
 
 .site-footer a:not(.brand) {
@@ -664,9 +696,17 @@
   font-size: var(--text-sm);
 }
 
+/* The last line of a page, right above the footer. */
+.page-date {
+  padding: 0 var(--gutter) var(--space-6);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 @media (width < 44rem) {
   .footer-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .footer-about {
@@ -712,6 +752,10 @@
 
 .link-list[data-space='above'] {
   margin-block-start: var(--space-10);
+}
+
+.tool-card-foot .filetype {
+  font-size: 0.75rem;
 }
 
 .tool-card-link {

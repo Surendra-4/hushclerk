@@ -2,16 +2,21 @@
 import '../styles/pricing.css';
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
+import PageDate from '../components/PageDate.astro';
 import CurrencySwitch from '../components/pricing/CurrencySwitch.astro';
 import { FreeLine } from '../components/pricing/free-line';
 import PlanCards from '../components/pricing/PlanCards.astro';
 import ToolRows from '../components/pricing/ToolRows.astro';
+import StructuredData from '../components/StructuredData.astro';
 import { checkoutUrl } from '../config/checkout';
 import { offers } from '../content/pricing';
 import { pricingPage } from '../content/pricing-page';
+import { planData } from '../content/structured-data';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { LicencePanel } from '../ui/licence-panel';
 import { plansOnSale } from '../ui/plans-on-sale';
+
+const plan = planData();
 ---
 
 <BaseLayout title={pricingPage.meta.title} description={pricingPage.meta.description}>
@@ -74,4 +79,7 @@ import { plansOnSale } from '../ui/plans-on-sale';
       <Faq questions={pricingPage.questions.items} />
     </div>
   </section>
+
+  <PageDate />
+  {plan !== undefined && <StructuredData data={plan} />}
 </BaseLayout>

@@ -3,7 +3,9 @@ import sitemap from '@astrojs/sitemap';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import { checkCheckout } from './src/config/checkout-check';
+import { checkSiteVerification } from './src/config/site-verification';
 import { offers } from './src/content/pricing';
+import { updatedOn } from './src/content/updated';
 
 /**
  * Stops a build with settings the site cannot stand behind before anything is written. A build that
@@ -14,14 +16,22 @@ const settingsCheck: AstroIntegration = {
   hooks: {
     'astro:config:setup': ({ command, updateConfig }) => {
       if (command !== 'build') return;
-      const { ALLOW_PROVISIONAL_PRICES_ON_SALE } = process.env;
+      const { ALLOW_PROVISIONAL_PRICES_ON_SALE, SITE_URL, VERCEL } = process.env;
+      // Vercel sets VERCEL in its own builds. What is built there goes on the web, where the placeholder
+      // below would tell search engines that every page is a copy of one on a site that does not exist.
+      if (VERCEL && !SITE_URL) {
+        throw new Error('SITE_URL is not set. Set it to the public address of the site, such as https://hushclerk.example.');
+      }
       updateConfig({
         vite: {
           plugins: [
             {
               name: 'settings-check',
               // `env` holds every PUBLIC_ setting, from the environment and from .env files, as the pages get them.
-              configResolved: ({ env }) => checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers),
+              configResolved: ({ env }) => {
+                checkSiteVerification(env);
+                checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers);
+              },
             },
           ],
         },
@@ -45,7 +55,12 @@ export default defineConfig({
   site: process.env.SITE_URL || 'https://hushclerk.example',
   output: 'static',
   trailingSlash: 'always',
-  integrations: [settingsCheck, preact(), sitemap(), devGallery],
+  integrations: [
+    settingsCheck,
+    preact(),
+    sitemap({ serialize: (page) => ({ ...page, lastmod: updatedOn(new URL(page.url).pathname) }) }),
+    devGallery,
+  ],
   devToolbar: { enabled: false },
   // The default highlighter, Shiki, colours code with inline styles, which the policy below refuses.
   markdown: { syntaxHighlight: false },

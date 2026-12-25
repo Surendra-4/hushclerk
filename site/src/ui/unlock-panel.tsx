@@ -2,16 +2,15 @@ import { entitles } from '@odt/license';
 import type { ProductId } from '@odt/license';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { checkoutUrl } from '../config/checkout';
-import { currencies, offers, provisionalNote, startingPriceIsProvisional } from '../content/pricing';
+import { offers, provisionalNote, startingPriceIsProvisional } from '../content/pricing';
 import { inNewTab, seePlans } from '../content/shared';
-import type { Currency } from '../content/types';
 import { Button } from './button';
 import { bringIntoView } from './into-view';
 import { openLicenceDialog } from './licence-dialog';
 import { useStoredLicence } from './licence-store';
 import type { StoredLicence } from './licence-store';
 import { licenceSentence, licencesUnavailable, otherToolSentence, plansNotOnSale } from './licence-words';
-import { plansOnSale } from './plans-on-sale';
+import { perCurrency, plansOnSale } from './plans-on-sale';
 import type { OnSale } from './plans-on-sale';
 import { StartingPrice } from './starting-price';
 import './kit.css';
@@ -77,16 +76,6 @@ function Actions({ buying, keys, free }: ActionsProps) {
       {buying && freePart}
     </div>
   );
-}
-
-/**
- * Something that is said for each currency: once where the two agree, and where they differ a part
- * for each, of which the page shows the visitor's.
- */
-function perCurrency(of: OnSale): { currency: Currency | undefined; value: boolean }[] {
-  return of.USD === of.INR
-    ? [{ currency: undefined, value: of.USD }]
-    : currencies.map((currency) => ({ currency, value: of[currency] }));
 }
 
 /** The unlock panel as a picture of the stored licence and of what is on sale. UnlockPanel supplies both. */

@@ -10,15 +10,17 @@ interface Props {
   description: string;
   /** The tool whose colour the page takes. Pages about the whole site leave it out. */
   tool?: ProductId;
+  /** Keeps the page out of search results. */
+  noindex?: boolean;
 }
 
-const { title, description, tool } = Astro.props;
+const { title, description, tool, noindex } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title={title} description={description} />
+    <BaseHead title={title} description={description} noindex={noindex} />
   </head>
   <body data-tool={tool}>
     <a class="skip-link" href="#main">Skip to content</a>

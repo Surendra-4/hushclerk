@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { offers } from '../content/pricing';
-import { plansOnSale } from './plans-on-sale';
+import { perCurrency, plansOnSale } from './plans-on-sale';
 
 describe('plansOnSale', () => {
   it('sells nothing while no plan has an address to buy it at', () => {
@@ -19,5 +19,15 @@ describe('plansOnSale', () => {
       USD: true,
       INR: true,
     });
+  });
+});
+
+describe('perCurrency', () => {
+  it('says a thing once where it holds for both currencies, and for each where it does not', () => {
+    expect(perCurrency({ USD: false, INR: false })).toEqual([{ currency: undefined, value: false }]);
+    expect(perCurrency({ USD: true, INR: false })).toEqual([
+      { currency: 'USD', value: true },
+      { currency: 'INR', value: false },
+    ]);
   });
 });

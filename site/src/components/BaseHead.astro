@@ -2,15 +2,24 @@
 import { createHash } from 'node:crypto';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
 import { currencyScript } from '../config/currency';
-import { site } from '../config/site';
+import { pictureSize, sharingPicture } from '../config/sharing-picture';
+import { absoluteUrl, site } from '../config/site';
+import { siteVerification } from '../config/site-verification';
+import { pageCopy } from '../content/page-copy';
 
 interface Props {
   title: string;
   description: string;
+  /** Keeps the page out of search results. For the page that answers an unknown address. */
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
-const canonical = new URL(Astro.url.pathname, site.url).href;
+const { title, description, noindex = false } = Astro.props;
+const { pathname } = Astro.url;
+const canonical = absoluteUrl(pathname);
+/** What the page's sharing picture shows. The page for an unknown address has no picture. */
+const pictured = pageCopy[pathname]?.headline;
+const verification = siteVerification(pathname);
 
 // This script has to run here, before the first paint, so Astro is not asked to bundle it, and does not
 // add its hash to the page's policy by itself. In the page the policy is a meta tag below the script,
@@ -25,12 +34,30 @@ Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(markCurrency).
 <script is:inline set:html={markCurrency} />
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical} />
+{noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+{verification !== undefined && <meta name="google-site-verification" content={verification} />}
+{/* The prices once more, for assistants that read files and not pages. No browser fetches it. */}
+{pathname === '/pricing/' && <link rel="alternate" type="text/markdown" href="/pricing.md" />}
+{/* Google shows no SVG beside a search result. A browser that can draw one takes the SVG. */}
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
 <meta name="theme-color" content="#ffffff" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content={site.name} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:url" content={canonical} />
+{!noindex && <meta property="og:url" content={canonical} />}
+{/* For whoever is sent a link to the page. The page itself never asks for the picture. */}
+{
+  pictured !== undefined && (
+    <>
+      <meta property="og:image" content={absoluteUrl(sharingPicture(pathname))} />
+      <meta property="og:image:width" content={String(pictureSize.width)} />
+      <meta property="og:image:height" content={String(pictureSize.height)} />
+      <meta property="og:image:alt" content={pictured} />
+      <meta name="twitter:card" content="summary_large_image" />
+    </>
+  )
+}

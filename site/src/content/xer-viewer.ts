@@ -3,13 +3,14 @@ import type { ToolPageCopy } from './types';
 /** Copy for /xer-viewer/. */
 export const xerViewer: ToolPageCopy = {
   meta: {
-    title: 'XER viewer: open a Primavera P6 schedule without P6',
+    title: 'XER viewer: open Primavera P6 files free, without P6',
     description:
-      'Open an .xer file in your browser: activities by WBS, a Gantt chart, dates, durations and float. No P6 licence, nothing to install, and no upload.',
+      'Open an .xer file in your browser: activities by WBS, a Gantt chart, dates, durations and float. No P6 licence and no upload. Viewing is free.',
   },
-  headline: 'Read a P6 schedule without a P6 licence',
+  headline: 'Open an .xer file without Primavera P6',
   support:
-    'Open the .xer file you were sent and see the activities under their WBS, a Gantt chart, and the dates, duration and float of every activity.',
+    'Schedule Viewer opens an .xer file in your browser, with no P6 licence, and shows every activity under its WBS, with its dates, duration and float, beside a Gantt chart.',
+  stepsHeading: 'How to open an .xer file without P6',
   steps: [
     {
       title: 'Open the .xer file',
@@ -29,6 +30,8 @@ export const xerViewer: ToolPageCopy = {
     'The activity table, grouped by WBS',
     'A Gantt chart of the schedule',
     'Start and finish dates, durations and float for every activity',
+    'Activities found by ID or name, or listed by status',
+    'Files that hold several projects, one shown at a time',
     'With a paid plan: export to Excel or PDF, the critical path, and a comparison of two versions',
   ],
   limits: [
@@ -48,7 +51,12 @@ export const xerViewer: ToolPageCopy = {
     {
       question: 'Do I need Primavera P6?',
       answer:
-        'No. The tool reads the .xer file itself, in your browser, so you need neither P6 nor a P6 licence.',
+        'No. The tool reads the .xer file itself, in your browser, so you need neither P6 nor a P6 licence. It works the same on Windows, a Mac or a Chromebook.',
+    },
+    {
+      question: 'Is it free?',
+      answer:
+        'Viewing is free: the activity table, the Gantt chart, and the dates, durations and float of every activity. Export to Excel or PDF, the critical path and the comparison of two versions need a paid plan.',
     },
     {
       question: 'Is the schedule uploaded?',
@@ -71,13 +79,14 @@ export const xerViewer: ToolPageCopy = {
         'With a paid plan, yes, by the definition of critical that the project itself uses in P6. The free view already shows the float of every activity.',
     },
     {
-      question: 'Can I export or print the schedule?',
-      answer: 'With a paid plan you can export it to Excel or to PDF. Viewing on screen is free.',
+      question: 'Can I convert an .xer file to Excel or PDF?',
+      answer:
+        'Yes, with a paid plan. The Excel workbook holds the activities, the relationships and the WBS, each on its own sheet, and the PDF holds the table and the Gantt chart on A4 or A3 pages. Viewing on screen is free.',
     },
     {
-      question: 'How does the comparison of two versions work?',
+      question: 'How do I compare two .xer files?',
       answer:
-        'Open two exports of the same schedule, such as last month’s and this month’s. Activities are matched by their Activity ID, and the tool shows what changed between the two.',
+        'Open one version of the schedule, then add the other. Activities are matched by their Activity ID, and the tool says how far the finish moved, which activities slipped, and how many were added or deleted. The comparison needs a paid plan.',
     },
     {
       question: 'Can I edit the schedule?',

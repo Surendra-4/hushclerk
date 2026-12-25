@@ -211,6 +211,14 @@
   padding: var(--space-3) var(--space-6);
 }
 
+/* The name of the tool, over the links to its other pages where it has them. */
+.tool-row > div {
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+  padding-inline-end: 0;
+}
+
 .tool-row > p {
   color: var(--ink-2);
   font-size: var(--text-control);
@@ -223,6 +231,8 @@
 }
 
 .tool-row-link {
+  display: flex;
+  align-items: center;
   gap: var(--space-3);
   color: var(--ink);
   font-size: var(--text-md);
@@ -247,7 +257,7 @@
   outline-offset: -2px;
 }
 
-.tool-row:last-child > .tool-row-link::after {
+.tool-row:last-child .tool-row-link::after {
   border-end-start-radius: calc(var(--r-lg) - 1px);
   border-end-end-radius: calc(var(--r-lg) - 1px);
 }
@@ -269,6 +279,43 @@
 .tool-row:hover .tool-row-link > .icon {
   color: inherit;
   translate: 2px 0;
+}
+
+/* Under the name they stand where it begins, and over the link that covers the row: tall enough for a finger to find. */
+.tool-row-also {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  padding-inline-start: calc(2rem + var(--space-3));
+  font-size: var(--text-sm);
+}
+
+.tool-row-also a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-block-size: 2rem;
+}
+
+/*
+ * Beside the text of the other columns, the name and these links take the height of its two lines, and
+ * the tile stands at the middle of both, so that the row is as tall as one whose text runs to two lines.
+ * The links keep their full height: it reaches a little into the name's line and into the padding.
+ */
+@media (width >= 54rem) {
+  .tool-row-link:has(+ .tool-row-also) {
+    line-height: 1.45;
+  }
+
+  .tool-row-link:has(+ .tool-row-also) > .tile {
+    margin-block: calc(-1 * var(--space-2));
+    translate: 0 calc(0.725 * var(--text-sm));
+  }
+
+  .tool-row-also {
+    margin-block: calc((1.45 * var(--text-sm) - 2rem) / 2);
+  }
 }
 
 /* Side by side the headings at the top name the parts, and these are for screen readers alone. */
@@ -364,7 +411,7 @@
     border-block-start: 0;
   }
 
-  .tool-row:first-child > .tool-row-link::after {
+  .tool-row:first-child .tool-row-link::after {
     border-start-start-radius: calc(var(--r-lg) - 1px);
     border-start-end-radius: calc(var(--r-lg) - 1px);
   }
@@ -376,6 +423,10 @@
   .tool-row > p {
     display: block;
     margin-block-start: var(--space-1);
+  }
+
+  .tool-row-also {
+    padding-inline-start: 0;
   }
 
   .tool-row-link .tile {

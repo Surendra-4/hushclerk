@@ -1,0 +1,1 @@
+Where the host can tell, the X-Country header sent with this file names the country it was asked for from. The pages read that header to show prices in rupees or in US dollars.

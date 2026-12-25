@@ -14,6 +14,8 @@ interface PricingPageCopy extends PricingCopy {
   plansHeading: string;
   /** The line under the plans, and the link to the tools that ends it. */
   free: { text: string; link: string };
+  /** Over the two parts, where they stand beside each other. */
+  columnHeads: { free: string; paid: string };
   /** What stands before each part where the two are stacked, on a phone, and what is read out everywhere. */
   partLabels: { free: string; paid: string };
 }
@@ -44,6 +46,7 @@ export const pricingPage: PricingPageCopy = {
   },
   toolsHeading: 'What is free, and what a plan adds',
   tools,
+  columnHeads: { free: 'Free', paid: 'With a paid plan' },
   partLabels: { free: 'Free', paid: 'Paid' },
   licensing: {
     heading: 'How a licence key works',

@@ -1,3 +1,5 @@
+import { MAX_RULES } from '../tools/replace/rules';
+import { formatCount } from '../ui/format-count';
 import { freeFileLimit } from './pricing';
 import { privacyLine } from './shared';
 import type { ToolPageCopy } from './types';
@@ -7,11 +9,12 @@ export const batchReplace: ToolPageCopy = {
   meta: {
     title: 'Find and replace in multiple Word, Excel & PowerPoint files',
     description:
-      'Change many phrases across hundreds of .docx, .pptx and .xlsx files at once. Preview every match before anything changes. Your files are never uploaded.',
+      `Find and replace text in multiple Word documents, Excel workbooks and PowerPoint decks at once. Preview every match. Free for up to ${freeFileLimit} files, no upload.`,
   },
-  headline: 'Find and replace in every file at once',
+  headline: 'Find and replace across Word, Excel and PowerPoint',
   support:
-    'One list of changes is applied across all your Word, PowerPoint and Excel files, and you see every match before anything is changed.',
+    'Batch Replace applies one list of changes to multiple Word, PowerPoint and Excel documents in your browser, and shows you every match before anything is changed.',
+  stepsHeading: 'How to find and replace in multiple files',
   steps: [
     {
       title: 'Add your files',
@@ -19,7 +22,7 @@ export const batchReplace: ToolPageCopy = {
     },
     {
       title: 'List the changes',
-      text: 'Type each phrase and what should replace it, such as FY 2025-26 to FY 2026-27, or Acme Pvt Ltd to Nova Technologies.',
+      text: 'Type each phrase and what should replace it, or paste two columns from Excel, with changes such as FY 2025-26 to FY 2026-27 or Acme Pvt Ltd to Nova Technologies.',
     },
     {
       title: 'Check the preview',
@@ -31,7 +34,10 @@ export const batchReplace: ToolPageCopy = {
     },
   ],
   handles: [
-    'Word, PowerPoint and Excel files in the current formats: .docx, .pptx, .xlsx and their macro-enabled and template versions',
+    `A list of up to ${formatCount(MAX_RULES)} changes, typed in or pasted as two columns from Excel`,
+    'Word files: .docx, .docm, .dotx and .dotm',
+    'PowerPoint files: .pptx, .pptm, .ppsx, .ppsm, .potx and .potm',
+    'Excel files: .xlsx, .xlsm, .xltx and .xltm',
     'In Word: body text, tables, headers, footers, footnotes, endnotes, comments and text boxes',
     'In PowerPoint: slides, speaker notes, comments, slide masters and layouts',
     'In Excel: cell text, comments, text boxes and sheet page headers',
@@ -56,6 +62,21 @@ export const batchReplace: ToolPageCopy = {
   ],
   questions: [
     {
+      question: 'Can Word replace text in several documents at once?',
+      answer:
+        `Not by itself. Find and Replace in Word works on the document you have open, so a folder of 130 documents means doing the same job 130 times, or writing a macro. Here one list of changes goes through all of them in one job, which needs a paid plan when more than ${freeFileLimit} files change.`,
+    },
+    {
+      question: 'Can I use a list of changes from Excel?',
+      answer:
+        `Yes. Put what to find in one column and what to replace it with in the next, copy both columns and paste them into a Find field. A list can hold up to ${formatCount(MAX_RULES)} changes.`,
+    },
+    {
+      question: 'Is it free?',
+      answer:
+        `A job that changes up to ${freeFileLimit} files is free, with the full preview and the report. Changing more files than that in one job needs a paid plan.`,
+    },
+    {
       question: 'Are my files uploaded anywhere?',
       answer:
         'No. Your browser opens and changes the files on your own computer, and nothing is sent to a server. To check, load this page, switch off your internet connection and run the job, which still works.',
@@ -71,11 +92,6 @@ export const batchReplace: ToolPageCopy = {
         'Nothing. The tool reads them and gives you updated copies in a ZIP, so the originals on your disk stay exactly as they were.',
     },
     {
-      question: 'How do I know it found every match?',
-      answer:
-        'Word often stores one phrase in several pieces, for example when half of a name is bold or a spelling mark sits inside it. The tool reads those pieces as one phrase, so the match is found. The preview then lists every match in every file, so you can see for yourself before anything changes.',
-    },
-    {
       question: 'Is the search case-sensitive?',
       answer:
         'Not unless you ask for it. By default acme also finds Acme and ACME, and a match written in capitals is replaced in capitals, so ACME PVT LTD becomes NOVA TECHNOLOGIES. Straight and curly quotes are treated alike, and so are ordinary and non-breaking spaces.',
@@ -84,11 +100,6 @@ export const batchReplace: ToolPageCopy = {
       question: 'Can it change part of a longer word by mistake?',
       answer:
         'You can limit any phrase to whole words, so that replacing Sun leaves Sunday alone. The preview also shows each match inside its sentence, where a wrong one is plain to see and can be switched off.',
-    },
-    {
-      question: 'Does it work with old .doc, .xls and .ppt files?',
-      answer:
-        'No. It works with the current formats: .docx, .pptx and .xlsx. An old-format file is left out and named in the report, with a note to save it in the current format and add it again.',
     },
     {
       question: 'Does it change Excel formulas or sheet names?',

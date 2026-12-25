@@ -29,20 +29,61 @@ function headersFile(): Record<string, Header[]> {
 
 interface VercelConfig {
   trailingSlash: boolean;
-  headers: { source: string; headers: { key: string; value: string }[] }[];
+  headers: { source: string; has?: unknown; headers: { key: string; value: string }[] }[];
 }
 
 const vercel = JSON.parse(read('vercel.json')) as VercelConfig;
 
+/** The file whose headers name the country it was asked for from. Of these hosts only Vercel can say that. */
+const COUNTRY_FILE = '/country.txt';
+
 describe('the settings of the hosts', () => {
   it('send the same headers with every path, on Vercel as on the hosts that read _headers', () => {
     const { '/*': everywhere = [], ...elsewhere } = headersFile();
-    expect(elsewhere).toEqual({});
     expect(everywhere).not.toEqual([]);
 
-    expect(vercel.headers.map(({ source }) => source)).toEqual(['/(.*)']);
-    const onVercel = vercel.headers.flatMap(({ headers }) => headers.map(({ key, value }): Header => [key, value]));
-    expect(inOrder(onVercel)).toEqual(inOrder(everywhere));
+    const shared = vercel.headers.filter(({ source }) => source !== COUNTRY_FILE);
+    // No condition of any kind, "has" or "missing": these headers go out with every answer.
+    expect(shared.map((rule) => Object.keys(rule).toSorted())).toEqual(shared.map(() => ['headers', 'source']));
+    const onVercel = shared.map(({ source, headers }): [string, Header[]] => [
+      source === '/(.*)' ? '/*' : source,
+      inOrder(headers.map(({ key, value }): Header => [key, value])),
+    ]);
+    expect(onVercel).toEqual([
+      ['/*', inOrder(everywhere)],
+      ...Object.entries(elsewhere).map(([path, headers]) => [path, inOrder(headers)]),
+    ]);
+  });
+
+  it('add to a single file its type, in UTF-8, and keep the second copy of the prices out of search results', () => {
+    const { '/*': _everywhere, ...elsewhere } = headersFile();
+    expect(elsewhere).toEqual({
+      '/llms.txt': [['Content-Type', 'text/plain; charset=utf-8']],
+      '/pricing.md': [
+        ['Content-Type', 'text/markdown; charset=utf-8'],
+        ['X-Robots-Tag', 'noindex'],
+      ],
+    });
+  });
+
+  it('name the country of whoever asks for country.txt, on Vercel alone and with that file alone', () => {
+    expect(vercel.headers.filter(({ source }) => source === COUNTRY_FILE)).toEqual([
+      {
+        source: COUNTRY_FILE,
+        headers: [
+          { key: 'Cache-Control', value: 'no-store' },
+          { key: 'X-Robots-Tag', value: 'noindex' },
+        ],
+      },
+      {
+        source: COUNTRY_FILE,
+        // Vercel puts what the pattern names in place of ":country".
+        has: [{ type: 'header', key: 'x-vercel-ip-country', value: '(?<country>[A-Z]{2})' }],
+        headers: [{ key: 'X-Country', value: ':country' }],
+      },
+    ]);
+    expect(Object.keys(headersFile())).not.toContain(COUNTRY_FILE);
+    expect(read(`public${COUNTRY_FILE}`)).toMatch(/^.+\n$/);
   });
 
   it('end addresses with a slash, as the site itself does', () => {

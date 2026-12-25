@@ -1,0 +1,10 @@
+---
+interface Props {
+  /** What the page says about itself, in the terms of schema.org. */
+  data: object;
+}
+
+const { data } = Astro.props;
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(data)} />

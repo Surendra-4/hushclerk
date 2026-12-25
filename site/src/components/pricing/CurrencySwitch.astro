@@ -7,7 +7,7 @@ import { currencies, currencyWords } from '../../content/pricing';
 
 <p class="currency-line">
   <span role="status">
-    {currencies.map((currency) => <span data-currency={currency}>{currencyWords[currency].shown}</span>)}
+    {currencies.map((currency) => <span data-currency={currency}>{currencyWords[currency].shown} </span>)}
   </span>
   <button class="currency-button" type="button" data-currency-switch>
     {

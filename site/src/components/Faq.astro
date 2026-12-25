@@ -1,4 +1,5 @@
 ---
+import { inNewTab } from '../content/shared';
 import type { Question } from '../content/types';
 import Icon from './Icon.astro';
 
@@ -8,7 +9,8 @@ interface Props {
 
 const { questions } = Astro.props;
 
-// The same questions as structured data, so a search engine can show them under the result.
+// The same questions as structured data, for machines that read the page. It changes nothing in Google's
+// results, which stopped showing questions in May 2026.
 const structured = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
@@ -22,13 +24,19 @@ const structured = {
 
 <div class="faq">
   {
-    questions.map(({ question, answer }) => (
+    questions.map(({ question, answer, source }) => (
       <details>
         <summary>
           {question}
           <Icon name="chevron-down" />
         </summary>
         <p>{answer}</p>
+        {source !== undefined && (
+          <p class="faq-source">
+            {/* In a new tab: files opened in the tool on this page live in this one. */}
+            Source: <a href={source.href} target="_blank" rel="noopener noreferrer"><Icon name="external" size={16} />{source.text}<span class="sr-only"> {inNewTab}</span></a>
+          </p>
+        )}
       </details>
     ))
   }

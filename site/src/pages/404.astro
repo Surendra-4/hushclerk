@@ -1,10 +1,14 @@
 ---
 import PageLinks from '../components/PageLinks.astro';
-import { tools } from '../config/tools';
+import { toolPages } from '../config/tools';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="Page not found" description="This page does not exist. Choose one of the tools instead.">
+<BaseLayout
+  title="Page not found"
+  description="This page does not exist. Choose one of the tools instead."
+  noindex
+>
   <section class="hero">
     <div class="container">
       <h1>This page does not exist</h1>
@@ -14,7 +18,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   <section class="section" data-flush>
     <div class="container">
-      <PageLinks links={tools.map(({ path, name }) => ({ path, text: name }))} />
+      <PageLinks links={toolPages.map(({ path, linkText }) => ({ path, text: linkText }))} />
     </div>
   </section>
 </BaseLayout>
