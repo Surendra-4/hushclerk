@@ -15,8 +15,9 @@ database.
 One paid plan covers all five tools. It is sold in three lengths, 7 days, one month and one year, each
 a single payment that does not renew. When a plan ends, the tools go back to their free part.
 
-`PRODUCT.md` says who the product is for and what it promises. `DESIGN.md` records the design
-system as built.
+`PRODUCT.md` says who the product is for and what it promises. `DESIGN.md` is the short form of the
+design system as built: its colours, type sizes and rules. The full record, section by section, is
+in `.impeccable/design-full.md`.
 
 ## Layout
 
