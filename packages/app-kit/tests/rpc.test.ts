@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { AppKitError, expose, transfer, wrap } from '../src/index';
+import { AppKitError, expose, neverStarted, transfer, wrap } from '../src/index';
 import { fakeWorker } from './fake-worker';
 
 class EngineError extends Error {
@@ -197,6 +197,19 @@ describe('worker RPC', () => {
     });
     await expect(remote.forever()).rejects.toMatchObject({ code: 'worker-crashed' });
     expect(isTerminated()).toBe(true);
+  });
+
+  it('tells a worker whose script did not arrive from one that died at its work', async () => {
+    const [missing, dying] = [start({ forever }), start({ forever })];
+    const [first, second] = [missing.remote.forever(), dying.remote.forever()];
+    missing.failToLoad();
+    dying.crash('Uncaught RangeError: Array buffer allocation failed');
+
+    const [notArrived, died]: unknown[] = await Promise.all([first, second].map((call) => call.catch((reason: unknown) => reason)));
+    expect(notArrived).toMatchObject({ code: 'worker-crashed' });
+    expect(neverStarted(notArrived)).toBe(true);
+    expect(neverStarted(died)).toBe(false);
+    expect(neverStarted(new Error('something else'))).toBe(false);
   });
 
   it('can be returned from an async function without being taken for a promise', async () => {

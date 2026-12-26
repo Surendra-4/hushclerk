@@ -1,6 +1,6 @@
-import { errorCode } from '@odt/app-kit';
+import { errorCode, neverStarted } from '@odt/app-kit';
 import { hasEnding } from '../../ui/file-type';
-import { unreadable } from '../../ui/problem';
+import { emptyFile, NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 
 /** The size Access itself stops at. */
@@ -28,6 +28,8 @@ function notAccess(fileName: string): Problem {
 /** Why the database in `file` did not open, and what to do about it. `error` is what the worker's `open` rejected with. */
 export function openProblem(error: unknown, file: { name: string; size: number }): Problem {
   const { name } = file;
+  if (neverStarted(error)) return NOT_STARTED;
+  if (file.size === 0) return emptyFile(name);
   switch (errorCode(error)) {
     case 'not-access':
       return notAccess(name);

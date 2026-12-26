@@ -267,6 +267,9 @@ export const filtering = computed(
   () => search.value.trim() !== '' || statuses.value.length > 0 || criticalOnly.value,
 );
 
+/** Whether the rows on show are those a filter has left. It follows `filtering`, which is what was asked for, once they have come. */
+export const filtered = signal(false);
+
 export function attachView(handle: ViewHandle | null): void {
   viewHandle = handle;
 }
@@ -300,6 +303,7 @@ function applyUpdate(update: ViewUpdate): void {
   rowCache.reset(update.rowCount, update.from, update.rows);
   batch(() => {
     view.value = { viewId: update.viewId, rowCount: update.rowCount, matchCount: update.matchCount };
+    filtered.value = filtering.peek();
     selectedRow.value = update.keptRow < 0 ? null : update.keptRow;
     rowsArrived.value++;
   });
@@ -331,6 +335,7 @@ function resetWorkspace(): void {
   search.value = '';
   statuses.value = [];
   criticalOnly.value = false;
+  filtered.value = false;
   selectedRow.value = null;
   chain.value = null;
   comparison.value = { kind: 'none' };
@@ -385,7 +390,7 @@ async function openFile(file: File, options: OpenOptions): Promise<void> {
   } catch (error) {
     noteIfLost(error);
     if (turn !== openTurn) return;
-    showFailure({ problem: openProblem(error, file.name), attempt: { file, options } });
+    showFailure({ problem: openProblem(error, file), attempt: { file, options } });
   }
 }
 
@@ -586,7 +591,7 @@ export async function compareFiles(files: readonly OfferedFile[], unreadablePath
     noteIfLost(error);
     if (turn !== compareTurn) return;
     // Stopped by another file or project that is about to be on show: nothing went wrong with this one.
-    comparison.value = errorCode(error) === 'stopped' ? { kind: 'none' } : { kind: 'none', failure: compareProblem(error, file.name) };
+    comparison.value = errorCode(error) === 'stopped' ? { kind: 'none' } : { kind: 'none', failure: compareProblem(error, file) };
   }
 }
 

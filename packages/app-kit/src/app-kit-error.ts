@@ -20,3 +20,9 @@ export function errorCode(error: unknown): string | undefined {
   const code: unknown = error instanceof Error ? Reflect.get(error, 'code') : undefined;
   return typeof code === 'string' ? code : undefined;
 }
+
+/** The cause of a 'worker-crashed' whose worker never ran, because its script did not arrive. */
+export const NEVER_STARTED = 'never-started';
+
+/** Whether a call failed because the worker's script did not arrive, as against a worker that died at its work. */
+export const neverStarted = (error: unknown): boolean => error instanceof AppKitError && error.cause === NEVER_STARTED;

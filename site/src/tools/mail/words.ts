@@ -2,7 +2,7 @@ import { formatBytes } from '@odt/app-kit';
 import type { MailAddress } from '@odt/mail/model';
 import { hasEnding } from '../../ui/file-type';
 import { counted, formatCount } from '../../ui/format-count';
-import { unreadable } from '../../ui/problem';
+import { emptyFile, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import type { Sample } from '../../ui/sample';
 import type { MailKind, OpenStep } from './engine/open-files';
@@ -76,10 +76,7 @@ export function openProblem(kind: MailKind, code: string | undefined, name: stri
         advice: 'Add Outlook .msg files or .eml files, or the folder that holds them.',
       };
     case 'empty':
-      return {
-        message: `${name} is empty.`,
-        advice: 'There is nothing in it to read. If it was downloaded or copied, check that the copy finished.',
-      };
+      return emptyFile(name);
     case 'damaged':
       return {
         message: `${name} is cut short or damaged.`,

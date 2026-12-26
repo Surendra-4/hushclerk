@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { unreadable } from './problem';
+import { emptyFile, unreadable } from './problem';
 
 describe('unreadable', () => {
   it('names the file and says how to go on', () => {
@@ -14,5 +14,14 @@ describe('unreadable', () => {
     expect(unreadable(['a.docx', 'b.docx', 'c.docx']).message).toBe(
       'a.docx and 2 more could not be read from your computer.',
     );
+  });
+});
+
+describe('emptyFile', () => {
+  it('names the file and says what may have become of it', () => {
+    expect(emptyFile('plan.xer')).toEqual({
+      message: 'plan.xer is empty.',
+      advice: 'There is nothing in it to read. If it was downloaded or copied, check that the copy finished.',
+    });
   });
 });

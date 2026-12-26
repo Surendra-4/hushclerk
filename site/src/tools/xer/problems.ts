@@ -1,6 +1,6 @@
-import { errorCode } from '@odt/app-kit';
+import { errorCode, neverStarted } from '@odt/app-kit';
 import { hasEnding } from '../../ui/file-type';
-import { unreadable } from '../../ui/problem';
+import { emptyFile, NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 
 /** Why a schedule did not open. */
@@ -29,7 +29,9 @@ function notXer(fileName: string): Problem {
 }
 
 /** Why the schedule in a file did not open, and what to do about it. `error` is what the worker's `open` rejected with. */
-export function openProblem(error: unknown, fileName: string): OpenProblem {
+export function openProblem(error: unknown, { name: fileName, size }: { name: string; size: number }): OpenProblem {
+  if (neverStarted(error)) return NOT_STARTED;
+  if (size === 0) return emptyFile(fileName);
   switch (errorCode(error)) {
     case 'not-xer':
       return notXer(fileName);
@@ -68,14 +70,14 @@ export function openProblem(error: unknown, fileName: string): OpenProblem {
  * Why the other version of a schedule could not be compared. A file that is cut off is turned
  * away here: read in part, the activities it lost would be counted as deleted.
  */
-export function compareProblem(error: unknown, fileName: string): Problem {
+export function compareProblem(error: unknown, file: { name: string; size: number }): Problem {
   if (errorCode(error) === 'truncated') {
     return {
-      message: `${fileName} is cut off before its end.`,
+      message: `${file.name} is cut off before its end.`,
       advice: 'A download or an attachment that did not finish looks like this. Ask for the file again.',
     };
   }
-  return openProblem(error, fileName);
+  return openProblem(error, file);
 }
 
 /** For a worker that died while a schedule was open, taking the schedule with it. */

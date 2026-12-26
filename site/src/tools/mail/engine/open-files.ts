@@ -72,7 +72,8 @@ async function openEach(
     } catch (error) {
       const code = errorCode(error);
       if (code === undefined || code === 'stopped') throw error;
-      skipped.push({ path, code });
+      // An empty archive is no archive, which is true and no help.
+      skipped.push({ path, code: file.size === 0 ? 'empty' : code });
     }
     if (!wanted()) throw stopped();
   }

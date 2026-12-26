@@ -78,7 +78,7 @@
  * `formatBytes(file.size)` writes sizes for display.
  */
 
-export { AppKitError, errorCode } from './app-kit-error';
+export { AppKitError, errorCode, neverStarted } from './app-kit-error';
 export type { AppKitErrorCode } from './app-kit-error';
 export { mapConcurrent, workerCount } from './concurrency';
 export type { ConcurrencyOptions } from './concurrency';

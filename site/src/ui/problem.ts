@@ -23,7 +23,19 @@ export function unreadable(paths: readonly string[]): Problem {
   };
 }
 
-/** For a tool whose worker did not load. */
+/** For a file with nothing in it, whatever its name says it is: most often one whose download or copy never finished. */
+export const emptyFile = (name: string): Problem => ({
+  message: `${name} is empty.`,
+  advice: 'There is nothing in it to read. If it was downloaded or copied, check that the copy finished.',
+});
+
+/** For a browser that runs no scripts, which every tool is made of. */
+export const NO_SCRIPTS: Problem = {
+  message: 'This tool needs JavaScript, which is switched off in your browser.',
+  advice: 'Switch it on for this site and reload the page. The tool works on your computer, and your files stay on it.',
+};
+
+/** For a tool that did not load, or whose worker did not. */
 export const NOT_STARTED: Problem = {
   message: 'The tool could not start.',
   advice: 'Check your internet connection, reload this page and add your files again.',

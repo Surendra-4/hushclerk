@@ -32,6 +32,10 @@ export function fakeWorker() {
     crash(message: string): void {
       errors.dispatchEvent(Object.assign(new Event('error'), { message }));
     },
+    /** What a browser reports when the worker script does not arrive: an event that says nothing. */
+    failToLoad(): void {
+      errors.dispatchEvent(new Event('error'));
+    },
     isTerminated: (): boolean => terminated,
   };
 }

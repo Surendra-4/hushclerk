@@ -1,4 +1,4 @@
-import { AppKitError } from './app-kit-error';
+import { AppKitError, NEVER_STARTED } from './app-kit-error';
 import { fromWireError, transferablesOf } from './rpc-protocol';
 import type { CallMessage, ReplyMessage } from './rpc-protocol';
 
@@ -65,7 +65,11 @@ export function wrap<T extends object>(worker: Worker): Remote<T> {
   const onError = (event: Event): void => {
     // A script that failed to load raises a plain Event, which has no message to pass on.
     const detail = 'message' in event && typeof event.message === 'string' ? event.message : '';
-    stop(new AppKitError('worker-crashed', detail || 'The worker could not be started'));
+    stop(
+      detail === ''
+        ? new AppKitError('worker-crashed', 'The worker could not be started', { cause: NEVER_STARTED })
+        : new AppKitError('worker-crashed', detail),
+    );
   };
 
   const stop = (reason: AppKitError): void => {

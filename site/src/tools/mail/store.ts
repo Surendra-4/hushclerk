@@ -1,8 +1,8 @@
-import { errorCode, saveBlob, wrap } from '@odt/app-kit';
+import { errorCode, neverStarted, saveBlob, wrap } from '@odt/app-kit';
 import type { Remote } from '@odt/app-kit';
 import type { AttachmentInfo, MailFolder, MailMessage, MailSummary } from '@odt/mail/model';
 import { batch, signal } from '@preact/signals';
-import { counted, setToolStage, startWorker } from '../../ui';
+import { counted, NOT_STARTED, setToolStage, startWorker } from '../../ui';
 import type { OfferedFile, Problem } from '../../ui';
 import { downloadName } from './download-name';
 import type { MailKind, OpenStep, SkippedFile, SourceFile } from './engine/open-files';
@@ -149,7 +149,8 @@ export function createMailStore(kind: MailKind, startFormat: ExportFormat = kind
     openTurn++;
     const lost = (): void => {
       resetWorkspace();
-      stage.value = { kind: 'empty', problem: openProblem(kind, 'worker-crashed', current.source.name), leftOut: [] };
+      const problem = neverStarted(error) ? NOT_STARTED : openProblem(kind, 'worker-crashed', current.source.name);
+      stage.value = { kind: 'empty', problem, leftOut: [] };
     };
     if (current.kind === 'open') void setToolStage('empty', lost);
     else lost();
