@@ -14,7 +14,7 @@ export const payslipSplitter: ToolPageCopy = {
   steps: [
     {
       title: 'Add the payroll PDF',
-      text: 'Choose the one PDF that holds every employee’s payslip, as it came from Tally, Excel or your payroll software.',
+      text: 'Choose the one PDF that holds every employee’s payslip, as it came from Excel or your payroll software.',
     },
     {
       title: 'Add the employee list',
@@ -30,9 +30,9 @@ export const payslipSplitter: ToolPageCopy = {
     },
   ],
   handles: [
-    'One PDF that holds every employee’s payslip, from Tally, Excel or other payroll software',
+    'One PDF at a time: every employee’s payslip in one file, or a single payslip as TallyPrime exports it',
     'An employee list in Excel or CSV: name, employee ID and password',
-    'Payslips of several pages: a page with no ID or name stays with the payslip before it',
+    'Payslips of several pages: a page of text with no ID or name stays with the payslip before it',
     'File names from a pattern you set, such as {name}_{period}.pdf',
     'With a paid plan, a password on each file: that employee’s own, with AES-256 or AES-128 encryption',
     'A summary sheet in the ZIP that lists every employee, their file and its pages',
@@ -40,11 +40,11 @@ export const payslipSplitter: ToolPageCopy = {
   limits: [
     'A scanned PDF cannot be split automatically: if you cannot select its words with the mouse, it is a picture of the page with no real text to read.',
     'A payroll PDF that is itself protected with a password cannot be read.',
-    'A doubtful page is not handed to a neighbour: a page that fits two employees, or someone missing from your list, is left out and shown to you.',
+    'It cannot be sure of every page: one it doubts is left out and shown to you, but a payslip can still be matched to the wrong employee, most easily when someone who is paid is missing from your list.',
     'It does not email the payslips: you get the files and send them yourself.',
   ],
   audience: [
-    'Your payroll runs on Tally or Excel and gives you one PDF for the whole company.',
+    'Your payroll software gives you one PDF for the whole company.',
     'You work at an accountancy firm that prepares salary slips for its clients every month.',
     'You have 300 payslips to send, and each must open only for its own employee.',
     'Until now you have split the PDF and set the passwords by hand, one employee at a time.',
@@ -68,7 +68,7 @@ export const payslipSplitter: ToolPageCopy = {
     {
       question: 'Could someone be sent another person’s payslip?',
       answer:
-        'A page that fits two employees, or looks like the payslip of someone missing from your list, is left out and shown to you. It is not added to a neighbour’s file. You see who gets which pages, and can correct it, before any file is made.',
+        'It can happen, so before you download, check the table of who gets which pages: choosing a row shows its page. A page the tool doubts is left out until you choose, such as one with the ID of one employee and the name of another, or a second payslip for someone where the others get one. The risk is highest when someone who is paid is missing from your list, so list everyone, each with a name and an ID.',
     },
     {
       question: 'Can each payslip have a different password?',
@@ -78,7 +78,7 @@ export const payslipSplitter: ToolPageCopy = {
     {
       question: 'What should the employee list look like?',
       answer:
-        'A spreadsheet or CSV file with headings in the first row and one row per employee: a name, an employee ID and a password. Either the ID or the name is enough to find the pages, and both together give a second check. The password can be any column, such as a PAN or a date of birth, and a date is written the way you choose, for example DDMMYYYY.',
+        'A spreadsheet or CSV file with headings in the first row and one row per employee: a name, an employee ID and a password. Give both an ID and a name where you can: either one alone can find the pages, but only with both can the tool check one against the other and leave a page out when they disagree. The password can be any column, such as a PAN or a date of birth, and a date is written the way you choose, for example DDMMYYYY.',
       example: {
         caption: 'Example',
         columns: ['Name', 'Employee ID', 'Password'],

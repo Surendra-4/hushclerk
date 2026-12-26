@@ -24,9 +24,10 @@ export interface EmployeeList {
 /**
  * How a page was matched to its employee.
  * - 'id-and-name': the employee's ID is on the page and the name confirms it.
- * - 'id': the ID is on the page; the name is not on the list or was not found on the page.
- * - 'name': only the name was found.
- * - 'continuation': nothing on the page identifies anyone, and it follows that employee's page.
+ * - 'id': the ID is on the page; the name is not on the list or was not found on the page. For an ID
+ *   of digits only that is not always enough: see 'unconfirmed-number'.
+ * - 'name': only the name was found. That is not always enough: see 'unconfirmed-name'.
+ * - 'continuation': the page has text that identifies no one, and it follows that employee's page.
  */
 export type MatchReason = 'id-and-name' | 'id' | 'name' | 'continuation';
 
@@ -38,17 +39,30 @@ export interface PageMatch {
 }
 
 /**
- * What a person has to look at before building.
- * - 'no-text': the pages hold no text at all, as scanned pages do. Scans cannot be read here
- *   (there is no text recognition), so such pages are matched only as continuations, if at all.
- * - 'unmatched-page': the pages match no one and are left out: a cover or summary sheet.
+ * What a person has to look at before building. The pages of every kind down to 'surplus-payslips'
+ * are left unassigned.
+ * - 'no-text': the pages hold no text at all, as scanned pages do. Scans cannot be read here (there
+ *   is no text recognition), and such a page may as well be the next person's as the one's before it.
+ * - 'unmatched-page': the pages match no one: a cover or summary sheet.
  * - 'unlisted-payslip': the pages match no one but read like the payslips around them, so they
- *   probably belong to someone missing from the list. They are left out, never given to a neighbour.
- * - 'ambiguous-page': the page matches several employees and is left unassigned.
- * - 'id-name-conflict': the page carries one employee's ID and another's name. It is assigned by
- *   ID; `employees` is [the ID's owner, then whose names were found].
+ *   probably belong to someone missing from the list.
+ * - 'ambiguous-page': the page matches several employees, or names three or more, as a summary does.
+ *   A number in a date counts here, against an ID that no name confirms.
+ * - 'id-name-conflict': the page carries one employee's ID and another's name; `employees` is
+ *   [the ID's owner, then whose names were found].
+ * - 'unconfirmed-number': the page carries an employee's ID that is digits only and not the name,
+ *   and the other payslips have both, or there is no other payslip to compare it with. Any number
+ *   on a page can be such an ID ("Present 26 Days"). `employees` is the ID's owner.
+ * - 'unconfirmed-name': the page carries an employee's name and not the ID, while the other payslips
+ *   have both. The name may be part of a longer one ("Ramesh Kumar" of "Ramesh Kumar Singh").
+ *   `employees` is the one whose name it is.
+ * - 'stray-number': the page carries an employee's ID that is digits only, follows no page of that
+ *   employee and does not read like the payslips of two others or more ("Page 2 of 2").
+ *   `employees` is the ID's owner.
+ * - 'surplus-payslips': the pages would give the employee more payslips than others get. One of
+ *   them is probably somebody else's; `pages` are all that the employee would have got.
  * - 'split-employee': the employee's pages are not next to each other.
- * - 'missing-employee': the employees have no page.
+ * - 'missing-employee': the employees have no page. Not said of those with 'surplus-payslips'.
  */
 export type ProblemKind =
   | 'no-text'
@@ -56,6 +70,10 @@ export type ProblemKind =
   | 'unlisted-payslip'
   | 'ambiguous-page'
   | 'id-name-conflict'
+  | 'unconfirmed-number'
+  | 'unconfirmed-name'
+  | 'stray-number'
+  | 'surplus-payslips'
   | 'split-employee'
   | 'missing-employee';
 
@@ -65,6 +83,8 @@ export interface AnalysisProblem {
   message: string;
   /** The pages concerned, ascending. */
   pages: number[];
+  /** With 'surplus-payslips': those of `pages` that are the first page of a payslip. The others go with them. */
+  payslips?: number[];
   /** The employees concerned. */
   employees: number[];
 }

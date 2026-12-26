@@ -1,6 +1,6 @@
-import type { MatchReason, PageMatch, PayslipAnalysis } from '@odt/payslip';
+import type { AnalysisProblem, MatchReason, PageMatch, PayslipAnalysis } from '@odt/payslip';
 import { describe, expect, it } from 'vitest';
-import { assignmentOf, problemOf, reviewSentence, reviewSplit } from './review';
+import { assignmentOf, candidatesOf, employeeBefore, noIdFound, problemOf, reviewSentence, reviewSplit } from './review';
 
 const page = (employee: number | null, reason: MatchReason | null = employee === null ? null : 'id-and-name'): PageMatch => ({
   employee,
@@ -14,13 +14,13 @@ const analysis: PayslipAnalysis = {
     page(0),
     page(1),
     page(3),
-    page(3, 'continuation'),
+    page(null),
     page(4),
     page(5),
     page(null),
     page(6),
     page(null),
-    page(7, 'id'),
+    page(null),
     page(8),
     page(4),
   ],
@@ -47,15 +47,17 @@ describe('the split as the engine found it', () => {
       ['p0', [0]],
       ['e0', [1]],
       ['e1', [2]],
-      ['e3', [3, 4]],
+      ['e3', [3]],
+      ['p4', [4]],
       ['e4', [5, 12]],
       ['e5', [6]],
       ['p7', [7]],
       ['e6', [8]],
       ['p9', [9]],
-      ['e7', [10]],
+      ['p10', [10]],
       ['e8', [11]],
       ['e2', []],
+      ['e7', []],
     ]);
   });
 
@@ -65,43 +67,39 @@ describe('the split as the engine found it', () => {
     expect(rows.get('p0')).toMatchObject({ flag: 'decide', leftOut: false, notes: ['Matches no one on the list.'] });
     expect(rows.get('p7')?.notes).toEqual(['Reads like a payslip, but for someone who is not on the list.']);
     expect(rows.get('p9')?.notes).toEqual(['Matches both E5 and E6.']);
-    expect(review().undecided).toEqual([0, 7, 9]);
+    expect(rows.get('p4')?.notes).toEqual(['Has no text, as a scanned page does, so it could not be read.']);
+    expect(rows.get('p10')?.notes).toEqual(['Has the ID of E7 but the name of E8.']);
+    expect(review().undecided).toEqual([0, 4, 7, 9, 10]);
   });
 
-  it('marks the payslips that were put together on doubtful evidence', () => {
+  it('marks a payslip whose pages are not together', () => {
     const rows = new Map(review().rows.map((row) => [row.key, row]));
 
-    expect(rows.get('e3')).toMatchObject({
-      matched: 'id-and-name',
-      flag: 'look',
-      notes: ['Page 5 has no text, as a scanned page does. It follows this payslip, so it is kept with it.'],
-    });
     expect(rows.get('e4')).toMatchObject({ flag: 'look', notes: ['These pages are in separate places in the PDF.'] });
-    expect(rows.get('e7')).toMatchObject({
-      matched: 'id',
-      flag: 'look',
-      notes: ['Page 11 has this employee’s ID but the name of E8. It is assigned by the ID.'],
-    });
     expect(rows.get('e0')).toMatchObject({ matched: 'id-and-name', flag: null, notes: [] });
   });
 
   it('lists an employee without a page', () => {
-    expect(review().rows.at(-1)).toMatchObject({
+    const [nowhere, waiting] = review().rows.slice(-2);
+
+    expect(nowhere).toMatchObject({
       employee: 2,
       matched: null,
       flag: 'look',
       notes: ['No page was found for this employee.'],
     });
+    // A page that may be theirs is there, but waits for the visitor.
+    expect(waiting).toMatchObject({ employee: 7, notes: ['No page yet. Decide page 11 first.'] });
   });
 
   it('counts what there is to look at', () => {
     const found = review();
 
-    expect(found.payslips).toEqual([0, 1, 3, 4, 5, 6, 7, 8]);
+    expect(found.payslips).toEqual([0, 1, 3, 4, 5, 6, 8]);
     expect(found.pagesToLook).toBe(7);
-    expect(found.withoutPage).toBe(1);
+    expect(found.withoutPage).toBe(2);
     expect(reviewSentence(found, EMPLOYEES.length)).toBe(
-      '8 payslips found for 9 employees. 7 pages need a look. 1 employee has no page.',
+      '7 payslips found for 9 employees. 7 pages need a look. 2 employees have no page.',
     );
   });
 
@@ -112,11 +110,217 @@ describe('the split as the engine found it', () => {
   });
 });
 
+describe('a page that has somebody’s number and not the name', () => {
+  const doubted: PayslipAnalysis = {
+    pages: [page(0), page(null), page(null), page(1)],
+    problems: [
+      { kind: 'unconfirmed-number', message: '', pages: [1], employees: [2] },
+      { kind: 'id-name-conflict', message: '', pages: [2], employees: [2, 1] },
+    ],
+    period: null,
+  };
+  const reviewed = (choices: [number, number | null][] = []): ReturnType<typeof reviewSplit> =>
+    reviewSplit(doubted, new Map(choices), [0, 1, 2], label);
+
+  it('waits for a decision, and says whose number it is', () => {
+    const found = reviewed();
+
+    expect(found.undecided).toEqual([1, 2]);
+    expect(found.rows[1]).toMatchObject({
+      key: 'p1',
+      flag: 'decide',
+      notes: ['Has the number of E2 but not the name, unlike other payslips here.'],
+    });
+    expect(found.rows[2].notes).toEqual(['Has the ID of E2 but the name of E1.']);
+  });
+
+  it('goes to whoever the visitor chooses', () => {
+    const settled = reviewed([[1, 2], [2, null]]);
+
+    expect(settled.assignment).toEqual([0, 2, null, 1]);
+    expect(settled.undecided).toEqual([]);
+    expect(settled.rows[1]).toMatchObject({ employee: 2, matched: 'by-hand', flag: null, notes: ['Page 2 assigned by you.'] });
+  });
+});
+
+describe('a page that has somebody’s name and not the number', () => {
+  it('waits for a decision, and says whose name it is', () => {
+    const doubted: PayslipAnalysis = {
+      pages: [page(0), page(null)],
+      problems: [{ kind: 'unconfirmed-name', message: '', pages: [1], employees: [0] }],
+      period: null,
+    };
+    const found = reviewSplit(doubted, new Map(), [0], label);
+
+    expect(found.undecided).toEqual([1]);
+    expect(found.rows[1].notes).toEqual(['Has the name of E0 but not the ID, unlike other payslips here.']);
+  });
+});
+
+describe('a PDF with one payslip in it, that has somebody’s number and not the name', () => {
+  it('is not compared with other payslips, of which there are none', () => {
+    const single: PayslipAnalysis = {
+      pages: [page(null)],
+      problems: [{ kind: 'unconfirmed-number', message: '', pages: [0], employees: [1] }],
+      period: null,
+    };
+
+    expect(reviewSplit(single, new Map(), [0, 1], label).rows[0].notes).toEqual(['Has the number of E1 but not the name.']);
+  });
+});
+
+describe('payslips that would be more than others get', () => {
+  it('wait one by one, and the employee waits with them', () => {
+    const surplus: PayslipAnalysis = {
+      pages: [page(0), page(null), page(null)],
+      problems: [{ kind: 'surplus-payslips', message: '', pages: [1, 2], payslips: [1], employees: [1] }],
+      period: null,
+    };
+    const found = reviewSplit(surplus, new Map(), [0, 1], label);
+
+    expect(found.undecided).toEqual([1, 2]);
+    expect(found.rows[1].notes).toEqual(['With this page, E1 would get more payslips than others do.']);
+    expect(found.rows[2].notes).toEqual(['Goes with a payslip that may be for E1, which is left out.']);
+    expect(found.rows.at(-1)).toMatchObject({ employee: 1, notes: ['No page yet. Decide pages 2–3 first.'] });
+    const settled = reviewSplit(surplus, new Map([[1, 1], [2, null]]), [0, 1], label);
+    expect(settled.assignment).toEqual([0, 1, null]);
+    expect(settled.withoutPage).toBe(0);
+  });
+});
+
+describe('a page that matches someone by a number alone', () => {
+  it('says so, also where the list has no names', () => {
+    const stray: PayslipAnalysis = {
+      pages: [page(0, 'id'), page(null)],
+      problems: [{ kind: 'stray-number', message: '', pages: [1], employees: [1] }],
+      period: null,
+    };
+
+    expect(reviewSplit(stray, new Map(), [0, 1], (employee) => String(employee + 1)).rows[1].notes).toEqual([
+      'Matches 2 by a number alone, and does not read like the payslips here.',
+    ]);
+  });
+});
+
+describe('a page that matches several employees', () => {
+  const several = (count: number): string => {
+    const analysed: PayslipAnalysis = {
+      pages: [page(null)],
+      problems: [{ kind: 'ambiguous-page', message: '', pages: [0], employees: Array.from({ length: count }, (_, employee) => employee) }],
+      period: null,
+    };
+    return reviewSplit(analysed, new Map(), [], label).rows[0].notes[0];
+  };
+
+  it('names them, and calls it a summary only when there are more than one would choose from', () => {
+    expect(several(2)).toBe('Matches both E0 and E1.');
+    expect(several(3)).toBe('Matches E0, E1 and E2.');
+    expect(several(7)).toBe('Matches 7 employees, as a summary sheet does.');
+  });
+});
+
+describe('the employee of the page before', () => {
+  const later: PayslipAnalysis = {
+    pages: [page(0), page(null), page(null), page(null)],
+    problems: [
+      { kind: 'no-text', message: '', pages: [1], employees: [] },
+      { kind: 'stray-number', message: '', pages: [2], employees: [4] },
+      { kind: 'unmatched-page', message: '', pages: [3], employees: [] },
+    ],
+    period: null,
+  };
+
+  it('is offered for a page without text or with a stray number, as the visitor has left things', () => {
+    const none = assignmentOf(later, new Map());
+    expect(employeeBefore(later, none, 1)).toBe(0);
+    expect(employeeBefore(later, none, 2)).toBeNull();
+    expect(employeeBefore(later, assignmentOf(later, new Map([[1, 0]])), 2)).toBe(0);
+  });
+
+  it('is not offered for other pages, nor for the first', () => {
+    expect(employeeBefore(later, assignmentOf(later, new Map([[1, 0], [2, 0]])), 3)).toBeNull();
+    const first: PayslipAnalysis = { ...later, problems: [{ kind: 'no-text', message: '', pages: [0], employees: [] }] };
+    expect(employeeBefore(first, assignmentOf(first, new Map()), 0)).toBeNull();
+  });
+});
+
+describe('an employee without a page', () => {
+  const doubted: PayslipAnalysis = {
+    pages: [page(0), page(null), page(null)],
+    problems: [
+      { kind: 'unconfirmed-name', message: '', pages: [1], employees: [1] },
+      { kind: 'id-name-conflict', message: '', pages: [2], employees: [1, 0] },
+    ],
+    period: null,
+  };
+  const noteOf = (choices: [number, number | null][]): string | undefined =>
+    reviewSplit(doubted, new Map(choices), [0, 1], label).rows.find(({ employee }) => employee === 1)?.notes[0];
+
+  it('is told apart: a page that waits, one the visitor left out, one given to someone else, none at all', () => {
+    expect(noteOf([])).toBe('No page yet. Decide pages 2–3 first.');
+    expect(noteOf([[1, null]])).toBe('No page yet. Decide page 3 first.');
+    expect(noteOf([[1, null], [2, 0]])).toBe('No page: page 2 was left out by you.');
+    expect(noteOf([[1, null], [2, null]])).toBe('No page: pages 2–3 were left out by you.');
+    expect(noteOf([[1, 0], [2, 0]])).toBe('No page: you gave pages 2–3 to someone else.');
+    expect(reviewSplit(doubted, new Map([[0, null]]), [0, 2], label).rows.slice(-2).map(({ notes }) => notes)).toEqual([
+      ['No page yet. Decide page 3 first.'],
+      ['No page was found for this employee.'],
+    ]);
+  });
+});
+
+describe('whom to offer first for a page that was given to no one', () => {
+  const found = (kind: AnalysisProblem['kind'], employees: number[]): PayslipAnalysis => ({
+    pages: [page(null)],
+    problems: [{ kind, message: '', pages: [0], employees }],
+    period: null,
+  });
+
+  it('is everyone the page points at, from one person up', () => {
+    expect(candidatesOf(found('unconfirmed-name', [3]), 0)).toEqual([3]);
+    expect(candidatesOf(found('id-name-conflict', [2, 1]), 0)).toEqual([2, 1]);
+    expect(candidatesOf(found('unmatched-page', []), 0)).toEqual([]);
+  });
+
+  it('is nobody for a register of more people than one would choose from', () => {
+    expect(candidatesOf(found('ambiguous-page', [0, 1, 2, 3, 4, 5]), 0)).toHaveLength(6);
+    expect(candidatesOf(found('ambiguous-page', [0, 1, 2, 3, 4, 5, 6]), 0)).toEqual([]);
+  });
+});
+
+describe('the notice that no ID was found', () => {
+  const left = (kind: AnalysisProblem['kind']): PayslipAnalysis => ({
+    pages: [page(null)],
+    problems: [{ kind, message: '', pages: [0], employees: [1] }],
+    period: null,
+  });
+
+  it('is for payslips that matched by name alone, or not at all', () => {
+    expect(noIdFound({ pages: [page(0, 'name'), page(null)], problems: [], period: null }, true)).toBe(true);
+    expect(noIdFound(left('unmatched-page'), true)).toBe(true);
+    expect(noIdFound({ pages: [page(0, 'id')], problems: [], period: null }, true)).toBe(false);
+  });
+
+  it.each(['unconfirmed-number', 'id-name-conflict', 'stray-number'] as const)(
+    'is not for an ID that was found and doubted: %s',
+    (kind) => {
+      expect(noIdFound(left(kind), true)).toBe(false);
+    },
+  );
+
+  it('is not for pages that match several IDs of a list without names', () => {
+    expect(noIdFound(left('ambiguous-page'), false)).toBe(false);
+    expect(noIdFound(left('ambiguous-page'), true)).toBe(true);
+  });
+});
+
 describe('the split after the visitor has decided', () => {
   const decided = review([
     [0, null],
+    [4, 3],
     [7, 2],
     [9, 5],
+    [10, 7],
   ]);
   const rows = new Map(decided.rows.map((row) => [row.key, row]));
 
@@ -134,9 +338,9 @@ describe('the split after the visitor has decided', () => {
 
   it('no longer counts what was decided', () => {
     expect(decided.payslips).toEqual(EMPLOYEES);
-    expect(decided.pagesToLook).toBe(4);
+    expect(decided.pagesToLook).toBe(2);
     expect(decided.withoutPage).toBe(0);
-    expect(reviewSentence(decided, EMPLOYEES.length)).toBe('9 payslips found for 9 employees. 4 pages need a look.');
+    expect(reviewSentence(decided, EMPLOYEES.length)).toBe('9 payslips found for 9 employees. 2 pages need a look.');
   });
 
   it('shows a page the visitor took away from an employee as left out', () => {

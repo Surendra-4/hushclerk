@@ -242,11 +242,13 @@ describe('the summary sheet', () => {
   it('lists every employee with file, pages and protection, and notes who got nothing', async () => {
     const { pdf, list } = loadPayroll('problems');
     const analysis = await analysePayslips({ pdf, list });
+    // What the visitor decides: page 5 goes with page 4, and both payslips of Anil Kumar are his.
+    const decided = new Map([[4, 3], [5, 4], [15, 4]]);
 
     const built = await buildPayslips({
       pdf,
       list,
-      assignment: analysis.pages.map((page) => page.employee),
+      assignment: analysis.pages.map((page, index) => decided.get(index) ?? page.employee),
       fileName: '{name}_{period}.pdf',
       period: 'Nov2026',
     });
@@ -258,7 +260,7 @@ describe('the summary sheet', () => {
       ['Employee', 'ID', 'File', 'Pages', 'Protected', 'Note'],
       ['Ramesh Kumar', 'EMP001', 'Ramesh_Kumar_Nov2026.pdf', '2', 'No'],
       ['Ramesh Kumar Singh', 'EMP002', 'Ramesh_Kumar_Singh_Nov2026.pdf', '3', 'No'],
-      ['Lakshmi', 'EMP003', '', '', '', 'No page in the PDF'],
+      ['Lakshmi', 'EMP003', '', '', '', 'No page was given to this employee'],
       ['Lakshmi Narayanan', 'EMP004', 'Lakshmi_Narayanan_Nov2026.pdf', '4–5', 'No'],
       ['Anil Kumar', 'EMP005', 'Anil_Kumar_Nov2026.pdf', '6, 16', 'No'],
     ]);

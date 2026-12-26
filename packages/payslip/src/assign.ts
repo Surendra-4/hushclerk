@@ -1,83 +1,28 @@
-import type { AnalysisProblem, MatchReason, PageMatch } from './api';
+import type { AnalysisProblem, PageMatch } from './api';
 import { nameList, pageNumbers, pagesSubject } from './describe';
+import { createDoubtTest, findSurplus } from './doubt';
+import type { Doubt } from './doubt';
+import { judgePages } from './evidence';
+import type { Match, PageEvidence } from './evidence';
+import { createFormTest } from './form-test';
 import type { Roster } from './roster';
 
-/** What one page says about whose it is. */
-export interface PageEvidence {
-  /** Employees whose ID is on the page. */
-  ids: number[];
-  /** Employees whose name is on the page. */
-  names: number[];
-  /** The page's words that are letters only: its wording without anyone's numbers. Null for a page with no text at all. */
-  wording: Set<string> | null;
-}
-
-type Verdict =
-  | { kind: 'match'; employee: number; reason: Exclude<MatchReason, 'continuation'>; otherNames: number[] }
-  | { kind: 'ambiguous'; candidates: number[] }
-  | { kind: 'none' };
-
-/** How many identified pages on each side an unidentified page is compared with. */
-const NEIGHBOURS = 4;
-/** The share of a neighbour's form wording a page must repeat to count as the same kind of page. */
-const SAME_FORM = 2 / 3;
+/** Whose payslip the walk is inside: an employee's, or of a page left for a person to decide, or of someone not on the list, or nobody's yet. */
+type Owner = number | 'undecided' | 'stranger' | 'nobody';
 
 const one = (items: readonly unknown[]): boolean => items.length === 1;
-
-/** The ID decides. The name confirms it, and settles a page that carries several IDs. */
-function judge({ ids, names }: PageEvidence): Verdict {
-  if (ids.length > 0) {
-    const confirmed = ids.filter((employee) => names.includes(employee));
-    if (confirmed.length === 1) {
-      return { kind: 'match', employee: confirmed[0], reason: 'id-and-name', otherNames: [] };
-    }
-    if (confirmed.length > 1) return { kind: 'ambiguous', candidates: confirmed };
-    if (ids.length === 1) return { kind: 'match', employee: ids[0], reason: 'id', otherNames: names };
-    return { kind: 'ambiguous', candidates: [...new Set([...ids, ...names])].sort((a, b) => a - b) };
-  }
-  if (names.length === 1) return { kind: 'match', employee: names[0], reason: 'name', otherNames: [] };
-  if (names.length > 1) return { kind: 'ambiguous', candidates: names };
-  return { kind: 'none' };
-}
-
-/**
- * Tells a payslip that identifies no one on the list from a cover sheet or a second page.
- *
- * Payslips are one form filled in many times, so a page that repeats the form's wording is a
- * payslip. The wording of the form is what the pages matched to one employee share: a word on
- * two or more of them is a label, a word on one is somebody's detail.
- */
-function createFormTest(evidence: readonly PageEvidence[], verdicts: readonly Verdict[]): (page: number) => boolean {
-  const identified = verdicts.flatMap((verdict, page) => (verdict.kind === 'match' ? [page] : []));
-  const pagesWith = new Map<string, number>();
-  for (const page of identified) {
-    for (const word of evidence[page].wording ?? []) pagesWith.set(word, (pagesWith.get(word) ?? 0) + 1);
-  }
-  const labelFloor = Math.min(2, identified.length);
-  const labelsOf = (page: number): string[] =>
-    [...(evidence[page].wording ?? [])].filter((word) => (pagesWith.get(word) ?? 0) >= labelFloor);
-
-  return (page) => {
-    const wording = evidence[page].wording;
-    if (wording === null) return false;
-    // `identified` is ascending; the neighbours are the entries around where `page` would sit.
-    const after = identified.findIndex((other) => other > page);
-    const split = after === -1 ? identified.length : after;
-    return identified.slice(Math.max(0, split - NEIGHBOURS), split + NEIGHBOURS).some((neighbour) => {
-      const labels = labelsOf(neighbour);
-      const repeated = labels.filter((word) => wording.has(word)).length;
-      return labels.length > 0 && repeated >= SAME_FORM * labels.length;
-    });
-  };
-}
 
 /** Gives every page its employee and lists what a person must look at. */
 export function assignPages(
   evidence: readonly PageEvidence[],
   roster: Roster,
 ): { pages: PageMatch[]; problems: AnalysisProblem[] } {
-  const verdicts = evidence.map(judge);
-  const readsLikePayslip = createFormTest(evidence, verdicts);
+  const verdicts = judgePages(evidence);
+  const likePayslips = createFormTest(
+    evidence,
+    verdicts.flatMap((verdict, page) => (verdict.kind === 'match' ? [page] : [])),
+  );
+  const { doubtOf, compared } = createDoubtTest(evidence, verdicts, roster);
   const people = (employees: readonly number[]): string => nameList(employees.map(roster.label));
 
   const pages: PageMatch[] = [];
@@ -85,50 +30,71 @@ export function assignPages(
   const unmatched: number[] = [];
   const unlisted: number[] = [];
   const perPage: AnalysisProblem[] = [];
-  // Whose payslip the walk is inside: an employee, a page nobody could be chosen for, someone
-  // missing from the list, or nothing yet.
-  let owner: number | 'undecided' | 'stranger' | 'nobody' = 'nobody';
+  let owner: Owner = 'nobody';
+  const leaveOut = (next: Owner): void => {
+    owner = next;
+    pages.push({ employee: null, reason: null });
+  };
 
   for (const [page, verdict] of verdicts.entries()) {
     if (verdict.kind === 'match') {
-      owner = verdict.employee;
-      pages.push({ employee: verdict.employee, reason: verdict.reason });
-      if (verdict.otherNames.length > 0) {
-        perPage.push({
-          kind: 'id-name-conflict',
-          message: `Page ${page + 1} has the ID of ${roster.label(verdict.employee)} but the name of ${people(verdict.otherNames)}. It is assigned by the ID.`,
-          pages: [page],
-          employees: [verdict.employee, ...verdict.otherNames],
-        });
+      const doubt = doubtOf(page, verdict, owner);
+      if (doubt === undefined) {
+        owner = verdict.employee;
+        pages.push({ employee: verdict.employee, reason: verdict.reason });
+        continue;
       }
+      leaveOut('undecided');
+      perPage.push({
+        kind: doubt,
+        message: `Page ${page + 1} ${whyDoubted(doubt, verdict, compared, people)}. It is left out until you choose.`,
+        pages: [page],
+        employees: [verdict.employee, ...verdict.otherNames],
+      });
       continue;
     }
     if (verdict.kind === 'ambiguous') {
-      owner = 'undecided';
-      pages.push({ employee: null, reason: null });
+      leaveOut('undecided');
       const { candidates } = verdict;
       perPage.push({
         kind: 'ambiguous-page',
         message:
-          candidates.length > 2
+          evidence[page].names.length > 2
             ? `Page ${page + 1} names ${candidates.length} employees, as a summary sheet does. It is left out.`
-            : `Page ${page + 1} matches both ${people(candidates)}. It is left out until you choose.`,
+            : `Page ${page + 1} matches ${candidates.length > 2 ? '' : 'both '}${people(candidates)}. It is left out until you choose.`,
         pages: [page],
         employees: candidates,
       });
       continue;
     }
 
-    const blank = evidence[page].wording === null;
-    if (blank) noText.push(page);
-    else if (readsLikePayslip(page)) owner = 'stranger';
-
+    if (evidence[page].wording === null) {
+      // It may as well be the payslip of the next person, and what follows may be that person's too.
+      noText.push(page);
+      leaveOut('undecided');
+      continue;
+    }
+    if (likePayslips(page).same) owner = 'stranger';
     if (typeof owner === 'number') {
       pages.push({ employee: owner, reason: 'continuation' });
       continue;
     }
-    pages.push({ employee: null, reason: null });
-    if (!blank) (owner === 'stranger' ? unlisted : unmatched).push(page);
+    (owner === 'stranger' ? unlisted : unmatched).push(page);
+    leaveOut(owner);
+  }
+
+  const surplus = findSurplus(evidence, pages);
+  for (const { employee, payslips, usual } of surplus) {
+    const own = pages.flatMap((page, index) => (page.employee === employee ? [index] : []));
+    for (const page of own) pages[page] = { employee: null, reason: null };
+    const others = own.length > payslips.length ? ', with the pages that go with them,' : '';
+    perPage.push({
+      kind: 'surplus-payslips',
+      message: `${roster.label(employee)} would get ${payslips.length} payslips here, pages ${nameList(payslips.map((page) => String(page + 1)))}, where others get ${usual}. They are left out${others} until you choose.`,
+      pages: own,
+      payslips,
+      employees: [employee],
+    });
   }
 
   const problems: AnalysisProblem[] = [];
@@ -138,7 +104,7 @@ export function assignPages(
       message:
         noText.length === pages.length
           ? 'This PDF contains no text, only pictures of pages: it is a scan. Scanned pages cannot be read here, so they cannot be matched to employees.'
-          : `${pagesSubject(noText)} ${one(noText) ? 'contains' : 'contain'} no text, as a scanned page does, and cannot be read here.`,
+          : `${pagesSubject(noText)} ${one(noText) ? 'contains' : 'contain'} no text, as a scanned page does, and cannot be read here. ${one(noText) ? 'It is' : 'They are'} left out until you choose.`,
       pages: noText,
       employees: [],
     });
@@ -170,11 +136,12 @@ export function assignPages(
     if (own === undefined) pagesOf.set(employee, [page]);
     else own.push(page);
   });
+  const leftOut = new Set(surplus.map(({ employee }) => employee));
   const missing: number[] = [];
   for (const employee of roster.employees) {
     const own = pagesOf.get(employee);
     if (own === undefined) {
-      missing.push(employee);
+      if (!leftOut.has(employee)) missing.push(employee);
     } else if (own[own.length - 1] - own[0] >= own.length) {
       problems.push({
         kind: 'split-employee',
@@ -195,4 +162,25 @@ export function assignPages(
     });
   }
   return { pages, problems };
+}
+
+/** What a page has that points at an employee, and why that is not enough. */
+function whyDoubted(
+  doubt: Doubt,
+  { employee, otherNames }: Match,
+  compared: boolean,
+  people: (employees: readonly number[]) => string,
+): string {
+  const who = people([employee]);
+  const unlike = compared ? ', unlike other payslips here' : '';
+  switch (doubt) {
+    case 'id-name-conflict':
+      return `has the ID of ${who} but the name of ${people(otherNames)}`;
+    case 'unconfirmed-number':
+      return `has the number of ${who} but not the name${unlike}`;
+    case 'unconfirmed-name':
+      return `has the name of ${who} but not the ID${unlike}`;
+    case 'stray-number':
+      return `matches ${who} by a number alone, and does not read like the payslips here`;
+  }
 }

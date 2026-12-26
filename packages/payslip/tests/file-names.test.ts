@@ -153,7 +153,7 @@ describe('the names a preview gives before anything is built', () => {
 
       const built = await buildPayslips({ pdf, ...request });
 
-      expect(built.files.length).toBeGreaterThan(9);
+      expect(built.files.length).toBeGreaterThanOrEqual(9);
       expect(previewed(request)).toEqual(built.files.map(({ employee, fileName }) => ({ employee, fileName })));
     },
   );

@@ -1,5 +1,6 @@
 import { fold } from './fold';
 import type { FoldedText } from './fold';
+import { MONTH } from './period';
 
 interface ListedId {
   employee: number;
@@ -19,6 +20,32 @@ const ALL_DIGITS = /^[0-9]+$/;
 const LEADING_ZEROS = /^0+(?=[0-9])/;
 /** What ties digits into one number, date or code: "1,023.50", "30/11/2026", "MH/0012/1023". */
 const DIGIT_JOINERS = '.,/:-';
+/** A day of a month, and a year in full or by its last two digits. */
+const DAY = '(?:0?[1-9]|[12]\\d|3[01])';
+const FULL_YEAR = '(?:19|20)\\d{2}';
+const YEAR = `(?:${FULL_YEAR}|\\d{2})`;
+/**
+ * A date with its month in letters: "1-feb-21", "21.feb.2026", "21-feb 2026", "oct-26", "nov'26",
+ * "nov. 26", "feb 21, 2026". A day and a month alone are no date here, nor is "12 may 2026" with its
+ * spaces: the 12 of "12-May Lee" and the 12 that ends a line before "May 2026" may be IDs.
+ */
+const NAMED_DATE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${DAY}[-/.]${MONTH}(?:[-/.]${YEAR}|[ ,]{1,2}${FULL_YEAR})` +
+    `|${MONTH}(?:[-/'’]|\\. ?)${YEAR}|${MONTH} ${DAY}, ?${FULL_YEAR})(?![\\p{L}\\p{N}])`,
+  'gu',
+);
+
+/** The employees whose IDs stand on a page, ascending. */
+export interface FoundIds {
+  ids: number[];
+  /** Those whose ID is a number that stands in a date only. */
+  datedIds: number[];
+}
+
+/** Whether an ID is digits only, which a day, an amount or a count on any page can happen to be as well. */
+export function isNumber(id: string): boolean {
+  return ALL_DIGITS.test(fold(id).replace(EDGE_PUNCTUATION, '').replace(/\s/g, ''));
+}
 
 /**
  * Finds the employees whose ID stands on a page as a whole token. Case does not matter, and
@@ -29,9 +56,10 @@ const DIGIT_JOINERS = '.,/:-';
  * An ID of digits only is matched as the number it is: a spreadsheet drops the leading zeros
  * that payroll software prints, so "42" on the list is "0042" on the page, and the other way
  * round. Where the list itself has the same number padded in two ways, the padding is part of
- * those IDs and each matches only as written.
+ * those IDs and each matches only as written. The day and the year of a date are kept apart: Tally
+ * prints "1-Feb-21" as the date of joining, which is no mention of employee 1 or employee 21.
  */
-export function createIdMatcher(ids: readonly string[]): (page: FoldedText) => number[] {
+export function createIdMatcher(ids: readonly string[]): (page: FoldedText) => FoundIds {
   const listed = new Map<string, ListedId[]>();
   const numbers = new Map<string, Written>();
   let longest = 0;
@@ -67,6 +95,10 @@ export function createIdMatcher(ids: readonly string[]): (page: FoldedText) => n
 
   return ({ text, words }) => {
     const found = new Set<number>();
+    const dated = new Set<number>();
+    const dates = numbers.size === 0 ? [] : [...text.matchAll(NAMED_DATE)];
+    const inDate = (start: number, end: number): boolean =>
+      dates.some((date) => date.index <= start && end <= date.index + date[0].length);
     // An ID starts and ends at word edges, which is what keeps "1023" out of "10234" and
     // "EMP001" out of "TEMP0012". In between it may span several words: "EMP 001", "TCS/1023".
     for (let first = 0; first < words.length; first++) {
@@ -87,12 +119,14 @@ export function createIdMatcher(ids: readonly string[]): (page: FoldedText) => n
         const written = value === undefined ? undefined : numbers.get(value);
         const candidates = written !== undefined && written !== 'several' ? written.rows : listed.get(key);
         if (candidates === undefined || continuesNumber(text, words[first].start, words[last].end)) continue;
+        const into = value !== undefined && inDate(words[first].start, words[last].end) ? dated : found;
         for (const candidate of candidates) {
-          if (gaps.every((gap) => candidate.gaps.has(key.length - gap))) found.add(candidate.employee);
+          if (gaps.every((gap) => candidate.gaps.has(key.length - gap))) into.add(candidate.employee);
         }
       }
     }
-    return [...found].sort((a, b) => a - b);
+    const ascending = (employees: Iterable<number>): number[] => [...employees].sort((a, b) => a - b);
+    return { ids: ascending(found), datedIds: ascending(dated).filter((employee) => !found.has(employee)) };
   };
 }
 

@@ -556,25 +556,27 @@ def problems(count, rng):
     cover_page(s.canvas, s.width, s.height, count)
     s.problem("unmatched-page", pages=[s.page(None)])
 
+    # Two payslips for one employee where the others get one: neither is filed.
     repeated_pages = []
+    nowhere = [absent]
     for index, person in enumerate(s.staff):
         if index == absent:
-            s.problem("missing-employee", employees=[index])
             continue
         if index == mislabelled:
             # The slip carries this row's ID but another row's name, as when a list was sorted
             # by one column only.
             person = dict(person, printed_name=s.staff[namesake]["name"])
             slip_lines(s.canvas, person, s.width, s.height)
-            s.problem("id-name-conflict", pages=[s.page(index)], employees=[index, namesake])
+            s.problem("id-name-conflict", pages=[s.page(None)], employees=[index, namesake])
+            nowhere.append(index)
             continue
         slip_lines(s.canvas, person, s.width, s.height)
-        number = s.page(index)
+        number = s.page(None if index == repeated else index)
         if index == repeated:
             repeated_pages.append(number)
         if index == 3:
             scan_page(s.canvas, s.width, s.height, rng)
-            s.problem("no-text", pages=[s.page(index)])
+            s.problem("no-text", pages=[s.page(None)])
         if index == twin_a:
             slip_lines(s.canvas, stranger, s.width, s.height)
             s.problem("unlisted-payslip", pages=[s.page(None)])
@@ -583,8 +585,9 @@ def problems(count, rng):
             s.problem("ambiguous-page", pages=[s.page(None)], employees=[twin_a, twin_b])
 
     slip_lines(s.canvas, s.staff[repeated], s.width, s.height)
-    repeated_pages.append(s.page(repeated))
-    s.problem("split-employee", pages=repeated_pages, employees=[repeated])
+    repeated_pages.append(s.page(None))
+    s.problem("surplus-payslips", pages=repeated_pages, employees=[repeated])
+    s.problem("missing-employee", employees=nowhere)
     return s, None
 
 

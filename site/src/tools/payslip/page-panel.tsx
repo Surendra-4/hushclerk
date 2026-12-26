@@ -2,7 +2,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Field, Select } from '../../ui/field';
-import { problemOf } from './review';
+import { assignmentOf, candidatesOf, employeeBefore } from './review';
 import type { ReviewRow } from './review';
 import {
   analysis,
@@ -22,8 +22,6 @@ import {
 const MAX_WIDTH = 1600;
 /** The narrowest. On a small screen the page keeps this width and scrolls sideways, so its text stays readable. */
 const MIN_WIDTH = 640;
-/** A page that names more employees than this is a register, and its names are no help in choosing one. */
-const MOST_CANDIDATES = 6;
 
 /** A drawn page: the address of its picture, or null when the page could not be drawn. */
 interface Picture {
@@ -71,7 +69,8 @@ function Owner({ page }: { page: number }) {
   const decided = choices.value.get(page);
   const owner = decided === undefined ? found : decided;
   const waiting = found === null && decided === undefined;
-  const named = problemOf(current, page)?.employees ?? [];
+  const before = employeeBefore(current, assignmentOf(current, choices.value), page);
+  const candidates = candidatesOf(current, page).filter((employee) => employee !== before);
 
   return (
     <Field
@@ -91,9 +90,14 @@ function Owner({ page }: { page: number }) {
           </option>
         )}
         <option value="out">No one: leave this page out</option>
-        {named.length > 1 && named.length <= MOST_CANDIDATES && (
-          <optgroup label="Named on this page">
-            {named.map((employee) => (
+        {before !== null && (
+          <optgroup label="The page before this one">
+            <option value={before}>{label(before)}</option>
+          </optgroup>
+        )}
+        {candidates.length > 0 && (
+          <optgroup label="Found on this page">
+            {candidates.map((employee) => (
               <option key={employee} value={employee}>
                 {label(employee)}
               </option>
@@ -159,8 +163,7 @@ export function PagePanel() {
       <div class="payslip-page">
         <h4>{row.employee === null ? 'No page' : label(row.employee)}</h4>
         <p>
-          No page was found for this employee. If their payslip is in the PDF, choose the row of that page and give the
-          page to them.
+          {row.notes.join(' ')} If their payslip is in the PDF, choose the row of that page and give the page to them.
         </p>
       </div>
     );

@@ -1,6 +1,6 @@
 import type { AnalyseRequest, PayslipAnalysis, RunOptions } from './api';
 import { assignPages } from './assign';
-import type { PageEvidence } from './assign';
+import type { PageEvidence } from './evidence';
 import { foldText } from './fold';
 import { createIdMatcher } from './id-matcher';
 import { createNameMatcher } from './name-matcher';
@@ -24,8 +24,10 @@ const LETTERS_ONLY = /^[\p{L}\p{M}]+$/u;
  *   An ID that is a number matches whatever zeros are printed in front: "0042" on the page is "42".
  * - A name matches whatever its case, punctuation and word order: "KUMAR, RAMESH" is Ramesh Kumar.
  * - With both on the list the ID decides and the name confirms.
- * - A page that identifies no one belongs to the employee before it (a two-page payslip), unless
- *   it reads like a payslip itself; pages before the first match stay unassigned.
+ * - A page that identifies no one belongs to the employee before it (a two-page payslip), unless it
+ *   reads like a payslip itself or has no text; pages before the first match stay unassigned.
+ * - A page whose evidence is weaker than that of the other payslips, or contradicts itself, is left
+ *   for a person to decide, and so are the payslips of someone who would get more than others do.
  *
  * Rejects with PayslipError, or with the signal's reason when aborted.
  */
@@ -56,7 +58,7 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
       const folded = foldText(text);
       const hasText = text.trim() !== '';
       evidence.push({
-        ids: matchIds(folded),
+        ...matchIds(folded),
         names: matchNames(folded.words),
         wording: hasText ? new Set(folded.words.map((word) => word.text).filter((word) => LETTERS_ONLY.test(word))) : null,
       });

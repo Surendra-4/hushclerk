@@ -124,7 +124,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))('inside a Web Worker of 
       '_summary.xlsx',
       ...(last.built?.files.map((file) => file.fileName) ?? []),
     ]);
-    expect(last.built?.files.map((file) => file.employee)).toEqual([0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(last.built?.files.map((file) => file.employee)).toEqual([0, 1, 3, 5, 6, 8, 9, 10, 11]);
     expect(last.built?.files.every((file) => file.protected)).toBe(true);
   }, 120_000);
 

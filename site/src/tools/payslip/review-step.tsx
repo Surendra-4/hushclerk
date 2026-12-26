@@ -13,7 +13,7 @@ import { SIDE_BY_SIDE } from '../../ui/into-view';
 import { Notice } from '../../ui/notice';
 import { cellText } from './columns';
 import { PagePanel } from './page-panel';
-import { reviewSentence } from './review';
+import { noIdFound, reviewSentence } from './review';
 import type { ReviewRow } from './review';
 import { Step } from './step';
 import {
@@ -118,7 +118,8 @@ export function ReviewStep() {
   const flagged = current.rows.filter((row) => row.notes.length > 0).length;
   const shown = rows.value;
   const selected = shown.findIndex((row) => row.key === selectedKey.value);
-  const idsUnseen = columns.value.id !== undefined && !found.pages.some(({ reason }) => reason === 'id' || reason === 'id-and-name');
+  const { name, id } = columns.value;
+  const idsUnseen = id !== undefined && noIdFound(found, name !== undefined);
 
   return (
     <Step number={3} title="Check the split" state={waitingPages === 0 ? 'done' : 'open'} anchor={ANCHOR}>

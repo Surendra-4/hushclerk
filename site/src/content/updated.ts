@@ -30,7 +30,7 @@ export const updated: readonly PageDate[] = [
   { path: '/mbox-to-pdf/', date: '2026-12-26', seal: '1c4498d78b51' },
   { path: '/msg-to-pdf/', date: '2026-12-26', seal: '83e3b4032467' },
   { path: '/xer-viewer/', date: '2026-12-26', seal: '43ff99c89e65' },
-  { path: '/payslip-splitter/', date: '2026-12-26', seal: 'f22a6b03c688' },
+  { path: '/payslip-splitter/', date: '2026-12-26', seal: 'e7bfeac89a84' },
   { path: '/compare-xer-files/', date: '2026-12-26', seal: '4f354bc51846' },
   { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '4d6d6c277a43' },
   { path: '/change-company-name/', date: '2026-12-26', seal: '049a8c2e4419' },

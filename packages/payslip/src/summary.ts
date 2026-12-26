@@ -54,7 +54,7 @@ export function writeSummary(
     const who = identity.map(({ values }) => values[row] ?? '');
     const outcome = outcomes.get(row);
     if (outcome === undefined) {
-      rows.push([...who, '', '', '', 'No page in the PDF']);
+      rows.push([...who, '', '', '', 'No page was given to this employee']);
       continue;
     }
     const { file } = outcome;
