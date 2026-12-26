@@ -42,7 +42,9 @@ test.describe('the site as it is built without the setting', () => {
   test('says nothing of counting on the privacy page', async ({ page }) => {
     await page.goto('/privacy/');
     await expect(explanation(page)).toHaveCount(0);
-    await expect(page.locator('main')).not.toContainText('Vercel');
+    await expect(page.locator('main')).not.toContainText('Web Analytics');
+    // Whose server answers is said either way.
+    await expect(page.locator('main')).toContainText('belongs to Vercel');
   });
 });
 
@@ -85,32 +87,49 @@ counted.describe('the site built with PUBLIC_ANALYTICS=vercel', () => {
       await expect(scripts(page)).toHaveCount(1);
       await expect(scripts(page)).toHaveAttribute('src', COUNTER_SCRIPT);
       await expect.poll(() => server.notes.length, path).toBe(index + 1);
-      expect(server.notes.at(-1)).toEqual({ o: `${server.origin}${path}`, sv: '0.0.0', r: '' });
+      const address = path === '/no-such-page/' ? '/404/' : path;
+      expect(server.notes.at(-1)).toEqual({ o: `${server.origin}${address}`, sv: '0.0.0', r: '' });
     }
     // The browser may keep the script from one page to the next, and never asks for anything else of the kind.
     expect(new Set(forCounting(server))).toEqual(new Set([`GET ${COUNTER_SCRIPT}`, `POST ${COUNTER_NOTES}`]));
   });
 
-  counted('leaves out what follows the address of the page', async ({ page, server }) => {
+  counted('leaves out what follows the address of a page, and what was typed for a page that does not exist', async ({ page, server }) => {
     await page.goto('/privacy/?for=someone@example.com#saved', { waitUntil: 'networkidle' });
     await expect.poll(() => server.notes).toEqual([expect.objectContaining({ o: `${server.origin}/privacy/` })]);
+    await page.goto('/someone@example.com', { waitUntil: 'networkidle' });
+    await expect.poll(() => server.notes.length).toBe(2);
+    expect(server.notes[1]).toEqual(expect.objectContaining({ o: `${server.origin}/404/` }));
   });
 
-  counted('sends nothing more while a tool works, when its tab is hidden or when the visitor leaves', async ({ page, server }) => {
+  counted('sends nothing more, whatever happens on the page after that', async ({ page, server }) => {
     await page.goto('/xer-viewer/', { waitUntil: 'networkidle' });
     await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
     await expect.poll(() => server.notes.length).toBe(1);
     await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
     await expect(page.locator('.workspace')).toBeVisible();
     const before = server.asked.length;
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await page.waitForTimeout(1000);
+
+    const tried = (): Promise<number> => page.evaluate(() => (window as Window & { tried?: number }).tried ?? 0);
+    expect(await tried()).toBe(1);
+    const happenings: [string, () => Promise<void>][] = [
+      ['a link inside the page', () => page.locator('.skip-link').press('Enter')],
+      ['Back', () => page.evaluate(() => history.back())],
+      ['a change after "#"', () => page.evaluate(() => void (location.hash = 'tool'))],
+      ['a new address without a new page', () => page.evaluate(() => history.pushState({}, '', '/elsewhere/'))],
+      ['a hidden tab', () => page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')))],
+    ];
+    for (const [what, happen] of happenings) {
+      const times = await tried();
+      await happen();
+      // The script has wanted to send another note, and was not let.
+      await expect.poll(tried, what).toBeGreaterThan(times);
+    }
+    await page.waitForTimeout(500);
     await page.goto('about:blank');
     await page.waitForTimeout(500);
     expect(server.asked.slice(before)).toEqual([]);
+    expect(server.notes).toHaveLength(1);
   });
 
   counted('sets no cookie and keeps nothing in the browser for it', async ({ page, context, server }) => {

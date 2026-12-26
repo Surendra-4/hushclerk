@@ -7,9 +7,8 @@ import type { SavedDataViewProps } from './saved-data';
 
 const nothing = (): void => {};
 
-/** The words of the list and its foot, each element's on a line of its own. */
-function drawn(state: Partial<SavedDataViewProps>): string[] {
-  const html = renderToString(
+function html(state: Partial<SavedDataViewProps>): string {
+  return renderToString(
     h(SavedDataView, {
       saved: [],
       planRunning: false,
@@ -21,7 +20,11 @@ function drawn(state: Partial<SavedDataViewProps>): string[] {
       ...state,
     }),
   );
-  return html
+}
+
+/** The words of the list and its foot, each element's on a line of its own. */
+function drawn(state: Partial<SavedDataViewProps>): string[] {
+  return html(state)
     .replace(/<svg.*?<\/svg>/gs, '')
     .split(/<[^>]*>/)
     .filter((words) => words !== '');
@@ -50,9 +53,17 @@ describe('the list of what is saved in the browser', () => {
   });
 
   it('warns before the paid part goes, and only when there is one to lose', () => {
-    const paidPart = /^The paid part of the tools ends/;
+    const paidPart = /^The paid part of the tools is closed in this browser until/;
     expect(drawn({ saved: [licenceKey], asking: true, planRunning: true }).some((word) => paidPart.test(word))).toBe(true);
     expect(drawn({ saved: [licenceKey], asking: true }).some((word) => paidPart.test(word))).toBe(false);
+  });
+
+  it('names the part that takes the focus by what it says, and by nothing while it holds the button alone', () => {
+    const named = (state: Partial<SavedDataViewProps>): string | undefined => / role="group" aria-label="([^"]*)"/.exec(html(state))?.[1];
+    expect(named({ saved: [licenceKey], asking: true })).toBe('Remove all of it from this browser?');
+    expect(named({ removed: kept })).toBe('Nothing is saved in this browser now');
+    expect(named({ saved: [licenceKey] })).toBeUndefined();
+    expect(html({ saved: [licenceKey] })).not.toContain('role="group"');
   });
 
   it('says what was removed', () => {

@@ -1,13 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import { toolPages } from '../src/config/tools';
 import { kept } from '../src/content/kept';
 import { currencyWords } from '../src/content/pricing';
+import { keptData, only } from './helpers/kept-data';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
 
 /**
- * What the site keeps in the visitor's browser: no cookie, nothing that the privacy page does not list, and
- * nothing that its button leaves behind.
+ * The list on the privacy page of what the site keeps in the visitor's browser, and the button that removes
+ * it. That nothing is kept that is not on the list is checked by `test` itself, for every test.
  */
 
 /** Has the host name the country, as Vercel does: the server of these tests cannot. */
@@ -20,30 +20,6 @@ async function open(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: 'networkidle' });
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 }
-
-/** Everything the browser holds for the site, wherever a page could have put it. */
-async function held(page: Page): Promise<Record<string, unknown>> {
-  const inPage = await page.evaluate(async () => ({
-    cookie: document.cookie,
-    local: Object.keys(localStorage).toSorted(),
-    session: Object.keys(sessionStorage),
-    // One of the three engines cannot list its databases when it runs like this.
-    databases: ((await indexedDB.databases?.()) ?? []).map(({ name }) => name),
-    caches: await caches.keys(),
-    workers: (await navigator.serviceWorker.getRegistrations()).length,
-  }));
-  return { ...inPage, cookies: await page.context().cookies() };
-}
-
-const holding = (local: readonly string[]): Record<string, unknown> => ({
-  cookie: '',
-  cookies: [],
-  local: local.toSorted(),
-  session: [],
-  databases: [],
-  caches: [],
-  workers: 0,
-});
 
 const find = (page: Page): Locator => page.getByLabel('Find', { exact: true });
 const headerButton = (page: Page, name: 'Licence key' | 'Licence active'): Locator =>
@@ -74,43 +50,9 @@ async function saveEverything(page: Page, key: string): Promise<void> {
 }
 
 /** The part of the privacy page under the list, and what is in it. */
-const foot = (page: Page): Locator => page.getByRole('group', { name: 'What is saved in this browser' });
+const foot = (page: Page): Locator => page.locator('.saved-foot > div');
 const remove = (page: Page): Locator => foot(page).getByRole('button', { name: 'Remove all of it' });
 const row = (page: Page, name: string): Locator => page.locator('.saved-list li').filter({ hasText: new RegExp(name, 'i') });
-
-test('no page and no tool keeps anything that the privacy page does not list, and none sets a cookie', async ({ page }) => {
-  await nameCountry(page);
-  const known = kept.map(({ key }) => key);
-  const strange: string[] = [];
-  const check = async (after: string): Promise<void> => {
-    const { local, ...elsewhere } = await held(page);
-    const { local: _none, ...nothing } = holding([]);
-    expect(elsewhere, after).toEqual(nothing);
-    strange.push(...(local as string[]).filter((name) => !known.includes(name)).map((name) => `${name}, after ${after}`));
-  };
-
-  for (const { path } of toolPages) {
-    await open(page, path);
-    await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
-    await expect(page.locator('.workspace')).toBeVisible();
-    await check(`the sample of ${path}`);
-  }
-  await chooseRupees(page);
-  await check('a change of the currency');
-  await enterKey(page, await mintTestLicence(['all']));
-  await check('a licence key');
-  // With a key the paid part is open, where a tool might keep something more.
-  for (const { path } of toolPages) {
-    await open(page, path);
-    await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
-    await expect(page.locator('.workspace')).toBeVisible();
-    await check(`the sample of ${path}, with a key`);
-  }
-
-  expect(strange).toEqual([]);
-  // And the list names nothing that the site no longer keeps.
-  expect(await held(page)).toEqual(holding(known));
-});
 
 test('the privacy page lists it all, says which of it is saved right now, and never shows the key', async ({ page }) => {
   await open(page, '/privacy/');
@@ -140,36 +82,37 @@ test('the privacy page lists it all, says which of it is saved right now, and ne
 test('one press and one answer remove it all, and the tools start as on a first visit', async ({ page }) => {
   await saveEverything(page, await mintTestLicence(['all'], 'month'));
   await open(page, '/privacy/');
-  expect(await held(page)).toEqual(holding(kept.map(({ key }) => key)));
+  expect(await keptData(page)).toEqual(only(kept.map(({ key }) => key)));
   await expect(page.locator('.saved-list').getByText('Saved', { exact: true })).toHaveCount(kept.length);
   await expect(headerButton(page, 'Licence active')).toBeVisible();
 
   // It asks first, says what goes with the key, and takes no for an answer.
   await remove(page).click();
   await expect(foot(page)).toBeFocused();
-  await expect(foot(page).getByRole('status')).toContainText('Remove all of it from this browser?');
+  await expect(foot(page)).toHaveRole('group');
+  await expect(foot(page)).toHaveAccessibleName('Remove all of it from this browser?');
   for (const { name } of kept) await expect(foot(page).getByRole('status')).toContainText(name);
-  await expect(foot(page)).toContainText('The paid part of the tools ends in this browser until you enter the licence key again.');
+  await expect(foot(page)).toContainText('The paid part of the tools is closed in this browser until you enter the licence key again. You will need the message it came in.');
   await expect(foot(page)).toContainText('If Batch Replace is open in another tab');
   await foot(page).getByRole('button', { name: 'Keep', exact: true }).click();
   await expect(remove(page)).toBeFocused();
-  expect(await held(page)).toEqual(holding(kept.map(({ key }) => key)));
+  expect(await keptData(page)).toEqual(only(kept.map(({ key }) => key)));
 
   await remove(page).click();
   await foot(page).getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(foot(page)).toBeFocused();
+  await expect(foot(page)).toHaveAccessibleName('Nothing is saved in this browser now');
   const outcome = foot(page).getByRole('status');
-  await expect(outcome).toContainText('Nothing is saved in this browser now');
   await expect(outcome).toContainText('Removed: your licence key, your Batch Replace list and options, the currency you chose and the country you are in.');
   await expect(page.locator('.saved-list').getByText('Not saved', { exact: true })).toHaveCount(kept.length);
   await expect(headerButton(page, 'Licence key')).toBeVisible();
-  expect(await held(page)).toEqual(holding([]));
+  expect(await keptData(page)).toEqual(only([]));
 
   // The next pages know nothing of the last visit: the prices, the list and the key are as they were at first.
   await page.unroute('**/country.txt');
   await open(page, '/pricing/');
   await expect(page.getByRole('button', { name: currencyWords.USD.change, exact: true })).toBeVisible();
-  expect(await held(page)).toEqual(holding([]));
+  expect(await keptData(page)).toEqual(only([]));
   await open(page, '/batch-replace/');
   await expect(headerButton(page, 'Licence key')).toBeVisible();
   await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
@@ -193,7 +136,7 @@ test('it is all done with the keyboard', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(foot(page)).toBeFocused();
   await expect(foot(page).getByRole('status')).toContainText('Removed: the country you are in.');
-  expect(await held(page)).toEqual(holding([]));
+  expect(await keptData(page)).toEqual(only([]));
 });
 
 test('a key whose plan has ended is removed without a word about the paid part', async ({ page }) => {
@@ -221,14 +164,71 @@ test('a browser that keeps no site data is told that nothing is saved', async ({
   await expect(foot(page)).toHaveText('Nothing is saved in this browser now.');
 });
 
-test('the list and the question fit the narrowest phone', async ({ page }) => {
-  await saveEverything(page, await mintTestLicence(['all'], 'month'));
-  await page.setViewportSize({ width: 320, height: 640 });
-  const sideways = (): Promise<number> =>
-    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+test('it is right again when the visitor comes back to it, and when another tab has emptied it', async ({ page }) => {
+  await nameCountry(page);
   await open(page, '/privacy/');
-  expect(await sideways()).toBe(0);
   await remove(page).click();
-  await expect(foot(page).getByRole('button', { name: 'Remove', exact: true })).toBeVisible();
-  expect(await sideways()).toBe(0);
+  await foot(page).getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(foot(page)).toHaveAccessibleName('Nothing is saved in this browser now');
+
+  // Batch Replace has been opened from here, and Back has brought this page out of the browser's memory as it was.
+  await page.evaluate(() => {
+    localStorage.setItem('odt.replace.settings', '{}');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(row(page, 'your Batch Replace list').getByText('Saved', { exact: true })).toBeVisible();
+  await expect(foot(page)).toHaveText('Remove all of it');
+
+  await remove(page).click();
+  await expect(foot(page)).toHaveAccessibleName('Remove all of it from this browser?');
+  const other = await page.context().newPage();
+  await other.goto('/privacy/');
+  await other.evaluate(() => localStorage.clear());
+  await expect(foot(page)).toHaveText('Nothing is saved in this browser now.');
+  // And what is saved after that is not met by a question that nobody has asked again.
+  await other.evaluate(() => localStorage.setItem('odt.replace.settings', '{}'));
+  await expect(foot(page)).toHaveText('Remove all of it');
 });
+
+for (const width of [390, 320]) {
+  test.describe(`on a phone ${width}px wide`, () => {
+    test.use({ hasTouch: true });
+
+    test('the question fits, its answers are for a finger, and the list stays where it is', async ({ page }) => {
+      // Saved in a wide window, where the button of the currency has its whole name.
+      await saveEverything(page, await mintTestLicence(['all'], 'month'));
+      await page.setViewportSize({ width, height: 640 });
+      await open(page, '/privacy/');
+      const sideways = (): Promise<number> =>
+        page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      /** Where each line of the list stands under the first, and how tall its heading is. */
+      const lines = (): Promise<number[][]> =>
+        page.locator('.saved-list').evaluate((list) => {
+          const top = list.getBoundingClientRect().top;
+          return [...list.querySelectorAll('h3')].map((name) => [name.getBoundingClientRect().top - top, name.offsetHeight]);
+        });
+      expect(await sideways()).toBe(0);
+      const before = await lines();
+
+      await remove(page).click();
+      const yes = foot(page).getByRole('button', { name: 'Remove', exact: true });
+      const no = foot(page).getByRole('button', { name: 'Keep', exact: true });
+      await expect(foot(page)).toBeInViewport({ ratio: 1 });
+      expect(await sideways()).toBe(0);
+      const [first, second] = [await yes.boundingBox(), await no.boundingBox()];
+      if (first === null || second === null) throw new Error('The answers are not drawn');
+      expect(second.y).toBe(first.y);
+      // Not every engine takes a browser with a touch screen for one that is worked with a finger.
+      if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
+        expect(Math.min(first.height, second.height)).toBeGreaterThanOrEqual(44);
+        expect(second.x - first.x - first.width).toBeGreaterThanOrEqual(12);
+      }
+
+      await yes.click();
+      await expect(foot(page)).toHaveAccessibleName('Nothing is saved in this browser now');
+      await expect(foot(page)).toBeInViewport({ ratio: 1 });
+      expect(await lines()).toEqual(before);
+      expect(await sideways()).toBe(0);
+    });
+  });
+}

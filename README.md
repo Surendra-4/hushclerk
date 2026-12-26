@@ -96,14 +96,16 @@ All are read when the site is built.
 | `PUBLIC_CHECKOUT_WEEK_USD`, `PUBLIC_CHECKOUT_WEEK_INR` | Where the buy button of the 7-day pass leads, for a visitor who pays in US dollars and for one who pays in rupees. While one is unset, the site tells those visitors that the plan is not on sale yet. |
 | `PUBLIC_CHECKOUT_MONTH_USD`, `PUBLIC_CHECKOUT_MONTH_INR` | The same for the one-month plan. |
 | `PUBLIC_CHECKOUT_YEAR_USD`, `PUBLIC_CHECKOUT_YEAR_INR` | The same for the one-year plan. |
+| `PUBLIC_ANALYTICS` | Set to `vercel`, it has Vercel Web Analytics count the page views, and the privacy page says how. Without it no page has the script and the privacy page says nothing of counting. See "Counting page views" below before you set it. |
 | `ALLOW_PROVISIONAL_PRICES_ON_SALE` | For tests and previews only, never for the real site. Set to `1`, it lets a plan have a buy button while its price is still provisional. Set it in the environment: unlike the `PUBLIC_` settings, it is not read from a `.env` file. |
 
 Prices are written in one place, `site/src/content/pricing.ts`, and are marked provisional until the
 owner confirms them.
 
-The build stops before it writes anything, and says which setting is at fault, in seven cases: it runs on
+The build stops before it writes anything, and says which setting is at fault, in eight cases: it runs on
 Vercel without a `SITE_URL`, so that every canonical link would name a site that does not exist;
-`PUBLIC_GOOGLE_SITE_VERIFICATION` holds more than letters, digits, `-` and `_`; a checkout
+`PUBLIC_ANALYTICS` holds anything but `vercel`; `PUBLIC_GOOGLE_SITE_VERIFICATION` holds more than
+letters, digits, `-` and `_`; a checkout
 address is not a whole address that starts with `https://`; two settings hold the same address; there
 are checkout addresses but no `PUBLIC_LICENSE_PUBLIC_KEY`; that key is not the public half of a key
 pair, which matters most when it is the private half, because every `PUBLIC_` setting is published with
@@ -155,7 +157,12 @@ the private key file can make keys for every tool, so it never goes on a shared 
 - **Workers.** A tool starts its worker through `startWorker` in `site/src/ui/start-worker.ts`, which
   makes the page's policy bind the worker as well.
 - **Browser tests.** Every test imports `test` from `site/e2e/helpers/test.ts`, which fails the test
-  if any request left the site's origin.
+  if any request left the site's origin, if the site has set a cookie, or if it has kept anything in the
+  browser that is not on the list in `site/src/content/kept.ts`. The privacy page shows that list and has
+  a button that removes what is on it.
+- **Counting.** Off unless the build asks for it. With it on, `site/src/scripts/page-views.ts` lets
+  Vercel's script send one note for each page opened, without what follows `?` or `#`, and does not load
+  it at all where Global Privacy Control or Do Not Track is on.
 - **Working offline.** A tool fetches everything it needs when its page loads, so a visitor can
   switch off the network and still run the whole job. Each tool has a browser test for this. Only the
   sample files are fetched later, from the site itself, when the visitor asks for them.
@@ -183,6 +190,30 @@ For a Vercel project, set:
 On Vercel a rule in `site/vercel.json` sends `/country.txt` with an `X-Country` header: the country Vercel
 finds by IP address. `_headers` has no way to say that, so on the other hosts, as on localhost, the file
 comes without it and the time zone decides the currency.
+
+### Counting page views
+
+Do it in this order:
+
+1. Switch Web Analytics on for the project in Vercel's dashboard.
+2. Set `PUBLIC_ANALYTICS` to `vercel` in the project's settings, for Production.
+3. On that day give `/privacy/` the day's date in `site/src/content/updated.ts`, run the unit tests, and
+   put in the seal they print: the page says more from then on, and no test can tell that a setting has
+   changed. The push that carries it is the deployment that starts the counting.
+
+The other way round, `/_vercel/insights/script.js` answers 404 on every page until the next deployment.
+That is an error in the browser's console, which can take Lighthouse's score for good practice under its
+limit. The script, about 4.5 kB before compression, also counts towards the weights in
+`ops/lighthouse/budgets.ts`.
+
+On 2026-12-27, with Web Analytics on, the live site answered `GET /_vercel/insights/script.js` with 200 and
+`POST /_vercel/insights/view` with 200. The rule in `vercel.json` that ends every address with a slash does
+not reach them, so nothing there has to change.
+
+The Hobby plan includes 50,000 page views a month, over all projects of the account, and shows the last
+month of them. Past that number the counting goes on for 3 days and then pauses for 7. Nothing is charged.
+To see whether it works, open the site in a browser of your own: Vercel's script sends nothing from one that
+a program drives.
 
 ## Operating it
 

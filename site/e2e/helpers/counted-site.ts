@@ -61,15 +61,33 @@ export async function countedSite(): Promise<string> {
 }
 
 /**
- * What Vercel's script does with a page view, in a few lines of our own: it takes what waits in the queue,
- * lets "beforeSend" change the note, and sends it. The real one sends nothing from a browser that a test drives.
+ * What Vercel's script does, in a few lines of our own: it takes the calls that wait in the queue, asks
+ * "beforeSend" about every note, and sends none where the answer is null. It tries to send another whenever
+ * the address of the page changes, and more often than the real one: that one leaves out a change after "#",
+ * and a tab that is hidden. The real one sends nothing at all from a browser that a test drives.
  */
 const standInScript = `(() => {
   let change = (note) => note;
-  for (const [name, value] of window.vaq ?? []) if (name === 'beforeSend') change = value;
-  const { url } = change({ type: 'pageview', url: location.href });
-  const body = JSON.stringify({ o: url, sv: '0.0.0', r: document.referrer });
-  void fetch('${COUNTER_NOTES}', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body });
+  window.va = (name, value) => {
+    if (name === 'beforeSend') change = value;
+  };
+  for (const call of window.vaq ?? []) window.va(...call);
+  window.tried = 0;
+  const send = () => {
+    window.tried += 1;
+    const note = change({ type: 'pageview', url: location.href });
+    if (note === null) return;
+    const body = JSON.stringify({ o: note.url, sv: '0.0.0', r: document.referrer });
+    void fetch('${COUNTER_NOTES}', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body });
+  };
+  send();
+  const push = history.pushState.bind(history);
+  history.pushState = (...entry) => {
+    push(...entry);
+    send();
+  };
+  for (const type of ['popstate', 'hashchange']) addEventListener(type, send);
+  document.addEventListener('visibilitychange', send);
 })()`;
 
 const types: Readonly<Record<string, string>> = {
@@ -95,7 +113,7 @@ export interface CountedServer {
  * Serves the site in `folder` to this machine alone, and with it what Vercel puts at a site's address. The
  * policy each page carries holds here as well.
  */
-export async function serveCounted(folder: string, script = standInScript): Promise<CountedServer> {
+export async function serveCounted(folder: string): Promise<CountedServer> {
   const asked: string[] = [];
   const notes: unknown[] = [];
 
@@ -106,7 +124,7 @@ export async function serveCounted(folder: string, script = standInScript): Prom
       // As vercel.json has it. Without it a note would name the page of this site that led to the next.
       response.writeHead(status, { 'Content-Type': type, 'Referrer-Policy': 'no-referrer' }).end(body);
     };
-    if (pathname === COUNTER_SCRIPT) return send(200, 'application/javascript; charset=utf-8', script);
+    if (pathname === COUNTER_SCRIPT) return send(200, 'application/javascript; charset=utf-8', standInScript);
     if (pathname === COUNTER_NOTES) {
       const parts: Buffer[] = [];
       for await (const part of request) parts.push(part as Buffer);

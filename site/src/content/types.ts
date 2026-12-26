@@ -210,11 +210,11 @@ export interface PrivacyCopy {
   technical: Section<string>;
   /** What the site does receive, in paragraphs. */
   boundary: Section<string>;
+  /** What follows for the visitor, one sentence each. */
+  consequences: Section<string>;
   /** How the site counts its page views, in paragraphs. Only on a site that is built to count them. */
   counting?: Section<string>;
   /** What the site keeps in the visitor's browser, in paragraphs. Over the list in kept.ts. */
   kept: Section<string>;
-  /** What follows for the visitor, one sentence each. */
-  consequences: Section<string>;
   questions: Section<Question>;
 }

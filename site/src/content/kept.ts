@@ -10,7 +10,7 @@ export interface Kept {
 
 /**
  * Everything the site keeps in the visitor's browser, all of it in local storage. The privacy page shows
- * this list, and e2e/saved-data.spec.ts fails when a tool keeps something that is not on it.
+ * this list and offers to remove what is on it, and every browser test fails that ends with anything else kept.
  */
 export const kept: readonly Kept[] = [
   {

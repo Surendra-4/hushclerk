@@ -6,15 +6,16 @@ import type { PrivacyCopy, Section } from './types';
 /**
  * What Vercel Web Analytics does, for a site that is built to use it. What is said to be Vercel's own word
  * is in its documentation (vercel.com/docs/analytics/privacy-policy, and limits-and-pricing for the month).
- * What the note holds and when it is sent was read in its script on 2026-12-26: scripts/page-views.ts.
+ * What the note holds was read in its script on 2026-12-26. That it is sent once, and without what a visitor
+ * may have in the address, is the work of scripts/page-views.ts.
  */
 const counting: Section<string> = {
   heading: 'How page views are counted',
   items: [
-    'The site counts how often its pages are opened, to learn which of them people use. Vercel, the company that hosts the site, does the counting with its Web Analytics.',
-    'When a page opens, it loads a small script from Vercel, which comes from this site’s own address. The script sends one short note back to that address: which page was opened, which page led you to it, if your browser says, and the version of the script. Whatever follows a question mark or a hash sign in the page’s address is left out.',
+    'The site counts how often its pages are opened, to learn which of them people use. Vercel does the counting, with its Web Analytics.',
+    'When a page opens, it loads a small script from Vercel, which comes from this site’s own address. The script sends one short note back to that address: which page was opened, which page led you to it, if your browser says, and the version of the script. Whatever follows a question mark or a hash sign in the page’s address is left out, and so is an address that this site does not have.',
     'Vercel adds the time and what the request itself tells it: your country, region and city, worked out from your IP address, and your browser, your system and the kind of device. Vercel says that what it records is not tied to a person or an IP address.',
-    'No cookie is set for this, and nothing is kept in your browser. To tell two visitors from one who opens two pages, Vercel makes a code out of the request, which it says it discards after 24 hours. The site can look back over one month of counts, and Vercel may keep them for longer.',
+    'The counting sets no cookie and keeps nothing in your browser. To tell two visitors from one who opens two pages, Vercel makes a code out of the request, which it says it discards after 24 hours. On the plan this site uses, the site can look back over one month of counts, and Vercel may keep them for longer.',
     'Nothing about your files is in the note, nor anything you do in a tool. It is sent once, as the page opens: nothing follows while you work, or when you leave.',
     'If you do not want to be counted, switch on Global Privacy Control or Do Not Track in your browser. The page then does not load the script, and no note is sent. Where your browser has neither, a content blocker that stops the script does the same. The tools work without it.',
   ],
@@ -30,13 +31,15 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
   navLabel: 'Privacy',
   headline: 'Your files never leave your computer',
   support:
-    'Every tool on this site does its work inside your browser, on your own machine, and the site has no server that could receive a file.',
+    'Every tool on this site does its work inside your browser, on your own machine, and none of them sends a file anywhere.',
   explanation: {
     heading: 'What happens to a file you add',
     items: [
       'A web page can carry a program. When you open one of the tool pages, the program for that tool arrives with the page and then runs inside your browser, on your computer.',
       'When you add a file, your browser hands it straight to that program. The program reads the file, does the job and gives you the result as a download. At no point does the file travel over the internet.',
-      'The site itself is a set of fixed pages: it has no upload address, no database and no accounts. There is nowhere for a file to be sent.',
+      counted
+        ? 'The site itself is a set of fixed pages: it has no upload address, no database and no accounts. One address takes a short note when a page opens, to count page views, as described below. No address takes a file.'
+        : 'The site itself is a set of fixed pages: it has no upload address, no database and no accounts. There is nowhere for a file to be sent.',
     ],
   },
   offlineTest: {
@@ -60,7 +63,7 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
       'The sample button on a tool page fetches made-up files to try the tool on. They come from this site’s own address, when you press the button and not before. The request names those files and nothing else, and the tool then gets them as it gets a file you choose.',
       'Every page carries a Content-Security-Policy that lets it connect only to this site’s own address. You can read the policy in the page source, and your browser enforces it.',
       counted
-        ? 'The site is static files with no backend of its own, and no address on it accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, a request for country.txt, a script and a request named view if you are counted, the sample files if you ask for them, and nothing leave while a job runs.'
+        ? 'The site is static files with no backend of its own. One address on it takes something a page sends: view, which Vercel runs to count page views. What goes there is the short note described below, and no address takes a file. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, a request for country.txt, a script and a request named view if you are counted, the sample files if you ask for them, and nothing leave while a job runs.'
         : 'The site is static files with no backend, so no address accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, a request for country.txt, the sample files if you ask for them, and nothing leave while a job runs.',
       'A licence key is verified in the browser against a public key that ships with the site (ECDSA on P-256 with SHA-256). There is no licence server.',
       'Prices are shown in rupees in India and in US dollars everywhere else. Once a page has opened, it asks the site’s host which country the request came from. A host that can tell answers with two letters, such as IN for India. They say nothing else about you or your files, and the page sends them nowhere.',
@@ -70,16 +73,10 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
   boundary: {
     heading: 'What the site does receive',
     items: [
-      'Opening a page is a request to a web server, as it is on any website. That server can see which page was asked for, your IP address and what your browser says about itself. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
+      'Opening a page is a request to a web server, as it is on any website. The server that answers for this site belongs to Vercel, the company that hosts it. It can see which page was asked for, your IP address and what your browser says about itself. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
+      // vercel.com/docs/logs/runtime for the hour and what is in it, and the notice itself, both read on 2026-12-27.
+      'Vercel keeps records of requests. On the plan this site uses, the site can look back over one hour of them, and sees which page was asked for, when, and by what kind of browser. Vercel’s privacy notice, at vercel.com/legal/privacy-policy, says that it collects the IP address of whoever visits a site it hosts and the place worked out from it. It names no number of days for keeping them.',
       'Pressing the sample button is a request of the same kind: the server can see that the sample files were asked for. Nothing about your own files is in it.',
-    ],
-  },
-  counting: counted ? counting : undefined,
-  kept: {
-    heading: 'What this site keeps in your browser',
-    items: [
-      'This site sets no cookies. What it remembers for you, it keeps in your browser’s local storage, which is on your own computer. The list below is all of it, and the site sends none of it anywhere.',
-      'It stays until you remove it, here or in your browser’s settings, or until your browser clears it. Anyone who uses the same browser after you can see it: on a shared computer, remove it before you leave.',
     ],
   },
   consequences: {
@@ -88,6 +85,14 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
       'There is no copy of your file on a server, so there is nothing to delete afterwards.',
       'A big job takes as long as your computer needs, and your internet speed makes no difference.',
       'Nobody else can send you a result again, because nobody else ever had it: keep the files you download.',
+    ],
+  },
+  counting: counted ? counting : undefined,
+  kept: {
+    heading: 'What this site keeps in your browser',
+    items: [
+      'This site sets no cookies. What it remembers for you, it keeps in your browser’s local storage, which is on your own computer. The list below is all of it, and the site sends none of it anywhere.',
+      'It stays until you remove it, here or in your browser’s settings, or until your browser clears it. Anyone who uses the same browser after you can see it: on a shared computer, remove it before you leave.',
     ],
   },
   questions: {

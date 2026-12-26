@@ -41,15 +41,6 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <h2>{privacy.boundary.heading}</h2>
         {privacy.boundary.items.map((paragraph) => <p>{paragraph}</p>)}
 
-        {
-          privacy.counting !== undefined && (
-            <>
-              <h2>{privacy.counting.heading}</h2>
-              {privacy.counting.items.map((paragraph) => <p>{paragraph}</p>)}
-            </>
-          )
-        }
-
         <h2>{privacy.consequences.heading}</h2>
         <ul class="ticks">
           {
@@ -61,6 +52,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             ))
           }
         </ul>
+
+        {
+          privacy.counting !== undefined && (
+            <>
+              <h2>{privacy.counting.heading}</h2>
+              {privacy.counting.items.map((paragraph) => <p>{paragraph}</p>)}
+            </>
+          )
+        }
       </div>
     </div>
   </section>

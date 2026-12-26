@@ -1,7 +1,8 @@
 /* What the site keeps in the browser: a line for each thing, and under them the way to remove it all. */
 .saved-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* As wide as the longer of the two badges from the start, so that no name folds when a badge arrives or changes. */
+  grid-template-columns: minmax(0, 1fr) minmax(5.25rem, max-content);
   gap: var(--space-1) var(--space-4);
   align-items: baseline;
   padding-block-end: var(--space-4);
@@ -16,6 +17,10 @@
   font-size: var(--text-md);
 }
 
+.saved-list .badge {
+  justify-self: end;
+}
+
 .saved-list p {
   grid-column: 1 / -1;
   color: var(--ink-2);
@@ -28,8 +33,9 @@
   border-block-start: 1px solid var(--line);
 }
 
-/* The ring of whichever notice has the focus follows its corners, and its paragraphs stand apart. */
+/* The ring of whichever notice has the focus follows its corners and stays clear of the window's edge. */
 .saved-foot > [tabindex] {
+  scroll-margin-block: var(--space-4);
   border-radius: var(--r-md);
 }
 
@@ -39,4 +45,33 @@
 
 .prose + astro-island > .panel {
   margin-block-start: var(--space-8);
+}
+
+/* It stands under the text before it as any other heading of that text does. */
+.section:has(+ #saved) {
+  padding-block-end: var(--space-14);
+}
+
+@media (width < 40rem) {
+  .panel:has(> .saved-list) {
+    padding: var(--space-4);
+  }
+}
+
+/* Two answers that do opposite things, for a finger. */
+@media (pointer: coarse) {
+  .saved-foot .notice-actions {
+    gap: var(--space-3);
+  }
+
+  .saved-foot .notice-actions .btn {
+    min-block-size: 2.75rem;
+  }
+}
+
+/* Without scripts nothing is saved, and the button could remove nothing. */
+@media (scripting: none) {
+  .saved-foot {
+    display: none;
+  }
 }

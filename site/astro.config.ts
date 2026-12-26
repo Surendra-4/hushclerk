@@ -3,6 +3,7 @@ import sitemap from '@astrojs/sitemap';
 import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import { checkCheckout } from './src/config/checkout-check';
+import { checkPageViews } from './src/config/page-views-check';
 import { checkSiteVerification } from './src/config/site-verification';
 import { offers } from './src/content/pricing';
 import { updatedOn } from './src/content/updated';
@@ -29,6 +30,7 @@ const settingsCheck: AstroIntegration = {
               name: 'settings-check',
               // `env` holds every PUBLIC_ setting, from the environment and from .env files, as the pages get them.
               configResolved: ({ env }) => {
+                checkPageViews(env);
                 checkSiteVerification(env);
                 checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers);
               },

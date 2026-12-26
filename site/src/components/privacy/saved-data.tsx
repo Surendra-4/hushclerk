@@ -7,6 +7,7 @@ import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { firstControl } from '../../ui/first-control';
 import { focusWithRing } from '../../ui/focus-with-ring';
+import { bringIntoView } from '../../ui/into-view';
 import { removeLicenceKey, useStoredLicence } from '../../ui/licence-store';
 import { Notice } from '../../ui/notice';
 
@@ -25,16 +26,22 @@ function savedNow(): readonly Kept[] {
   }
 }
 
-/** Takes away everything the site has saved in this browser. */
+/** Takes everything on the list out of this browser. */
 function removeAll(): void {
-  // Through its store, which tells the button in the header that the key is gone.
-  removeLicenceKey();
   try {
-    localStorage.clear();
+    for (const { key } of kept) localStorage.removeItem(key);
   } catch {
     // The browser keeps no site data, so there is none to remove.
   }
+  // The licence key has a store of its own, which tells the button in the header that the key is gone.
+  removeLicenceKey();
 }
+
+/** The words over the question and the outcome, which also name the part of the page they stand in. */
+const QUESTION = 'Remove all of it from this browser?';
+const OUTCOME = 'Nothing is saved in this browser now';
+
+const NOTHING: readonly Kept[] = [];
 
 export interface SavedDataViewProps {
   /** What is saved. Undefined in the page as the server draws it, before the browser can be asked. */
@@ -54,7 +61,8 @@ export interface SavedDataViewProps {
 
 /** The list and what can be done about it, as a picture of their state. SavedData supplies the state. */
 export function SavedDataView(props: SavedDataViewProps) {
-  const { saved, foot } = props;
+  const { saved, asking, foot } = props;
+  const name = saved?.length === 0 ? OUTCOME : saved !== undefined && asking ? QUESTION : undefined;
   return (
     <div class="panel">
       <ul class="saved-list">
@@ -68,7 +76,7 @@ export function SavedDataView(props: SavedDataViewProps) {
         ))}
       </ul>
       <div class="saved-foot">
-        <div ref={foot} role="group" aria-label="What is saved in this browser" tabIndex={-1}>
+        <div ref={foot} role={name && 'group'} aria-label={name} tabIndex={-1}>
           <Foot {...props} />
         </div>
       </div>
@@ -78,9 +86,9 @@ export function SavedDataView(props: SavedDataViewProps) {
 
 function Foot({ saved, planRunning, asking, removed, onAsk, onKeep, onRemove }: SavedDataViewProps) {
   if (saved?.length === 0) {
-    if (removed.length === 0) return <p>Nothing is saved in this browser now.</p>;
+    if (removed.length === 0) return <p>{OUTCOME}.</p>;
     return (
-      <Notice tone="success" title="Nothing is saved in this browser now">
+      <Notice tone="success" title={OUTCOME}>
         <p>Removed: {inWords(removed)}.</p>
         {removed.some(({ key }) => key === 'odt.country') && (
           <p>The next page you open asks for the country again and keeps the answer.</p>
@@ -96,12 +104,12 @@ function Foot({ saved, planRunning, asking, removed, onAsk, onKeep, onRemove }: 
     );
   }
   return (
-    <Notice tone="warning" title="Remove all of it from this browser?">
+    <Notice tone="warning" title={QUESTION}>
       <p>This removes {inWords(saved)}.</p>
       {planRunning && (
         <p>
-          The paid part of the tools ends in this browser until you enter the licence key again. Keep the message it came
-          in.
+          The paid part of the tools is closed in this browser until you enter the licence key again. You will need the
+          message it came in.
         </p>
       )}
       {saved.some(({ key }) => key === 'odt.replace.settings') && (
@@ -125,7 +133,7 @@ export function SavedData() {
   const [, look] = useReducer((count: number, _event: Event) => count + 1, 0);
   const [mounted, setMounted] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [removed, setRemoved] = useState<readonly Kept[]>([]);
+  const [removed, setRemoved] = useState(NOTHING);
   // This draws it again when a key is entered or removed on this page, in the header's dialog.
   const { license, expired } = useStoredLicence();
   const foot = useRef<HTMLDivElement>(null);
@@ -133,24 +141,33 @@ export function SavedData() {
 
   useEffect(() => {
     setMounted(true);
-    // The first tells of other tabs, the second of this page, which has asked for the country by itself.
-    addEventListener('storage', look);
-    addEventListener(COUNTRY_KEPT, look);
+    // Another tab has changed something, this page has asked for the country by itself, or the visitor has
+    // come back to it from another page that has.
+    const news = ['storage', COUNTRY_KEPT, 'pageshow'];
+    for (const type of news) addEventListener(type, look);
     return () => {
-      removeEventListener('storage', look);
-      removeEventListener(COUNTRY_KEPT, look);
+      for (const type of news) removeEventListener(type, look);
     };
   }, []);
 
   // The button that was pressed is gone by now. The focus goes on to the question or the outcome that
   // took its place, or back to the button that asked.
   useLayoutEffect(() => {
-    if (pressed.current === undefined) return;
+    if (pressed.current === undefined || foot.current === null) return;
     focusWithRing(pressed.current === 'keep' ? firstControl(foot.current) : foot.current);
+    bringIntoView(foot.current);
     pressed.current = undefined;
   });
 
   const saved = mounted ? savedNow() : undefined;
+  // The question and the outcome are about what was there when they were put. Once nothing is left there is
+  // nothing to ask, and once something is saved again the outcome is out of date.
+  useEffect(() => {
+    if (saved === undefined) return;
+    if (saved.length === 0) setAsking(false);
+    else setRemoved(NOTHING);
+  });
+
   return (
     <SavedDataView
       saved={saved}

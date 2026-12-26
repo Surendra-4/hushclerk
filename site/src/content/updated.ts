@@ -23,7 +23,7 @@ interface PageDate {
 }
 
 export const updated: readonly PageDate[] = [
-  { path: '/', date: '2026-12-26', seal: '7de63b240e88' },
+  { path: '/', date: '2026-12-26', seal: 'f22248d25f95' },
   { path: '/batch-replace/', date: '2026-12-26', seal: '8972a4d2dff6' },
   { path: '/access-to-excel/', date: '2026-12-26', seal: 'f4c3b97a85bf' },
   { path: '/olm-converter/', date: '2026-12-26', seal: 'dec28d938924' },
@@ -36,7 +36,7 @@ export const updated: readonly PageDate[] = [
   { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '62b900cb316b' },
   { path: '/change-company-name/', date: '2026-12-26', seal: '997e69a8f62e' },
   { path: '/pricing/', date: '2026-12-26', seal: 'b7d90ced692d' },
-  { path: '/privacy/', date: '2026-12-26', seal: '64aad7f5606a' },
+  { path: '/privacy/', date: '2026-12-26', seal: '31984ad27d18' },
 ];
 
 /** The day the page at `path` was last changed. Throws while the site is built if the page has no entry. */
