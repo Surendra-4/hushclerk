@@ -39,6 +39,7 @@ packages/
   pdf-protect  puts a password on a PDF (AES-256 or AES-128)
   payslip      splits one payroll PDF into a file per employee
 site/          the Astro site: pages, copy, design system, tool screens, browser tests
+ops/           what looks after the site once it is live: the check of the live site, alerts, budgets
 ```
 
 Every package in `packages/` is plain TypeScript with no DOM and no network access. The site runs
@@ -52,7 +53,7 @@ Node 22. Run these from the repository root.
 npm install
 npm run dev -w site        # http://127.0.0.1:47321/, with the component gallery at /dev/kit/
 npm test                   # unit tests of every package and of the site
-npm run typecheck          # the packages
+npm run typecheck          # the packages and ops/
 npm run check -w site      # the site (astro check)
 npm run build -w site      # static files in site/dist
 npm run e2e -w site        # browser tests against a production build
@@ -66,6 +67,11 @@ check the output with `qpdf`, `pdfinfo` and `pdftotext`, and skip where those ar
 `E2E_WORKERS` sets how many tests run at once (2 unless set), and `E2E_PORT` the port the built site
 is served on, so that two runs can share a machine. `E2E_PATIENCE=4` makes the tests wait four times
 as long, for a machine so busy that they run out of time. `--project=webkit` runs one browser.
+
+Some unit tests judge a file by what another program reads in it, or need files that are not in the
+repository, and skip where those are missing. `bash ops/install-readers.sh` installs the programs on
+Ubuntu 24.04. `ops/src/skipped.ts` lists every file with tests like that and what they need, and on
+GitHub a run that skips any other test fails.
 
 `npm run shot -w site -- /pricing/` saves screenshots of a page.
 
@@ -161,6 +167,12 @@ headers it should go out with are in two files: Cloudflare Pages and Netlify rea
 `site/public/_headers`, and Vercel reads `site/vercel.json`. The two have to say the same, and a test
 fails when they do not. On another host, set the same headers in its own configuration.
 
+Files under `/_astro/` carry a hash of their content in their name, so browsers may keep them for a year.
+Pages have to be asked for again each time, or a visitor would go on seeing the page from before a
+deployment. So do pictures, the icons and the sample files: their names stay the same when they change.
+Asking again costs one short answer, few visitors ever fetch a sample or a sharing picture, and a
+browser keeps the icon of a site in a store of its own.
+
 For a Vercel project, set:
 
 - Root Directory: `site`. Leave "Include files outside the root directory in the Build Step" on, as it
@@ -171,6 +183,144 @@ For a Vercel project, set:
 On Vercel a rule in `site/vercel.json` sends `/country.txt` with an `X-Country` header: the country Vercel
 finds by IP address. `_headers` has no way to say that, so on the other hosts, as on localhost, the file
 comes without it and the time zone decides the currency.
+
+## Operating it
+
+The site is a folder of files on a host, so there is little to run. What there is runs on GitHub, free of
+charge, and is described in `.github/workflows` and `ops/`.
+
+### The checks
+
+| Workflow | When | What it does |
+|---|---|---|
+| CI (`ci.yml`) | Every push to `main` and `staging`, and every pull request. Not when only documents changed. | Types, unit tests, a production build |
+| Secrets (`secrets.yml`) | Every push to any branch | Looks through the whole history for passwords, tokens and private keys |
+| Live site (`live.yml`) | After every deployment of `main`, and every six hours | `ops/check-live.ts`: every page in the sitemap with its title, description, own address, structured data, scripts and picture; `robots.txt`, `llms.txt` and its links; the samples; the headers in `vercel.json`; no cookies; 404 for an address that does not exist |
+| Lighthouse (`lighthouse.yml`) | After every deployment of `main`, and on Wednesdays | Speed, accessibility, good practice, search and weight of four pages, held to `ops/lighthouse/budgets.ts`. The full reports are kept with the run for 14 days. |
+| Nightly (`nightly.yml`) | Every night but Saturday's, unless the newest commit has already passed | Every unit test that can run away from the development server, and the browser tests in Chromium |
+| Weekly (`weekly.yml`) | The night to Sunday | The same with Chromium, Firefox and WebKit |
+| Dependency audit (`audit.yml`) | On Sundays, and when `package-lock.json` changes on `main` | `npm audit`. Fails on high and critical. |
+| Alert (`alert.yml`) | After each of the last five | Opens, updates and closes the issues described below |
+
+None of this stands between a push and the site: Vercel deploys `main` whether CI passes or not. The
+checks before a push are still run by hand, and these say when something got past them.
+
+To start one by hand, use the Actions page on GitHub or its command line:
+
+```sh
+node ops/check-live.ts                          # the live site, from your own machine, in ten seconds
+gh workflow run weekly.yml                      # or live.yml, lighthouse.yml, nightly.yml, audit.yml, ci.yml
+gh run list --limit 5                           # then: gh run view <id> --log-failed
+```
+
+### What they cost
+
+GitHub Free includes 12 US dollars of running time a month for private repositories, which is 2,000
+minutes on the usual Linux machine. The small one, `ubuntu-slim`, counts for a third. Every job is
+rounded up to a whole minute. At five pushes to `main` a day, every day:
+
+| Runs | How many a month | Time each | Minutes |
+|---|---|---|---|
+| CI | 150 | 2 min 30 s | 450 |
+| Secrets | 150 | 10 s on the small machine | 50 |
+| Live site | 150 after a deployment, 120 on schedule | 15 s on the small machine | 90 |
+| Lighthouse | 150 after a deployment, 4 on schedule | 1 min, 2 min | 159 |
+| Nightly | 26 | 4 min 20 s and 4 min 40 s, side by side | 269 |
+| Weekly | 4 | 4 min 20 s and 14 min 20 s, side by side | 87 |
+| Alert and Dependency audit | 465 | 15 s on the small machine | 155 |
+| **All** | | | **1,260** |
+
+A push to `staging` first adds 3 to 4 minutes, so 500 a month if every change goes that way.
+
+The allowance is for all private repositories of the account together. While the account has no payment
+method, nothing here can cost money: when the allowance is used up, the checks stop until the next month,
+and with them the alerts. GitHub sends an e-mail at 90 and at 100 percent. The first things to cut are
+Lighthouse after each deployment and the nightly run.
+
+### When an alert comes
+
+A failed check opens an issue with the label `alert`, one for each workflow, assigned to the owner of the
+repository. GitHub sends an e-mail to whoever is assigned. The issue names what failed. While the check
+goes on failing the issue is kept up to date, with a comment only when it fails in another way, and the
+next green run closes it.
+
+Besides that, GitHub sends an e-mail of its own when a run fails: for a push to whoever pushed, and for a
+check on a schedule to whoever last changed that schedule in the file. It is switched on and off under
+Settings, Notifications, Actions of that person's GitHub account. For a check after a deployment it may
+reach nobody, because Vercel starts it. CI and Secrets open no issue, so for them this e-mail is the alarm.
+
+| Alert | What to do first |
+|---|---|
+| Live site | Run `node ops/check-live.ts`. If the site is broken and the last deployment did it, roll it back as below. If it does not answer at all, look at [Vercel's status page](https://www.vercel-status.com/). |
+| Lighthouse | Open the report of the page in the files kept with the run, and compare it with the one before. Speed is measured again before it counts as failed, and still varies from one machine to the next: run it once more before you look for a cause. |
+| Nightly, Weekly | The issue names the tests. Run the same file: `npx vitest run <file>`, or `npx playwright test <file> --project=<browser>` in `site/`. |
+| Dependency audit | `npm audit` says which package. Try `npm update <package>`. If the package that asks for it holds the old version, add it to `overrides` in `package.json`, and build and run the browser tests. |
+| Secrets (e-mail) | Count the secret as known to others, in a private repository too. Make a new one where it came from and withdraw the old one first. Only then take it out of the code. If it is a false alarm, say so in `.gitleaks.toml`. |
+
+A check every six hours is not uptime monitoring. The site could be down for most of that time before
+anyone hears of it, and GitHub may start a scheduled run late. To know within minutes, open an account
+with a service made for it and give it the address of the home page and an e-mail address.
+[UptimeRobot](https://uptimerobot.com/), for one, looks every five minutes free of charge.
+
+### Trying a change on staging
+
+A push to any branch but `main` gives a preview on Vercel. The branch `staging` also runs CI.
+
+```sh
+git push --force origin HEAD:staging            # CI starts, and Vercel builds a preview
+gh run list --branch staging --limit 1          # then: gh run watch <id>
+git push origin HEAD:main                       # the same commit goes live, about half a minute later
+```
+
+`vercel ls hushclerk` lists the address of the preview. It opens only for whoever is signed in to the Vercel
+account. On the command line, `vercel curl /pricing/ --deployment <address>` reads a page of it. A preview
+differs from the live site in two ways: it tells search engines to stay away, and it is built with the
+settings that Vercel holds for Preview, not Production.
+
+### Rolling back a bad deployment
+
+If one commit is to blame, take it back. That needs no special rights and leaves everything working as
+before, and the site is right again in about a minute:
+
+```sh
+git revert <commit>
+git push origin main
+```
+
+If you do not know which commit it was, or the site has to be right this second, have Vercel put the
+deployment before it back:
+
+```sh
+npm install --global vercel && vercel login     # once
+vercel ls hushclerk --environment production    # the newest first; note the address of the one before it
+vercel rollback <address>
+node ops/check-live.ts
+```
+
+On the Hobby plan only the last deployment before the current one can be put back this way. And from then
+on **a push to `main` no longer goes live**: Vercel builds it, but leaves the site where it is. When the
+fix is pushed and built, put it live and end that state:
+
+```sh
+vercel promote <address of the new deployment>
+```
+
+Both can be done on the project's page on Vercel as well: Instant Rollback, and then Manage.
+
+### What is not here, and why
+
+- **A database, accounts and an API.** Nothing a visitor does reaches a server of ours. So there is nothing
+  to back up or restore, no password to reset, no account to delete, no endpoint to guard and nothing to
+  limit the rate of. The host itself holds off floods of requests.
+- **Backups.** The code is on GitHub and on every machine with a copy of it. The one thing that exists
+  nowhere else is the private half of the licence key pair. Whoever sells keeps two copies of that file, off
+  the servers and out of the repository.
+- **A model.** No tool calls one, so there are no evaluations, prompts or token limits.
+- **Reports of errors from visitors' browsers.** Such a report could carry the name of a file or a piece of
+  what is in it, and the site promises that nothing of either leaves the computer. The price is that we
+  learn of a fault in a tool from the tests or from whoever writes to us.
+- **Spending limits.** On their free plans, and without a payment method, GitHub and Vercel stop at the end
+  of the allowance and charge nothing. That changes on the day a payment method is added: set a limit first.
 
 ## Before launch
 
@@ -189,6 +339,8 @@ These need the owner, or software this repository's tests do not have.
 - On the day the checkout addresses or the public key are set, give the tool pages and the pricing page
   that day's date in `site/src/content/updated.ts`, and run the unit tests for the new seals. Settings
   change what these pages say, and no test notices that.
+- Move the site to a paid Vercel plan, or to another host, before the first sale. Vercel's terms allow the
+  Hobby plan for personal or non-commercial use only.
 - Have the rupee checkout accept Indian payment methods only. Any visitor can switch the page to
   rupees, which are the lower prices.
 - Write a refund and cancellation statement and give a way to contact the seller. The site has
