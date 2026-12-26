@@ -53,6 +53,33 @@
         "value": "inter",
         "createdAt": "2026-12-25T07:01:17.409Z",
         "reason": "agent triage: Inter is the site's one typeface by DESIGN.md's One Family rule (the owner chose the plain, standard file-tool look); the sharing-picture scripts must draw in the site's own face"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "site/scripts/samples/mail.ts"
+        ],
+        "createdAt": "2026-12-26T15:56:05.639Z",
+        "reason": "assistant decided: line 45 is the HTML body of a made-up sample email, written as mail programs write it (Arial); it is content of a sample file, not the site's interface, like the mail fixtures already ignored"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "site/scripts/samples/mail.ts"
+        ],
+        "createdAt": "2026-12-26T15:56:05.659Z",
+        "reason": "assistant decided: line 45 is the HTML body of a made-up sample email, written as mail programs write it (Arial); it is content of a sample file, not the site's interface, like the mail fixtures already ignored"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "site/e2e/fixtures/mail/sample-mail.ts"
+        ],
+        "createdAt": "2026-12-26T16:02:47.767Z",
+        "reason": "assistant decided: line 127 is the HTML body of a made-up email in a test fixture (Georgia, as a mail program writes it); it is test content, not the site's interface, like the other mail fixtures already ignored"
       }
     ]
   }

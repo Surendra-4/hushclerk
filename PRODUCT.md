@@ -53,7 +53,7 @@ For Batch Replace specifically: Word, PowerPoint and Excel replace in one file a
 
 ## Capabilities and Constraints
 
-- No backend and no network calls from any tool. Every engine must work with the network unplugged once the page has loaded.
+- No backend, and no network calls from any engine. Every engine must work with the network unplugged once the page has loaded. One thing on a tool page is fetched later and only at the visitor's press: the made-up sample files, from the site's own origin. The request carries nothing of the visitor's, and a tool must work without it.
 - Minimal resources: static hosting, small page weight, heavy libraries loaded only on the tool page that needs them.
 - Pricing model, decided by the owner on 2026-12-25 after research into comparable sites; the amounts stay provisional until the owner confirms them:
   - Every tool keeps its free part: Batch Replace up to 3 files, Access viewing and small exports, mail reading, schedule viewing, payslip splitting.

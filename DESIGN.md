@@ -208,7 +208,7 @@ components:
     textColor: "{colors.bg}"
     rounded: "{rounded.xl}"
     padding: "2.5rem 1.5rem"
-    height: "17.5rem"
+    height: "20.25rem"
   drop-panel-over:
     backgroundColor: "{colors.accent-hover}"
   tool-tile:
