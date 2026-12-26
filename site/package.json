@@ -9,6 +9,7 @@
     "preview": "astro preview --host 127.0.0.1 --port 47322",
     "check": "astro check",
     "e2e": "playwright test",
+    "e2e:devices": "playwright test --project=android-phone --project=iphone --project=ipad",
     "shot": "tsx scripts/shot.ts",
     "icons": "tsx scripts/icons.ts",
     "og": "tsx scripts/og.ts",
