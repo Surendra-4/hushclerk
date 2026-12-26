@@ -1,0 +1,169 @@
+import { manyMessagesOlm } from './fixtures/mail/sample-mail';
+import { mintTestLicence } from './helpers/licence';
+import { listen } from './helpers/said';
+import type { Said } from './helpers/said';
+import { expect, test } from './helpers/test';
+import { choose, chooseButton, fixture, madeUp, openSample, openTool, still, trySample, workspace } from './helpers/tool-page';
+
+/**
+ * What a visitor hears who does not see the page: that a file is being read, that it could not be used,
+ * and how a job ended. Each is said once, in a place a screen reader knows from before, and no count is
+ * read out while it goes up. Where the focus goes says the rest, and is in keyboard.spec.ts.
+ */
+
+const words = (said: readonly Said[]): string[] => said.map((each) => each.words);
+
+/** A count on its way: "12 of 97 files", "120 matches in the 30 files checked so far". */
+const COUNTING = /^Reading \d|so far|^\d[\d,]* of [\d,]+ \w+\.?$/;
+
+/** `standing` is a line that says how things stand in a workspace, and comes with it. */
+function expectNothingAmiss(said: readonly Said[], standing?: RegExp): void {
+  expect(said.filter((each) => each.how === 'missed' && standing?.test(each.words) !== true)).toEqual([]);
+  expect(words(said).filter((each) => COUNTING.test(each))).toEqual([]);
+}
+
+test('Batch Replace says that it reads, what it found and what it made, once each', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page, '/batch-replace/');
+  expect(await news()).toEqual([]);
+
+  await trySample(page).click();
+  await expect(workspace(page)).toBeVisible();
+  await still(page);
+  expect(await news()).toEqual([{ words: 'Opening 3 files', how: 'said' }]);
+
+  await page.getByRole('button', { name: 'Preview changes' }).click();
+  await expect(page.getByRole('button', { name: 'Replace and download' })).toBeEnabled();
+  await still(page);
+  const found = await news();
+  expectNothingAmiss(found);
+  expect(words(found).filter((each) => each === '23 matches in all 3 files')).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Replace and download' }).click();
+  await expect(page.getByText('updated-files.zip was downloaded')).toBeVisible();
+  await still(page);
+  const made = await news();
+  expectNothingAmiss(made);
+  expect(words(made).filter((each) => each.startsWith('updated-files.zip was downloaded'))).toHaveLength(1);
+});
+
+test('Access to Excel says which file it reads, why one did not open, and what it made', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page, '/access-to-excel/');
+  await choose(page, chooseButton(page), madeUp('budget.xlsx', 'not a database'));
+  await expect(page.getByRole('alert')).toBeVisible();
+  const refused = await news();
+  expectNothingAmiss(refused);
+  expect(refused.filter(({ how }) => how === 'alert')).toHaveLength(1);
+  expect(words(refused).at(-1)).toContain('budget.xlsx is not an Access database.');
+
+  await choose(page, chooseButton(page), fixture('access/every-type.accdb'));
+  await expect(workspace(page)).toBeVisible();
+  await still(page);
+  const read = await news();
+  expectNothingAmiss(read);
+  expect(words(read).filter((each) => each === 'Opening every-type.accdb')).toHaveLength(1);
+
+  await page.getByRole('button', { name: /^Download/ }).click();
+  await expect(page.getByText(/ was downloaded$/)).toBeVisible();
+  await still(page);
+  const made = await news();
+  expectNothingAmiss(made);
+  expect(words(made).filter((each) => each.includes('was downloaded'))).toHaveLength(1);
+});
+
+test('the Mailbox Converter reads out what a search comes to and not how it gets there', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page, '/olm-converter/');
+  const archive = await (await manyMessagesOlm(3000)).arrayBuffer();
+  await choose(page, chooseButton(page), madeUp('Large.olm', new Uint8Array(archive)));
+  await expect(workspace(page)).toBeVisible();
+  await still(page);
+  const read = await news();
+  expectNothingAmiss(read, /^3,000 messages$/);
+  expect(words(read).filter((each) => each === 'Opening Large.olm')).toHaveLength(1);
+
+  await page.getByRole('searchbox').fill('Invoice 1001');
+  await expect(page.locator('.mail-list-status')).toHaveText('1 of 3,000 messages matches');
+  await page.getByRole('grid').locator('[data-row="0"]').click();
+  await expect(page.locator('.mail-article')).toBeVisible();
+  const found = await news();
+  expectNothingAmiss(found);
+  expect(words(found)).toEqual(['1 of 3,000 messages matches', 'The message is open.']);
+
+  await page.getByRole('searchbox').fill('');
+  await page.getByRole('button', { name: 'Whole mailbox' }).or(page.getByRole('button', { name: 'All messages' })).click();
+  await page.getByRole('button', { name: /^Download the first/ }).click();
+  await expect(page.getByText(/ was downloaded$/)).toBeVisible();
+  await still(page);
+  const made = await news();
+  expectNothingAmiss(made);
+  expect(words(made).filter((each) => each.includes('was downloaded'))).toHaveLength(1);
+});
+
+test('the Schedule Viewer says how many activities a search leaves, and that another file is open', async ({ page }) => {
+  const news = await listen(page);
+  await openSample(page, '/xer-viewer/');
+  expect(await news()).toEqual([{ words: 'Opening Sample schedule.xer', how: 'said' }]);
+
+  await page.getByLabel('Activity ID or name').fill('nothing like this');
+  await expect(page.getByRole('heading', { name: 'No activity matches' })).toBeVisible();
+  const searched = await news();
+  expectNothingAmiss(searched);
+  expect(words(searched)).toEqual([expect.stringMatching(/^Showing 0 of \d+ activities\.$/)]);
+
+  await choose(page, page.getByRole('button', { name: 'Open another file' }), fixture('xer/synthetic.xer'));
+  await expect(page.locator('.workspace-title select')).toBeVisible();
+  await expect.poll(async () => words(await news())).toContain('synthetic.xer is open.');
+});
+
+test('PayslipSplit says what it made, and reads out no count of pages', async ({ page }) => {
+  const news = await listen(page);
+  await openSample(page, '/payslip-splitter/');
+  const split = page.getByRole('button', { name: 'Split and download' });
+  await expect(split).toBeEnabled();
+  await split.click();
+  await expect(page.getByText(/ was downloaded$/)).toBeVisible();
+  await still(page);
+  const said = words(await news());
+  expect(said.filter((each) => COUNTING.test(each) || /\d+ of \d+ pages?/.test(each))).toEqual([]);
+  expect(said.filter((each) => each.includes('was downloaded'))).toHaveLength(1);
+});
+
+test('the licence dialog says what became of a key', async ({ page }) => {
+  const news = await listen(page);
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('banner').getByRole('button', { name: 'Licence key', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox').fill('ODT1.this-is-not-a-key');
+  await dialog.getByRole('button', { name: 'Use this key' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect.poll(async () => words(await news()).join(' ')).toContain('This is not a whole licence key.');
+
+  await dialog.getByRole('textbox').fill(await mintTestLicence(['all'], 'month'));
+  await dialog.getByRole('button', { name: 'Use this key' }).click();
+  await expect(dialog.getByText('Key accepted')).toBeVisible();
+  const accepted = await news();
+  expectNothingAmiss(accepted);
+  expect(words(accepted)).toEqual([expect.stringMatching(/^Key accepted Your one-month plan/)]);
+});
+
+test('the privacy page puts its question and says what was removed, once each', async ({ page }) => {
+  const news = await listen(page);
+  await page.goto('/privacy/', { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.setItem('odt.currency', 'INR'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await news();
+  const foot = page.locator('.saved-foot');
+  await page.getByRole('button', { name: 'Remove all of it' }).click();
+  await expect(foot.getByRole('button', { name: 'Keep' })).toBeVisible();
+  const asked = await news();
+  expectNothingAmiss(asked);
+  expect(words(asked)).toEqual([expect.stringMatching(/^Remove all of it from this browser\? This removes the currency you chose\./)]);
+
+  await foot.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(foot.getByText('Removed: the currency you chose.')).toBeVisible();
+  const done = await news();
+  expectNothingAmiss(done);
+  expect(words(done)).toEqual([expect.stringMatching(/^Nothing is saved in this browser now Removed: the currency you chose\./)]);
+});

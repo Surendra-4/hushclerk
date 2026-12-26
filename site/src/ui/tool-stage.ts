@@ -31,14 +31,49 @@ function followWorkspace(hero: HTMLElement): () => void {
   redrawn.observe(hero);
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', schedule);
+  addEventListener('keydown', noteKey, true);
+  addEventListener('pointerdown', notePointer, true);
+  hero.addEventListener('focusin', keepClearOfAction);
   measure();
   return () => {
     redrawn.disconnect();
     removeEventListener('scroll', schedule);
     removeEventListener('resize', schedule);
+    removeEventListener('keydown', noteKey, true);
+    removeEventListener('pointerdown', notePointer, true);
+    hero.removeEventListener('focusin', keepClearOfAction);
     cancelAnimationFrame(frame);
     hero.style.removeProperty('--workspace-top');
   };
+}
+
+/** What is left between a control that has the focus and the action that rides under it, in pixels: the ring and a little air. */
+const CLEAR_OF_ACTION = 12;
+
+/** Whether the visitor works with the keys: what they did last was press one, and not the mouse or the screen. */
+let withKeys = false;
+const noteKey = (): void => {
+  withKeys = true;
+};
+const notePointer = (): void => {
+  withKeys = false;
+};
+
+/**
+ * In a narrow window the action rides at the foot, over whatever is scrolled under it. The browser knows
+ * nothing of that when it brings a control into view that was reached with the Tab key, and stops with it
+ * under the action, where nobody sees that it has the focus. This scrolls on by as much as is hidden, and
+ * by no more than leaves the top of the control in view. Under a mouse nothing may move: the button that
+ * was pressed would be gone from under it before it is let go, and the press would count for nothing.
+ */
+function keepClearOfAction({ target }: FocusEvent): void {
+  if (!withKeys || !(target instanceof Element)) return;
+  const action = target.closest('.workspace')?.querySelector('.side-actions') ?? null;
+  if (action === null || action.contains(target) || getComputedStyle(action).position !== 'sticky') return;
+  const [control, bar] = [target.getBoundingClientRect(), action.getBoundingClientRect()];
+  const hidden = control.bottom + CLEAR_OF_ACTION - bar.top;
+  if (control.top >= bar.bottom || hidden <= 0) return;
+  scrollBy({ top: Math.min(hidden, control.top - CLEAR_OF_ACTION), behavior: 'instant' });
 }
 
 /**

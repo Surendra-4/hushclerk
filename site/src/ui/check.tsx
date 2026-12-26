@@ -1,4 +1,5 @@
 import type { ComponentChildren, PartialInputHTMLAttributes } from 'preact';
+import { useId } from 'preact/hooks';
 
 export type CheckProps = Omit<
   PartialInputHTMLAttributes<HTMLInputElement>,
@@ -25,17 +26,23 @@ export type SwitchProps = CheckProps & {
 
 /** A switch with its label: a checkbox in function, for a setting that takes effect at once. */
 export function Switch({ hint, children, ...rest }: SwitchProps) {
+  const id = useId();
+  if (hint === undefined) {
+    return (
+      <label class="switch">
+        <input type="checkbox" role="switch" {...rest} />
+        {children}
+      </label>
+    );
+  }
+  // A press on either line switches it. Its name is the first line only, and the second describes it.
   return (
     <label class="switch">
-      <input type="checkbox" role="switch" {...rest} />
-      {hint === undefined ? (
-        children
-      ) : (
-        <span class="switch-text">
-          {children}
-          <small>{hint}</small>
-        </span>
-      )}
+      <input type="checkbox" role="switch" aria-labelledby={`${id}-name`} aria-describedby={`${id}-hint`} {...rest} />
+      <span class="switch-text">
+        <span id={`${id}-name`}>{children}</span>
+        <small id={`${id}-hint`}>{hint}</small>
+      </span>
     </label>
   );
 }

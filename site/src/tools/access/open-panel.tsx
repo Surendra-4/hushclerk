@@ -26,7 +26,7 @@ function PasswordForm({ store, stage }: PasswordFormProps) {
   const { file, wrong, checking } = stage;
   const [password, setPassword] = useState('');
   const form = useRef<HTMLFormElement>(null);
-  const wrongId = useId();
+  const id = useId();
 
   // The field is where the visitor goes on: when the form appears, and again after a wrong password.
   useEffect(() => {
@@ -47,7 +47,9 @@ function PasswordForm({ store, stage }: PasswordFormProps) {
       }}
     >
       <Icon name="lock" size={32} />
-      <h2 class="dropzone-title">{file.name} has a password</h2>
+      <h2 class="dropzone-title" id={`${id}-title`}>
+        {file.name} has a password
+      </h2>
       <p class="dropzone-hint">Enter it to open the database. It is checked on this computer and is not sent anywhere.</p>
       <div class="access-password-row">
         {/* The kit's text box is for text and searches; a password takes the browser's own field. */}
@@ -58,7 +60,7 @@ function PasswordForm({ store, stage }: PasswordFormProps) {
           autocomplete="off"
           value={password}
           aria-invalid={wrong && !checking ? 'true' : undefined}
-          aria-describedby={wrong && !checking ? wrongId : undefined}
+          aria-describedby={wrong && !checking ? `${id}-wrong` : `${id}-title`}
           onInput={(event) => setPassword(event.currentTarget.value)}
         />
         <Button type="submit" variant="inverse" busy={checking}>
@@ -66,7 +68,7 @@ function PasswordForm({ store, stage }: PasswordFormProps) {
         </Button>
       </div>
       {wrong && !checking && (
-        <p class="access-password-wrong" id={wrongId} role="alert">
+        <p class="access-password-wrong" id={`${id}-wrong`} role="alert">
           <Icon name="alert" />
           That password does not open this database. Check it and try again.
         </p>

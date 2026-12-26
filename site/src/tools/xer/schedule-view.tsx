@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { EmptyState } from '../../ui/empty-state';
+import { focusNext } from '../../ui/focus-next';
 import { canvasHeight, columnTracks, gridWindow, rowAfterKey, scrollTopToShow } from '../../ui/grid-window';
 import type { GridMetrics } from '../../ui/grid-window';
 import { ActivityTable, rowElementId } from './activity-table';
@@ -163,7 +164,7 @@ export function ScheduleView() {
   // The drop panel that had the focus is gone by now. The schedule takes it, so that the arrow
   // keys work at once and a screen reader says where the visitor has landed.
   useEffect(() => {
-    if (document.activeElement === document.body) scroller.current?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) table.current?.focus({ preventScroll: true });
   }, []);
 
   // A newly selected row is brought into view, whichever way it came to be selected.
@@ -182,6 +183,11 @@ export function ScheduleView() {
     // Keys pressed on the divider belong to the divider.
     if (event.target !== event.currentTarget || metrics === null) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape') {
+      // Takes away the note on the selected row's bar, which lies over other rows, until the next key.
+      setKeyboard(false);
+      return;
+    }
     const row = chosen === null ? undefined : rowAt(chosen);
     if (row?.kind === 'wbs' && BAND_KEYS.includes(event.key)) {
       // Left closes a band and right opens it; Enter and Space do whichever applies.
@@ -223,29 +229,39 @@ export function ScheduleView() {
 
   return (
     <div class="focus-frame workspace-panes">
+      <p class="sr-only" id={`${id}-keys`}>
+        In this table the arrow keys move from row to row. On a band the left arrow closes it and the right arrow opens
+        it. On an activity Enter brings its bar into view.
+      </p>
       <div
         ref={scroller}
         class="xer-view"
-        role="treegrid"
-        tabIndex={0}
-        aria-label="Activities"
-        aria-rowcount={rowCount + 1}
-        aria-colcount={columns.length}
-        aria-activedescendant={selectedIsDrawn ? rowElementId(id, chosen) : undefined}
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-        onKeyDown={onKeyDown}
-        onFocus={(event) => {
-          if (event.target === event.currentTarget && event.currentTarget.matches(':focus-visible')) setKeyboard(true);
-        }}
-        onBlur={() => setKeyboard(false)}
         onPointerDown={() => setKeyboard(false)}
+        onClick={(event) => {
+          // Wherever in the view the visitor clicks, the arrow keys go on from there.
+          if (!divider.current?.contains(event.target as Node)) table.current?.focus({ preventScroll: true });
+        }}
       >
         <div class="xer-extent" style={extentHeight === undefined ? undefined : { blockSize: `${extentHeight}px` }}>
           <div class="xer-stage" style={tableWidth === null ? undefined : { '--xer-table-width': `${tableWidth}px` }}>
             <div
               ref={table}
               class="grid workspace-table xer-table"
+              role="treegrid"
+              tabIndex={0}
+              aria-label="Activities"
+              aria-describedby={`${id}-keys`}
+              aria-rowcount={rowCount + 1}
+              aria-colcount={columns.length}
+              aria-activedescendant={selectedIsDrawn ? rowElementId(id, chosen) : undefined}
+              data-rings-frame=""
               style={{ '--grid-template': tracks.template, '--grid-min-width': `${tracks.minWidth}rem` }}
+              onKeyDown={onKeyDown}
+              onFocus={(event) => {
+                if (event.target === event.currentTarget && event.currentTarget.matches(':focus-visible')) setKeyboard(true);
+              }}
+              onBlur={() => setKeyboard(false)}
             >
               <ActivityTable
                 id={id}
@@ -291,7 +307,7 @@ export function ScheduleView() {
                 moveDivider(tableWidth + (event.key === 'ArrowLeft' ? -DIVIDER_STEP : DIVIDER_STEP));
               }}
             />
-            <div class="xer-chart-box">
+            <div class="focus-frame xer-chart-box">
               {measured !== null && (
                 <GanttChart
                   rowHeight={measured.rowHeight}
@@ -312,7 +328,14 @@ export function ScheduleView() {
                   title="No activity matches"
                   text={noMatchSentence(search.value, statuses.value.length, criticalOnly.value)}
                 >
-                  <Button onClick={clearFilter}>Show every activity</Button>
+                  <Button
+                    onClick={() => {
+                      clearFilter();
+                      focusNext(() => table.current);
+                    }}
+                  >
+                    Show every activity
+                  </Button>
                 </EmptyState>
               </div>
             )}

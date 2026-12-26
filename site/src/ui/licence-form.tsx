@@ -1,9 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { Button } from './button';
 import { Field, TextArea } from './field';
+import { focusNext } from './focus-next';
 import { removeLicenceKey, submitLicenceKey, useStoredLicence } from './licence-store';
 import type { StoredLicence } from './licence-store';
 import { licenceSentence, licencesUnavailable, refusalSentence } from './licence-words';
+import { LiveArea } from './live-area';
 import { Notice } from './notice';
 import './kit.css';
 
@@ -41,30 +43,42 @@ export function LicenceFormView({
   onSubmit,
   onRemove,
 }: LicenceFormViewProps) {
+  const form = useRef<HTMLDivElement>(null);
   if (!available) return <Notice>{licencesUnavailable}</Notice>;
+  const nothingToCheck = entry.trim() === '';
 
   return (
-    <div class="licence-form">
-      {license !== null && (
-        <Notice
-          tone={expired ? 'warning' : 'success'}
-          title={expired ? 'Licence expired' : report === 'accepted' ? 'Key accepted' : 'Licence active'}
-        >
-          <p>{licenceSentence(license, new Date())}</p>
-          <p class="side-note">Key number {license.id}</p>
-          <div class="notice-actions">
-            <Button size="sm" variant="danger" icon="trash" onClick={onRemove}>
-              Remove this key
-            </Button>
-          </div>
-        </Notice>
-      )}
-      {license === null && report === 'removed' && (
-        <Notice>
-          The key was removed from this browser. Keep the message it came in: you can paste the key again at any
-          time.
-        </Notice>
-      )}
+    <div ref={form} class="licence-form">
+      <LiveArea>
+        {license !== null && (
+          <Notice
+            tone={expired ? 'warning' : 'success'}
+            title={expired ? 'Licence expired' : report === 'accepted' ? 'Key accepted' : 'Licence active'}
+          >
+            <p>{licenceSentence(license, new Date())}</p>
+            <p class="side-note">Key number {license.id}</p>
+            <div class="notice-actions">
+              <Button
+                size="sm"
+                variant="danger"
+                icon="trash"
+                onClick={() => {
+                  onRemove();
+                  focusNext(() => form.current?.querySelector('textarea'));
+                }}
+              >
+                Remove this key
+              </Button>
+            </div>
+          </Notice>
+        )}
+        {license === null && report === 'removed' && (
+          <Notice>
+            The key was removed from this browser. Keep the message it came in: you can paste the key again at any
+            time.
+          </Notice>
+        )}
+      </LiveArea>
       <Field
         label={license === null ? 'Licence key' : 'Use another key'}
         hint="Paste the key from the message you received when you bought it. Your browser checks it by itself, and nothing is sent anywhere."
@@ -81,7 +95,15 @@ export function LicenceFormView({
         />
       </Field>
       <div class="toolbar">
-        <Button variant="primary" busy={checking} disabled={entry.trim() === ''} onClick={onSubmit}>
+        {/* Not switched off outright: the field is emptied when its key is accepted, and the button would lose the focus. */}
+        <Button
+          variant="primary"
+          busy={checking}
+          aria-disabled={nothingToCheck ? 'true' : undefined}
+          onClick={() => {
+            if (!nothingToCheck) onSubmit();
+          }}
+        >
           Use this key
         </Button>
       </div>

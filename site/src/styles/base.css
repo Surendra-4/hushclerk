@@ -30,6 +30,8 @@ html {
 
 body {
   margin: 0;
+  /* A word too long for its line folds, and does not stick out of the page. */
+  overflow-wrap: break-word;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -169,6 +171,7 @@ table {
  * the scroller, inside the edge because a workspace clips what lies outside it, is painted under
  * the header that stays in view and under the rows. So the box draws the ring, on a layer above
  * them. The outline stays beneath it, in the same place, for a browser that does not know :has().
+ * What does not fill the box, and is worked with the keys for all of it, says so with data-rings-frame.
  */
 .focus-frame {
   position: relative;
@@ -180,7 +183,7 @@ table {
   border-radius: inherit;
 }
 
-.focus-frame:has(> :focus-visible)::after {
+.focus-frame:has(> :focus-visible, [data-rings-frame]:focus-visible)::after {
   content: '';
   position: absolute;
   inset: 0;

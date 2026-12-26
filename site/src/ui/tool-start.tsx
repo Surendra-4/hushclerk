@@ -18,6 +18,11 @@ const TellStart = createContext<(step: SampleStep) => void>(() => {});
 /** For the drop panel, to say how a sample is getting on. Outside a start nobody listens. */
 export const useTellStart = (): ((step: SampleStep) => void) => useContext(TellStart);
 
+const SayAtStart = createContext<(sentence: string) => void>(() => {});
+
+/** For the panel that reads a file, to have a sentence read out. The start says it, because it is there before the panel is. */
+export const useSayAtStart = (): ((sentence: string) => void) => useContext(SayAtStart);
+
 /** The room the page leaves over whatever it brings to the top of the window: scroll-padding-top in base.css, in pixels. */
 const ROOM_ABOVE = 16;
 
@@ -37,6 +42,7 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
   const start = useRef<HTMLDivElement>(null);
   const before = useRef(waiting && !returning);
   const [sample, setSample] = useState<SampleStep>('files-in');
+  const [said, setSaid] = useState('');
 
   const tell = useCallback((step: SampleStep): void => {
     if (step === 'asked') {
@@ -44,13 +50,18 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
       const panel = start.current?.querySelector<HTMLElement>('.dropzone');
       if (panel) start.current?.style.setProperty('--panel-height', `${panel.offsetHeight}px`);
     }
+    // What was said is taken back, so that the same words are heard again when they are true again.
+    if (step === 'failed' || step === 'given-up') setSaid('');
     setSample(step);
   }, []);
 
   // Back at the start after a file was given up or did not open, or the work was: the button that adds one is where to go on.
   useEffect(() => {
     if (waiting) start.current?.style.removeProperty('--panel-height');
-    if (waiting && !before.current) start.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
+    if (waiting && !before.current) {
+      start.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
+      setSaid('');
+    }
     before.current = waiting;
   }, [waiting]);
 
@@ -67,8 +78,13 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
 
   return (
     <div ref={start} class="tool-start">
+      <p class="sr-only" role="status">
+        {said}
+      </p>
       {sample === 'failed' ? <ProblemNotice problem={SAMPLE_NOT_FETCHED} /> : sample === 'files-in' && notice}
-      <TellStart.Provider value={tell}>{children}</TellStart.Provider>
+      <SayAtStart.Provider value={setSaid}>
+        <TellStart.Provider value={tell}>{children}</TellStart.Provider>
+      </SayAtStart.Provider>
     </div>
   );
 }

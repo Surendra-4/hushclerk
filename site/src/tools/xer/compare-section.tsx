@@ -1,7 +1,9 @@
+import { useEffect, useId, useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { DataGrid } from '../../ui/data-grid';
 import type { GridColumn } from '../../ui/data-grid';
 import { Dropzone } from '../../ui/dropzone';
+import { focusNext } from '../../ui/focus-next';
 import { useLicence } from '../../ui/licence-store';
 import { LockBadge } from '../../ui/lock-badge';
 import { ProblemNotice } from '../../ui/problem-notice';
@@ -59,8 +61,20 @@ const CHANGE_COLUMNS: readonly GridColumn<ChangeRow>[] = [
 /** The most changes shown at a time; the rest are a scroll away. */
 const CHANGES_IN_VIEW = 5;
 
-function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }) {
+interface ResultProps {
+  state: Extract<ComparisonState, { kind: 'done' }>;
+  onRemove: () => void;
+}
+
+function Result({ state, onRemove }: ResultProps) {
   const { summary } = state;
+  const id = useId();
+  const said = useRef<HTMLDivElement>(null);
+
+  // The button that asked for the file is gone. What came of it has the focus, and is read out for that.
+  useEffect(() => {
+    if (document.activeElement === document.body) said.current?.focus({ preventScroll: true });
+  }, []);
   // Read for its own sake: the rows of the table are not a signal, and this says that more have arrived.
   void changesArrived.value;
 
@@ -83,7 +97,7 @@ function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }
           <DatedText text={versionSentence('Later', state.laterName, summary.later)} />
         </p>
       </div>
-      <div class="xer-summary" role="status">
+      <div ref={said} class="xer-summary" id={id} role="group" tabIndex={-1} aria-label="What has changed" aria-describedby={id}>
         {state.swapped && <p>The file you added is the later version, so it is now the schedule on show.</p>}
         {order !== null && <p>{order}</p>}
         {unrelated !== null && <p>{unrelated}</p>}
@@ -112,7 +126,7 @@ function Result({ state }: { state: Extract<ComparisonState, { kind: 'done' }> }
           </p>
         </>
       )}
-      <Button size="sm" onClick={clearComparison}>
+      <Button size="sm" onClick={onRemove}>
         Remove the comparison
       </Button>
     </>
@@ -132,15 +146,22 @@ export interface CompareSectionProps {
 export function CompareSection({ unlockPrompt }: CompareSectionProps) {
   const state = comparison.value;
   const { unlocked } = useLicence('xer');
+  const section = useRef<HTMLElement>(null);
 
   return (
-    <section class="side-section">
+    <section ref={section} class="side-section">
       <div class="side-head">
         <h3>Compare</h3>
         {!unlocked && <LockBadge />}
       </div>
       {state.kind === 'done' ? (
-        <Result state={state} />
+        <Result
+          state={state}
+          onRemove={() => {
+            clearComparison();
+            focusNext(() => section.current?.querySelector<HTMLElement>('.dropzone button'));
+          }}
+        />
       ) : (
         <>
           <p class="side-note">

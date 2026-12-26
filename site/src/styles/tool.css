@@ -136,6 +136,32 @@
   background: #fff;
 }
 
+/*
+ * A button that was pressed before the tool had come turns the kit's spinner until it has: config/early-press.ts
+ * marks it. The button itself has no place for one yet, as the server drew it.
+ */
+astro-island[ssr] :is(.btn, .on-accent-link)[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 2px solid color-mix(in oklab, currentcolor 25%, transparent);
+  border-block-start-color: currentcolor;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+astro-island[ssr] .on-accent-link[aria-busy='true']::before {
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.15em;
+}
+
+/* What a page says in place of its tool: see layouts/ToolPage.astro. */
+.tool-stage > .notice {
+  margin-block-end: var(--space-4);
+}
+
 /* A lesser action on a panel filled with the accent colour, written as underlined text in the panel's own ink. */
 .on-accent-link {
   min-block-size: 2rem;
@@ -415,6 +441,7 @@
 
 .side-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -442,6 +469,24 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
+}
+
+/* On the smallest phone it does not fit beside the title, and goes under it. */
+@media (width < 23rem) {
+  .side-head:has(> .side-confirm) {
+    flex-wrap: wrap;
+  }
+
+  .side-head > .side-confirm {
+    margin: 0;
+  }
+}
+
+/* With letters set twice as large on a phone, its answers go under the question. */
+@media (width < 18rem) {
+  .side-confirm {
+    flex-wrap: wrap;
+  }
 }
 
 /* A choice that fills the panel gives its options equal shares. */
@@ -487,9 +532,14 @@
   scroll-margin-block-end: var(--space-5);
 }
 
-/* A line that is there before it has words, so that they are read out when they come, takes up no room until then. */
-.side-section > [role='status']:empty {
-  margin-block-start: calc(-1 * var(--space-3));
+.side-outcomes {
+  display: grid;
+  gap: var(--space-6);
+}
+
+/* What is there before it has words, so that they are read out when they come, takes up no room until then: out of the grid it has no gap. */
+:is(.side-section, .side-scroll, .side-actions) > [role='status']:empty {
+  position: absolute;
 }
 
 @media (width < 62rem) {
@@ -555,6 +605,7 @@
   }
 
   .workspace[data-narrow='side-first'] .side-actions {
+    order: 1;
     margin: 0;
   }
 }
@@ -628,6 +679,14 @@
   display: none;
 }
 
+/* Taller under a finger, and nothing around it moves: the margins give back what the height takes. */
+@media (pointer: coarse) {
+  .fold > summary {
+    min-block-size: 2.75rem;
+    margin-block: -0.6875rem;
+  }
+}
+
 .fold > summary > .icon {
   color: var(--ink-3);
   transition: rotate var(--fast) var(--ease);
@@ -668,6 +727,9 @@
 }
 
 .grid-row[aria-selected='true'] {
+  /* On the tint the quietest ink would be too faint. */
+  --ink-3: var(--ink-2);
+
   background: var(--accent-soft);
 }
 

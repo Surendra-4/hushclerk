@@ -9,7 +9,7 @@ export function DownloadPanel() {
   if (preview.value === null) return null;
   return (
     <section class="side-section">
-      <h3>Download</h3>
+      <h2>Download</h2>
       <Switch
         checked={includeUnchanged.value}
         hint="The ZIP then holds every file you added, so it can replace the whole folder."

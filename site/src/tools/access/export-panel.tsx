@@ -8,6 +8,7 @@ import {
   formatCount,
   MainAction,
   Outcome,
+  OutcomeArea,
   ProblemNotice,
   RunningAction,
   SegmentedField,
@@ -206,11 +207,13 @@ export function ExportPanel({ store, database, file, unlockPrompt }: ExportPanel
             }}
           />
         </section>
-        {(state.kind === 'done' || state.kind === 'failed') && (
-          <Outcome>
-            <Result store={store} state={state} database={database} />
-          </Outcome>
-        )}
+        <OutcomeArea>
+          {(state.kind === 'done' || state.kind === 'failed') && (
+            <Outcome>
+              <Result store={store} state={state} database={database} />
+            </Outcome>
+          )}
+        </OutcomeArea>
       </div>
       <div ref={actions} class="side-actions">
         {state.kind === 'running' ? (

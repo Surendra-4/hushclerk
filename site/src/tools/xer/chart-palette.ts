@@ -8,6 +8,8 @@ import type { ChartFont, ChartPalette } from './chart-draw';
 export function readPalette(within: HTMLElement): ChartPalette {
   const probe = document.createElement('span');
   probe.hidden = true;
+  // Where the system puts a page in its own few colours, these would all come out as one.
+  probe.style.forcedColorAdjust = 'none';
   within.append(probe);
   const colour = (property: string): string => {
     probe.style.color = `var(${property})`;

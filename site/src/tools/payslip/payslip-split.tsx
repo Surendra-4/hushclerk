@@ -4,6 +4,7 @@ import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
 import { hasAcceptedType } from '../../ui/intake';
 import { useLicence } from '../../ui/licence-store';
+import { OutcomeArea } from '../../ui/outcome';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { ProblemNotice } from '../../ui/problem-notice';
 import { setToolStage } from '../../ui/tool-stage';
@@ -139,7 +140,9 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
             <FileNamesPanel />
             <PasswordsPanel unlockPrompt={unlockPrompt} />
           </fieldset>
-          <SplitOutcome />
+          <OutcomeArea>
+            <SplitOutcome />
+          </OutcomeArea>
         </div>
         <ActionPanel />
       </aside>

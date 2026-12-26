@@ -200,12 +200,9 @@ export function PreviewList() {
 
   return (
     <div class="workspace-table fitted-table replace-grid replace-preview" onKeyDown={onKeyDown}>
-      <p class="sr-only">
-        In this list the arrow keys move from row to row. Space switches a match, or all the matches of a file, on or
-        off. Enter opens or closes a file.
-      </p>
       <DataGrid
         label="Matches, file by file"
+        keys="In this list the arrow keys move from row to row. Space switches a match, or all the matches of a file, on or off. Enter opens or closes a file."
         columns={columns}
         rows={list}
         selected={selected}

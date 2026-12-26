@@ -444,8 +444,11 @@
 .notice-body {
   display: grid;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-inline-size: 0;
+  /* A file's name can be long and without a space in it. */
+  overflow-wrap: anywhere;
 }
 
 .notice-title {
@@ -643,7 +646,7 @@
   background: none;
 }
 
-.menu-item[aria-current='page'] {
+.menu-item[aria-current] {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
@@ -684,4 +687,116 @@
 
 .empty p {
   max-inline-size: 28rem;
+}
+
+/*
+ * Narrower than any phone, unless its letters are set twice as large. Words that keep to one line elsewhere
+ * take as many as they need, so that nothing sticks out of the page.
+ */
+@media (width < 18rem) {
+  .btn,
+  .chip,
+  .badge {
+    white-space: normal;
+  }
+
+  .btn {
+    padding-block: var(--space-2);
+    overflow-wrap: break-word;
+    text-align: center;
+  }
+
+  .btn[data-size='xl'] {
+    padding-inline: var(--space-4);
+  }
+
+  /* The mark over the words, which then have the whole width. */
+  .notice {
+    flex-direction: column;
+  }
+
+  .segmented > button,
+  .notice-actions > .btn {
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * Windows has a setting that puts every page in a few colours of the user's own, for whoever needs more
+ * contrast than a page gives. The browser then takes away every ground and shadow, and with them what the
+ * site says by a ground alone: which option is chosen, which row is selected, how far a job has got. Here
+ * those take the system's own colour for what is selected, and what was drawn with a ground gets an edge.
+ */
+@media (forced-colors: active) {
+  /* More specific than whatever gives these their ground elsewhere: with that one the words could not be read. */
+  :root
+    :is(
+      .chip[aria-pressed='true'],
+      .segmented > button[aria-pressed='true'],
+      .pick-item[aria-selected='true'],
+      .pick-item[aria-current='true'],
+      .grid-row[aria-selected='true'],
+      .xer-link[aria-current='true'],
+      .site-nav a[aria-current],
+      .menu-item[aria-current]
+    ) {
+    --ink: HighlightText;
+    --ink-2: HighlightText;
+    --ink-3: HighlightText;
+    --accent-ink: HighlightText;
+    --danger: HighlightText;
+
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .grid-row[aria-selected='true'] :is(.badge, .filetype, ins, del) {
+    border: 1px solid;
+    background: none;
+    color: inherit;
+  }
+
+  .segmented {
+    border: 1px solid;
+  }
+
+  /* The browser's own arrow, which knows the colours. */
+  .select {
+    appearance: auto;
+    background-image: none;
+  }
+
+  .switch input {
+    border: 1px solid;
+  }
+
+  .switch input::before {
+    inset-block-start: 1px;
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .switch input:checked {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .switch input:checked::before {
+    background: HighlightText;
+  }
+
+  .progress {
+    border: 1px solid;
+  }
+
+  .progress::-webkit-progress-value {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .progress::-moz-progress-bar {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }

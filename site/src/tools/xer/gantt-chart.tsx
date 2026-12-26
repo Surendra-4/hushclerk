@@ -226,6 +226,15 @@ export function GanttChart(props: GanttChartProps) {
     return () => scroller.removeEventListener('wheel', onWheel);
   }, [drawable]);
 
+  // The note lies over the rows beside its bar: Escape takes it away, for whoever wants to read those.
+  useEffect(() => {
+    const onKeyDown = ({ key }: KeyboardEvent): void => {
+      if (key === 'Escape') pointed.value = null;
+    };
+    addEventListener('keydown', onKeyDown);
+    return () => removeEventListener('keydown', onKeyDown);
+  }, [pointed]);
+
   const rowTopOf = (index: number): number => headHeight + firstRowTop + (index - first) * rowHeight;
 
   /** The mark under a point of the canvas, to be described there. */
@@ -250,6 +259,9 @@ export function GanttChart(props: GanttChartProps) {
     return { row, version: 'current', x: Math.min(Math.max(bar.x, 0), box.width), rowTop: rowTopOf(index) };
   };
 
+  // It can be scrolled with the arrow keys where there is something to scroll.
+  const zoomedIn = zoom.value !== null && zoom.value.pxPerDay > zoom.value.fit;
+
   if (!drawable) return <p class="xer-chart-none">No activity in this project has dates to draw.</p>;
 
   return (
@@ -257,6 +269,9 @@ export function GanttChart(props: GanttChartProps) {
       <div
         ref={pane}
         class="xer-chart"
+        role="region"
+        aria-label="Chart"
+        tabIndex={zoomedIn ? 0 : -1}
         onScroll={(event) => {
           pointed.value = null;
           setBox({ width: event.currentTarget.clientWidth, scrollLeft: event.currentTarget.scrollLeft });

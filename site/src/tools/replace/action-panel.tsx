@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { freeFileLimit } from '../../content/pricing';
 import { firstControl } from '../../ui/first-control';
 import { counted, formatCount } from '../../ui/format-count';
+import { LiveArea } from '../../ui/live-area';
 import { MainAction, RunningAction } from '../../ui/main-action';
 import { UnlockPanel } from '../../ui/unlock-panel';
 import { Waiting } from '../../ui/waiting';
@@ -29,7 +30,8 @@ export interface ActionPanelProps {
 }
 
 function Running({ running }: { running: Activity }) {
-  if (running.name === 'packing') return <Waiting>Building the ZIP</Waiting>;
+  // This is said in the place above, which is there to be listened to.
+  if (running.name === 'packing') return null;
   return (
     <RunningAction
       label={running.name === 'checking' ? 'Checking' : 'Replacing'}
@@ -128,6 +130,7 @@ export function ActionPanel({ unlockPrompt }: ActionPanelProps) {
 
   return (
     <div ref={panel} class="side-actions">
+      <LiveArea>{running?.name === 'packing' && <Waiting quiet>Building the ZIP</Waiting>}</LiveArea>
       {running !== null ? (
         <Running running={running} />
       ) : held ? (

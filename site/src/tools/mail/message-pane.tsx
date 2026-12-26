@@ -1,7 +1,7 @@
 import { formatBytes } from '@odt/app-kit';
 import type { AttachmentInfo, MailAddress, MailMessage } from '@odt/mail/model';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Button, counted, EmptyState, Notice } from '../../ui';
+import { Button, counted, EmptyState, focusNext, LiveArea, Notice } from '../../ui';
 import { LinkBar } from './link-bar';
 import type { FollowedLink } from './link-bar';
 import { MessageBody } from './message-body';
@@ -19,18 +19,26 @@ interface AddressesProps {
 /** One line of the header: who a message is from, or to. A long list starts folded. */
 function Addresses({ label, addresses }: AddressesProps) {
   const [unfolded, setUnfolded] = useState(false);
+  const list = useRef<HTMLElement>(null);
   if (addresses.length === 0) return null;
   const shown = unfolded ? addresses : addresses.slice(0, RECIPIENTS_SHOWN);
   const hidden = addresses.length - shown.length;
   return (
     <>
       <dt>{label}</dt>
-      <dd>
+      <dd ref={list} tabIndex={-1}>
         {shown.map(addressText).join(', ')}
         {hidden > 0 && (
           <>
             {' '}
-            <button type="button" class="mail-more" onClick={() => setUnfolded(true)}>
+            <button
+              type="button"
+              class="mail-more"
+              onClick={() => {
+                setUnfolded(true);
+                focusNext(() => list.current);
+              }}
+            >
               and {counted(hidden, 'more', 'more')}
             </button>
           </>
@@ -100,7 +108,10 @@ function Shown({ store, message, onFollow }: ShownProps) {
   return (
     <article class="mail-article">
       <header class="mail-head">
-        <h3 class="mail-subject">{message.subject || '(no subject)'}</h3>
+        {/* Where the message takes the place of the list, the focus comes here from it. */}
+        <h3 class="mail-subject" tabIndex={-1}>
+          {message.subject || '(no subject)'}
+        </h3>
         <dl class="mail-fields">
           <Addresses label="From" addresses={message.from === null ? [] : [message.from]} />
           <Addresses label="To" addresses={message.to} />
@@ -156,6 +167,8 @@ export function MessagePane({ store, reading, onBack }: MessagePaneProps) {
 
   return (
     <div class="mail-reading" aria-label="Message" role="region">
+      {/* The focus stays in the list, so it is said that there is something to read beside it. */}
+      <LiveArea class="sr-only">{reading.kind === 'shown' && 'The message is open.'}</LiveArea>
       <div ref={pane} class="mail-message scroll" data-was-whole={bar?.wasWhole ? '' : undefined}>
         {reading.kind !== 'none' && (
           <div class="mail-back">
@@ -170,9 +183,6 @@ export function MessagePane({ store, reading, onBack }: MessagePaneProps) {
         {reading.kind === 'loading' && (
           <div class="mail-head" aria-busy="true">
             <h3 class="mail-subject">{reading.summary.subject || '(no subject)'}</h3>
-            <p class="sr-only" role="status">
-              Opening the message
-            </p>
             <div class="mail-body-wait skeleton" aria-hidden="true" />
           </div>
         )}

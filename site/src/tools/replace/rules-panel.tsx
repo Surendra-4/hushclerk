@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, TextInput } from '../../ui/field';
+import { focusNext } from '../../ui/focus-next';
 import { counted } from '../../ui/format-count';
 import { Notice } from '../../ui/notice';
 import { isBlank, isListPaste, MAX_RULES, problemOf } from './rules';
@@ -38,7 +39,15 @@ function RuleRow({ rule, number, removable }: RuleRowProps) {
           icon="trash"
           aria-label={`Remove change ${number}`}
           disabled={!removable}
-          onClick={() => removeRule(id)}
+          onClick={({ currentTarget }) => {
+            const list = currentTarget.closest('ol');
+            removeRule(id);
+            // The change that took its place, or the last one.
+            focusNext(() => {
+              const fields = list?.querySelectorAll<HTMLElement>('[data-find-of]') ?? [];
+              return fields[Math.min(number, fields.length) - 1];
+            });
+          }}
         />
       </div>
       <Field label="Find" error={problemOf(rule)}>
@@ -86,10 +95,31 @@ function RuleRow({ rule, number, removable }: RuleRowProps) {
 /** "Clear all", which asks once more before it empties a list of several changes. */
 function ClearAll({ typed }: { typed: number }) {
   const [asking, setAsking] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   if (typed === 0) return null;
+
+  const clear = (): void => {
+    clearRules();
+    setAsking(false);
+    focusNext(() => document.querySelector<HTMLElement>('[data-find-of]'));
+  };
+
   if (!asking) {
     return (
-      <Button variant="ghost" size="sm" onClick={() => (typed > 1 ? setAsking(true) : clearRules())}>
+      <Button
+        ref={button}
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          if (typed === 1) {
+            clear();
+            return;
+          }
+          setAsking(true);
+          // Not to "Remove": the key that asked, pressed twice, would then have removed them all.
+          focusNext(() => button.current);
+        }}
+      >
         Clear all
       </Button>
     );
@@ -97,17 +127,18 @@ function ClearAll({ typed }: { typed: number }) {
   return (
     <div class="side-confirm" role="group" aria-label={`Remove all ${counted(typed, 'change')}?`}>
       <span>Remove all {typed}?</span>
-      <Button
-        variant="danger"
-        size="sm"
-        onClick={() => {
-          clearRules();
-          setAsking(false);
-        }}
-      >
+      <Button variant="danger" size="sm" onClick={clear}>
         Remove
       </Button>
-      <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
+      <Button
+        ref={button}
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          setAsking(false);
+          focusNext(() => button.current);
+        }}
+      >
         Keep
       </Button>
     </div>
@@ -129,7 +160,10 @@ export function RulesPanel() {
   return (
     <section ref={section} class="side-section" aria-labelledby="replace-changes">
       <div class="side-head">
-        <h3 id="replace-changes">Changes</h3>
+        {/* The headings of the settings do not hang on the one over the files: on a narrow screen they come first. */}
+        <h2 id="replace-changes" tabIndex={-1}>
+          Changes
+        </h2>
         <ClearAll typed={list.filter((rule) => !isBlank(rule)).length} />
       </div>
       <ol class="replace-rules">

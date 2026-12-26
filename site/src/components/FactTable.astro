@@ -12,13 +12,16 @@ interface Props {
 
 const { table, example = false } = Astro.props;
 const { caption, columns, rows } = table;
+/** The heading names the table. It stands before it and not in its caption, where a table may hold no heading. */
+const headingId = caption.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-');
 
 // Where the columns do not fit, their heads give way to a label in every cell.
 // The roles are written out because Safari, up to version 16, forgets them once a table is laid out as blocks.
 ---
 
-<table class="fact-table" role="table" data-example={example ? '' : undefined}>
-  <caption>{example ? caption : <h2>{caption}</h2>}</caption>
+{!example && <h2 class="fact-heading" id={headingId}>{caption}</h2>}
+<table class="fact-table" role="table" data-example={example ? '' : undefined} aria-labelledby={example ? undefined : headingId}>
+  {example && <caption>{caption}</caption>}
   <thead role="rowgroup">
     <tr role="row">{columns.map((column) => <th scope="col" role="columnheader">{column}</th>)}</tr>
   </thead>

@@ -29,7 +29,7 @@ export function PdfStep() {
         </Button>
       </StepFile>
       {facts === null && failure === null && (
-        <div aria-live="polite">
+        <div>
           <Progress
             label="Reading the PDF"
             value={reading?.done ?? 0}

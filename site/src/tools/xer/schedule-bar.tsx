@@ -1,7 +1,9 @@
 import { pickFiles } from '@odt/app-kit';
+import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Select } from '../../ui/field';
 import { markAccepted } from '../../ui/intake';
+import { LiveArea } from '../../ui/live-area';
 import { WorkspaceBar } from '../../ui/workspace-bar';
 import { DatedText } from './dated-text';
 import type { ProjectSummary } from './protocol';
@@ -20,6 +22,8 @@ function pickerLabel({ projectId, name }: ProjectSummary): string {
 export function ScheduleBar() {
   const current = opened.value;
   const shown = project.value;
+  /** The file the workspace opened with, which has the focus and is heard for that. */
+  const first = useRef(current?.file);
   if (current === null || shown === null) return null;
   const { projects } = current.schedule;
 
@@ -56,6 +60,7 @@ export function ScheduleBar() {
       <Button size="sm" icon="folder" busy={replacing.value !== null} onClick={() => void openAnother()}>
         Open another file
       </Button>
+      <LiveArea class="sr-only">{current.file !== first.current && `${current.file.name} is open.`}</LiveArea>
     </WorkspaceBar>
   );
 }

@@ -54,18 +54,19 @@ export interface RunningActionProps {
   onCancel: () => void;
 }
 
-/** What takes the main action's place while its work runs: how far it has got, and a way to stop it. */
+/**
+ * What takes the main action's place while its work runs: how far it has got, and a way to stop it.
+ * The tool moves the focus from the button that was pressed to "Cancel", which says what is under way.
+ * So that is heard once, and no count is read out after it.
+ */
 export function RunningAction({ label, value, max, count, note, onCancel }: RunningActionProps) {
+  const labelId = useId();
   return (
     <>
-      {/* Read out when the step changes, and not on every count. */}
-      <p class="sr-only" role="status">
-        {label}
-      </p>
       {/* A bar cannot be measured against nothing. */}
-      <Progress label={label} value={value} max={Math.max(max, 1)} count={count} />
+      <Progress label={label} labelId={labelId} value={value} max={Math.max(max, 1)} count={count} />
       {note !== undefined && <p class="side-note">{note}</p>}
-      <Button block onClick={onCancel}>
+      <Button block aria-describedby={labelId} onClick={onCancel}>
         Cancel
       </Button>
     </>

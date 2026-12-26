@@ -78,7 +78,7 @@
   outline-offset: -2px;
 }
 
-.access-tables-none {
+.access-tables-none:not(:empty) {
   padding: var(--space-2) var(--space-4);
 }
 

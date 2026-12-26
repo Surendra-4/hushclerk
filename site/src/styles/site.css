@@ -56,7 +56,7 @@
   color: var(--ink);
 }
 
-.site-nav a[aria-current='page'] {
+.site-nav a[aria-current] {
   background: var(--accent-soft);
   color: var(--accent-ink);
 }
@@ -108,13 +108,27 @@
   }
 }
 
+/* Narrower than any phone, unless its letters are set twice as large: the buttons go under the name. */
+@media (width < 18rem) {
+  .site-header > .container {
+    flex-wrap: wrap;
+    block-size: auto;
+    padding-block: var(--space-2);
+  }
+
+  .site-header-end {
+    margin-inline-start: 0;
+  }
+}
+
 .hero {
   padding-block: var(--space-14) var(--space-10);
   text-align: center;
 }
 
 .hero h1 {
-  max-inline-size: 24ch;
+  /* As wide as 24 of Inter's figures. Counted in those, it would change with the typeface that stands in until Inter has come. */
+  max-inline-size: 15.61em;
   margin-inline: auto;
 }
 
@@ -333,7 +347,7 @@
 
 /*
  * Facts side by side, drawn to the measures of the list of the tools in pricing.css: change both together.
- * The heading is the caption of the table, and stands over the box as the heading of any other section does.
+ * The heading names the table, and stands over the box as the heading of any other section does.
  */
 .fact-table {
   inline-size: 100%;
@@ -345,8 +359,9 @@
   background: var(--bg);
 }
 
-.fact-table caption {
+.fact-heading {
   padding-block-end: var(--space-10);
+  text-align: center;
 }
 
 /* Tables set figures to one width, which in this typeface widens a hyphen too. These two hold phrases. */
@@ -418,10 +433,18 @@
   }
 }
 
+/* And with letters set twice as large on it, its words fold where they have to. */
+@media (width < 18rem) {
+  .fact-table[data-example] {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Too narrow for columns of phrases: each row is a block of lines, and every line says which column it is from. */
 @media (width < 54rem) {
   .fact-table:not([data-example]),
-  .fact-table:not([data-example]) :is(caption, tbody, tr, th, td) {
+  .fact-table:not([data-example]) :is(tbody, tr, th, td) {
     display: block;
   }
 
@@ -1169,5 +1192,11 @@
   .feature {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
+  }
+}
+
+@media (width < 18rem) {
+  .demo-to {
+    white-space: normal;
   }
 }

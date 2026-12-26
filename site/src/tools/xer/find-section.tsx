@@ -2,7 +2,8 @@ import type { ActivityStatus } from '@odt/xer';
 import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { Field, TextInput } from '../../ui/field';
-import { clearFilter, filtering, project, search, setSearch, statuses, toggleStatus, view } from './store';
+import { focusNext } from '../../ui/focus-next';
+import { clearFilter, filtered, filtering, project, search, setSearch, statuses, toggleStatus, view } from './store';
 import { STATUS_NAMES, listedSentence } from './words';
 
 const STATUSES: readonly ActivityStatus[] = ['notStarted', 'inProgress', 'completed'];
@@ -33,10 +34,17 @@ export function FindSection() {
         ))}
       </div>
       <p class="side-note" role="status">
-        {filtering.value ? `Showing ${listedSentence(view.value.matchCount, shown.activityCount)}.` : ''}
+        {filtered.value ? `Showing ${listedSentence(view.value.matchCount, shown.activityCount)}.` : ''}
       </p>
       {filtering.value && (
-        <Button size="sm" onClick={clearFilter}>
+        <Button
+          size="sm"
+          onClick={({ currentTarget }) => {
+            const section = currentTarget.closest('section');
+            clearFilter();
+            focusNext(() => section?.querySelector('input'));
+          }}
+        >
           Show every activity
         </Button>
       )}

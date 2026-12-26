@@ -122,7 +122,13 @@
 
 .licence-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
+}
+
+/* The place for its notices is there before the first of them, and takes up no room until then. */
+.licence-form > [role='status']:empty {
+  position: absolute;
 }
 
 /* The header's licence button once a licence is active. */

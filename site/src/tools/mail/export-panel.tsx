@@ -6,6 +6,7 @@ import {
   firstControl,
   MainAction,
   Outcome,
+  OutcomeArea,
   ProblemNotice,
   RunningAction,
   SegmentedField,
@@ -160,11 +161,13 @@ export function ExportPanel({ store, mail, unlockPrompt }: ExportPanelProps) {
             </Switch>
           )}
         </section>
-        {(state.kind === 'done' || state.kind === 'failed') && (
-          <Outcome>
-            <Result store={store} state={state} />
-          </Outcome>
-        )}
+        <OutcomeArea>
+          {(state.kind === 'done' || state.kind === 'failed') && (
+            <Outcome>
+              <Result store={store} state={state} />
+            </Outcome>
+          )}
+        </OutcomeArea>
       </div>
       <div ref={actions} class="side-actions">
         {state.kind === 'running' ? (

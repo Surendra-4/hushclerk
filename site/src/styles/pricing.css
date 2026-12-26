@@ -508,3 +508,15 @@
     margin-block-start: var(--space-3);
   }
 }
+
+/* Narrower than any phone, unless its letters are set twice as large. */
+@media (width < 18rem) {
+  .plan > .plan-amount {
+    grid-area: 2 / 1 / auto / -1;
+    font-size: var(--text-2xl);
+  }
+
+  .plan > .btn.plan-buy {
+    white-space: normal;
+  }
+}

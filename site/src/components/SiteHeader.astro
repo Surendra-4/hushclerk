@@ -17,16 +17,20 @@ const links = [
     active: [tool.path, ...tool.companions.map((page) => page.path)].includes(current),
   })),
   { path: '/pricing/', short: pricingPage.navLabel, full: pricingPage.navLabel, active: current === '/pricing/' },
-];
+].map(({ active, ...link }) => ({
+  ...link,
+  // Read out as "current page" where it leads to this page, and as "current" where it leads to the tool of this page.
+  current: link.path === current ? ('page' as const) : active ? ('true' as const) : undefined,
+}));
 ---
 
 <header class="site-header">
   <div class="container" data-width="wide">
     <a class="brand" href="/"><BrandMark />{site.name}</a>
-    <nav class="site-nav" aria-label="Tools">
+    <nav class="site-nav" aria-label="Main">
       {
         links.map((link) => (
-          <a href={link.path} aria-current={link.active ? 'page' : undefined}>
+          <a href={link.path} aria-current={link.current}>
             {link.short}
           </a>
         ))
@@ -46,10 +50,10 @@ const links = [
       </button>
     </div>
   </div>
-  <nav id="site-menu" class="menu site-menu" popover aria-label="Tools">
+  <nav id="site-menu" class="menu site-menu" popover aria-label="Main">
     {
       links.map((link) => (
-        <a class="menu-item" href={link.path} aria-current={link.active ? 'page' : undefined}>
+        <a class="menu-item" href={link.path} aria-current={link.current}>
           {link.full}
         </a>
       ))
@@ -69,5 +73,10 @@ const links = [
     event.preventDefault();
     focusWithRing(button);
     menu.hidePopover();
+  });
+
+  // The Tab key can leave the menu at either end, which the browser does not take for closing it.
+  menu?.addEventListener('focusout', ({ relatedTarget }) => {
+    if (relatedTarget instanceof Node && relatedTarget !== button && !menu.contains(relatedTarget)) menu.hidePopover();
   });
 </script>

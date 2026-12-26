@@ -11,6 +11,8 @@ export interface GridColumn<Row> {
   /** Names the column. Without a `cell` renderer it is also the property of the row that is shown. */
   key: string;
   header: string;
+  /** Has the header read out and not drawn, for a column that anyone who sees it knows by what is in it. */
+  headerUnseen?: boolean;
   /** In rem: a number for a fixed width, `{ min, grow }` for a column that shares the spare room. */
   width: GridColumnWidth;
   align?: 'start' | 'end';
@@ -23,6 +25,8 @@ export interface GridColumn<Row> {
 interface GridCommon<Row> {
   /** Names the table for screen readers. */
   label: string;
+  /** Said to a screen reader with the name: what the keys do here, beyond moving through the rows. */
+  keys?: string;
   columns: readonly GridColumn<Row>[];
   /** The selected row, when the tool keeps track of it. Left out, the grid keeps it itself. */
   selected?: number | null;
@@ -91,7 +95,7 @@ const sameBox = (a: Box | null, b: Box): boolean =>
  * parent sets. One row can be selected, with the mouse or the arrow, page, Home and End keys.
  */
 export function DataGrid<Row>(props: DataGridProps<Row>) {
-  const { label, columns, onSelect, onActivate, emptyText = '', rowsInView } = props;
+  const { label, keys, columns, onSelect, onActivate, emptyText = '', rowsInView } = props;
   const rowCount = 'rows' in props ? props.rows.length : props.rowCount;
   const rowAt = (index: number): Row | undefined => ('rows' in props ? props.rows[index] : props.row(index));
 
@@ -239,12 +243,18 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
 
   return (
     <div class="focus-frame grid-frame">
+      {keys !== undefined && (
+        <p class="sr-only" id={`${id}-keys`}>
+          {keys}
+        </p>
+      )}
       <div
         ref={scroller}
         class="grid scroll"
         role="grid"
         tabIndex={0}
         aria-label={label}
+        aria-describedby={keys === undefined ? undefined : `${id}-keys`}
         aria-rowcount={rowCount + 1}
         aria-activedescendant={selectedIsDrawn ? `${id}-${selected}` : undefined}
         style={
@@ -263,7 +273,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
               role="columnheader"
               data-align={column.align === 'end' ? 'end' : undefined}
             >
-              {column.header}
+              {column.headerUnseen ? <span class="sr-only">{column.header}</span> : column.header}
             </div>
           ))}
         </div>

@@ -1,5 +1,7 @@
+import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Switch } from '../../ui/check';
+import { focusNext } from '../../ui/focus-next';
 import { useLicence } from '../../ui/licence-store';
 import { LockBadge } from '../../ui/lock-badge';
 import { DatedText } from './dated-text';
@@ -19,19 +21,17 @@ import {
 } from './store';
 import type { Chain } from './store';
 import { UnlockSlot } from './unlock-slot';
-import { criticalCountSentence, criticalRuleSentence } from './words';
+import { chainSentence, criticalCountSentence, criticalRuleSentence } from './words';
 
-function ChainList({ listed }: { listed: Chain }) {
-  const { target, links } = listed;
-  const drivers = links.filter((link) => !link.isTarget);
+interface ChainListProps {
+  listed: Chain;
+  onHide: () => void;
+}
+
+function ChainList({ listed: { links }, onHide }: ChainListProps) {
   return (
     <>
-      <p class="side-note" role="status">
-        {drivers.length === 0
-          ? `Nothing in this file drives ${target.activityId} ${target.name}: it starts at the data date, is held by a constraint, or is already under way.`
-          : `What drives ${target.activityId} ${target.name}, earliest first:`}
-      </p>
-      {drivers.length > 0 && (
+      {links.some((link) => !link.isTarget) && (
         <ol class="xer-chain scroll">
           {links.map((link) => (
             <li key={link.uid}>
@@ -54,7 +54,7 @@ function ChainList({ listed }: { listed: Chain }) {
           ))}
         </ol>
       )}
-      <Button size="sm" onClick={hideChain}>
+      <Button size="sm" onClick={onHide}>
         Hide this list
       </Button>
     </>
@@ -77,6 +77,7 @@ export function CriticalSection({ unlockPrompt }: CriticalSectionProps) {
   if (shown === null) return null;
   const target = selectedActivity.value;
   const listed = chain.value;
+  const show = useRef<HTMLButtonElement>(null);
 
   return (
     <section class="side-section">
@@ -116,6 +117,7 @@ export function CriticalSection({ unlockPrompt }: CriticalSectionProps) {
       </Switch>
       <UnlockSlot control="critical-only" text={unlockPrompt} />
       <Button
+        ref={show}
         size="sm"
         disabled={target === undefined}
         onClick={() => (unlocked ? void showChain() : askToUnlock('driving-chain'))}
@@ -123,6 +125,9 @@ export function CriticalSection({ unlockPrompt }: CriticalSectionProps) {
         Show what drives this
       </Button>
       <UnlockSlot control="driving-chain" text={unlockPrompt} />
+      <p class="side-note" role="status">
+        {listed !== null && chainSentence(listed)}
+      </p>
       {listed === null ? (
         <p class="side-note">
           {target === undefined
@@ -130,7 +135,13 @@ export function CriticalSection({ unlockPrompt }: CriticalSectionProps) {
             : `Selected: ${target.activityId} ${target.name}`}
         </p>
       ) : (
-        <ChainList listed={listed} />
+        <ChainList
+          listed={listed}
+          onHide={() => {
+            hideChain();
+            focusNext(() => show.current);
+          }}
+        />
       )}
     </section>
   );

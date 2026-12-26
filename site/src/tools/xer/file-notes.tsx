@@ -1,4 +1,5 @@
 import { Button } from '../../ui/button';
+import { focusNext } from '../../ui/focus-next';
 import { counted } from '../../ui/format-count';
 import { Icon } from '../../ui/icon';
 import { Notice } from '../../ui/notice';
@@ -35,7 +36,14 @@ export function FileNotes() {
                 Open the part that is here
               </Button>
             )}
-            <Button size="sm" onClick={dismissReplaceFailure}>
+            <Button
+              size="sm"
+              onClick={({ currentTarget }) => {
+                const workspace = currentTarget.closest('.workspace');
+                dismissReplaceFailure();
+                focusNext(() => workspace?.querySelector<HTMLElement>('.xer-table'));
+              }}
+            >
               Dismiss
             </Button>
           </div>

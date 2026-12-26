@@ -36,6 +36,15 @@ export function Inbox({ store, stage, unlockPrompt }: InboxProps) {
     workspace.current?.querySelector<HTMLElement>('[role="grid"]')?.focus({ preventScroll: true });
   }, [mail]);
 
+  // On a narrow screen the message takes the place of the list, and the focus goes with it.
+  useEffect(() => {
+    if (reading.kind !== 'shown') return;
+    const list = workspace.current?.querySelector<HTMLElement>('.mail-list');
+    if (list?.offsetParent === null) {
+      workspace.current?.querySelector<HTMLElement>('.mail-subject')?.focus({ preventScroll: true });
+    }
+  }, [reading]);
+
   const backToList = (): void => {
     store.closeMessage();
     // Once the list has been drawn in the message's place, the keyboard goes back to it.

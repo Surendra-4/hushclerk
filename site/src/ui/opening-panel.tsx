@@ -2,7 +2,9 @@ import { formatBytes } from '@odt/app-kit';
 import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from './icon';
 import type { IconName } from './icons';
+import { pressedByKey } from './pressed-by-key';
 import { Progress } from './progress';
+import { useSayAtStart } from './tool-start';
 import { Waiting } from './waiting';
 
 export interface OpeningPanelProps {
@@ -18,27 +20,32 @@ export interface OpeningPanelProps {
   progress?: { value: number; max: number; count?: string };
   /** Left out once there is nothing left to give up: the button then keeps its place and cannot be pressed. */
   onCancel?: () => void;
-  /** True where the button that was pressed for this had the focus and is gone: "Cancel" has it next. */
+  /**
+   * True where the button that was pressed for this had the focus and is gone: "Cancel" has it next.
+   * It has it also, without being told, where the button was pressed with a key.
+   */
   takeFocus?: boolean;
 }
 
-/** The drop panel while a file is read: which file, how large, how far along, and a way out. */
+/** The drop panel while a file is read: which file, how large, how far along, and a way out. It stands in a ToolStart. */
 export function OpeningPanel({ icon, name, size, step, progress, onCancel, takeFocus = false }: OpeningPanelProps) {
   const cancel = useRef<HTMLButtonElement>(null);
+  const say = useSayAtStart();
   useEffect(() => {
-    if (takeFocus) cancel.current?.focus({ preventScroll: true });
+    if (takeFocus || (pressedByKey() && document.activeElement === document.body)) {
+      cancel.current?.focus({ preventScroll: true });
+    }
   }, []);
+
+  // Read out once, not on every step.
+  useEffect(() => say(`Opening ${name}`), [say, name]);
 
   return (
     <div class="dropzone" data-layout="hero" aria-busy="true">
       <Icon name={icon} size={32} />
       <h2 class="dropzone-title">{name}</h2>
       {size !== undefined && <p class="dropzone-size">{formatBytes(size)}</p>}
-      {/* Read out once, not on every step. */}
-      <p class="sr-only" role="status">
-        Opening {name}
-      </p>
-      {progress === undefined ? <Waiting>{step}</Waiting> : <Progress label={step} {...progress} />}
+      {progress === undefined ? <Waiting quiet>{step}</Waiting> : <Progress label={step} {...progress} />}
       <button ref={cancel} type="button" class="on-accent-link" disabled={onCancel === undefined} onClick={onCancel}>
         Cancel
       </button>

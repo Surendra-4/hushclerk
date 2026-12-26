@@ -26,7 +26,8 @@ import { foundSentence, foundSoFarSentence } from './words';
 
 function goToThingsToCheck(): void {
   const heading = document.getElementById(THINGS_TO_CHECK_ID);
-  heading?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  heading?.scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
   heading?.focus({ preventScroll: true });
 }
 
@@ -112,7 +113,8 @@ export function PreviewPanel() {
       {!checking && <OutOfDate />}
       <div class="replace-summary">
         <div class="replace-found">
-          <p class="workspace-found" aria-live="polite">
+          {/* The count goes up file by file while they are checked. Only the last of it is read out. */}
+          <p class="workspace-found" aria-live={checking ? 'off' : 'polite'}>
             {complete
               ? foundSentence(matches, filesWithMatches, files.value.length)
               : foundSoFarSentence(matches, filesWithMatches, current.results.size)}

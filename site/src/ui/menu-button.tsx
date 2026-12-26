@@ -114,6 +114,10 @@ export function MenuButton({ label, icon, iconOnly = false, variant, size, items
         focusWithRing(button.current);
         menu.current?.hidePopover();
         return;
+      case 'Tab':
+        // The menu is left. Closing it gives the focus back to the button, and the key goes on from there.
+        menu.current?.hidePopover();
+        return;
       default:
         return;
     }

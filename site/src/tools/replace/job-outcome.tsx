@@ -1,7 +1,7 @@
 import { canSaveToFolder } from '@odt/app-kit';
 import { Button } from '../../ui/button';
 import { counted } from '../../ui/format-count';
-import { DownloadedNotice, Outcome } from '../../ui/outcome';
+import { DownloadedNotice, Outcome, OutcomeArea } from '../../ui/outcome';
 import { ProblemNotice } from '../../ui/problem-notice';
 import { CHANGES_NAME, NOT_CHANGED_NAME } from './report';
 import { activity, downloadZip, problem, result, savedTo, saveInFolder, ZIP_NAME } from './store';
@@ -38,7 +38,7 @@ export function JobOutcome() {
   const done = result.value;
   const failure = problem.value;
   return (
-    <>
+    <OutcomeArea>
       {done !== null && (
         <Outcome key="done">
           <Done done={done} />
@@ -49,6 +49,6 @@ export function JobOutcome() {
           <ProblemNotice problem={failure} />
         </Outcome>
       )}
-    </>
+    </OutcomeArea>
   );
 }

@@ -44,7 +44,7 @@ export function OptionsPanel() {
   return (
     <details class="fold">
       <summary>
-        <h3>Options</h3>
+        <h2>Options</h2>
         <Icon name="chevron-down" />
       </summary>
       <div class="replace-option-list">

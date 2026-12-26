@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { FileTypeTag } from '../../ui/file-type-tag';
+import { focusNext } from '../../ui/focus-next';
 import { formatCount } from '../../ui/format-count';
 import { FilePath } from './file-path';
 import type { CheckItem } from './preview';
@@ -70,7 +71,13 @@ export function ThingsToCheck() {
       </ul>
       {shown.length < items.length && (
         <div>
-          <Button size="sm" onClick={() => setShowAll(true)}>
+          <Button
+            size="sm"
+            onClick={() => {
+              setShowAll(true);
+              focusNext(() => document.getElementById(THINGS_TO_CHECK_ID));
+            }}
+          >
             Show all {formatCount(items.length)}
           </Button>
         </div>

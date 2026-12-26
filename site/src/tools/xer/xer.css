@@ -108,6 +108,13 @@
   font-size: var(--text-xs);
 }
 
+/* The ring goes round the table and the chart, since the keys move through both. */
+@supports selector(:has(a)) {
+  .xer-table:focus-visible {
+    outline: none;
+  }
+}
+
 .xer-table > .grid-head {
   position: static;
   block-size: var(--xer-head);
@@ -353,6 +360,14 @@
 
 .xer-key[data-mark='done'] {
   background: var(--xer-done);
+}
+
+/* The chart keeps its own colours where the system sets those of the page, and so does what explains it. */
+@media (forced-colors: active) {
+  .xer-key {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
 }
 
 .xer-key[data-mark='rest'] {

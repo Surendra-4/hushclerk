@@ -1,7 +1,8 @@
+import type { VNode } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
-import { SIDE_BY_SIDE } from '../../ui/into-view';
+import { SIDE_BY_SIDE, useSideBySide } from '../../ui/into-view';
 import { useLicence } from '../../ui/licence-store';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { unreadable } from '../../ui/problem';
@@ -21,6 +22,20 @@ import { activity, addFiles, files, licensed, mountStore, preview, startOver, ta
 import { ThingsToCheck } from './things-to-check';
 import { SAMPLE } from './words';
 import './replace.css';
+
+interface ArrangedProps {
+  work: VNode;
+  settings: VNode;
+}
+
+/**
+ * The files and matches with the settings beside them. On a narrow screen the settings stand over the
+ * files, and so they do for the Tab key and for a screen reader.
+ */
+function Arranged({ work, settings }: ArrangedProps) {
+  const beside = useSideBySide();
+  return <>{beside ? [work, settings] : [settings, work]}</>;
+}
 
 export interface BatchReplaceProps {
   /** What to add, said on the drop panel. */
@@ -50,10 +65,10 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
       return;
     }
     void setToolStage('working', () => addFiles(offered, unread)).then(() => {
-      // Beside the files a cursor placed in the settings is in view.
-      if (matchMedia(SIDE_BY_SIDE).matches) {
-        workspace.current?.querySelector<HTMLElement>('[data-find-of]')?.focus({ preventScroll: true });
-      }
+      // The list of changes is where the visitor goes on. In a wide window the cursor is put in its first field.
+      // On a phone that would open the keyboard over what has just come: there the list's heading has the focus.
+      const start = matchMedia(SIDE_BY_SIDE).matches ? '[data-find-of]' : '#replace-changes';
+      workspace.current?.querySelector<HTMLElement>(start)?.focus({ preventScroll: true });
     });
   };
 
@@ -86,25 +101,31 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
   const current = preview.value;
   const previewed = current !== null && (current.results.size > 0 || running?.name === 'checking');
 
+  const work = (
+    <section key="work" class="workspace-main" aria-label="Files and matches">
+      <FilesBar onStartOver={reset} />
+      {previewed ? <PreviewPanel /> : <FileList />}
+      <ThingsToCheck />
+    </section>
+  );
+  const settings = (
+    <aside key="settings" class="workspace-side" aria-label="Changes and options">
+      <div class="side-scroll">
+        <fieldset class="side-settings" disabled={running !== null}>
+          <RulesPanel />
+          <OptionsPanel />
+          <DownloadPanel />
+        </fieldset>
+        <JobOutcome />
+      </div>
+      <ActionPanel unlockPrompt={unlockPrompt} />
+    </aside>
+  );
+
   return (
     <div ref={workspace} class="workspace" data-narrow="side-first">
       <PageDropTarget accept={ACCEPT} label="Drop files to add them" onFiles={take} />
-      <section class="workspace-main" aria-label="Files and matches">
-        <FilesBar onStartOver={reset} />
-        {previewed ? <PreviewPanel /> : <FileList />}
-        <ThingsToCheck />
-      </section>
-      <aside class="workspace-side" aria-label="Changes and options">
-        <div class="side-scroll">
-          <fieldset class="side-settings" disabled={running !== null}>
-            <RulesPanel />
-            <OptionsPanel />
-            <DownloadPanel />
-          </fieldset>
-          <JobOutcome />
-        </div>
-        <ActionPanel unlockPrompt={unlockPrompt} />
-      </aside>
+      <Arranged work={work} settings={settings} />
     </div>
   );
 }

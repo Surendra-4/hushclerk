@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { Icon } from './icon';
 import type { IconName } from './icons';
+import { useInLiveArea } from './live-area';
 
 export type NoticeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -23,10 +24,16 @@ export interface NoticeProps {
 /**
  * A message that stays in the page beside what it is about. One that appears after the page has
  * loaded is read out: at once when it reports a failure, otherwise when the screen reader is free.
+ * A failure is heard wherever it appears. Of the others only one in a LiveArea is sure to be.
  */
 export function Notice({ tone = 'neutral', title, children }: NoticeProps) {
+  const inLiveArea = useInLiveArea();
   return (
-    <div class="notice" data-tone={tone === 'neutral' ? undefined : tone} role={tone === 'danger' ? 'alert' : 'status'}>
+    <div
+      class="notice"
+      data-tone={tone === 'neutral' ? undefined : tone}
+      role={tone === 'danger' ? 'alert' : inLiveArea ? undefined : 'status'}
+    >
       <Icon name={toneIcons[tone]} />
       <div class="notice-body">
         {title !== undefined && <p class="notice-title">{title}</p>}

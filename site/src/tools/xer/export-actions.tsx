@@ -1,7 +1,7 @@
 import { useLicence } from '../../ui/licence-store';
 import { LockBadge } from '../../ui/lock-badge';
 import { MainAction } from '../../ui/main-action';
-import { DownloadedNotice, Outcome } from '../../ui/outcome';
+import { DownloadedNotice, Outcome, OutcomeArea } from '../../ui/outcome';
 import { ProblemNotice } from '../../ui/problem-notice';
 import { SegmentedField } from '../../ui/segmented';
 import {
@@ -89,15 +89,19 @@ export function ExportSection() {
 /** How the last export ended: the file that was downloaded and what it holds, or why there is none. */
 export function ExportOutcome() {
   const state = exporting.value;
-  if (state.kind !== 'done' && state.kind !== 'failed') return null;
   return (
-    <Outcome>
-      {state.kind === 'done' ? (
-        <DownloadedNotice fileName={state.fileName} text={state.holds} onAgain={downloadAgain} />
-      ) : (
-        <ProblemNotice problem={state.problem} />
+    <OutcomeArea>
+      {state.kind === 'done' && (
+        <Outcome key="done">
+          <DownloadedNotice fileName={state.fileName} text={state.holds} onAgain={downloadAgain} />
+        </Outcome>
       )}
-    </Outcome>
+      {state.kind === 'failed' && (
+        <Outcome key="failure">
+          <ProblemNotice problem={state.problem} />
+        </Outcome>
+      )}
+    </OutcomeArea>
   );
 }
 

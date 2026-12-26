@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChangeRow, ComparisonSummary, ProjectSummary } from './protocol';
 import {
   addedDeletedSentence,
+  chainSentence,
   criticalCountSentence,
   criticalRuleSentence,
   exportSummary,
@@ -254,5 +255,19 @@ describe('a finished export in a sentence', () => {
 
   it('says what a PDF holds, and on which paper', () => {
     expect(exportSummary(1, { paper: 'a3' })).toBe('It holds the table and the chart of 1 activity, on A3 pages.');
+  });
+});
+
+describe('chainSentence', () => {
+  const target = { activityId: 'C3000', name: 'Set up site' };
+
+  it('stands over the list of what drives an activity', () => {
+    expect(chainSentence({ target, links: [{ isTarget: false }, { isTarget: true }] })).toBe('What drives C3000 Set up site, earliest first:');
+  });
+
+  it('says why there is no list when nothing drives it', () => {
+    expect(chainSentence({ target, links: [{ isTarget: true }] })).toBe(
+      'Nothing in this file drives C3000 Set up site: it starts at the data date, is held by a constraint, or is already under way.',
+    );
   });
 });

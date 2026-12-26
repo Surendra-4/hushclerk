@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Button, focusWithRing } from '../../ui';
+import { Button, focusWithRing, LiveArea } from '../../ui';
 
 /** A link in a message that the visitor has clicked. */
 export interface FollowedLink {
@@ -87,6 +87,7 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
         <Button size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>
           {copied ? 'Copied' : 'Copy address'}
         </Button>
+        <LiveArea class="sr-only">{copied && 'The address was copied.'}</LiveArea>
       </div>
       <Button size="sm" variant="ghost" iconOnly icon="x" aria-label="Close" class="mail-link-close" onClick={onClose} />
     </div>

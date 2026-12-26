@@ -9,11 +9,14 @@ export interface ProgressProps {
   max?: number;
   /** How far along, in words: "12 of 97 files". Shown beside the label. */
   count?: string;
+  /** An id for the label, where something else is described by it. */
+  labelId?: string;
 }
 
 /** A bar for work whose length is known. */
-export function Progress({ label, value, max = 1, count }: ProgressProps) {
-  const labelId = useId();
+export function Progress({ label, value, max = 1, count, labelId: givenId }: ProgressProps) {
+  const ownId = useId();
+  const labelId = givenId ?? ownId;
   return (
     <div class="progress-block">
       <div class="progress-text">

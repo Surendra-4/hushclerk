@@ -98,7 +98,11 @@ export function TableList({ entries, selected, onSelect }: TableListProps) {
           </div>
         ))}
       </div>
-      {shown.length === 0 && <p class="side-note access-tables-none">No table has “{typed.trim()}” in its name.</p>}
+      {narrowed && (
+        <p class="side-note access-tables-none" role="status">
+          {shown.length === 0 && `No table has “${typed.trim()}” in its name.`}
+        </p>
+      )}
     </div>
   );
 }

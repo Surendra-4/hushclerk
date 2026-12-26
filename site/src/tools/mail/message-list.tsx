@@ -1,6 +1,6 @@
 import type { MailSummary } from '@odt/mail/model';
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { Button, DataGrid, EmptyState, Icon, TextInput } from '../../ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Button, DataGrid, EmptyState, focusNext, Icon, TextInput } from '../../ui';
 import type { GridColumn } from '../../ui';
 import type { MailStore } from './store';
 import { listDate, listStatus, senderText } from './words';
@@ -40,6 +40,13 @@ function ListTools({ store, folderCount }: ListToolsProps) {
   }, [typed, applied, store]);
 
   const status = listStatus(folderCount, search, selecting, ticked);
+  const counting = search.kind === 'reading' || selecting !== null;
+
+  // A button that starts or stops the reading gives way to another as it is pressed.
+  const toolbar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    focusNext(() => toolbar.current?.querySelector<HTMLElement>('button:not(:disabled)'));
+  }, [counting]);
 
   return (
     <div class="mail-list-tools">
@@ -51,10 +58,11 @@ function ListTools({ store, folderCount }: ListToolsProps) {
         value={typed}
         onInput={(event) => setTyped(event.currentTarget.value)}
       />
-      <p class="mail-list-status" role="status" title={status}>
+      {/* While a folder is read the count goes up all the time. Only what it comes to is read out. */}
+      <p class="mail-list-status" role="status" aria-live={counting ? 'off' : 'polite'} title={status}>
         {status}
       </p>
-      <div class="toolbar">
+      <div ref={toolbar} class="toolbar">
         {search.kind === 'reading' && (
           <Button size="sm" onClick={() => store.find('')}>
             Stop searching
@@ -111,7 +119,8 @@ export function MessageList({ store, folderCount }: MessageListProps) {
     () => [
       {
         key: 'tick',
-        header: '',
+        header: 'Ticked',
+        headerUnseen: true,
         width: 3,
         cell: (summary) =>
           summary !== UNFETCHED && (
@@ -217,6 +226,7 @@ export function MessageList({ store, folderCount }: MessageListProps) {
             // Another folder or another search is another list: it starts at the top.
             key={`${store.folderId.value ?? ''}\n${search.kind === 'found' ? store.query.value.trim() : ''}`}
             label="Messages"
+            keys="In this list the arrow keys move from message to message. Enter opens a message, and Space ticks it for the export."
             columns={columns}
             rowCount={rowCount}
             row={row}

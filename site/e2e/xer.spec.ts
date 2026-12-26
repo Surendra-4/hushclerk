@@ -1047,7 +1047,7 @@ test.describe('on a phone', () => {
     expect(overflow).toBeLessThanOrEqual(0);
 
     // Both panes are there, each with a good part of the width, and the chart has drawn its bars.
-    const tableBox = await table(page).locator('.xer-table').boundingBox();
+    const tableBox = await table(page).boundingBox();
     const chartBox = await chart(page).boundingBox();
     if (tableBox === null || chartBox === null) throw new Error('A pane is not on screen');
     expect(tableBox.width).toBeGreaterThan(120);

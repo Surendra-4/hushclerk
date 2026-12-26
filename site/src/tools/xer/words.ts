@@ -57,6 +57,14 @@ export function noMatchSentence(search: string, statusCount: number, criticalOnl
   return `No activity in this project ${asked.length === 0 ? last : `${asked.join(', ')} and ${last}`}.`;
 }
 
+/** Over the list of what drives an activity, or in its place when nothing does. */
+export function chainSentence({ target, links }: { target: { activityId: string; name: string }; links: readonly { isTarget: boolean }[] }): string {
+  const activity = `${target.activityId} ${target.name}`;
+  return links.every((link) => link.isTarget)
+    ? `Nothing in this file drives ${activity}: it starts at the data date, is held by a constraint, or is already under way.`
+    : `What drives ${activity}, earliest first:`;
+}
+
 /** The rule by which P6 calls an activity of the project critical. */
 export function criticalRuleSentence(rule: CriticalRule): string {
   return rule.by === 'longestPath'
