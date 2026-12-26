@@ -30,7 +30,7 @@ Hushclerk is one site of office-file tools that run entirely in the visitor's br
 
 1. Batch Replace: find and replace many phrases across many Word, PowerPoint and Excel files at once, with a preview of every match and a ZIP of updated files whose formatting is intact.
 2. Access to Excel: open an Access database, browse its tables, export them to Excel or CSV.
-3. Mailbox converter: open an Outlook for Mac archive (.olm), browse it like an inbox, export to EML or MBOX, PDF, or a spreadsheet index. Companion pages open Google Takeout .mbox files and convert Outlook .msg and .eml files to PDF in bulk.
+3. Mailbox converter: open an Outlook for Mac archive (.olm), browse it like an inbox, export to EML or MBOX, PDF, or a spreadsheet index. Companion pages open Google Takeout .mbox files, convert .mbox files to PDF, and convert Outlook .msg and .eml files to PDF in bulk.
 4. P6 schedule viewer: open a .xer file, see the activity table and a Gantt chart; export, critical path and comparison of two versions are the paid extras.
 5. PayslipSplit: split one payroll PDF into a named, password-protected PDF per employee.
 
