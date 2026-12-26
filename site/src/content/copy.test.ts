@@ -2,6 +2,8 @@
  * The limits the copy was written to. They are checked here because a title one character too
  * long, a fourth sentence in an answer or a stray sales word is easy to add and hard to see.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import type { ProductId } from '@odt/license';
 import { describe, expect, it } from 'vitest';
 import { guideAt, guides as guideLinks } from '../config/guides';
 import { toolById, toolPages as toolLinks } from '../config/tools';
@@ -37,6 +39,8 @@ import { termsCopy } from './terms';
 import type { FactTable, GuidePageCopy, PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
 import { guessColumns } from '../tools/payslip/columns';
+import { defaultPattern } from '../tools/payslip/file-names';
+import { zipName } from '../tools/payslip/words';
 import { ACCEPT as replaceTakes } from '../tools/replace/files';
 import { plansNotOnSale } from '../ui/licence-words';
 
@@ -203,6 +207,7 @@ const sharedWords: Readonly<Record<string, readonly string[]>> = {
   '/compare-xer-files/': ['xer', 'file'],
   '/replace-from-excel-list/': ['find', 'replace', 'word', 'excel'],
   '/change-company-name/': ['word', 'excel', 'file'],
+  '/tally-payslip-password/': ['payslip', 'password'],
 };
 
 /** The words of `text` that belong to the tool pages, so that the guide at `path` should not be named by them. */
@@ -278,6 +283,54 @@ describe('links between the tool pages and the guides', () => {
     expect(new Set(links.map(({ linkText }) => linkText)).size).toBe(links.length);
     const stepsHeadings = Object.values({ ...toolPages, ...guidePages }).map(({ stepsHeading }) => stepsHeading);
     expect(new Set(stepsHeadings).size).toBe(stepsHeadings.length);
+  });
+});
+
+/** The code of a tool's screen and of the parts all screens share, without its comments. */
+function screenCode(tool: ProductId): string {
+  const folders = [`../tools/${tool}/`, '../ui/'].map((folder) => new URL(folder, import.meta.url));
+  const files = folders.flatMap((folder) => readdirSync(folder).map((name) => new URL(name, folder)));
+  return files
+    .filter(({ pathname }) => /(?<!\.test)\.tsx?$/.test(pathname))
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n')
+    .replace(/\/\*[\s\S]*?\*\/|\/\/ .*/g, '');
+}
+
+/** Every text that stands whole in the code, between quotes or between tags, as a label does. */
+const wholeTexts = (code: string): Set<string> =>
+  new Set([...code.matchAll(/['"`>]([^'"`<>{}]+)(?=['"`<])/g)].map(([, text = '']) => text.trim().replace(/\s+/g, ' ')));
+
+/** What a guide puts in quotation marks: the labels it tells the reader to look for on the screen of its tool. */
+const labelsIn = (path: string): string[] =>
+  linesIn(guidePages[path], path).flatMap(({ text }) => [...text.matchAll(/“([^”]+)”/g)].map(([, label = '']) => label));
+
+describe('the labels that a guide quotes', () => {
+  it.each(guideLinks.map(({ path, tool }) => [path, tool] as const))('%s: are on the screen of its tool, word for word', (path, tool) => {
+    const onScreen = wholeTexts(screenCode(tool));
+    expect(labelsIn(path).filter((label) => !onScreen.has(label))).toEqual([]);
+  });
+
+  it('are found by this test, and only where they are a label of their own', () => {
+    expect(labelsIn('/tally-payslip-password/')).toContain('Find payslips');
+    const code = `<Button label="Find them">\n  Lock\n  each\n</Button> <p>Press “Go on” or read: 'It is Stop now'</p>`;
+    expect([...wholeTexts(code)]).toEqual(expect.arrayContaining(['Find them', 'Lock each', 'It is Stop now']));
+    expect(['Go on', 'Stop'].filter((label) => wholeTexts(code).has(label))).toEqual([]);
+  });
+});
+
+describe('the guide for TallyPrime', () => {
+  const { results, questions } = guideCopy('/tally-payslip-password/');
+
+  it('gives the names of files as PayslipSplit makes them', () => {
+    const said = results.items.join(' ');
+    expect(said).toContain(zipName('Oct2026'));
+    expect(said).toContain(defaultPattern({ nameColumn: 0, idColumn: 1 }));
+  });
+
+  it('shows an employee list whose columns PayslipSplit finds by itself', () => {
+    const list = questions.find(({ example }) => example !== undefined)?.example;
+    expect(guessColumns(list?.columns ?? [])).toEqual({ name: 0, id: 1, password: 2 });
   });
 });
 

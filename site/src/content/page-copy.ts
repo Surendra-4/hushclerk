@@ -12,6 +12,7 @@ import { payslipSplitter } from './payslip-splitter';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
 import { replaceFromExcelList } from './replace-from-excel-list';
+import { tallyPayslipPassword } from './tally-payslip-password';
 import { terms } from './terms';
 import type { GuidePageCopy, PageMeta } from './types';
 import { xerViewer } from './xer-viewer';
@@ -37,6 +38,7 @@ export const pageCopy: Readonly<Partial<Record<string, AnyPageCopy>>> = {
   '/compare-xer-files/': compareXerFiles,
   '/replace-from-excel-list/': replaceFromExcelList,
   '/change-company-name/': changeCompanyName,
+  '/tally-payslip-password/': tallyPayslipPassword,
   '/pricing/': pricingPage,
   '/privacy/': privacy,
   '/about/': about,
