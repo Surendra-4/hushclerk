@@ -143,12 +143,17 @@ describe('files that are named after the employees', () => {
 
   it.each<[string, string[]]>([
     ['who names the colleague by ID alone', slip(['EMP077', 'Zubin Mistry'], { extra: ['Reporting to: EMP003'] })],
-    ['whose page writes his own name with an initial', slip(['EMP077', 'Z. Mistry'], manager)],
     ['whose file has a second page', zubin],
   ])('show that of one %s', async (_what, page) => {
     const analysis = await job(STAFF, { ...file(RAMESH), ...file(ANIL), 'Payslip Zubin Mistry.pdf': [page, leave('Casual 4')] });
 
     expect(ownersByFile(analysis)['Payslip Zubin Mistry.pdf']).toEqual([null, null]);
+  });
+
+  it('show that of one who shares the surname, and is on the page with an initial', async () => {
+    const analysis = await job(STAFF, { ...file(RAMESH), ...file(ANIL), 'Zubin Nair.pdf': [slip(['EMP077', 'Z. Nair'], manager)] });
+
+    expect(doubted(analysis)).toEqual(['Zubin Nair.pdf']);
   });
 
   it('show it for somebody listed, too, whose ID is mistyped on the list', async () => {
@@ -165,6 +170,33 @@ describe('files that are named after the employees', () => {
 
     expect(ownersByFile(analysis)['Kavita Fernandes.pdf'][0]).toBeNull();
     expect(doubted(analysis)).toEqual(['Kavita Fernandes.pdf']);
+  });
+
+  it('show it where its two pages match two others by what anything may be', async () => {
+    const list = listOf([['1021', 'Ramesh Kumar'], ['1022', 'Anil Sharma'], ['7', 'Priya Nair'], ['26', 'S. K. Iyer'], ['1023', 'Kavita Fernandes']]);
+    const analysis = await job(list, {
+      'Ramesh Kumar.pdf': [slip(['1021', 'R. Kumar'])],
+      'Anil Sharma.pdf': [slip(['1022', 'A. Sharma'])],
+      'Kavita Fernandes.pdf': [slip(['', 'K. Fernandes'], { days: 26 }), leave('Casual 7')],
+    });
+
+    expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [1], 'Kavita Fernandes.pdf': [null, null] });
+  });
+
+  it('show a file that has the payslip of somebody else than its name says, though both are on the list', async () => {
+    const analysis = await job(STAFF, { ...file(RAMESH), ...file(PRIYA), 'Anil Sharma.pdf': [slip(IYER)] });
+
+    expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Priya Nair.pdf': [2], 'Anil Sharma.pdf': [null] });
+  });
+
+  it('show it where a stranger’s is the only one that has the ID and name of somebody', async () => {
+    const analysis = await job(STAFF, {
+      'Ramesh Kumar.pdf': [slip(['EMP001', 'R. Kumar'])],
+      'Anil Sharma.pdf': [slip(['EMP002', 'A. Sharma'])],
+      'Zubin Mistry.pdf': [zubin],
+    });
+
+    expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [1], 'Zubin Mistry.pdf': [null] });
   });
 
   it('show it where the pages go by numbers that anything may be', async () => {
@@ -199,7 +231,7 @@ describe('files that are named after the employees', () => {
     expect(analysis.pages.map(({ employee }) => employee)).toEqual([0, 1, 2]);
   });
 
-  it('are not named after them where they have the name of somebody else than their pages have the ID and name of', async () => {
+  it('are not named after them where all have the name of one', async () => {
     // Every file is called after the clerk who sent it.
     const clerk = [RAMESH, PRIYA, IYER].map((person, index) => [`Anil Sharma ${index + 1}.pdf`, [slip(person)]] as const);
     const analysis = await job(STAFF, Object.fromEntries(clerk));
@@ -211,13 +243,16 @@ describe('files that are named after the employees', () => {
   it.each<[string, string, string[][], (number | null)[]]>([
     ['a name that says nothing', 'scan0001.pdf', [slip(PRIYA)], [2]],
     ['a name written shorter', 'P. Nair.pdf', [slip(PRIYA)], [2]],
+    ['a name written shorter on the payslip as well', 'P. Nair.pdf', [slip(['EMP003', 'P. Nair'])], [2]],
     ['a name written shorter on list and page', 'Iyer S K.pdf', [slip(IYER)], [3]],
     ['the name of the company', 'Acme Mills.pdf', [slip(PRIYA)], [2]],
     ['words that are not on the page', 'Priya corrected.pdf', [slip(PRIYA)], [2]],
+    ['an employee whose name is missing from the list', 'Meera Pillai.pdf', [slip(['EMP005', 'Meera Pillai'])], [4]],
     ['a file with the rest of the staff', 'Weaving Shed.pdf', [slip(PRIYA, { extra: ['Weaving Shed'] }), slip(IYER, { extra: ['Weaving Shed'] })], [2, 3]],
     ['such a file under the name of who put it together', 'Ramesh Kumar (2).pdf', [slip(PRIYA), slip(IYER)], [2, 3]],
   ])('do not disturb %s', async (_what, name, pages, expected) => {
-    const analysis = await job(STAFF, { ...file(RAMESH), ...file(ANIL), [name]: pages });
+    const list = listOf([RAMESH, ANIL, PRIYA, IYER, ['EMP005', '']]);
+    const analysis = await job(list, { ...file(RAMESH), ...file(ANIL), [name]: pages });
 
     expect(ownersByFile(analysis)[name]).toEqual(expected);
     expect(analysis.problems.filter(({ kind }) => kind !== 'missing-employee')).toEqual([]);

@@ -174,6 +174,7 @@ describe('building from several files', () => {
   });
 
   it('puts pages from two files into one payslip, in the order of the job', async () => {
+    const opened = vi.spyOn(joined, 'arrayBuffer');
     const built = await buildPayslips({
       files: [
         { name: 'Lakshmi.pdf', pageCount: 1, pdf: files[2][1] },
@@ -187,6 +188,8 @@ describe('building from several files', () => {
     });
 
     expect(built.files.map(({ employee, pages }) => [employee, pages])).toEqual([[0, [2]], [1, [0, 3, 5]]]);
+    // Two payslips take a page out of it, for which it is opened once.
+    expect(opened).toHaveBeenCalledTimes(1);
     const archive = await openZip(built.zip);
     const again = await analysePdf({ pdf: await archive.blob('EMP002.pdf', 'application/pdf'), list: PEOPLE });
     expect(again.pages.map(({ employee }) => employee)).toEqual([2, 1, 5]);

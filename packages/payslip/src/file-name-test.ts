@@ -12,8 +12,8 @@ const NO_NAME = new Set(
 /** Where "RameshKumar" and "Kumar2026" are two words. */
 const JOINED = /(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu;
 /**
- * The share of the files that must be called after somebody on the list for the name of another file to
- * count against an ID. At exactly half the doubt wins, as everywhere.
+ * How many employees the files must be called after, as a share of the files that may be one person's, for
+ * the name of a file to count against an ID. At exactly half the doubt wins, as everywhere.
  */
 const NAMED_AFTER_EMPLOYEES = 1 / 2;
 
@@ -79,21 +79,13 @@ export function createFileNameTest(
     return { words: words.map(({ text }) => text), employees: matchNames(words) };
   });
   const peopleIn = files.map(() => new Set<number>());
-  const confirmedIn = files.map(() => new Set<number>());
   for (const [page, verdict] of verdicts.entries()) {
-    if (verdict.kind !== 'match') continue;
-    peopleIn[fileOf[page]].add(verdict.employee);
-    if (verdict.reason === 'id-and-name') confirmedIn[fileOf[page]].add(verdict.employee);
+    if (verdict.kind === 'match') peopleIn[fileOf[page]].add(verdict.employee);
   }
-
-  /** The files that may be one person's. */
-  const single = [...files.keys()].filter((file) => peopleIn[file].size <= 1);
-  const isNamed = (file: number): boolean => names[file].employees.length > 0;
-  const isNamedAfterOwner = (file: number): boolean => [...confirmedIn[file]].every((employee) => names[file].employees.includes(employee));
-  const confirmed = single.filter((file) => confirmedIn[file].size > 0);
-  const atLeast = (some: readonly number[], all: readonly number[]): boolean => some.length >= NAMED_AFTER_EMPLOYEES * all.length;
-  // Most have a listed name, and it is that of the employee whose ID and name are inside, where both are.
-  const namesExpected = files.length > 1 && atLeast(single.filter(isNamed), single) && atLeast(confirmed.filter(isNamedAfterOwner), confirmed);
+  // Named after employees the files have a name each, and not all the name of the clerk who sent them.
+  const single = names.filter((_, file) => peopleIn[file].size <= 1);
+  const named = new Set(single.flatMap(({ employees }) => employees));
+  const namesExpected = files.length > 1 && named.size >= NAMED_AFTER_EMPLOYEES * single.length;
 
   const wordsOfPages = new Map<number, string[]>();
   const wordsOf = (page: number): string[] => {
@@ -119,9 +111,13 @@ export function createFileNameTest(
     return listedWords.has(word);
   };
 
+  const wordsOfName = (employee: number): string[] => foldText(roster.names[employee]).words.map(({ text }) => text);
+
   /** Whether the file's name goes on where the employee's ends, or begins before it. */
-  const isLongerName = (page: number, own: readonly string[], alone: boolean): boolean => {
+  const isLongerName = (page: number, employee: number): boolean => {
+    const own = wordsOfName(employee);
     const { words } = names[fileOf[page]];
+    const alone = peopleIn[fileOf[page]].size === 1;
     return findPhrase(words, own).some((start) =>
       [...words.slice(0, start).slice(-1), ...words.slice(start + own.length).slice(0, 1)].some(
         (beside) => isNameWord(beside) && ((alone && isListedWord(beside)) || prints(page, [...own, beside])),
@@ -130,7 +126,10 @@ export function createFileNameTest(
   };
 
   /** Whether the file's name has words that the page prints, most other files do not, and the employee is not called. */
-  const isStrangersName = (page: number, own: readonly string[]): boolean => {
+  const isStrangersName = (page: number, employee: number): boolean => {
+    const own = wordsOfName(employee);
+    // Of an employee without a name on the list nothing says that the name of the file is not theirs.
+    if (own.length === 0) return false;
     const file = fileOf[page];
     const runs: string[][] = [[]];
     for (const word of names[file].words) {
@@ -157,16 +156,15 @@ export function createFileNameTest(
   return (page, { employee, reason }) => {
     const file = fileOf[page];
     const people = peopleIn[file];
-    const alone = people.size === 1;
     const { employees } = names[file];
-    if (!employees.includes(employee)) {
-      // With the pages of two people it is the second one's that are doubted. More are a bundle, and the name is whose it is.
-      const isAnothers = employees.length > 0 && (alone || (people.size === 2 && employees.some((other) => people.has(other))));
-      if (isAnothers && (namesExpected || reason === 'name')) return true;
-    }
-    const own = foldText(roster.names[employee]).words.map(({ text }) => text);
-    if (own.length === 0) return false;
-    if (namesExpected && alone && employees.length === 0 && isStrangersName(page, own)) return true;
-    return reason === 'name' && isLongerName(page, own, alone);
+    if (employees.includes(employee)) return reason === 'name' && isLongerName(page, employee);
+
+    // A file is somebody's own when its pages match one person, or two of whom it is named after one. Where a
+    // page has an ID or a name alone, it may be a third person's.
+    const isOnes = people.size === 1 || (people.size === 2 && employees.some((other) => people.has(other)));
+    const mayBeOnes = isOnes || (people.size === 2 && reason !== 'id-and-name');
+    const isAnothers = employees.length > 0;
+    if (namesExpected && mayBeOnes && (isAnothers || isStrangersName(page, employee))) return true;
+    return reason === 'name' && isAnothers && isOnes;
   };
 }
