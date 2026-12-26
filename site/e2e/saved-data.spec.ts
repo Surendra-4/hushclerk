@@ -54,6 +54,16 @@ const foot = (page: Page): Locator => page.locator('.saved-foot > div');
 const remove = (page: Page): Locator => foot(page).getByRole('button', { name: 'Remove all of it' });
 const row = (page: Page, name: string): Locator => page.locator('.saved-list li').filter({ hasText: new RegExp(name, 'i') });
 
+for (const [what, keep] of [
+  ['something that the list does not name', () => localStorage.setItem('odt.unlisted', '1')],
+  ['a cookie', () => void (document.cookie = 'seen=1')],
+] as const) {
+  test.fail(`a page that keeps ${what} fails its test`, async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(keep);
+  });
+}
+
 test('the privacy page lists it all, says which of it is saved right now, and never shows the key', async ({ page }) => {
   await open(page, '/privacy/');
   await expect(page.getByRole('heading', { name: 'What this site keeps in your browser', level: 2 })).toBeVisible();
@@ -201,11 +211,11 @@ for (const width of [390, 320]) {
       await open(page, '/privacy/');
       const sideways = (): Promise<number> =>
         page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      /** Where each line of the list stands under the first, and how tall its heading is. */
+      /** Where each line of the list stands under the first, and how tall its heading is, in whole pixels: Firefox computes a place anew a hair's breadth off. */
       const lines = (): Promise<number[][]> =>
         page.locator('.saved-list').evaluate((list) => {
           const top = list.getBoundingClientRect().top;
-          return [...list.querySelectorAll('h3')].map((name) => [name.getBoundingClientRect().top - top, name.offsetHeight]);
+          return [...list.querySelectorAll('h3')].map((name) => [Math.round(name.getBoundingClientRect().top - top), name.offsetHeight]);
         });
       expect(await sideways()).toBe(0);
       const before = await lines();
@@ -217,11 +227,11 @@ for (const width of [390, 320]) {
       expect(await sideways()).toBe(0);
       const [first, second] = [await yes.boundingBox(), await no.boundingBox()];
       if (first === null || second === null) throw new Error('The answers are not drawn');
-      expect(second.y).toBe(first.y);
+      expect(Math.round(second.y - first.y)).toBe(0);
       // Not every engine takes a browser with a touch screen for one that is worked with a finger.
       if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
-        expect(Math.min(first.height, second.height)).toBeGreaterThanOrEqual(44);
-        expect(second.x - first.x - first.width).toBeGreaterThanOrEqual(12);
+        expect(Math.round(Math.min(first.height, second.height))).toBeGreaterThanOrEqual(44);
+        expect(Math.round(second.x - first.x - first.width)).toBeGreaterThanOrEqual(12);
       }
 
       await yes.click();

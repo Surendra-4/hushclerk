@@ -19,6 +19,8 @@
 
 .saved-list .badge {
   justify-self: end;
+  /* Taller than the name beside it by a hair, which would move the list when it arrives. */
+  margin-block: -0.125rem;
 }
 
 .saved-list p {

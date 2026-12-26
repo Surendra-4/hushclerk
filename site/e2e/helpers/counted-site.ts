@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { LicenseKeyPair } from '@odt/license';
 import { testKeyFile } from './licence';
 import { patience } from './patience';
 
@@ -17,10 +18,12 @@ export const COUNTER_SCRIPT = '/_vercel/insights/script.js';
 export const COUNTER_NOTES = '/_vercel/insights/view';
 
 async function build(folder: string): Promise<void> {
+  // The same keys as the site without the setting, so that the setting is all there is between the two.
+  const { publicKey } = JSON.parse(await readFile(testKeyFile, 'utf8')) as LicenseKeyPair;
   const building = spawn('npx', ['astro', 'build', '--outDir', folder], {
     cwd: siteFolder,
     stdio: 'ignore',
-    env: { ...process.env, PUBLIC_ANALYTICS: 'vercel' },
+    env: { ...process.env, PUBLIC_LICENSE_PUBLIC_KEY: publicKey, PUBLIC_ANALYTICS: 'vercel' },
   });
   const code = await new Promise((resolve) => building.on('exit', resolve));
   if (code !== 0) throw new Error(`The site that counts its page views could not be built: astro build ended with ${String(code)}`);
