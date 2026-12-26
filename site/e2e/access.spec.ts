@@ -474,7 +474,7 @@ test('the whole job runs with the network switched off', async ({ page, context 
   // which takes in the parts of the typeface it fetches once it is idle, go offline, and do the job.
   await openTool(page);
   await expect
-    .poll(() => page.evaluate(() => [...document.fonts].filter((face) => face.status !== 'loaded').length))
+    .poll(() => page.evaluate(() => [...document.fonts].filter((face) => face.family.includes('Inter Variable') && face.status !== 'loaded').length))
     .toBe(0);
   await context.setOffline(true);
 

@@ -1,0 +1,53 @@
+/*
+ * The site's typeface, in parts by alphabet: a browser fetches a part when a character first calls for it.
+ *
+ * The rupee sign is a part of its own. In the package it is among the accented letters of half of Europe,
+ * and a browser in India fetched all 133 kB of those for the one sign in its prices. Of two parts that hold
+ * a character the browser takes the one that is named last. The file was cut from the package's own with
+ *
+ *   python -m fontTools.subset inter-latin-ext-opsz-normal.woff2 --unicodes=U+20B9 --layout-features='*' --flavor=woff2
+ *
+ * and has the typeface's licence beside it. It is not written into the stylesheet, as something so small
+ * would be: the page's policy takes a font from the site and from nowhere else.
+ */
+@import '@fontsource-variable/inter/opsz.css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/inter-rupee-opsz-normal.woff2?no-inline') format('woff2-variations');
+  unicode-range: U+20B9;
+}
+
+/*
+ * What the words are in until the typeface has come, which over a slow connection can be seconds: Arial, or
+ * what stands in for it, stretched to the widths and heights of Inter. So hardly a line breaks elsewhere
+ * when the typeface takes over, and the page does not jump under the reader. A device without any of them,
+ * such as an Android phone, uses its own typeface meanwhile.
+ *
+ * size-adjust is how much wider Inter sets the words of this site, measured in a browser, and the other two are
+ * Inter's ascent (0.96875) and descent (0.24121) over that. Inter grows narrower as it grows larger. So the
+ * light face goes by the sentence under a page's headline, at 19 pixels, where a line more or less moves the
+ * whole page, and the bold one is a middle between labels and headlines.
+ */
+@font-face {
+  font-family: 'Inter Stand-in';
+  font-weight: 100 550;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+  size-adjust: 102.5%;
+  ascent-override: 94.5%;
+  descent-override: 23.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter Stand-in';
+  font-weight: 551 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold');
+  size-adjust: 97%;
+  ascent-override: 99.9%;
+  descent-override: 24.9%;
+  line-gap-override: 0%;
+}

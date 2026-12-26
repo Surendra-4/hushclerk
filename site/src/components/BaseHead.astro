@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import interLatin from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
 import { currencyScript } from '../config/currency';
+import { earlyPressScript } from '../config/early-press';
 import { pictureSize, sharingPicture } from '../config/sharing-picture';
 import { absoluteUrl, site } from '../config/site';
 import { siteVerification } from '../config/site-verification';
@@ -21,17 +22,21 @@ const canonical = absoluteUrl(pathname);
 const pictured = pageCopy[pathname]?.headline;
 const verification = siteVerification(pathname);
 
-// This script has to run here, before the first paint, so Astro is not asked to bundle it, and does not
-// add its hash to the page's policy by itself. In the page the policy is a meta tag below the script,
+// These scripts have to run here, before the first paint, so Astro is not asked to bundle them, and does not
+// add their hashes to the page's policy by itself. In the page the policy is a meta tag below the scripts,
 // and governs only what follows it. A host that sends the same policy as a header has it govern the
-// whole page, and the script would be refused there without its hash.
+// whole page, and the scripts would be refused there without their hashes.
 const markCurrency = currencyScript();
-Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(markCurrency).digest('base64')}`);
+const mindEarlyVisitor = earlyPressScript();
+for (const script of [markCurrency, mindEarlyVisitor]) {
+  Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(script).digest('base64')}`);
+}
 ---
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script is:inline set:html={markCurrency} />
+<script is:inline set:html={mindEarlyVisitor} />
 <title>{title}</title>
 <meta name="description" content={description} />
 {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}

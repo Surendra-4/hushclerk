@@ -35,7 +35,7 @@
   --tag-access: #9b2c4a;
   --tag-schedule: #a4470c;
 
-  --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font: 'Inter Variable', Inter, 'Inter Stand-in', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;

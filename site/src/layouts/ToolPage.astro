@@ -15,6 +15,8 @@ import { toolData } from '../content/structured-data';
 import type { ToolPageCopy } from '../content/types';
 import { plansNotOnSale } from '../ui/licence-words';
 import { perCurrency, plansOnSale } from '../ui/plans-on-sale';
+import { NO_SCRIPTS, NOT_STARTED } from '../ui/problem';
+import { ProblemNotice } from '../ui/problem-notice';
 import { StartingPrice } from '../ui/starting-price';
 import BaseLayout from './BaseLayout.astro';
 
@@ -46,8 +48,11 @@ const linkSections = copy.related === undefined ? [otherTools] : [copy.related, 
       <h1>{copy.headline}</h1>
       <p class="lead">{copy.support}</p>
       <div class="tool-stage" id="tool">
+        <noscript><ProblemNotice problem={NO_SCRIPTS} /></noscript>
         <slot />
       </div>
+      {/* Put over the panel by config/early-press.ts when the tool itself does not arrive. */}
+      <template data-tool-missing><ProblemNotice problem={NOT_STARTED} /></template>
       <p class="privacy-line">
         {/* The link opens in a new tab for the reason given at the link to the prices. */}
         <Icon name="laptop-check" />{copy.labels.privacy} {offlineCheck}{' '}

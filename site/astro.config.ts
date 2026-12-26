@@ -4,6 +4,7 @@ import type { AstroIntegration } from 'astro';
 import { defineConfig } from 'astro/config';
 import { checkCheckout } from './src/config/checkout-check';
 import { checkPageViews } from './src/config/page-views-check';
+import { preloadScripts } from './src/config/preload-scripts';
 import { checkSiteVerification } from './src/config/site-verification';
 import { offers } from './src/content/pricing';
 import { updatedOn } from './src/content/updated';
@@ -61,6 +62,7 @@ export default defineConfig({
     settingsCheck,
     preact(),
     sitemap({ serialize: (page) => ({ ...page, lastmod: updatedOn(new URL(page.url).pathname) }) }),
+    preloadScripts(),
     devGallery,
   ],
   devToolbar: { enabled: false },
