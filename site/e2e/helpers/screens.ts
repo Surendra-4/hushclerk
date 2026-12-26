@@ -225,8 +225,8 @@ const looseMail: Walk = {
     await expect(link).toBeVisible();
     // The links of a message answer once it has been given its styles.
     await expect(page.locator('.mail-frame-box')).toHaveAttribute('data-ready', '');
-    // Where the page cannot listen inside the frame it lies under a cover.
-    await link.click({ force: true });
+    // Not forced: the frame has no height until it is fitted to the message, and a forced press misses it.
+    await link.click();
     await expect(page.getByRole('group', { name: 'Link in this message' })).toBeVisible();
     await lookStill(page, look, 'a link in a message');
   },

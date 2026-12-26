@@ -6,12 +6,9 @@ import { expect, test } from './helpers/test';
 
 /**
  * The rules of WCAG 2.1, levels A and AA, that a machine can check, and a few more (helpers/axe.ts), on every
- * page and in every state of every tool, in a wide window and in a phone's. What a machine cannot tell is in keyboard.spec.ts and
- * announcements.spec.ts, and with a person who uses a screen reader.
+ * page and in every state of every tool, in a wide window and in a phone's. What a machine cannot tell is in
+ * keyboard.spec.ts and announcements.spec.ts, and with a person who uses a screen reader.
  */
-
-// Markup and colours are the same in every browser, and going through every state takes minutes.
-test.skip(({ browserName }) => browserName !== 'chromium', 'The rules are about the page and not the browser: one is enough');
 
 /** Everything wrong with the page as it stands, without ending the test, so that one run tells of every state. */
 async function expectNothingWrong(page: Page, state: string): Promise<void> {

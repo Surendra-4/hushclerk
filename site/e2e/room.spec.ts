@@ -39,8 +39,6 @@ const test = base.extend<{ letters: number; spaced: boolean }>({
   },
 });
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'Only this browser is told the size of its letters as it starts');
-
 function wrongWithRoom(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const wrong: string[] = [];

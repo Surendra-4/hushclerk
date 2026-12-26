@@ -12,8 +12,6 @@ import { choose, chooseButton, fixture, madeUp, openSample, openTool, still, try
  * tool on its sample, and the menus and the dialog.
  */
 
-// Safari leaves links out of the Tab key's way unless its settings say otherwise, and so does its engine here.
-test.skip(({ browserName }) => browserName === 'webkit', 'Safari’s Tab key passes links by');
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 const button = (page: Page, name: string | RegExp): Locator => page.getByRole('button', { name, exact: typeof name === 'string' });

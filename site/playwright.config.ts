@@ -8,6 +8,18 @@ const origin = `http://127.0.0.1:${port}`;
 /** The tests for phones and tablets, which work by touch. */
 const onDevices = '**/devices/**';
 
+/**
+ * What is not run in every browser is left out here, and not skipped in the file, so that a test that is
+ * skipped always stands for something the machine lacks (ops/src/skipped.ts).
+ *
+ * The rules of accessibility are about the page and not the browser, and going through every state takes
+ * minutes. Only Chromium is told the size of its letters as it starts, and lets its network and its
+ * processor be slowed down.
+ */
+const inChromiumOnly = ['**/accessibility.spec.ts', '**/room.spec.ts', '**/slow-network.spec.ts'];
+/** Safari leaves links out of the Tab key's way unless its settings say otherwise, and so does its engine here. */
+const notInSafari = '**/keyboard.spec.ts';
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -19,9 +31,9 @@ export default defineConfig({
   use: { baseURL: origin },
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'], testIgnore: onDevices },
-    { name: 'firefox', use: devices['Desktop Firefox'], testIgnore: onDevices },
+    { name: 'firefox', use: devices['Desktop Firefox'], testIgnore: [onDevices, ...inChromiumOnly] },
     // WebKit is Safari's engine. It is the nearest thing to Safari that runs off a Mac.
-    { name: 'webkit', use: devices['Desktop Safari'], testIgnore: onDevices },
+    { name: 'webkit', use: devices['Desktop Safari'], testIgnore: [onDevices, ...inChromiumOnly, notInSafari] },
     // The same engines with the size, the touch and the name of a phone and a tablet, and the tests for what
     // is different there. By themselves: `npm run e2e:devices -w site`. The keyboard on the screen, the bars
     // that come and go, the file dialog and what becomes of a download are the device's own, and only a real

@@ -14,8 +14,6 @@ import { choose, chooseButton, fixture, trySample, workspace } from './helpers/t
  * on the web does it (helpers/host.ts).
  */
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'Only this browser lets its network and its processor be slowed down');
-
 /** Chrome’s own settings of these names, which its developer tools also apply: bytes a second, and milliseconds. */
 const NETWORKS = {
   'slow 3G': { latency: 2000, downloadThroughput: 50_000, uploadThroughput: 50_000 },
