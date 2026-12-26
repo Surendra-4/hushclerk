@@ -27,6 +27,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The fonts the PDF tests embed come from another host, which is not always there. Kept from run to run.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/mail/corpus/fonts
+          key: test-fonts-${{ hashFiles('ops/install-readers.sh') }}
       - run: bash ops/install-readers.sh
       - run: npx playwright install --with-deps chromium
         working-directory: site
