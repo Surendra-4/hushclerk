@@ -305,6 +305,9 @@ with a service made for it and give it the address of the home page and an e-mai
 ### Trying a change on staging
 
 A push to any branch but `main` gives a preview on Vercel. The branch `staging` also runs CI.
+A branch whose name starts with `ci-` is the exception: `site/vercel.json` tells Vercel to leave it alone.
+Use such a name to run every check on GitHub without leaving a preview behind:
+`git push origin HEAD:ci-try`, then `gh workflow run weekly.yml --ref ci-try`, then delete the branch.
 
 ```sh
 git push --force origin HEAD:staging            # CI starts, and Vercel builds a preview
