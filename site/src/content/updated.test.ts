@@ -6,6 +6,7 @@ import { type Tool, toolById, toolPageAt, toolPages, tools } from '../config/too
 import { plansNotOnSale } from '../ui/licence-words';
 import { batchReplace, splitPhrase } from './batch-replace';
 import { home } from './home';
+import { kept } from './kept';
 import { pageCopy } from './page-copy';
 import {
   buyLabel,
@@ -24,7 +25,7 @@ import {
   yearPerMonth,
 } from './pricing';
 import { pricingPage } from './pricing-page';
-import { privacy } from './privacy';
+import { privacy, privacyCopy } from './privacy';
 import { guideWords, headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
 import { updated } from './updated';
 
@@ -93,7 +94,8 @@ const wordsOn: Readonly<Record<string, unknown>> = {
     ]),
     shared: { currencyWords, noRenewal, notOnSale, yearPerMonth: currencies.map(yearPerMonth) },
   },
-  '/privacy/': privacy,
+  // What it says with the page views counted, and without.
+  '/privacy/': { copy: [privacyCopy(true), privacyCopy(false)], kept: kept.map(({ name, why }) => [name, why]) },
 };
 
 /** As JSON, with the keys of every object sorted, since their order in the code changes nothing on the page. */

@@ -8,6 +8,7 @@ import { toolById, toolPages as toolLinks } from '../config/tools';
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
 import { home } from './home';
+import { kept } from './kept';
 import { mboxToPdf } from './mbox-to-pdf';
 import { mboxViewer } from './mbox-viewer';
 import { msgToPdf } from './msg-to-pdf';
@@ -29,7 +30,7 @@ import {
   startingOffer,
 } from './pricing';
 import { pricingPage } from './pricing-page';
-import { privacy } from './privacy';
+import { privacy, privacyCopy } from './privacy';
 import { guideWords, headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
 import type { FactTable, GuidePageCopy, PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
@@ -78,7 +79,10 @@ const lines = Object.entries({
   ...guidePages,
   // Its `tools` repeat the free and paid parts of the tool pages.
   pricingPage: { ...pricingPage, tools: undefined },
-  privacy,
+  privacy: privacyCopy(false),
+  privacyCounted: privacyCopy(true),
+  // Not the names they are kept under, which nobody reads.
+  kept: kept.map(({ name, why }) => ({ name, why })),
   shared: { headings, privacyLine, offlineCheck, seePrivacy, startFree, planFacts, seePlans, inNewTab },
   guideWords: { ...guideWords, open: guideLinks.map(({ tool }) => guideWords.open(toolById(tool).name)) },
   links: Object.fromEntries([...toolLinks, ...guideLinks].map(({ path, linkText }) => [path, linkText])),

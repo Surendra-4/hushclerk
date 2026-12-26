@@ -1,0 +1,36 @@
+/** One thing the site keeps in the visitor's browser. */
+export interface Kept {
+  /** What it is kept under in local storage. */
+  key: string;
+  /** What the visitor knows it as. Reads inside a sentence. */
+  name: string;
+  /** Why it is kept, and until when. */
+  why: string;
+}
+
+/**
+ * Everything the site keeps in the visitor's browser, all of it in local storage. The privacy page shows
+ * this list, and e2e/saved-data.spec.ts fails when a tool keeps something that is not on it.
+ */
+export const kept: readonly Kept[] = [
+  {
+    key: 'odt.license',
+    name: 'your licence key',
+    why: 'Kept once you have entered it, so that you paste it only once. It stays when the plan has ended, until you remove it or enter another. Without it, the paid part of the tools is closed in this browser.',
+  },
+  {
+    key: 'odt.replace.settings',
+    name: 'your Batch Replace list and options',
+    why: 'Kept from when you open the tool, so that your changes are ready on your next visit. The Clear all button in the tool empties the list and leaves the options.',
+  },
+  {
+    key: 'odt.currency',
+    name: 'the currency you chose',
+    why: 'Kept once you have pressed the button that changes the currency, so that prices stay in the one you chose.',
+  },
+  {
+    key: 'odt.country',
+    name: 'the country you are in',
+    why: 'Two letters, such as IN, which the site’s host sends. Kept so that the next page starts with the right prices. Each page you open asks again and keeps the new answer.',
+  },
+];

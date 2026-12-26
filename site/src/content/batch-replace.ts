@@ -98,7 +98,7 @@ export const batchReplace: ToolPageCopy = {
     {
       question: 'Are my files uploaded anywhere?',
       answer:
-        'No. Your browser opens and changes the files on your own computer, and nothing is sent to a server. To check, load this page, switch off your internet connection and run the job, which still works.',
+        'No. Your browser opens and changes the files on your own computer, and no part of them is sent to a server. To check, load this page, switch off your internet connection and run the job, which still works.',
     },
     {
       question: 'Will the formatting change?',

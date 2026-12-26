@@ -9,8 +9,9 @@
  * at once. Nor do the words inside a tool, which are its interface.
  *
  * Settings change the pages too, and no seal can tell. When plans go on sale, or the site is first
- * built with a key to check licences by, the tool pages and the pricing page change: put that day's
- * date on them by hand, run the tests, and take the new seals from what they print.
+ * built with a key to check licences by, the tool pages and the pricing page change, and when it is
+ * first built to count page views, the privacy page does: put that day's date on them by hand, run the
+ * tests, and take the new seals from what they print.
  *
  * astro.config.ts reads this module too, before there is a site: it can import nothing.
  */
@@ -23,19 +24,19 @@ interface PageDate {
 
 export const updated: readonly PageDate[] = [
   { path: '/', date: '2026-12-26', seal: '7de63b240e88' },
-  { path: '/batch-replace/', date: '2026-12-26', seal: 'b27b08daa0e2' },
-  { path: '/access-to-excel/', date: '2026-12-26', seal: '204101aa8a58' },
+  { path: '/batch-replace/', date: '2026-12-26', seal: '8972a4d2dff6' },
+  { path: '/access-to-excel/', date: '2026-12-26', seal: 'f4c3b97a85bf' },
   { path: '/olm-converter/', date: '2026-12-26', seal: 'dec28d938924' },
   { path: '/mbox-viewer/', date: '2026-12-26', seal: 'fded6b0949eb' },
   { path: '/mbox-to-pdf/', date: '2026-12-26', seal: '1c4498d78b51' },
   { path: '/msg-to-pdf/', date: '2026-12-26', seal: '83e3b4032467' },
-  { path: '/xer-viewer/', date: '2026-12-26', seal: '43ff99c89e65' },
-  { path: '/payslip-splitter/', date: '2026-12-26', seal: 'e7bfeac89a84' },
-  { path: '/compare-xer-files/', date: '2026-12-26', seal: '4f354bc51846' },
-  { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '4d6d6c277a43' },
-  { path: '/change-company-name/', date: '2026-12-26', seal: '049a8c2e4419' },
+  { path: '/xer-viewer/', date: '2026-12-26', seal: '4413620ba9d4' },
+  { path: '/payslip-splitter/', date: '2026-12-26', seal: '92565540a959' },
+  { path: '/compare-xer-files/', date: '2026-12-26', seal: 'ee3d7788c1eb' },
+  { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '62b900cb316b' },
+  { path: '/change-company-name/', date: '2026-12-26', seal: '997e69a8f62e' },
   { path: '/pricing/', date: '2026-12-26', seal: 'b7d90ced692d' },
-  { path: '/privacy/', date: '2026-12-26', seal: '427691a76145' },
+  { path: '/privacy/', date: '2026-12-26', seal: '64aad7f5606a' },
 ];
 
 /** The day the page at `path` was last changed. Throws while the site is built if the page has no entry. */

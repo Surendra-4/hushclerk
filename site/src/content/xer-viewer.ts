@@ -61,7 +61,7 @@ export const xerViewer: ToolPageCopy = {
     {
       question: 'Is the schedule uploaded?',
       answer:
-        'No. Your browser reads the file on your own computer, and nothing is sent to a server. To check, load this page, switch off your internet connection and open the file, which still works.',
+        'No. Your browser reads the file on your own computer, and no part of it is sent to a server. To check, load this page, switch off your internet connection and open the file, which still works.',
     },
     {
       question: 'What is an .xer file?',

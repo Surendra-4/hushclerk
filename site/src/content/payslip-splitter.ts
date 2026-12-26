@@ -53,7 +53,7 @@ export const payslipSplitter: ToolPageCopy = {
     {
       question: 'Is salary data uploaded?',
       answer:
-        'No. Your browser reads the payroll PDF and the employee list on your own computer, and nothing is sent to a server. To check, load this page, switch off your internet connection and run the split, which still works.',
+        'No. Your browser reads the payroll PDF and the employee list on your own computer, and no part of them is sent to a server. To check, load this page, switch off your internet connection and run the split, which still works.',
     },
     {
       question: 'Is it free?',

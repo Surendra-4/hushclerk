@@ -82,7 +82,7 @@ export const accessToExcel: ToolPageCopy = {
     {
       question: 'Is the database uploaded?',
       answer:
-        'No. Your browser opens the file on your own computer, and nothing is sent to a server. To check, load this page, switch off your internet connection and open the database, which still works.',
+        'No. Your browser opens the file on your own computer, and no part of it is sent to a server. To check, load this page, switch off your internet connection and open the database, which still works.',
     },
     {
       question: 'Can it open a database that has a password?',

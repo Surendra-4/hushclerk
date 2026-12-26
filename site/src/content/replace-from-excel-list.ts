@@ -76,7 +76,7 @@ export const replaceFromExcelList: GuidePageCopy = {
     },
     {
       question: 'Are my files uploaded?',
-      answer: 'No. Your browser reads the list and the files on your own computer, and nothing is sent to a server.',
+      answer: 'No. Your browser reads the list and the files on your own computer, and no part of them is sent to a server.',
     },
   ],
 };

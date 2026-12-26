@@ -6,6 +6,9 @@ export const STORAGE_KEY = 'odt.currency';
 /** Where the browser keeps the country the host last named, for the first paint of the next page. */
 const COUNTRY_KEY = 'odt.country';
 
+/** The event on `window` that says the page has its answer about the country, and has kept it if it could. */
+export const COUNTRY_KEPT = 'odt:country-kept';
+
 /** The choice made on this page and the country named to it, for when the browser does not keep them. */
 let choiceHere: Currency | undefined;
 let countryHere: string | undefined;

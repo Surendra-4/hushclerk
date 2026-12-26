@@ -81,7 +81,7 @@ export const changeCompanyName: GuidePageCopy = {
     },
     {
       question: 'Are the documents uploaded?',
-      answer: 'No. Your browser opens and changes them on your own computer, and nothing is sent to a server.',
+      answer: 'No. Your browser opens and changes them on your own computer, and no part of them is sent to a server.',
     },
   ],
 };

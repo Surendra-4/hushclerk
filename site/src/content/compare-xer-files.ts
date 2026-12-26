@@ -76,7 +76,7 @@ export const compareXerFiles: GuidePageCopy = {
     },
     {
       question: 'Are the schedules uploaded?',
-      answer: 'No. Your browser reads both files on your own computer, and nothing is sent to a server.',
+      answer: 'No. Your browser reads both files on your own computer, and no part of them is sent to a server.',
     },
   ],
 };

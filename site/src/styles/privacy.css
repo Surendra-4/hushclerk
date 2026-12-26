@@ -1,0 +1,42 @@
+/* What the site keeps in the browser: a line for each thing, and under them the way to remove it all. */
+.saved-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: baseline;
+  padding-block-end: var(--space-4);
+}
+
+.saved-list li + li {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.saved-list h3 {
+  font-size: var(--text-md);
+}
+
+.saved-list p {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: var(--text-control);
+  text-wrap: pretty;
+}
+
+.saved-foot {
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--line);
+}
+
+/* The ring of whichever notice has the focus follows its corners, and its paragraphs stand apart. */
+.saved-foot > [tabindex] {
+  border-radius: var(--r-md);
+}
+
+.saved-foot .notice-body {
+  gap: var(--space-2);
+}
+
+.prose + astro-island > .panel {
+  margin-block-start: var(--space-8);
+}
