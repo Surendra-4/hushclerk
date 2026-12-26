@@ -13,3 +13,6 @@ playwright-report/
 *.key
 hand-tests/
 .impeccable/hook.cache.json
+
+/ops/lighthouse/reports/
+.vercel/

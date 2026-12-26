@@ -1,0 +1,21 @@
+# What .github/workflows/secrets.yml looks for: everything gitleaks knows, and one thing more.
+[extend]
+useDefault = true
+
+# The one secret this project has: whoever holds the private half of the seller's key pair can make
+# licence keys. It is a P-256 key in PKCS #8, and in base64 all of those start alike.
+[[rules]]
+id = "seller-licence-key"
+description = "The private half of a licence key pair, which must never be in the repository"
+regex = '''MIGHAgEAMBMGByqGSM49AgEG[A-Za-z0-9+/]{100,}={0,2}'''
+keywords = ["MIGHAgEAMBMGByqGSM49AgEG"]
+
+[[allowlists]]
+description = "A comparison with a constant that has KEY in its name"
+regexTarget = "line"
+regexes = ['''SHORT_RC4_KEY_BITS''']
+
+[[allowlists]]
+description = "The licence key in the component gallery, whose signature reads: sample-signature-not-a-real-key"
+regexTarget = "line"
+regexes = ['''c2FtcGxlLXNpZ25hdHVyZS1ub3QtYS1yZWFsLWtleQ''']

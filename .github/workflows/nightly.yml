@@ -1,0 +1,38 @@
+# Every night but Saturday's, when weekly.yml does the same and more, the slow checks in one browser.
+# Skipped while the newest commit has already passed them.
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 21 * * 0-5' # 02:47 the next morning in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  news:
+    name: Look for new commits
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      since-last-pass: ${{ steps.compare.outputs.since-last-pass }}
+    steps:
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?branch=main&status=completed&per_page=20" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0] | select(.conclusion == "success") | .head_sha')
+          echo "The last night passed at: ${last:-none}. The newest commit is $GITHUB_SHA."
+          echo "since-last-pass=$([ "$last" = "$GITHUB_SHA" ] && echo no || echo yes)" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Checks
+    needs: news
+    if: github.event_name == 'workflow_dispatch' || needs.news.outputs.since-last-pass == 'yes'
+    uses: ./.github/workflows/full-checks.yml
+    with:
+      browsers: chromium

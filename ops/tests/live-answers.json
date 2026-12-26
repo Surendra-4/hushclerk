@@ -1,0 +1,329 @@
+{
+ "/robots.txt": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/plain; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 80,
+  "text": "User-agent: *\nAllow: /\n\nSitemap: https://hushclerk.vercel.app/sitemap-index.xml\n"
+ },
+ "/sitemap-index.xml": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "application/xml",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 234,
+  "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><sitemap><loc>https://hushclerk.vercel.app/sitemap-0.xml</loc><lastmod>2026-12-26T00:00:00.000Z</lastmod></sitemap></sitemapindex>"
+ },
+ "/sitemap-0.xml": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "application/xml",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 1835,
+  "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:news=\"http://www.google.com/schemas/sitemap-news/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\" xmlns:video=\"http://www.google.com/schemas/sitemap-video/1.1\"><url><loc>https://hushclerk.vercel.app/</loc><lastmod>2026-12-26T00:00:00.000Z</lastmod></url><url><loc>https://hushclerk.vercel.app/batch-replace/</loc><lastmod>2026-12-26T00:00:00.000Z</lastmod></url><url><loc>https://hushclerk.vercel.app/compare-xer-files/</loc><lastmod>2026-12-26T00:00:00.000Z</lastmod></url><url><loc>https://hushclerk.vercel.app/pricing/</loc><lastmod>2026-12-26T00:00:00.000Z</lastmod></url></urlset>"
+ },
+ "/llms.txt": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/plain; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 6709,
+  "text": "# Hushclerk\n\n> Office file tools that run in your browser and upload nothing. Each one does a single job on files you would rather not send anywhere: contracts, salary data, private email, patient or student records.\n\n\n### What the tools do not do\n\n\n## Tools\n\n- [Batch Replace](https://hushclerk.vercel.app/batch-replace/): Batch Replace applies one list of changes to multiple Word, PowerPoint and Excel documents in your browser, and shows you every match before anything is changed. Takes .docx, .pptx, .xlsx. Free: Replace in up to 3 files. Paid: Replace in a whole folder as one job.\n\n## Guides\n\n- [Compare two .xer files of the same schedule](https://hushclerk.vercel.app/compare-xer-files/): Schedule Viewer compares two versions of a P6 schedule in your browser: how far the finish moved, and which activities slipped. Comparing needs a paid plan. Opening a schedule and reading it is free.\n\n## Prices and privacy\n\n- [Prices in Markdown](https://hushclerk.vercel.app/pricing.md): what is free in each tool, what a plan adds and what it costs\n- [Pricing page](https://hushclerk.vercel.app/pricing/): the same for people, and where a licence key goes\n"
+ },
+ "/pricing.md": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/markdown; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff",
+   "x-robots-tag": "noindex"
+  },
+  "size": 2629,
+  "text": "# Hushclerk pricing\n\n**Plans are not on sale yet. Prices are provisional.**\n\nEvery tool opens your files and shows you the result free, with no account.\n\n## What is free, and what a plan adds\n\n| Tool "
+ },
+ "/": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/html; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 20378,
+  "text": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Office file tools that upload nothing | Hushclerk</title>\n<meta name=\"description\" content=\"Find and replace across Word, Excel and PowerPoint, open Access, .olm, .mbox, .msg and .xer files, split payslip PDFs. In your browser, nothing uploaded.\">\n<link rel=\"canonical\" href=\"https://hushclerk.vercel.app/\">\n<meta name=\"google-site-verification\" content=\"IrrFoY-XD2FML0-mk86SrDNILx3tyDfj_b254RUAZEI\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\">\n<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n<link rel=\"preload\" href=\"/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<meta name=\"theme-color\" content=\"#ffffff\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"Hushclerk\">\n<meta property=\"og:title\" content=\"Office file tools that upload nothing | Hushclerk\">\n<meta property=\"og:description\" content=\"Find and replace across Word, Excel and PowerPoint, open Access, .olm, .mbox, .msg and .xer files, split payslip PDFs. In your browser, nothing uploaded.\">\n<meta property=\"og:url\" content=\"https://hushclerk.vercel.app/\">\n<meta property=\"og:image\" content=\"https://hushclerk.vercel.app/og/home.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"Office file tools that run in your browser and upload nothing\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n<link rel=\"stylesheet\" href=\"/_astro/BaseLayout.B7Vmyb33.css\">\n</head><body>\n<astro-island uid=\"Z1v3jk5\" data-preact-island-id=\"1\" component-url=\"/_astro/licence-button.CXJxemmL.js\" component-export=\"LicenceButton\" renderer-url=\"/_astro/client.B--7L37k.js\"></astro-island>\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebSite\",\"@id\":\"https://hushclerk.vercel.app/#website\",\"name\":\"Hushclerk\",\"url\":\"https://hushclerk.vercel.app/\",\"description\":\"Find and replace across Word, Excel and PowerPoint, open Access, .olm, .mbox, .msg and .xer files, split payslip PDFs. In your browser, nothing uploaded.\",\"inLanguage\":\"en\",\"publisher\":{\"@id\":\"https://hushclerk.vercel.app/#organization\"}},{\"@type\":\"Organization\",\"@id\":\"https://hushclerk.vercel.app/#organization\",\"name\":\"Hushclerk\",\"url\":\"https://hushclerk.vercel.app/\",\"logo\":\"https://hushclerk.vercel.app/apple-touch-icon.png\"}]}</script>\n</body></html>\n"
+ },
+ "/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=31536000, immutable",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "font/woff2",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 72920,
+  "text": ""
+ },
+ "/_astro/BaseLayout.B7Vmyb33.css": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=31536000, immutable",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/css; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 47039,
+  "text": ""
+ },
+ "/_astro/licence-button.CXJxemmL.js": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=31536000, immutable",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "application/javascript; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 457,
+  "text": ""
+ },
+ "/_astro/client.B--7L37k.js": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=31536000, immutable",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "application/javascript; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 3385,
+  "text": ""
+ },
+ "/og/home.png": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "image/png",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 41028,
+  "text": ""
+ },
+ "/batch-replace/": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/html; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 38530,
+  "text": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Find and replace in multiple Word, Excel &amp; PowerPoint files</title>\n<meta name=\"description\" content=\"Find and replace text in multiple Word documents, Excel workbooks and PowerPoint decks at once. Preview every match. Free for up to 3 files, no upload.\">\n<link rel=\"canonical\" href=\"https://hushclerk.vercel.app/batch-replace/\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\">\n<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n<link rel=\"preload\" href=\"/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<meta name=\"theme-color\" content=\"#ffffff\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"Hushclerk\">\n<meta property=\"og:title\" content=\"Find and replace in multiple Word, Excel &amp; PowerPoint files\">\n<meta property=\"og:description\" content=\"Find and replace text in multiple Word documents, Excel workbooks and PowerPoint decks at once. Preview every match. Free for up to 3 files, no upload.\">\n<meta property=\"og:url\" content=\"https://hushclerk.vercel.app/batch-replace/\">\n<meta property=\"og:image\" content=\"https://hushclerk.vercel.app/og/batch-replace.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"Find and replace across Word, Excel and PowerPoint\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n<link rel=\"stylesheet\" href=\"/_astro/BaseLayout.B7Vmyb33.css\">\n<link rel=\"stylesheet\" href=\"/_astro/batch-replace.CtS_igE0.css\">\n</head><body>\n<astro-island uid=\"ZbhAux\" data-preact-island-id=\"5\" component-url=\"/_astro/licence-button.CXJxemmL.js\" component-export=\"LicenceButton\" renderer-url=\"/_astro/client.B--7L37k.js\"></astro-island>\n<div class=\"faq\"><details><summary>Can Word replace text in several documents at once?</summary><p>Not by itself. Find and Replace in Word works on the document you have open, so a folder of 130 documents means doing the same job 130 times, or writing a macro. Here one list of changes goes through all of them in one job, which needs a paid plan when more than 3 files change.</p></details></div>\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\"Can Word replace text in several documents at once?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"Not by itself. Find and Replace in Word works on the document you have open, so a folder of 130 documents means doing the same job 130 times, or writing a macro. Here one list of changes goes through all of them in one job, which needs a paid plan when more than 3 files change.\"}}]}</script>\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebApplication\",\"@id\":\"https://hushclerk.vercel.app/batch-replace/#app\",\"name\":\"Batch Replace\",\"url\":\"https://hushclerk.vercel.app/batch-replace/\",\"description\":\"Batch Replace applies one list of changes to multiple Word, PowerPoint and Excel documents in your browser, and shows you every match before anything is changed.\",\"applicationCategory\":\"BusinessApplication\",\"browserRequirements\":\"Requires JavaScript\",\"inLanguage\":\"en\",\"dateModified\":\"2026-12-26\",\"featureList\":[\"A list of up to 1,000 changes, typed in or pasted as two columns from Excel\"],\"isPartOf\":{\"@type\":\"WebSite\",\"@id\":\"https://hushclerk.vercel.app/#website\",\"name\":\"Hushclerk\",\"url\":\"https://hushclerk.vercel.app/\"},\"publisher\":{\"@type\":\"Organization\",\"@id\":\"https://hushclerk.vercel.app/#organization\",\"name\":\"Hushclerk\",\"url\":\"https://hushclerk.vercel.app/\"},\"offers\":[{\"@type\":\"Offer\",\"name\":\"Free part\",\"description\":\"Up to 3 files are free, with the full preview and the report, nothing to install and no account.\",\"price\":\"0\",\"priceCurrency\":\"USD\"}]}</script>\n</body></html>\n"
+ },
+ "/_astro/batch-replace.CtS_igE0.css": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=31536000, immutable",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/css; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 5118,
+  "text": ""
+ },
+ "/og/batch-replace.png": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "image/png",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 41349,
+  "text": ""
+ },
+ "/compare-xer-files/": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/html; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 24261,
+  "text": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Compare two .xer files: finish slip and changed activities</title>\n<meta name=\"description\" content=\"See how far the finish moved between two versions of a P6 schedule, and which activities slipped. No P6 licence, no upload. Comparing needs a paid plan.\">\n<link rel=\"canonical\" href=\"https://hushclerk.vercel.app/compare-xer-files/\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\">\n<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n<link rel=\"preload\" href=\"/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<meta name=\"theme-color\" content=\"#ffffff\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"Hushclerk\">\n<meta property=\"og:title\" content=\"Compare two .xer files: finish slip and changed activities\">\n<meta property=\"og:description\" content=\"See how far the finish moved between two versions of a P6 schedule, and which activities slipped. No P6 licence, no upload. Comparing needs a paid plan.\">\n<meta property=\"og:url\" content=\"https://hushclerk.vercel.app/compare-xer-files/\">\n<meta property=\"og:image\" content=\"https://hushclerk.vercel.app/og/compare-xer-files.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"Compare two .xer files of the same schedule\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n<link rel=\"stylesheet\" href=\"/_astro/BaseLayout.B7Vmyb33.css\">\n</head><body>\n<astro-island uid=\"Z1v3jk5\" data-preact-island-id=\"1\" component-url=\"/_astro/licence-button.CXJxemmL.js\" component-export=\"LicenceButton\" renderer-url=\"/_astro/client.B--7L37k.js\"></astro-island>\n<div class=\"faq\"><details><summary>How does it know which version is the later one?</summary><p>It goes by the data date in each file, so you can add the two in either order. If the data dates are the same, or a file has none, the schedule you opened first is taken as the later one, and the tool says so.</p></details></div>\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\"How does it know which version is the later one?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"It goes by the data date in each file, so you can add the two in either order. If the data dates are the same, or a file has none, the schedule you opened first is taken as the later one, and the tool says so.\"}}]}</script>\n</body></html>\n"
+ },
+ "/og/compare-xer-files.png": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "image/png",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 40101,
+  "text": ""
+ },
+ "/pricing/": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/html; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 24433,
+  "text": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Hushclerk pricing: what is free and what is paid</title>\n<meta name=\"description\" content=\"Every tool opens your files and shows you the result free. One paid plan covers the bulk job and the export in all five, for 7 days, one month or one year.\">\n<link rel=\"canonical\" href=\"https://hushclerk.vercel.app/pricing/\">\n<link rel=\"alternate\" type=\"text/markdown\" href=\"/pricing.md\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\">\n<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n<link rel=\"preload\" href=\"/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<meta name=\"theme-color\" content=\"#ffffff\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"Hushclerk\">\n<meta property=\"og:title\" content=\"Hushclerk pricing: what is free and what is paid\">\n<meta property=\"og:description\" content=\"Every tool opens your files and shows you the result free. One paid plan covers the bulk job and the export in all five, for 7 days, one month or one year.\">\n<meta property=\"og:url\" content=\"https://hushclerk.vercel.app/pricing/\">\n<meta property=\"og:image\" content=\"https://hushclerk.vercel.app/og/pricing.png\">\n<meta property=\"og:image:width\" content=\"1200\">\n<meta property=\"og:image:height\" content=\"630\">\n<meta property=\"og:image:alt\" content=\"Looking is free. The full job is paid.\">\n<meta name=\"twitter:card\" content=\"summary_large_image\">\n<link rel=\"stylesheet\" href=\"/_astro/pricing.B7NW4clE.css\">\n<link rel=\"stylesheet\" href=\"/_astro/BaseLayout.B7Vmyb33.css\">\n</head><body>\n<astro-island uid=\"ZbhAux\" data-preact-island-id=\"5\" component-url=\"/_astro/licence-button.CXJxemmL.js\" component-export=\"LicenceButton\" renderer-url=\"/_astro/client.B--7L37k.js\"></astro-island>\n<div class=\"faq\"><details><summary>Is it a subscription?</summary><p>No. Each plan is a single payment for 7 days, one month or one year. Nothing renews by itself, so you are charged again only if you buy again.</p></details></div>\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"FAQPage\",\"mainEntity\":[{\"@type\":\"Question\",\"name\":\"Is it a subscription?\",\"acceptedAnswer\":{\"@type\":\"Answer\",\"text\":\"No. Each plan is a single payment for 7 days, one month or one year. Nothing renews by itself, so you are charged again only if you buy again.\"}}]}</script>\n</body></html>\n"
+ },
+ "/_astro/pricing.B7NW4clE.css": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=31536000, immutable",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/css; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 6677,
+  "text": ""
+ },
+ "/og/pricing.png": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "image/png",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 34263,
+  "text": ""
+ },
+ "/samples/Sample%20agreement.docx": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff",
+   "x-robots-tag": "noindex"
+  },
+  "size": 3838,
+  "text": "PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]\u0017�\rg)\u0001\u0000\u0000�\u0003\u0000\u0000\u0013\u0000\u0000\u0000[Content_Types].xml���N�0\u0010E�|��-Jܲ@\b5��\u0012�(\u001f`ٓ��/y���=��-\u0012�CHeiϽ�\\���|�,[CB\u0013|ŧ�3�*h�ۊ,_�\u0007�0K��\r\u001e*�\u0003�y}3[�\u0011���cŻ��\u0010�:p\u0012�\u0010�Ӥ\t��L�Ԋ(էlA�M&�B\u0005���\"\u000f\u0019��=C#W6��\r]�E\u0012X��i\u0014\u000e���\u0018�Q2�\\���E)v���[\rv&�-\t�8J\u0018&�\u0001;�;m&\u0019\rl!S~��T�+$-tP+G��|̑��i���H�)(@��;[\u001e&N\u001a���\u0007��\u0002^�Ř{\u0011߁Ԑ����\u0017�M\b�_�c�9>y\u0017)D�ל��\u0005��up\u0017�����ٸ����\u001bPK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]|����\u0000\u0000\u0000�\u0001\u0000\u0000\u000b\u0000\u0000\u0000_rels/.rels���J\u0003A\f��>Ő{w�=�Hg{\u0011�7��\u0000a&�;��C&���\r�b����}����5-晸Œ\u001d��\u001e\fe_B̓�����\nL\u0013�\u0001�����\u001a솋�=-(:��X�QHn\u000ef�zmm�3%l]���2\u0016N(\u001a�d+�G��n����w\u0006\f'L�\u000f\u000ex\u001f�`\u000eǪ��f�q��n�J��̊\u001f\u001dJF�H\u001c�\u0014\u000e6|�;ł=o������D�\u0001\u0005�/L��:�\u0012��_B�r�����)dO~>�\u0001PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]�?SH�\u0003\u0000\u0000�\u0013\u0000\u0000\u0011\u0000\u0000\u0000word/document.xml�X�r�6\u0010��)vxv$J�UGc)�XV�iR���L�\u0010�\u00121\u0001\u0001\u000e\u0000�fN}��^��\u000b@��Dvl%��\\\b,���\u0007��.�^��\u0002nP\u001b�d?j5�\bP&*�rя~����F`,�)\u0013Jb?��D/\u0006?���T%�\u001c�\u0005B��W���ڢ�l�$Ü��*Pҷ��9�D�E�T:-�J�\u0018\u0012��f;��͜q\u0019�`�C`�|�\u0013\u001c�\u0014\b \u001a\u0005�d��xa�\u0001)8Si���?��\u000f\u0013[\t��w�D?�r+0j\u000eΚ�\u0005��mꙂ%dq�Ѡ��h0Y\u0016���-4�\u0013�جg&.\u0007��v\u001f�y�#�o,��)�c���\u0005)5�,��8��\u001fЎ�'��ݻ%��\n�۸��Mj5`�!�R��)��L�f�l�\u0002D�Ж�\u0012>«\u001fA�YPrE��]\u0018w,��z\u0004eƓ\f��1�\u0006,\u0019�P*%��tyX>[V~i�xrǷ\u001b�.c�W+%ӝ2�L����f�\u001dI�l{\u001eǔ���*\b9�eN�_𒲌��*j\u001d]�Q�\u0013i>����\u0004�<L����{9�8\u0019�\u0001J����=S֪|~�\u0017�W���\u0005���\u0002��\u0017�m��V\u0004r��?i����\u000b%\u001e�\u001d��\u001f�: ׀6HH�s%/Y��g�<dL��V&\u0002�޲�-�r�\u000b�z9\u001cţ�Z�\n};+�G�O�0C:�IH�\u000bds��F��\t�����|G�xm��v��d�r[�\u001fm\u001f��T�`\n�{�wC@yt\u0002|C��0���+�d��]�ؽ�����ć��vUu�Q2qe�â:��\u0001�I�{���&��pH\t�q�����>\u001c]?i\u0010�\u0018*�\b��M�q\u0003ƚ�\u001c{�e\b��\u0007���˔APs�\fmz̰\u0004\u00047�\u0001\u001f5�\u0006eJ� ����n\u0000 W�R��\u001d�*�\u001e�� 5O�4u\u001ap�H\u0017E��-\bfv��\u0003]�iX\u0013�n@\u0000�Y��ء\u0010đ\u0002�[�j�%'��o�)\u0001�3�)R�k8�!e���Ͽ@*�\\J̥�l|zל4`�\u0017�.��\u0018)\r�\u0017o.a�v\n���\u001e�����K͙<��\u0002u�]�\u001f�����/\\2�~��:��RSu�z��\u0002\f&6� #Ϡ�\r�T\u0011J���d�9[\n\u001b���\u001f�Wi;\u0014�s�(�\u001f�p\u001c\u0018���C8{Z��q�\u001d \u0019ͻ�ǧ��7\u0014񾷦���?c|��!C�]+���\u0011��ǘn�j\u0015��bi=Y\u001fW��4\rWZ4�/�\u0006�\u0000PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]K\u0002�F�\u0000\u0000\u0000\u001b\u0002\u0000\u0000\u001c\u0000\u0000\u0000word/_rels/document.xml.rels���J�0\u0010��O\u0011�nӮ \"��E��J}�!���6\u00132�ط7P�]X��\u001e�|?��\u000f��l�(���AS�`(z\u000eS\u001c\u001c�w��O`D1\u0006�9���\u0004\u000e����f�rG�)�)�(\u000eF��l���\u0016��\u0013�r�s^P�̃M�?p ���G�O\u001bО5�18��Ѐ��T��m����\u000b�υ�^ ��:���\u000e�@�`�U逽��nɏ���\u001f���?��~Ϭ���}{���\u000fPK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]���m�\u0001\u0000\u00009\u0005\u0000\u0000\u000f\u0000\u0000\u0000word/styles.xml�S�n�0\f}�W\u0018zo�\u0018��\u0005u��C�\u0001C7\f�\u0007�6c\u000b�%AR�f__J�4�{E�d\u001e��<����m+�-\u001a˕���<a\u0011�RU\\�9�{�:���:�\u0015\b%1g{��r��b��n/�FT/�b���9��c[6؂=W\u001a%�[+ӂ����N�J\u001bU��Dߊ8M�,n�K�$�J�_q\r\u001b�\u000f�oӇ}\u0014����F�\u0005ؒ�]���ጐ泴�Hi���W���nA�,M\u0007�ʳ\u001da\u0002d=`(Ͼ}�p܏Н\u0007���(�j(I��s�А���X�����c6\u00046�\u0000�8�7\t\u0004�9�Rx�M�(�^S�\u0006\u0003�\u0001�x֪K��>\n�?��]�=�ೄ��\u0006}=��\u000e��Џ�7�\t��uh��\u0000��/9���KYr�¸��dy���F^5�w\u0004�g�ٛ�G4{v~���\t]�\u0010�5�tc�\"\u000b����?\u000fw��LA�S\u001b�/�ϭ\u0018�_fF���\f4\u000fZA�\u000b��\b���!��q��V�\b?%�]�DU��2�~�\u000fI\u0016\n\u000e���o\u0011�R��\b]w�CB{k����e�wPK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]}'���\u0000\u0000\u0000G\u0001\u0000\u0000\u0010\u0000\u0000\u0000word/header1.xml��MN�0\f���\"�Ia�P�d�\u0006�`1��\u0001Bb�J��cZz{� !f5�gY������\u001d�X�ʜ���C\u0007\u0002�Mn�������G\u0010�MtƧ�\n6,p�7��O�D5�ү\n&��KY���C�\u0018��3Q0\\[\u001a��eJ\u0016K����}�=�`�\b��r�\u0013�r�ͣX��x\u0005/h\u001c\u0012H=ȿ�&���K6��ʄ\u0005iA�O6�8-,^��\u0016n�6��˺J:��7aFB\f\u0018����iZ��\u0000PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]\u00063�u�\u0000\u0000\u0000\u0015\u0001\u0000\u0000\u0010\u0000\u0000\u0000word/footer1.xml=�1n�0\fE�����Dn��0l\u0005]2\u0017h{\u0000�fl\u0003�(P�\u001d�>��,� H���]���J�\u0017�=��\u001b\u0004�\u0003�K�z����>\u0011��8:ϑz�)�žt[{S�r\u001cs��8��֘<�\u0014\\>s�Xf7�ഴ2��eL�\u0003�\\������0�-\u0011m��*�Rˏ�`kW�{�2+\t\u001aۙ�F\u0015=�ۜ�Pr%�L�\u0012�/\bn��\u00027\tQ���P���^�Ag\u0002e�\u0007N+��\u000et��}\u0000PK\u0003\u0004\u0014\u0000\u0000\b\b\u0000\u0000H~]���4:\u0001\u0000\u0000]\u0002\u0000\u0000\u0011\u0000\u0000\u0000docProps/core.xml��]K�0\u0014���\u0015%�m�\rDK��\u0007�с���]Hκ`�H2��{Ӹu\f�\u0012r���yΛ�ԋ���\u00178/�nPY\u0010��f�\u000b�5�u��oP�\u0003՜J��A\u0003x�h�jf+f\u001c�8c�\u0005\u0001>� �+f\u001b�\u000b�V\u0018{�\u0003E}\u0011\u001d:�[�\u0014\rq�:l)��\u001d�\u0019!�XA��\u0006�G`n'\":\"9��v�d\u0002p�A�\u0002\u001d<.�\u0012��\u0001��\u0016$er\u001e��\\}�\u0017�<�b�\u0012����)|.�xy\u0006��9��\b\u0012���Z9d�s�\u0012�\u0011~�F\u0013s@�q����i�\u0004��q:\u001fG'�\u000f�8�\u0000~?\\Zˑ��� �g1{\u0015\u0006\u001b�㤼�\u001f\u001e7K����:/�|N6�\"$����E�\u0019��M�M<\u0001ڔ��G��PK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]\u0017�\rg)\u0001\u0000\u0000�\u0003\u0000\u0000\u0013\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000[Content_Types].xmlPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]|����\u0000\u0000\u0000�\u0001\u0000\u0000\u000b\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000Z\u0001\u0000\u0000_rels/.relsPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]�?SH�\u0003\u0000\u0000�\u0013\u0000\u0000\u0011\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000X\u0002\u0000\u0000word/document.xmlPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]K\u0002�F�\u0000\u0000\u0000\u001b\u0002\u0000\u0000\u001c\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000�\u0006\u0000\u0000word/_rels/document.xml.relsPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]���m�\u0001\u0000\u00009\u0005\u0000\u0000\u000f\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000�\u0007\u0000\u0000word/styles.xmlPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]}'���\u0000\u0000\u0000G\u0001\u0000\u0000\u0010\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000�\t\u0000\u0000word/header1.xmlPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]\u00063�u�\u0000\u0000\u0000\u0015\u0001\u0000\u0000\u0010\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000�\n\u0000\u0000word/footer1.xmlPK\u0001\u0002-\u0000\u0014\u0000\u0000\b\b\u0000\u0000H~]���4:\u0001\u0000\u0000]\u0002\u0000\u0000\u0011\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000�\u000b\u0000\u0000docProps/core.xmlPK\u0005\u0006\u0000\u0000\u0000\u0000\b\u0000\b\u0000�\u0001\u0000\u0000�\f\u0000\u0000\u0000\u0000"
+ },
+ "/samples/NOTICE.txt": {
+  "status": 200,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/plain; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff",
+   "x-robots-tag": "noindex"
+  },
+  "size": 706,
+  "text": "Sample database.mdb in this folder is distributed under the Apache License, Version 2.0, whose text\nis in LICENSE-APACHE-2.0.txt, beside this file.\n\n  It was written for this site by site/scripts/samples/SampleDatabase.java with Jackcess 5.0.4, and\n  starts from the empty database template inside the Jackcess jar, which is why the same licence\n  applies to it. The tables and rows in it were added to that template.\n\n  Jackcess, https://jackcess.sourceforge.io\n  Copyright 2005 Health Market Science, Inc.\n  Copyright 2012-2013 James Ahlborn\n\nThe other files in this folder were made for this site by site/scripts/samples.ts from code alone.\nThe people, companies and figures in all of them are made up.\n"
+ },
+ "/country.txt": {
+  "status": 200,
+  "headers": {
+   "cache-control": "no-store",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/plain; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff",
+   "x-robots-tag": "noindex",
+   "x-country": "IN"
+  },
+  "size": 177,
+  "text": "Where the host can tell, the X-Country header sent with this file names the country it was asked for from. The pages read that header to show prices in rupees or in US dollars.\n"
+ },
+ "/no-such-page-for-the-live-check/": {
+  "status": 404,
+  "headers": {
+   "cache-control": "public, max-age=0, must-revalidate",
+   "content-security-policy": "connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'",
+   "content-type": "text/html; charset=utf-8",
+   "permissions-policy": "camera=(), microphone=(), geolocation=()",
+   "referrer-policy": "no-referrer",
+   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff"
+  },
+  "size": 14934,
+  "text": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Page not found</title>\n<meta name=\"description\" content=\"This page does not exist. Choose one of the tools instead.\">\n<meta name=\"robots\" content=\"noindex\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\">\n<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n<link rel=\"preload\" href=\"/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<meta name=\"theme-color\" content=\"#ffffff\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"Hushclerk\">\n<meta property=\"og:title\" content=\"Page not found\">\n<meta property=\"og:description\" content=\"This page does not exist. Choose one of the tools instead.\">\n<link rel=\"stylesheet\" href=\"/_astro/BaseLayout.B7Vmyb33.css\">\n</head><body>\n<astro-island uid=\"Z1v3jk5\" data-preact-island-id=\"1\" component-url=\"/_astro/licence-button.CXJxemmL.js\" component-export=\"LicenceButton\" renderer-url=\"/_astro/client.B--7L37k.js\"></astro-island>\n\n</body></html>\n"
+ }
+}

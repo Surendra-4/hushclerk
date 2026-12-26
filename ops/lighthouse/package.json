@@ -1,0 +1,9 @@
+{
+  "name": "hushclerk-lighthouse",
+  "private": true,
+  "type": "module",
+  "description": "Lighthouse, apart from the project's own packages: only .github/workflows/lighthouse.yml installs it.",
+  "dependencies": {
+    "lighthouse": "13.9.1"
+  }
+}

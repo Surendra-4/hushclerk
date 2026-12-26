@@ -1,0 +1,46 @@
+# Before a change goes live, and as it does: the types, the unit tests and a build like the real one.
+# The unit tests that need other programs on the machine run every night instead: see nightly.yml.
+name: CI
+
+on:
+  push:
+    branches: [main, staging]
+    paths-ignore: &docs ['**.md', LICENSE, '.impeccable/**', 'site/.impeccable/**']
+  pull_request:
+    paths-ignore: *docs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the run of the one before it pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, unit tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Types of the packages
+        run: npm run typecheck
+      - name: Types of the site
+        run: npm run check -w site
+      - name: Build
+        run: npm run build -w site
+        env:
+          SITE_URL: https://hushclerk.vercel.app
+      - name: Unit tests
+        run: npx vitest run --reporter=default --reporter=github-actions --reporter=json --outputFile.json="$RUNNER_TEMP/unit.json"
+      - name: Say which tests were skipped, and why
+        run: node ops/skipped-tests.ts "$RUNNER_TEMP/unit.json"

@@ -1,0 +1,36 @@
+# Tells the owner when a check that nobody watches has failed: opens an issue for it, keeps it up to
+# date, and closes it when the check is green again.
+name: Alert
+
+on:
+  workflow_run:
+    workflows: [Live site, Lighthouse, Nightly, Weekly, Dependency audit]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  settle:
+    name: Open, update or close the issue
+    # A run of another branch says nothing about the live site or the code behind it.
+    if: github.event.workflow_run.conclusion != 'skipped' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      issues: write
+    # Two runs of one check that end together must not both open an issue. If a third comes, the second has nothing to add.
+    concurrency:
+      group: alert-${{ github.event.workflow_run.workflow_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open, update or close the issue
+        run: node ops/alert.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}

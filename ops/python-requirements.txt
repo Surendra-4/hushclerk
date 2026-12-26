@@ -1,0 +1,14 @@
+# The Python libraries that read, in tests, the files this project writes. Nothing of them ships.
+# The versions are the ones on the development server.
+brotli==1.2.1
+fonttools==4.69.1
+lxml==6.2.1
+openpyxl==3.1.5
+pdfminer.six==20260107
+pillow==13.0.0
+pymupdf==2.3
+pypdf==7.4.2
+pypdfium2==5.16.0
+python-docx==1.2.0
+python-pptx==1.0.2
+reportlab==5.2.0

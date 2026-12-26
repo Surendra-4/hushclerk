@@ -1,0 +1,25 @@
+# Looks up every package in the lockfile among the known vulnerabilities, once a week and when it changes.
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: '7 20 * * 0'
+  push:
+    branches: [main]
+    paths: [package-lock.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: npm audit
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for vulnerabilities, and fail on high and critical ones
+        run: npm audit --audit-level=high

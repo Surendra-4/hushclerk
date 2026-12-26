@@ -1,0 +1,17 @@
+# Once a week, and whenever it is started by hand, the slow checks in all three browser engines.
+name: Weekly
+
+on:
+  schedule:
+    - cron: '17 21 * * 6' # 02:47 on Sunday in India
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/full-checks.yml
+    with:
+      browsers: chromium firefox webkit

@@ -1,0 +1,30 @@
+# Looks over the live site from the outside, after every deployment and every six hours.
+name: Live site
+
+on:
+  # Vercel sets a status called "Vercel" on a commit when its deployment is done. It sends this
+  # repository no deployment events, so there is nothing else to wait for.
+  status:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the live site
+    if: >-
+      github.event_name != 'status' ||
+      (github.event.context == 'Vercel' && github.event.state == 'success' && contains(github.event.branches.*.name, 'main'))
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The commit that was deployed: the site is held to what that one says it should send.
+          ref: ${{ github.event_name == 'status' && github.event.sha || github.sha }}
+      - name: Look over the live site
+        run: node ops/check-live.ts
