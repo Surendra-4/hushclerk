@@ -168,6 +168,32 @@ describe('license store', () => {
     frame.remove();
   });
 
+  it('looks again when Back brings the page out of the browser\'s memory, where no news of other pages reaches it', async () => {
+    const store = createLicenseStore(seller.publicKey);
+    await store.save(key);
+    const stored = Object.entries(localStorage);
+    store.clear();
+    const seen: LicenseState[] = [];
+    const stop = store.subscribe((state) => seen.push(state));
+    await expect.poll(() => seen).toEqual([NONE]);
+
+    // The key was entered on a page opened from this one. A page's own writes tell it nothing, as none did then.
+    for (const [name, value] of stored) localStorage.setItem(name, value);
+    const read = vi.spyOn(Storage.prototype, 'getItem');
+    // The first showing of a page is of what it has just read.
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+    expect(read).not.toHaveBeenCalled();
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    await expect.poll(() => seen).toEqual([NONE, ACTIVE]);
+
+    // The stores of the tests before this one still listen, and each has looked once. This one stops.
+    const looked = read.mock.calls.length;
+    stop();
+    read.mockClear();
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(read).toHaveBeenCalledTimes(looked - 1);
+  });
+
   it('unlocks the tools until the page closes when the browser blocks site data', async () => {
     const blocked = (): never => {
       throw new DOMException('Access is denied for this document.', 'SecurityError');

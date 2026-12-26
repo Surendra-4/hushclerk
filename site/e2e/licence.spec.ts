@@ -118,6 +118,28 @@ test('a pass says until when it runs, and a key that has run out does not replac
   await expect(active).toBeVisible();
 });
 
+test('a page that Back brings out of the browser\'s memory knows the key entered since, and the key removed', async ({ page }) => {
+  await page.goto('/pricing/');
+  const panel = page.locator('#licence');
+  await expect(headerButton(page, 'Licence key')).toBeVisible();
+
+  // The key was entered on a page opened from this one, which then heard nothing of it. Back shows the page as it was left.
+  const key = await mintTestLicence(['all'], 'year');
+  await page.evaluate((entered) => {
+    localStorage.setItem('odt.license', entered);
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  }, key);
+  await expect(headerButton(page, 'Licence active')).toBeVisible();
+  await expect(panel.getByText(/Your one-year plan for every tool is active until/)).toBeVisible();
+
+  await page.evaluate(() => {
+    localStorage.removeItem('odt.license');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(headerButton(page, 'Licence key')).toBeVisible();
+  await expect(panel.getByText('Licence active')).toHaveCount(0);
+});
+
 test('a key entered on the pricing page unlocks the whole site, and can be removed there', async ({ page }) => {
   await page.goto('/pricing/');
   const panel = page.locator('#licence');

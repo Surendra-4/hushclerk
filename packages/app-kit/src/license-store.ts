@@ -39,8 +39,8 @@ export interface LicenseStore {
   clear(): void;
   /**
    * Calls `listener` with the current state once the stored key has been checked, and again
-   * whenever the key changes, in this tab or another. Returns a function that ends the
-   * subscription.
+   * whenever the key changes, in this tab or another, and when the page comes back from the
+   * browser's memory of pages left. Returns a function that ends the subscription.
    */
   subscribe(listener: Listener): () => void;
 }
@@ -112,6 +112,13 @@ export function createLicenseStore(publicKey: string): LicenseStore {
     void checkStored(publish);
   };
 
+  // A page that Back brings out of the browser's memory has heard none of what other pages stored meanwhile.
+  const onPageShow = (event: PageTransitionEvent): void => {
+    if (!event.persisted) return;
+    revision++;
+    void checkStored(publish);
+  };
+
   return {
     load: () => check(read()),
 
@@ -134,14 +141,20 @@ export function createLicenseStore(publicKey: string): LicenseStore {
     },
 
     subscribe(listener) {
-      if (listeners.size === 0) addEventListener('storage', onStorage);
+      if (listeners.size === 0) {
+        addEventListener('storage', onStorage);
+        addEventListener('pageshow', onPageShow);
+      }
       listeners.add(listener);
       void checkStored((state) => {
         if (listeners.has(listener)) listener(state);
       });
       return () => {
         listeners.delete(listener);
-        if (listeners.size === 0) removeEventListener('storage', onStorage);
+        if (listeners.size === 0) {
+          removeEventListener('storage', onStorage);
+          removeEventListener('pageshow', onPageShow);
+        }
       };
     },
   };
