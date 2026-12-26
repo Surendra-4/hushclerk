@@ -14,6 +14,8 @@ export interface GridColumn<Row> {
   /** In rem: a number for a fixed width, `{ min, grow }` for a column that shares the spare room. */
   width: GridColumnWidth;
   align?: 'start' | 'end';
+  /** Sets the column in figures of one width, so that they line up. A column aligned to the end always is. */
+  figures?: boolean;
   /** What the cell shows. Text is cut off with an ellipsis and shown whole as a tooltip. */
   cell?: (row: Row, index: number) => ComponentChildren;
 }
@@ -220,6 +222,7 @@ export function DataGrid<Row>(props: DataGridProps<Row>) {
                 class="grid-cell"
                 role="gridcell"
                 data-align={align}
+                data-figures={column.figures ? '' : undefined}
                 data-empty={empty ? '' : undefined}
                 title={typeof content === 'string' && !empty ? content : undefined}
               >

@@ -58,7 +58,7 @@ function gridColumns(): GridColumn<ReviewRow>[] {
     ...(name !== undefined && id !== undefined
       ? [{ key: 'id', header: 'ID', width: 5.5, cell: (row: ReviewRow) => text(row, id) }]
       : []),
-    { key: 'pages', header: 'Pages', width: 4.5, cell: (row) => pageNumbers(row.pages) },
+    { key: 'pages', header: 'Pages', width: 4.5, figures: true, cell: (row) => pageNumbers(row.pages) },
     { key: 'matched', header: 'Matched by', width: 6.75, cell: (row) => (row.matched === null ? '' : MATCHED_BY[row.matched]) },
     {
       key: 'file',

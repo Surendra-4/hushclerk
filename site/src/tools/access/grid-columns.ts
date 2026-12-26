@@ -94,6 +94,8 @@ export function gridColumns(table: TableInfo): GridColumn<AccessCell[]>[] {
         header: `${column.name.replace(/\s+/g, ' ')}\n${column.typeLabel}`,
         width: columnWidth(column),
         align: isNumberColumn(column.type) ? 'end' : 'start',
+        // The long form of a date is written with hyphens, which figures of one width would set wide.
+        figures: column.type === 'date-time',
         cell: (row) => cellText(row[at] ?? null, column.type),
       }),
     ),

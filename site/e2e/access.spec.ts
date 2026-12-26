@@ -172,6 +172,10 @@ test('a database opens to its tables, and its rows read as the engine reads them
   const firstRow = gridOf(page, 'Students').locator('[data-row="0"]').getByRole('gridcell');
   await expect(firstRow.nth(1)).toHaveAttribute('data-align', 'end');
   await expect(firstRow.nth(2)).not.toHaveAttribute('data-align', 'end');
+  // Figures of one width come with a wide hyphen: numbers and dates have them, names do not.
+  await expect(firstRow.nth(1)).toHaveCSS('font-variant-numeric', 'tabular-nums');
+  await expect(firstRow.nth(2)).toHaveCSS('font-variant-numeric', 'normal');
+  await expect(firstRow.nth(3)).toHaveCSS('font-variant-numeric', 'tabular-nums');
 
   // The arrow keys move through the list of tables.
   await tableList(page).focus();

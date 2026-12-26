@@ -226,7 +226,6 @@
   min-inline-size: min-content;
   color: var(--ink-2);
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -610,7 +609,6 @@
   position: relative;
   inline-size: 100%;
   font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
 }
 
 .grid-head {
@@ -652,6 +650,14 @@
 
 .grid-cell[data-align='end'] {
   text-align: end;
+}
+
+/*
+ * Figures of one width, only in the columns that hold figures: in this typeface they come with a hyphen
+ * nearly half as wide again, which pulls the words of a name or a sentence apart.
+ */
+.grid-row > .grid-cell:is([data-align='end'], [data-figures]) {
+  font-variant-numeric: tabular-nums;
 }
 
 /* A table that runs from edge to edge of the workspace begins and ends in line with the bar over it. */

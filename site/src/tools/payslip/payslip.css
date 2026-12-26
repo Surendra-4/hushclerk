@@ -98,7 +98,10 @@
   gap: var(--space-3) var(--space-4);
 }
 
-/* The first rows of the list, so the visitor sees which column is which. */
+/*
+ * The first rows of the list, so the visitor sees which column is which. They hold names, IDs and
+ * whatever else is in the file, so they are set as text and not, as other tables are, in figures of one width.
+ */
 .payslip-sample {
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -107,6 +110,7 @@
 .payslip-sample table {
   inline-size: 100%;
   font-size: var(--text-sm);
+  font-variant-numeric: normal;
 }
 
 .payslip-sample th,

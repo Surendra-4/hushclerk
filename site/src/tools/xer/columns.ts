@@ -26,7 +26,7 @@ const CHARACTER_WIDTH = 0.53;
 const CELL_PADDING = 0.5;
 /**
  * The width of a Start or Finish column, in rem. The longest date it can hold is an actual one in
- * May on a critical activity, "28-May-26 A" in bold. That takes 5.65rem, and up to 5.9rem where the
+ * May on a critical activity, "04-May-26 A" in bold. That takes 5.35rem, and a little more where the
  * browser fits letters to whole pixels and the page is zoomed out; the padding takes 1rem more.
  */
 const DATE_WIDTH = 7;

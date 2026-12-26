@@ -65,6 +65,17 @@ describe('gridColumns', () => {
     ]);
   });
 
+  it('sets dates in figures of one width, but not what is written with hyphens', () => {
+    const dated = tableOf(
+      { name: 'Name', type: 'text', typeLabel: 'Short text' },
+      { name: 'Joined', type: 'date-time', typeLabel: 'Date/Time' },
+      { name: 'Seen', type: 'date-time-extended', typeLabel: 'Date/Time extended' },
+      { name: 'Key', type: 'guid', typeLabel: 'Replication ID' },
+    );
+
+    expect(gridColumns(dated).filter((column) => column.figures).map((column) => column.header.split('\n')[0])).toEqual(['Joined']);
+  });
+
   it('shows a row that could not be read as blank cells beside its number', () => {
     expect(shown(students, [], 4)).toEqual(['5', '', '', '', '', '', '']);
   });

@@ -36,7 +36,7 @@ function TwoLines({ first, second, title }: { first: string; second: string; tit
 /**
  * The side panel is some 20 rem wide, which four columns of a line each cannot share without
  * cutting an Activity ID short. So a change takes two lines: the activity over its name, beside
- * how far its finish moved over the two dates, which need 11.5 rem between them.
+ * how far its finish moved over the two dates, for which 11.5 rem is enough.
  */
 const CHANGE_COLUMNS: readonly GridColumn<ChangeRow>[] = [
   {
