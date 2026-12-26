@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "scripts/samples/mail.ts"
+        ],
+        "createdAt": "2026-12-26T16:22:26.391Z",
+        "reason": "assistant decided: the flagged line is the HTML body of a made-up email (a sample file's content, or a test fixture), written as a mail program writes it; it is not the site's interface. The same ignore exists in the repository's root configuration; the hook also runs with this folder as its root"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "scripts/samples/mail.ts"
+        ],
+        "createdAt": "2026-12-26T16:22:26.413Z",
+        "reason": "assistant decided: the flagged line is the HTML body of a made-up email (a sample file's content, or a test fixture), written as a mail program writes it; it is not the site's interface. The same ignore exists in the repository's root configuration; the hook also runs with this folder as its root"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "e2e/fixtures/mail/sample-mail.ts"
+        ],
+        "createdAt": "2026-12-26T16:22:26.430Z",
+        "reason": "assistant decided: the flagged line is the HTML body of a made-up email (a sample file's content, or a test fixture), written as a mail program writes it; it is not the site's interface. The same ignore exists in the repository's root configuration; the hook also runs with this folder as its root"
+      }
+    ]
+  }
+}
