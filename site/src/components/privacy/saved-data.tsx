@@ -9,6 +9,7 @@ import { firstControl } from '../../ui/first-control';
 import { focusWithRing } from '../../ui/focus-with-ring';
 import { bringIntoView } from '../../ui/into-view';
 import { removeLicenceKey, useStoredLicence } from '../../ui/licence-store';
+import { LiveArea } from '../../ui/live-area';
 import { Notice } from '../../ui/notice';
 
 /** "your licence key", at the start of a line. */
@@ -84,9 +85,10 @@ export function SavedDataView(props: SavedDataViewProps) {
   );
 }
 
-function Foot({ saved, planRunning, asking, removed, onAsk, onKeep, onRemove }: SavedDataViewProps) {
+/** The question, or what has been removed: null while there is neither. */
+function Said({ saved, planRunning, asking, removed, onKeep, onRemove }: SavedDataViewProps) {
   if (saved?.length === 0) {
-    if (removed.length === 0) return <p>{OUTCOME}.</p>;
+    if (removed.length === 0) return null;
     return (
       <Notice tone="success" title={OUTCOME}>
         <p>Removed: {inWords(removed)}.</p>
@@ -96,13 +98,7 @@ function Foot({ saved, planRunning, asking, removed, onAsk, onKeep, onRemove }: 
       </Notice>
     );
   }
-  if (saved === undefined || !asking) {
-    return (
-      <Button icon="trash" disabled={saved === undefined} onClick={onAsk}>
-        Remove all of it
-      </Button>
-    );
-  }
+  if (saved === undefined || !asking) return null;
   return (
     <Notice tone="warning" title={QUESTION}>
       <p>This removes {inWords(saved)}.</p>
@@ -124,6 +120,24 @@ function Foot({ saved, planRunning, asking, removed, onAsk, onKeep, onRemove }: 
         </Button>
       </div>
     </Notice>
+  );
+}
+
+function Foot(props: SavedDataViewProps) {
+  const { saved, asking, removed, onAsk } = props;
+  return (
+    <>
+      {/* Here before there is anything in it, so that what comes is read out. */}
+      <LiveArea>
+        <Said {...props} />
+      </LiveArea>
+      {saved?.length === 0 && removed.length === 0 && <p>{OUTCOME}.</p>}
+      {saved?.length !== 0 && !(saved !== undefined && asking) && (
+        <Button icon="trash" disabled={saved === undefined} onClick={onAsk}>
+          Remove all of it
+        </Button>
+      )}
+    </>
   );
 }
 
