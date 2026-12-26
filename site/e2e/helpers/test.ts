@@ -26,7 +26,7 @@ interface Fixtures {
  */
 export const test = base.extend<Fixtures>({
   requests: [
-    async ({ context, baseURL }, use, testInfo) => {
+    async ({ context, baseURL, javaScriptEnabled }, use, testInfo) => {
       if (baseURL === undefined) throw new Error('The same-origin check needs `use.baseURL` in the Playwright config');
       const origin = new URL(baseURL).origin;
       const urls: string[] = [];
@@ -46,7 +46,7 @@ export const test = base.extend<Fixtures>({
       for (const page of context.pages()) {
         // Only a page of the site can say, and a test that has failed may have left its page in any state.
         if (testInfo.errors.length > 0 || page.isClosed() || new URL(page.url()).origin !== origin) continue;
-        const held = await keptData(page);
+        const held = await keptData(page, javaScriptEnabled !== false);
         expect({ ...held, local: held.local.filter((name) => !listed.includes(name)) }, 'kept, and not on the list of the privacy page').toEqual(only([]));
       }
     },

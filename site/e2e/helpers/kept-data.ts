@@ -20,8 +20,13 @@ export const only = (local: readonly string[]): KeptData => ({
   serviceWorkers: 0,
 });
 
-/** What the browser of `page`, which is on the site, holds for it. */
-export async function keptData(page: Page): Promise<KeptData> {
+/**
+ * What the browser of `page`, which is on the site, holds for it. A page whose scripts are switched off
+ * (`scripts` false) can be asked nothing, and Firefox never answers: all it can have is a cookie from the server.
+ */
+export async function keptData(page: Page, scripts = true): Promise<KeptData> {
+  const cookies = (await page.context().cookies()).map(({ name }) => name);
+  if (!scripts) return { ...only([]), cookies };
   const inPage = await page.evaluate(async () => {
     // A test may have its browser keep no site data, which then throws for whoever asks.
     const names = (storage: () => Storage): string[] => {
@@ -39,5 +44,5 @@ export async function keptData(page: Page): Promise<KeptData> {
       serviceWorkers: (await navigator.serviceWorker.getRegistrations()).length,
     };
   });
-  return { ...inPage, cookies: (await page.context().cookies()).map(({ name }) => name) };
+  return { ...inPage, cookies };
 }
