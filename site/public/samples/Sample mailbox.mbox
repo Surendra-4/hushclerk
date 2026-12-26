@@ -1,0 +1,358 @@
+From 1700000000000000000@xxx Tue Nov 24 09:12:00 +0000 2026
+X-GM-THRID: 1700000000000000000
+X-Gmail-Labels: Inbox
+From: Ravi Dutta <ravi@nova.example>
+To: Asha Kurian <asha@acme.example>
+Subject: Order 1042
+Date: Tue, 24 Nov 2026 09:12:00 +0000
+Message-ID: <sample-1@acme.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mixed-0"
+
+--mixed-0
+Content-Type: text/html; charset=utf-8
+
+<html><head><meta charset="utf-8"></head><body style="font-family: Arial, sans-serif; font-size: 15px; color: #121826">
+<p>Hello Asha,</p>
+<p>Please send us the following, to the same place as last time:</p>
+<table cellspacing="0"><tr><th align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">Item</th><th align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">Code</th><th align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">Quantity</th></tr>
+<tr><td align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">Office chair</td><td align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">CH-101</td><td align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">10</td></tr><tr><td align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">Desk lamp</td><td align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">LT-401</td><td align="left" style="padding: 6px 16px 6px 0; border-bottom: 1px solid #cdd3dd">4</td></tr></table>
+<p>The order is attached as a PDF. <b>We need the chairs by 4 December.</b></p>
+<p>Thank you,<br>Ravi Dutta<br>Nova Technologies</p>
+</body></html>
+
+--mixed-0
+Content-Type: application/pdf; name="Order 1042.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Order 1042.pdf"
+
+JVBERi0xLjcKJYGBgYEKCjcgMCBvYmoKPDwKL0ZpbHRlciAvRmxhdGVEZWNvZGUKL0xlbmd0aCAz
+MjkKPj4Kc3RyZWFtCniclZPdSsRADIXv5ynmWljMZDInGRDB7Q9eeCP0BcQ/lBVZEZ/fTHcRBCvd
+ltImDPmSk9N92E6BYrs/nsP59ePu6/Hz5f5us33fPWyUqomRWo1McXoKLHG6CWk+n2JBVHj+LVzI
+qAxBUWbKKVOWzJdxeg3TWRimcBv2S6CqwjAusJj4b0bLNAacMaLPV0wyYFQgMRWnIsPgGXT+KKr3
+kdfRmYiMSjUs0ulAd844k5PTehQnk8KbJ+lUIGunLSSoTLrEgx146+qpK15yG3+xHg712laYXJ92
+VZ/BJ5h1S6jKmpnYJItxP+8vcV3XgUmhZJT+mUiOHbhWs0cytv7VOblXOpK7Ik6Wk8jwvWkyXXQO
++BQti7EAnPNyvaMXxH3nHkhtGu59B7OyP39A5xFa7GsW17a63oOb1yPXu8zvsbmVh1+dfQMh7seg
+CmVuZHN0cmVhbQplbmRvYmoKCjggMCBvYmoKPDwKL0ZpbHRlciAvRmxhdGVEZWNvZGUKL1R5cGUg
+L09ialN0bQovTiA2Ci9GaXJzdCAzMgovTGVuZ3RoIDQ2NQo+PgpzdHJlYW0KeJzVVN1r3DAMf89f
+ocftoVh2/JVxHNxHssEoK21ho2MPaWKOjCMeiW90//2k5G6l642NvZUgbOn3k2Q5siQgKNAacnAe
+NBhvwYC1Hiw4Y2CxyMTtj28BxFW9C2Mm3nftCJ8JRbiGL5nYxEOfQGbLZfbI3dSp3sddNjuBZPKJ
+cTXE9tCEARZVWVWIDhGtJrGIakvrhqQgUaQTpjztSZw+CtlcjpivCKtmsW72YXzimqN/SStxLXO2
+M1f7Wf+Vl3OVcwz1t/MUy0xcxnZbpwCvtm8UKiul0kg44t1ruo4h1Cm+3OKm83ex/3OFt13ah1N9
+mmOqY0wz77muXJLwSvZcLZ92RxX7lImbw32aVDbKTKzrMTAC4l3Yfw+pa+pMlH0T267fgfjY9at+
+7E6G/4x4sY779p/DcvdyDw+BW3xqYnEdxngYGupq5k3hefM0w4XDwtO/cL6g1zT5PRIKp5X1ylh+
+b79hfHceTUGv8BlW0I/XtlDonmPOOGXy3J7z89qg9CjP+XlLuZz07sxZjFfaWpXnJ4zuRnz6cP81
+NFPNrJYP6e1N4l6ZDWy7DG1Xr+MDTQmkzxQGvFY8K1Z9HxNPj2lu9ImulTV3nCXk/BNWwyL0CmVu
+ZHN0cmVhbQplbmRvYmoKCjkgMCBvYmoKPDwKL1NpemUgMTAKL1Jvb3QgMiAwIFIKL0luZm8gMyAw
+IFIKL0ZpbHRlciAvRmxhdGVEZWNvZGUKL1R5cGUgL1hSZWYKL0xlbmd0aCA0MwovVyBbIDEgMiAy
+IF0KL0luZGV4IFsgMCAxMCBdCj4+CnN0cmVhbQp4nBXEsREAIAgEwXvAGUP7D+2KatDfYIGZYIOT
+C5eu3BIHpPvLhgduBQPcCmVuZHN0cmVhbQplbmRvYmoKCnN0YXJ0eHJlZgo5ODUKJSVFT0Y=
+--mixed-0--
+
+From 1700000000000000001@xxx Mon Nov 23 14:40:00 +0000 2026
+X-GM-THRID: 1700000000000000001
+X-Gmail-Labels: Inbox
+From: Meera Bhat <meera@acme.example>
+To: Asha Kurian <asha@acme.example>
+Cc: Sofia Marsh <sofia@acme.example>
+Subject: Price list
+Date: Mon, 23 Nov 2026 14:40:00 +0000
+Message-ID: <sample-2@acme.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mixed-1"
+
+--mixed-1
+Content-Type: text/plain; charset=utf-8
+
+Hello Asha,
+
+Here is the price list as it stands. Could you check the chairs before Friday?
+
+Meera
+
+--mixed-1
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; name="Price list.xlsx"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Price list.xlsx"
+
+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
+CwAAAAA=
+--mixed-1--
+
+From 1700000000000000002@xxx Fri Nov 20 08:05:00 +0000 2026
+X-GM-THRID: 1700000000000000002
+X-Gmail-Labels: Inbox
+From: Nina Okoro <nina@trade.example>
+To: Asha Kurian <asha@acme.example>
+Subject: New delivery
+Date: Fri, 20 Nov 2026 08:05:00 +0000
+Message-ID: <sample-3@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+Twelve filing cabinets will reach your depot on Thursday morning.
+Someone has to be there to sign for them.
+
+Nina Okoro
+Example Traders
+
+From 1700000000000000003@xxx Thu Nov 19 16:20:00 +0000 2026
+X-GM-THRID: 1700000000000000003
+X-Gmail-Labels: Inbox
+From: Tom Halvor <tom@acme.example>
+To: Asha Kurian <asha@acme.example>
+Cc: Meera Bhat <meera@acme.example>
+Subject: Stock count
+Date: Thu, 19 Nov 2026 16:20:00 +0000
+Message-ID: <sample-4@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+The count is done. We have 46 office chairs, 18 standing desks and 7 bookcases.
+Two of the desks have a scratched top.
+
+Tom
+
+From 1700000000000000004@xxx Mon Nov 16 11:30:00 +0000 2026
+X-GM-THRID: 1700000000000000004
+X-Gmail-Labels: Inbox
+From: Sofia Marsh <sofia@acme.example>
+To: Asha Kurian <asha@acme.example>, Meera Bhat <meera@acme.example>, Tom Halvor <tom@acme.example>
+Subject: Monday notes
+Date: Mon, 16 Nov 2026 11:30:00 +0000
+Message-ID: <sample-5@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+What we agreed:
+
+- Tom orders more desk lamps
+- Meera sends the price list round by the 23rd
+- We meet again on the 30th
+
+Sofia
+
+From 1700000000000000005@xxx Thu Nov 12 10:15:00 +0000 2026
+X-GM-THRID: 1700000000000000005
+X-Gmail-Labels: Inbox
+From: Ravi Dutta <ravi@nova.example>
+To: Asha Kurian <asha@acme.example>
+Subject: Invoice 2031
+Date: Thu, 12 Nov 2026 10:15:00 +0000
+Message-ID: <sample-6@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello Asha,
+
+Invoice 2031 shows five visitor chairs, and we were sent four. Could you look into it?
+
+Ravi
+
+From 1700000000000000006@xxx Wed Nov 04 07:50:00 +0000 2026
+X-GM-THRID: 1700000000000000006
+X-Gmail-Labels: Inbox
+From: Nina Okoro <nina@trade.example>
+To: Asha Kurian <asha@acme.example>
+Subject: October account
+Date: Wed, 4 Nov 2026 07:50:00 +0000
+Message-ID: <sample-7@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+Nothing is open on your account for October. Thank you.
+
+Nina Okoro
+Example Traders
+
+From 1700000000000000007@xxx Wed Nov 18 17:45:00 +0000 2026
+X-GM-THRID: 1700000000000000007
+X-Gmail-Labels: Archived,Depot
+From: Tom Halvor <tom@acme.example>
+To: Asha Kurian <asha@acme.example>
+Cc: Meera Bhat <meera@acme.example>
+Subject: Site visit
+Date: Wed, 18 Nov 2026 17:45:00 +0000
+Message-ID: <sample-8@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Notes from today’s visit to the depot extension:
+
+1. The ground slab is finished on the north side.
+2. The drains still have to be tested.
+3. The steel frame arrives next week, so the yard has to be clear by Monday.
+
+Tom
+
+From 1700000000000000008@xxx Tue Nov 10 09:00:00 +0000 2026
+X-GM-THRID: 1700000000000000008
+X-Gmail-Labels: Archived,Depot
+From: Tom Halvor <tom@acme.example>
+To: Asha Kurian <asha@acme.example>
+Subject: Steel frame
+Date: Tue, 10 Nov 2026 09:00:00 +0000
+Message-ID: <sample-9@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+The frame is ready, and the maker offers the 24th or the 26th. I would take the 24th.
+
+Tom
+
+From 1700000000000000009@xxx Fri Nov 06 15:10:00 +0000 2026
+X-GM-THRID: 1700000000000000009
+X-Gmail-Labels: Archived,Depot
+From: Meera Bhat <meera@acme.example>
+To: Asha Kurian <asha@acme.example>, Tom Halvor <tom@acme.example>
+Subject: Costs so far
+Date: Fri, 6 Nov 2026 15:10:00 +0000
+Message-ID: <sample-10@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+We have spent 62 per cent of what was set aside, and about half of the work is done.
+
+Meera
+
+From 1700000000000000010@xxx Tue Nov 24 10:05:00 +0000 2026
+X-GM-THRID: 1700000000000000010
+X-Gmail-Labels: Sent
+From: Asha Kurian <asha@acme.example>
+To: Ravi Dutta <ravi@nova.example>
+Subject: Re: Order 1042
+Date: Tue, 24 Nov 2026 10:05:00 +0000
+Message-ID: <sample-11@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello Ravi,
+
+Thank you. Both items are in stock and leave the depot tomorrow.
+
+Asha
+
+From 1700000000000000011@xxx Fri Nov 20 08:30:00 +0000 2026
+X-GM-THRID: 1700000000000000011
+X-Gmail-Labels: Sent
+From: Asha Kurian <asha@acme.example>
+To: Nina Okoro <nina@trade.example>
+Cc: Tom Halvor <tom@acme.example>
+Subject: Re: New delivery
+Date: Fri, 20 Nov 2026 08:30:00 +0000
+Message-ID: <sample-12@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Thank you. Tom will be at the depot from eight.
+
+Asha
+
+From 1700000000000000012@xxx Thu Nov 12 12:40:00 +0000 2026
+X-GM-THRID: 1700000000000000012
+X-Gmail-Labels: Sent
+From: Asha Kurian <asha@acme.example>
+To: Ravi Dutta <ravi@nova.example>
+Subject: Re: Invoice 2031
+Date: Thu, 12 Nov 2026 12:40:00 +0000
+Message-ID: <sample-13@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello Ravi,
+
+You are right, and I am sorry. The fifth chair comes with your next order.
+
+Asha
+
+From 1700000000000000013@xxx Mon Jun 01 09:00:00 +0000 2026
+X-GM-THRID: 1700000000000000013
+X-Gmail-Labels: Archived
+From: Sofia Marsh <sofia@acme.example>
+To: Asha Kurian <asha@acme.example>, Meera Bhat <meera@acme.example>, Tom Halvor <tom@acme.example>
+Subject: Second depot
+Date: Mon, 1 Jun 2026 09:00:00 +0000
+Message-ID: <sample-14@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+The second depot opened this morning. Thank you all for the work that went into it.
+
+Sofia
+
+From 1700000000000000014@xxx Tue May 12 13:25:00 +0000 2026
+X-GM-THRID: 1700000000000000014
+X-Gmail-Labels: Archived
+From: Meera Bhat <meera@acme.example>
+To: Asha Kurian <asha@acme.example>, Sofia Marsh <sofia@acme.example>, Tom Halvor <tom@acme.example>
+Subject: Summer holidays
+Date: Tue, 12 May 2026 13:25:00 +0000
+Message-ID: <sample-15@acme.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Please send me your dates by the end of the week, so that the depot is never empty.
+
+Meera
+

@@ -34,6 +34,8 @@ export interface SampleMessage {
   attachments?: SampleAttachment[];
   /** The Gmail labels the message carries in the mbox. */
   labels: string;
+  /** Its Message-ID, without the brackets. One of this fixture's own unless given. */
+  id?: string;
 }
 
 export const ada: Person = { name: 'Ada Osei', address: 'ada.osei@northwind.example' };
@@ -261,7 +263,7 @@ export function emlOf(message: SampleMessage, serial: number): string {
     ...(message.cc === undefined ? [] : [`Cc: ${message.cc.map(mailbox).join(', ')}`]),
     `Subject: ${message.subject}`,
     `Date: ${mailDate(message.sent)}`,
-    `Message-ID: <sample-${serial}@contoso.example>`,
+    `Message-ID: <${message.id ?? `sample-${serial}@contoso.example`}>`,
     'MIME-Version: 1.0',
   ];
   const body =
@@ -308,9 +310,9 @@ export const MBOX_MESSAGES: SampleMessage[] = [
   ...invoices(3, 'Archived,Opened,Work/Invoices'),
 ];
 
-/** The sample mail as the .mbox file of a Google Takeout download, with its Gmail label headers. */
-export function sampleMbox(): string {
-  return MBOX_MESSAGES.map((message, serial) => {
+/** The sample mail, or other messages, as the .mbox file of a Google Takeout download, with its Gmail label headers. */
+export function sampleMbox(messages: readonly SampleMessage[] = MBOX_MESSAGES): string {
+  return messages.map((message, serial) => {
     const date = new Date(`${message.sent}Z`);
     const stamp = `${DAYS[date.getUTCDay()]} ${MONTHS[date.getUTCMonth()]} ${String(date.getUTCDate()).padStart(2, '0')} ${message.sent.slice(11)} +0000 ${date.getUTCFullYear()}`;
     const eml = emlOf(message, serial);

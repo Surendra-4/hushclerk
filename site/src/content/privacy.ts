@@ -24,11 +24,14 @@ export const privacy: PrivacyCopy = {
   offlineTest: {
     heading: 'Check it yourself',
     items: [
-      { title: 'Open a tool page', text: 'Wait until the page has finished loading.' },
+      {
+        title: 'Open a tool page',
+        text: 'Wait until the page has finished loading. If you have no file at hand, press the sample button now: the sample files come from this site.',
+      },
       { title: 'Go offline', text: 'Switch off Wi-Fi or pull out the network cable.' },
       {
         title: 'Run the job',
-        text: 'Add your files and use the tool as usual: the job still finishes, because nothing has to be sent.',
+        text: 'Add your files, or go on with the sample, and use the tool as usual: the job still finishes, because nothing has to be sent.',
       },
     ],
   },
@@ -36,8 +39,9 @@ export const privacy: PrivacyCopy = {
     heading: 'For technical readers',
     items: [
       'Each tool is a library that runs in a Web Worker inside your browser. Its code makes no network calls: no fetch, no XMLHttpRequest, no WebSocket and no beacon.',
+      'The sample button on a tool page fetches made-up files to try the tool on. They come from this site’s own address, when you press the button and not before. The request names those files and nothing else, and the tool then gets them as it gets a file you choose.',
       'Every page carries a Content-Security-Policy that lets it connect only to this site’s own address. You can read the policy in the page source, and your browser enforces it.',
-      'The site is static files with no backend, so no address accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, and nothing leave while a job runs.',
+      'The site is static files with no backend, so no address accepts an upload. In the Network tab of your browser’s developer tools you will see the page’s own files arrive, the sample files if you ask for them, and nothing leave while a job runs.',
       'A licence key is verified in the browser against a public key that ships with the site (ECDSA on P-256 with SHA-256), and it is kept in the browser’s local storage. There is no licence server.',
       'Prices are shown in rupees in India and in US dollars everywhere else. Once a page has opened, it asks the site’s host which country the request came from. A host that can tell answers with two letters, such as IN for India. The page keeps them in the browser’s local storage, so that the next page starts with the right prices. They say nothing else about you or your files, and the page sends them nowhere.',
       'Where the host does not say, the page goes by the time zone your device is set to, which it reads in your browser and sends nowhere. If you choose the other currency, your choice comes first, and it is kept in the browser’s local storage too.',
@@ -48,6 +52,7 @@ export const privacy: PrivacyCopy = {
     heading: 'What the site does receive',
     items: [
       'Opening a page is a request to a web server, as it is on any website, and that server can see that the page was asked for. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
+      'Pressing the sample button is a request of the same kind: the server can see that the sample files were asked for. Nothing about your own files is in it.',
     ],
   },
   consequences: {
@@ -64,7 +69,7 @@ export const privacy: PrivacyCopy = {
       {
         question: 'Do I have to stay online while a job runs?',
         answer:
-          'No. You need a connection to open the page. After that your computer does the work, and you can disconnect.',
+          'No. You need a connection to open the page, and for the sample files if you want them. After that your computer does the work, and you can disconnect.',
       },
       {
         question: `Can anyone at ${site.name} see my files?`,

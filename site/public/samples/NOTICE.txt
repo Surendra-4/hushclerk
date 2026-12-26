@@ -1,0 +1,13 @@
+Sample database.mdb in this folder is distributed under the Apache License, Version 2.0, whose text
+is in LICENSE-APACHE-2.0.txt, beside this file.
+
+  It was written for this site by site/scripts/samples/SampleDatabase.java with Jackcess 5.0.4, and
+  starts from the empty database template inside the Jackcess jar, which is why the same licence
+  applies to it. The tables and rows in it were added to that template.
+
+  Jackcess, https://jackcess.sourceforge.io
+  Copyright 2005 Health Market Science, Inc.
+  Copyright 2012-2013 James Ahlborn
+
+The other files in this folder were made for this site by site/scripts/samples.ts from code alone.
+The people, companies and figures in all of them are made up.

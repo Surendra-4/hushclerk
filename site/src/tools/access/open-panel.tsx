@@ -2,6 +2,7 @@ import { pickFiles } from '@odt/app-kit';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { Button, Dropzone, Icon, OpeningPanel, PageDropTarget, ProblemNotice, ToolStart } from '../../ui';
 import type { AccessStore, Stage } from './store';
+import { SAMPLE } from './words';
 
 /** How the name of an Access database ends. A database saved under another name opens all the same. */
 export const ACCEPT: readonly string[] = ['.accdb', '.mdb'];
@@ -90,9 +91,13 @@ export interface OpenPanelProps {
  */
 export function OpenPanel({ store, stage, prompt }: OpenPanelProps) {
   return (
-    <ToolStart waiting={stage.kind === 'empty'}>
-      {stage.kind === 'empty' && stage.problem !== undefined && <ProblemNotice problem={stage.problem} />}
-      {stage.kind === 'empty' && <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} onFiles={store.takeFiles} />}
+    <ToolStart
+      waiting={stage.kind === 'empty'}
+      notice={stage.kind === 'empty' && stage.problem !== undefined && <ProblemNotice problem={stage.problem} />}
+    >
+      {stage.kind === 'empty' && (
+        <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} sample={SAMPLE} onFiles={store.takeFiles} />
+      )}
       {stage.kind === 'opening' && (
         <OpeningPanel
           icon="database"

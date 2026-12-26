@@ -13,9 +13,13 @@
     scale var(--slow) var(--ease);
 }
 
-/* The large panel a tool page opens with, filled with the tool's colour. */
+/*
+ * The large panel a tool page opens with, filled with the tool's colour. Its least height is what the
+ * drop panel comes to with a sample to offer, so that the panel keeps its size while a file is read. On
+ * a phone the drop panel can be taller: ui/tool-start.tsx then hands its height on to what comes next.
+ */
 .dropzone[data-layout='hero'] {
-  min-block-size: 17.5rem;
+  min-block-size: max(20.25rem, var(--panel-height, 0px));
   padding: var(--space-10) var(--space-6);
   border-radius: var(--r-xl);
   background: var(--accent);
@@ -30,6 +34,14 @@
   border-radius: calc(var(--r-xl) - 0.5rem);
   pointer-events: none;
   transition: border-color var(--fast) var(--ease);
+}
+
+/* Less room under the last button, whose own height already keeps its words off the dashes. */
+@media (width < 30rem) {
+  .dropzone[data-layout='hero'] {
+    min-block-size: max(19.5rem, var(--panel-height, 0px));
+    padding-block-end: 1.75rem;
+  }
 }
 
 .dropzone[data-layout='hero'][data-state='over'] {
@@ -79,6 +91,7 @@
 
 .dropzone-types {
   font-size: var(--text-sm);
+  text-wrap: balance;
 }
 
 /* The opening panel while it reads what it was given: the file's name and size, and how far along. */
@@ -125,6 +138,7 @@
 
 /* A lesser action on a panel filled with the accent colour, written as underlined text in the panel's own ink. */
 .on-accent-link {
+  min-block-size: 2rem;
   padding: var(--space-1) var(--space-2);
   border: 0;
   border-radius: var(--r-sm);
@@ -134,6 +148,25 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+  transition: background-color var(--fast) var(--ease);
+}
+
+/* Darker, not lighter: the words are white, and a paler ground would leave them too little contrast. */
+.on-accent-link:hover {
+  background: rgb(0 0 0 / 12%);
+}
+
+.on-accent-link:disabled {
+  background: none;
+  opacity: 0.5;
+}
+
+/* A finger gets a taller target. The words stay where they are: the margins give back what the height takes. */
+@media (pointer: coarse) {
+  .on-accent-link {
+    min-block-size: 2.75rem;
+    margin-block: -0.375rem;
+  }
 }
 
 /* A tool before it has a file: the drop panel, and over it a notice when what was added last could not be used. */

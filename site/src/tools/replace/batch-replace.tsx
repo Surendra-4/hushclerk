@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
+import { SIDE_BY_SIDE } from '../../ui/into-view';
 import { useLicence } from '../../ui/licence-store';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { unreadable } from '../../ui/problem';
@@ -16,8 +17,9 @@ import { JobOutcome } from './job-outcome';
 import { OptionsPanel } from './options-panel';
 import { PreviewPanel } from './preview-panel';
 import { RulesPanel } from './rules-panel';
-import { activity, addFiles, files, licensed, mountStore, preview, startOver, unreadPaths } from './store';
+import { activity, addFiles, files, licensed, mountStore, preview, startOver, takeSample, unreadPaths } from './store';
 import { ThingsToCheck } from './things-to-check';
+import { SAMPLE } from './words';
 import './replace.css';
 
 export interface BatchReplaceProps {
@@ -26,9 +28,6 @@ export interface BatchReplaceProps {
   /** Said where the free part ends. */
   unlockPrompt: string;
 }
-
-/** From this width up the settings sit beside the files, where a cursor placed in them is in view. */
-const SIDE_BY_SIDE = '(min-width: 62rem)';
 
 /**
  * The Batch Replace screen. It opens as a drop panel; once files are in, it is a workspace: the
@@ -51,6 +50,7 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
       return;
     }
     void setToolStage('working', () => addFiles(offered, unread)).then(() => {
+      // Beside the files a cursor placed in the settings is in view.
       if (matchMedia(SIDE_BY_SIDE).matches) {
         workspace.current?.querySelector<HTMLElement>('[data-find-of]')?.focus({ preventScroll: true });
       }
@@ -64,9 +64,20 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
 
   if (!working) {
     return (
-      <ToolStart waiting returning={returning.current}>
-        {unreadPaths.value.length > 0 && <ProblemNotice problem={unreadable(unreadPaths.value)} />}
-        <Dropzone layout="hero" accept={ACCEPT} multiple folders prompt={prompt} onFiles={take} />
+      <ToolStart
+        waiting
+        returning={returning.current}
+        notice={unreadPaths.value.length > 0 && <ProblemNotice problem={unreadable(unreadPaths.value)} />}
+      >
+        <Dropzone
+          layout="hero"
+          accept={ACCEPT}
+          multiple
+          folders
+          prompt={prompt}
+          sample={{ ...SAMPLE, onArrive: takeSample }}
+          onFiles={take}
+        />
       </ToolStart>
     );
   }

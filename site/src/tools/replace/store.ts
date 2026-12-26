@@ -13,15 +13,16 @@ import { NOT_STARTED } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import { startEnginePool } from './engine-pool';
 import type { Engine, EnginePool } from './engine-pool';
-import { withAdded } from './files';
+import { replacesSample, withAdded } from './files';
 import type { JobFile } from './files';
 import { atFreeLimit, filesToChange, previewRows, thingsToCheck, totalsOf, withSwitched } from './preview';
 import type { CheckItem, FileResult, Note, Results, SwitchedOff } from './preview';
 import { bundleOf, changeRows, notChangedRows, outcomeOf } from './report';
 import type { FileFate } from './report';
-import { newRule, pasteIntoFind, usableRules, withSpareRule } from './rules';
+import { edited, newRule, pasteIntoFind, usableRules, withoutSample, withSample, withSpareRule } from './rules';
 import type { RuleDraft } from './rules';
 import { loadSettings, saveSettings } from './settings';
+import { SAMPLE_CHANGES } from './words';
 
 /** The name of the download. */
 export const ZIP_NAME = 'updated-files.zip';
@@ -237,7 +238,7 @@ export function mountStore(): () => void {
     options.value = kept.options;
   });
   pool = startEnginePool();
-  const stopSaving = effect(() => saveSettings({ rules: rules.value, options: options.value }));
+  const stopSaving = effect(() => saveSettings({ rules: withoutSample(rules.value), options: options.value }));
   return () => {
     stopSaving();
     running?.abort();
@@ -274,12 +275,29 @@ async function explainRefusals(strangers: readonly JobFile[]): Promise<void> {
   refusals.value = notes;
 }
 
-/** Lists what the visitor added. `unread` are paths of dropped items the browser could not read. */
+/** The files of the sample, once it was asked for. They are told from the visitor's own by being these very objects. */
+let sampleFiles: ReadonlySet<File> = new Set();
+
+/**
+ * Says which files are the sample's, before `addFiles` gets them like any others, and fills an empty
+ * list with the changes they are for. A list with anything in it stays as it is.
+ */
+export function takeSample(arriving: readonly File[]): void {
+  sampleFiles = new Set(arriving);
+  rules.value = withSample(rules.value, SAMPLE_CHANGES);
+}
+
+/**
+ * Lists what the visitor added. `unread` are paths of dropped items the browser could not read. The
+ * visitor's first own files end a job of sample files, with the changes that came with those.
+ */
 export function addFiles(added: readonly IntakeFile[], unread: readonly string[] = []): void {
-  const before = files.value;
+  const ownInPlaceOfSample = replacesSample(files.value, added, sampleFiles);
+  const before = ownInPlaceOfSample ? [] : files.value;
   const next = withAdded(before, added);
   const strangers = next.slice(before.length).filter((file) => file.kind === null);
   batch(() => {
+    if (ownInPlaceOfSample) startOver();
     files.value = next;
     refusals.value = new Map([...refusals.value, ...strangers.map((file) => [file.id, refusalByName(file)] as const)]);
     unreadPaths.value = [...new Set([...unreadPaths.value, ...unread])];
@@ -296,10 +314,11 @@ export function cancel(): void {
   activity.value = null;
 }
 
-/** Empties the job. The list of changes and the options stay. */
+/** Empties the job. The list of changes and the options stay, but for changes that came with the sample files. */
 export function startOver(): void {
   cancel();
   batch(() => {
+    setRules(withoutSample(rules.value));
     files.value = [];
     refusals.value = new Map();
     unreadPaths.value = [];
@@ -321,7 +340,7 @@ function setRules(next: readonly RuleDraft[]): void {
 }
 
 export function editRule(id: number, change: Partial<Rule>): void {
-  setRules(rules.value.map((rule) => (rule.id === id ? { ...rule, ...change } : rule)));
+  setRules(rules.value.map((rule) => (rule.id === id ? edited(rule, change) : rule)));
 }
 
 export function removeRule(id: number): void {

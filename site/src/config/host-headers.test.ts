@@ -46,7 +46,7 @@ describe('the settings of the hosts', () => {
     // No condition of any kind, "has" or "missing": these headers go out with every answer.
     expect(shared.map((rule) => Object.keys(rule).toSorted())).toEqual(shared.map(() => ['headers', 'source']));
     const onVercel = shared.map(({ source, headers }): [string, Header[]] => [
-      source === '/(.*)' ? '/*' : source,
+      source.replace(/\/\(\.\*\)$/, '/*'),
       inOrder(headers.map(({ key, value }): Header => [key, value])),
     ]);
     expect(onVercel).toEqual([
@@ -55,7 +55,7 @@ describe('the settings of the hosts', () => {
     ]);
   });
 
-  it('add to a single file its type, in UTF-8, and keep the second copy of the prices out of search results', () => {
+  it('add to a single file its type, in UTF-8, and keep the second copy of the prices and the samples out of search results', () => {
     const { '/*': _everywhere, ...elsewhere } = headersFile();
     expect(elsewhere).toEqual({
       '/llms.txt': [['Content-Type', 'text/plain; charset=utf-8']],
@@ -63,6 +63,7 @@ describe('the settings of the hosts', () => {
         ['Content-Type', 'text/markdown; charset=utf-8'],
         ['X-Robots-Tag', 'noindex'],
       ],
+      '/samples/*': [['X-Robots-Tag', 'noindex']],
     });
   });
 

@@ -5,7 +5,14 @@ import type { FileNameFault } from '@odt/payslip/plan';
 import { counted, formatCount, listed } from '../../ui/format-count';
 import { NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
+import type { Sample } from '../../ui/sample';
 import type { PasswordProblem } from './passwords';
+
+/** For a visitor without a payroll at hand: the PDF, and the employee list that goes with it. */
+export const SAMPLE: Sample = {
+  label: 'Try a sample payroll',
+  files: ['Sample payroll.pdf', 'Sample employee list.xlsx'],
+};
 
 export const STOPPED: Problem = {
   message: 'The work stopped before it was finished.',

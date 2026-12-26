@@ -72,8 +72,11 @@ as long, for a machine so busy that they run out of time. `--project=webkit` run
 Some files in `site/public` are drawn by scripts, which need Playwright's Chromium: `npm run icons -w site`
 makes `favicon.ico` and `apple-touch-icon.png` from `favicon.svg`, and `npm run og -w site` makes the
 picture in `og/` that stands for each page where a link to it is shared. A unit test says when a picture
-no longer shows its page's heading. Another says when a page's copy has changed and its date in
-`site/src/content/updated.ts` has not: that date is shown on the page and given in the sitemap.
+no longer shows its page's heading. `npm run samples -w site` makes the sample files that the
+tool pages offer, in `samples/`, all but the Access database: `site/scripts/samples.ts` says how that one
+is made and why a licence and a notice lie beside it. A unit test opens each of them. Another says when a
+page's copy has changed and its date in `site/src/content/updated.ts` has not: that date is shown on the
+page and given in the sitemap.
 
 ## Settings
 
@@ -148,7 +151,8 @@ the private key file can make keys for every tool, so it never goes on a shared 
 - **Browser tests.** Every test imports `test` from `site/e2e/helpers/test.ts`, which fails the test
   if any request left the site's origin.
 - **Working offline.** A tool fetches everything it needs when its page loads, so a visitor can
-  switch off the network and still run the whole job. Each tool has a browser test for this.
+  switch off the network and still run the whole job. Each tool has a browser test for this. Only the
+  sample files are fetched later, from the site itself, when the visitor asks for them.
 
 ## Deploying
 

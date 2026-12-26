@@ -47,6 +47,15 @@
       ]
     },
     {
+      "source": "/samples/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/country.txt",
       "headers": [
         {

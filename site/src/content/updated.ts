@@ -22,20 +22,20 @@ interface PageDate {
 }
 
 export const updated: readonly PageDate[] = [
-  { path: '/', date: '2026-12-26', seal: '436c42b56397' },
-  { path: '/batch-replace/', date: '2026-12-26', seal: '1a504995c07a' },
-  { path: '/access-to-excel/', date: '2026-12-26', seal: '01c08d307958' },
-  { path: '/olm-converter/', date: '2026-12-26', seal: 'e07d9dc32003' },
-  { path: '/mbox-viewer/', date: '2026-12-26', seal: '06845a9f096f' },
-  { path: '/mbox-to-pdf/', date: '2026-12-26', seal: '7ddd76774e92' },
-  { path: '/msg-to-pdf/', date: '2026-12-26', seal: '6ec04dc64152' },
-  { path: '/xer-viewer/', date: '2026-12-26', seal: 'baf118745278' },
-  { path: '/payslip-splitter/', date: '2026-12-26', seal: '6d5f5839ce1d' },
+  { path: '/', date: '2026-12-26', seal: '7de63b240e88' },
+  { path: '/batch-replace/', date: '2026-12-26', seal: 'b27b08daa0e2' },
+  { path: '/access-to-excel/', date: '2026-12-26', seal: '204101aa8a58' },
+  { path: '/olm-converter/', date: '2026-12-26', seal: 'dec28d938924' },
+  { path: '/mbox-viewer/', date: '2026-12-26', seal: 'fded6b0949eb' },
+  { path: '/mbox-to-pdf/', date: '2026-12-26', seal: '1c4498d78b51' },
+  { path: '/msg-to-pdf/', date: '2026-12-26', seal: '83e3b4032467' },
+  { path: '/xer-viewer/', date: '2026-12-26', seal: '43ff99c89e65' },
+  { path: '/payslip-splitter/', date: '2026-12-26', seal: 'f22a6b03c688' },
   { path: '/compare-xer-files/', date: '2026-12-26', seal: '4f354bc51846' },
   { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '4d6d6c277a43' },
   { path: '/change-company-name/', date: '2026-12-26', seal: '049a8c2e4419' },
   { path: '/pricing/', date: '2026-12-26', seal: 'b7d90ced692d' },
-  { path: '/privacy/', date: '2026-12-25', seal: '00a0046907a6' },
+  { path: '/privacy/', date: '2026-12-26', seal: '427691a76145' },
 ];
 
 /** The day the page at `path` was last changed. Throws while the site is built if the page has no entry. */

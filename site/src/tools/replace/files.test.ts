@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCEPT, countByKind, officeKind, withAdded } from './files';
+import { ACCEPT, countByKind, officeKind, replacesSample, withAdded } from './files';
 
 function added(path: string, content = 'x', lastModified = 1): { file: File; path: string } {
   return { file: new File([content], path.slice(path.lastIndexOf('/') + 1), { lastModified }), path };
@@ -51,6 +51,23 @@ describe('withAdded', () => {
   it('keeps two different files that share a name', () => {
     const files = withAdded([], [added('offer.docx', 'for the first client'), added('offer.docx', 'for the second')]);
     expect(files).toHaveLength(2);
+  });
+});
+
+describe('replacesSample', () => {
+  const sample = [added('Sample agreement.docx'), added('Sample price list.xlsx')];
+  const sampleFiles = new Set(sample.map(({ file }) => file));
+
+  it('is so once the visitor adds a file of their own beside the sample files, even one of the same name', () => {
+    const listed = withAdded([], sample);
+    expect(replacesSample(listed, [added('Letter.docx')], sampleFiles)).toBe(true);
+    expect(replacesSample(listed, [added('Sample agreement.docx')], sampleFiles)).toBe(true);
+  });
+
+  it('is not so for the sample files themselves, for nothing added, or in a job without them', () => {
+    expect(replacesSample([], sample, sampleFiles)).toBe(false);
+    expect(replacesSample(withAdded([], sample), [], sampleFiles)).toBe(false);
+    expect(replacesSample(withAdded([], [added('Letter.docx')]), [added('Minutes.docx')], sampleFiles)).toBe(false);
   });
 });
 

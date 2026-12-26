@@ -62,6 +62,19 @@ export function withAdded(listed: readonly JobFile[], added: readonly IntakeFile
   return files;
 }
 
+/**
+ * Whether `added` are the visitor's own while the job holds the files of the `sample`. Theirs then take
+ * the place of those, as another file does in the other tools: a job without a licence changes the
+ * first few files only, and the sample files, which come first, would use that up.
+ */
+export function replacesSample(
+  listed: readonly JobFile[],
+  added: readonly IntakeFile[],
+  sample: ReadonlySet<File>,
+): boolean {
+  return listed.some(({ file }) => sample.has(file)) && added.some(({ file }) => !sample.has(file));
+}
+
 export interface KindCount {
   /** Null counts the files that are none of the three. */
   kind: OfficeKind | null;

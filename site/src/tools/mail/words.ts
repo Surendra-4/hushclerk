@@ -4,11 +4,28 @@ import { hasEnding } from '../../ui/file-type';
 import { counted, formatCount } from '../../ui/format-count';
 import { unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
+import type { Sample } from '../../ui/sample';
 import type { MailKind, OpenStep } from './engine/open-files';
 import type { ExportOutcome } from './engine/run-export';
 import type { ExportFormat } from './export-plan';
 import { FREE_EXPORT_LIMIT } from './limits';
 import type { Search } from './search';
+
+/** For a visitor without mail at hand: the same mailbox in each form, and a few loose messages. */
+const SAMPLES: readonly Sample[] = [
+  { label: 'Try a sample mailbox', files: ['Sample mailbox.olm'] },
+  { label: 'Try a sample mailbox', files: ['Sample mailbox.mbox'] },
+  { label: 'Try sample messages', files: ['Sample order.msg', 'Sample delivery.msg', 'Sample site visit.eml'] },
+];
+
+/**
+ * The sample for a page that takes the files whose names end in one of `accept`. It goes by what the
+ * page takes and not by which page it is, so that another page for the same files needs nothing here.
+ * A page for a kind of file there is no sample of has none, and shows no button.
+ */
+export function sampleFor(accept: readonly string[]): Sample | undefined {
+  return SAMPLES.find(({ files }) => files.every((name) => hasEnding(name, ...accept)));
+}
 
 export function messages(count: number): string {
   return counted(count, 'message', 'messages');

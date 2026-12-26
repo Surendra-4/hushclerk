@@ -5,7 +5,7 @@ import { planLengths } from './pricing';
 export const privacyLine = 'Your files stay on this computer. Nothing is uploaded.';
 
 /** How anyone can test the promise, said beside it on every tool page. */
-export const offlineCheck = 'To check, switch off your internet once this page has loaded: the tool still works.';
+export const offlineCheck = 'To check, switch off your internet once this page has loaded: the tool still works on your own files.';
 
 /** The way to the privacy page, said after the two lines above. */
 export const seePrivacy = 'How the tools work without an upload';

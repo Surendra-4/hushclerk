@@ -1,6 +1,6 @@
 /**
- * Writes XER files for the tests: the text P6 would export for a few tables. Only the tests use
- * this; nothing here ships to a visitor.
+ * Writes XER files for the tests: the text P6 would export for a few tables. Only the tests and the
+ * script that makes the sample schedule use this; nothing here ships to a visitor.
  */
 
 /** One table of an XER file. */

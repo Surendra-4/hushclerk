@@ -1,8 +1,12 @@
 /** The sentences the Schedule Viewer says about a schedule, kept apart from the screen so that they can be tested. */
 import type { ActivityStatus } from '@odt/xer';
 import { counted, formatCount } from '../../ui/format-count';
+import type { Sample } from '../../ui/sample';
 import { daysInWords, formatDate, formatDays, formatSpan } from './format';
 import type { ChangeRow, ComparedVersion, ComparisonSummary, CriticalRule, ProjectSummary } from './protocol';
+
+/** For a visitor without a schedule at hand. */
+export const SAMPLE: Sample = { label: 'Try a sample schedule', files: ['Sample schedule.xer'] };
 
 const activities = (count: number): string => counted(count, 'activity', 'activities');
 

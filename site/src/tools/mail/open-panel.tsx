@@ -2,7 +2,7 @@ import { Dropzone, OpeningPanel, PageDropTarget, ProblemNotice, ToolStart } from
 import type { SkippedFile } from './engine/open-files';
 import { KINDS } from './kinds';
 import type { MailStore, Stage } from './store';
-import { leftOutReason, openingStep } from './words';
+import { leftOutReason, openingStep, sampleFor } from './words';
 
 interface LeftOutProps {
   files: readonly SkippedFile[];
@@ -57,12 +57,17 @@ export interface OpenPanelProps {
 export function OpenPanel({ store, stage, prompt }: OpenPanelProps) {
   const kind = KINDS[store.kind];
   return (
-    <ToolStart waiting={stage.kind === 'empty'}>
-      {stage.kind === 'empty' && stage.problem !== undefined && (
-        <ProblemNotice problem={stage.problem}>
-          {stage.leftOut.length > 0 && <LeftOut files={stage.leftOut} />}
-        </ProblemNotice>
-      )}
+    <ToolStart
+      waiting={stage.kind === 'empty'}
+      notice={
+        stage.kind === 'empty' &&
+        stage.problem !== undefined && (
+          <ProblemNotice problem={stage.problem}>
+            {stage.leftOut.length > 0 && <LeftOut files={stage.leftOut} />}
+          </ProblemNotice>
+        )
+      }
+    >
       {stage.kind === 'empty' && (
         <Dropzone
           layout="hero"
@@ -70,6 +75,7 @@ export function OpenPanel({ store, stage, prompt }: OpenPanelProps) {
           multiple={kind.multiple}
           folders={kind.folders}
           prompt={prompt}
+          sample={sampleFor(kind.accept)}
           onFiles={store.takeFiles}
         />
       )}

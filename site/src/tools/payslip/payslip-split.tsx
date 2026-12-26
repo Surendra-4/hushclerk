@@ -15,7 +15,22 @@ import { ListStep } from './list-step';
 import { PasswordsPanel } from './passwords-panel';
 import { PdfStep } from './pdf-step';
 import { ReviewStep } from './review-step';
-import { activity, addFiles, intakeNote, licensed, LIST_TYPES, mountStore, pdf, PDF_TYPES, startOver } from './store';
+import {
+  activity,
+  addFiles,
+  employeeList,
+  findPayslips,
+  intakeNote,
+  licensed,
+  list,
+  LIST_TYPES,
+  mountStore,
+  pdf,
+  PDF_TYPES,
+  pdfReady,
+  startOver,
+} from './store';
+import { SAMPLE } from './words';
 import './payslip.css';
 
 export interface PayslipSplitProps {
@@ -35,6 +50,8 @@ const BOTH_TYPES = [...PDF_TYPES, ...LIST_TYPES];
 export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   const workspace = useRef<HTMLDivElement>(null);
   const returning = useRef(false);
+  /** The two files of the sample, from their arrival until the payslips in them are looked for. */
+  const sample = useRef<readonly File[]>([]);
   const { unlocked } = useLicence('payslip');
   const working = pdf.value !== null;
 
@@ -42,6 +59,18 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   useEffect(() => {
     licensed.value = unlocked;
   }, [unlocked]);
+
+  // The sample is there to show who gets which pages, so its payslips are found as if "Find payslips"
+  // had been pressed. A payroll of the visitor's own waits for them to look over the list first, and so
+  // does one of the two files with something else in place of the other.
+  const [payroll, roster] = [pdf.value?.file, list.value?.file];
+  const readyToFind = pdfReady.value && employeeList.value !== null;
+  useEffect(() => {
+    const ofSample = [payroll, roster].every((file) => file !== undefined && sample.current.includes(file));
+    if (!readyToFind || !ofSample) return;
+    sample.current = [];
+    void findPayslips();
+  }, [readyToFind, payroll, roster]);
 
   const take: FilesHandler = (offered, unread) => {
     if (working || !offered.some(({ file }) => hasAcceptedType(file.name, PDF_TYPES))) {
@@ -60,9 +89,23 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
 
   if (!working) {
     return (
-      <ToolStart waiting returning={returning.current}>
-        {intakeNote.value !== null && <ProblemNotice problem={intakeNote.value} />}
-        <Dropzone layout="hero" accept={PDF_TYPES} prompt={prompt} onFiles={take} />
+      <ToolStart
+        waiting
+        returning={returning.current}
+        notice={intakeNote.value !== null && <ProblemNotice problem={intakeNote.value} />}
+      >
+        <Dropzone
+          layout="hero"
+          accept={PDF_TYPES}
+          prompt={prompt}
+          sample={{
+            ...SAMPLE,
+            onArrive: (files) => {
+              sample.current = files;
+            },
+          }}
+          onFiles={take}
+        />
       </ToolStart>
     );
   }

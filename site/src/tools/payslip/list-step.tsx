@@ -30,7 +30,7 @@ import {
 } from './store';
 
 /** How many rows of the list are shown for the visitor to recognise it by. */
-const SAMPLE_ROWS = 5;
+const SAMPLE_ROWS = 6;
 
 const ROLES: readonly (readonly [keyof ListColumns, string])[] = [
   ['name', 'Name'],

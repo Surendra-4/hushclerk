@@ -1,3 +1,6 @@
+/** From this width up the settings stand beside the work; below it they come under or over it. */
+export const SIDE_BY_SIDE = '(min-width: 62rem)';
+
 /**
  * Brings a part of the settings into view when it appears there. In a narrow window the action rides
  * at the foot over whatever is scrolled under it, as tall as its words make it: the part stops clear

@@ -1,7 +1,11 @@
 import type { DatabaseInfo, ExportProgress, ExportedFile, TableInfo } from '@odt/access';
 import { counted, formatCount } from '../../ui/format-count';
+import type { Sample } from '../../ui/sample';
 import { rowsWritten } from './export-plan';
 import type { ExportFormat, ExportPlan } from './export-plan';
+
+/** For a visitor without a database at hand. */
+export const SAMPLE: Sample = { label: 'Try a sample database', files: ['Sample database.mdb'] };
 
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 

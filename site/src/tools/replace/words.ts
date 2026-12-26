@@ -1,5 +1,18 @@
-import type { Match } from '@odt/replace';
+import type { Match, Rule } from '@odt/replace';
 import { counted, formatCount, listed } from '../../ui/format-count';
+import type { Sample } from '../../ui/sample';
+
+/** For a visitor without files at hand: one of each kind the tool takes. */
+export const SAMPLE: Sample = {
+  label: 'Try sample files',
+  files: ['Sample agreement.docx', 'Sample presentation.pptx', 'Sample price list.xlsx'],
+};
+
+/** What there is to change in the sample files: the two examples the page gives. */
+export const SAMPLE_CHANGES: readonly Pick<Rule, 'find' | 'replace'>[] = [
+  { find: 'Acme Pvt Ltd', replace: 'Nova Technologies' },
+  { find: 'FY 2025-26', replace: 'FY 2026-27' },
+];
 
 const matches = (count: number): string => counted(count, 'match', 'matches');
 

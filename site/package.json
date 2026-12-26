@@ -11,7 +11,8 @@
     "e2e": "playwright test",
     "shot": "tsx scripts/shot.ts",
     "icons": "tsx scripts/icons.ts",
-    "og": "tsx scripts/og.ts"
+    "og": "tsx scripts/og.ts",
+    "samples": "tsx scripts/samples.ts"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.7",
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.66.1",
+    "pdf-lib": "^1.17.1",
     "preact-render-to-string": "^6.8.4",
     "typescript": "^6.0.3"
   }

@@ -98,6 +98,19 @@ async function reportLines(archive: ZipArchive, name: string, header: string[]):
 
 const entryNames = (archive: ZipArchive): string[] => archive.entries.map((entry) => entry.name);
 
+/**
+ * Opens the menu behind "Add more", once the page has changed over to the workspace. Before that the
+ * page still moves, the menu closes when the page scrolls, as it is meant to, and a click on what was
+ * in it is then tried for ever.
+ */
+async function openAddMore(page: Page): Promise<void> {
+  const more = page.getByRole('button', { name: 'Add more' });
+  // First the workspace has to be there: before it is, nothing moves yet either.
+  await expect(more).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await more.click();
+}
+
 /** Presses what opens the file dialog and picks `files` in it: paths, a folder's path, or files made up here. */
 async function addFiles(page: Page, opener: Locator, files: Parameters<FileChooser['setFiles']>[0]): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
@@ -183,7 +196,7 @@ test('a job goes from files to a checked download', async ({ page }) => {
   await expect(page.getByRole('heading', { name: '3 files' })).toBeVisible();
 
   // What is not a current Office file is listed with the reason it is left out.
-  await page.getByRole('button', { name: 'Add more' }).click();
+  await openAddMore(page);
   await addFiles(page, page.getByRole('menuitem', { name: 'Files' }), [
     { name: 'Read me.txt', mimeType: 'text/plain', buffer: Buffer.from('Acme Pvt Ltd') },
     { name: 'Old price list.doc', mimeType: 'application/msword', buffer: COMPOUND_FILE },
@@ -393,7 +406,7 @@ test('a check that runs away is cancelled, and the tool carries on', async ({ pa
   await page.goto('/batch-replace/');
   await addFiles(page, page.getByRole('button', { name: 'Choose a folder' }), FOLDER);
   // A pattern with a quantifier inside a quantifier never finishes on this one line of text.
-  await page.getByRole('button', { name: 'Add more' }).click();
+  await openAddMore(page);
   await addFiles(page, page.getByRole('menuitem', { name: 'Files' }), {
     name: 'Scream.docx',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

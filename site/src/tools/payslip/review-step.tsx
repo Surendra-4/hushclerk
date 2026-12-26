@@ -9,6 +9,7 @@ import type { GridColumn } from '../../ui/data-grid';
 import { focusWithRing } from '../../ui/focus-with-ring';
 import { counted, formatCount } from '../../ui/format-count';
 import { Icon } from '../../ui/icon';
+import { SIDE_BY_SIDE } from '../../ui/into-view';
 import { Notice } from '../../ui/notice';
 import { cellText } from './columns';
 import { PagePanel } from './page-panel';
@@ -96,7 +97,9 @@ export function ReviewStep() {
     if (found === null || broughtIntoView.current === found) return;
     broughtIntoView.current = found;
     const step = document.getElementById(ANCHOR);
-    step?.scrollIntoView({ block: 'start' });
+    // With the settings beside it the page goes no further than the whole step needs: any further, and
+    // the end of the workspace would push the top of the settings out of the window.
+    step?.scrollIntoView({ block: matchMedia(SIDE_BY_SIDE).matches ? 'nearest' : 'start' });
     // Where a page waits for a decision, the choice for the first of them is the next thing to do.
     focusWithRing(step?.querySelector('.payslip-page select'));
   }, [found]);

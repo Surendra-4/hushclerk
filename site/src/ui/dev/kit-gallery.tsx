@@ -23,6 +23,7 @@ import {
   Switch,
   TextArea,
   TextInput,
+  ToolStart,
   Waiting,
 } from '..';
 import type { OfferedFile } from '..';
@@ -144,6 +145,8 @@ function ButtonGallery() {
 function FilesGallery() {
   const [added, setAdded] = useState<{ files: OfferedFile[]; unreadable: string[] } | null>(null);
   const take = (files: OfferedFile[], unreadable: string[]): void => setAdded({ files, unreadable });
+  /** Goes up with each sample taken: a tool takes the drop panel off the screen then, and here a new one comes. */
+  const [samplesTaken, setSamplesTaken] = useState(0);
 
   return (
     <Section title="Files in">
@@ -178,8 +181,20 @@ function FilesGallery() {
         )}
       </Specimen>
       <div class="kit-columns">
-        <Specimen title="Hero, one file">
-          <Dropzone layout="hero" accept={['.accdb', '.mdb']} prompt="Add an Access database (.accdb or .mdb)." onFiles={take} />
+        <Specimen title="Hero, one file, with a sample to try, in its ToolStart">
+          <ToolStart waiting>
+            <Dropzone
+              key={samplesTaken}
+              layout="hero"
+              accept={['.accdb', '.mdb']}
+              prompt="Add an Access database (.accdb or .mdb)."
+              sample={{ label: 'Try a sample database', files: ['Sample database.mdb'] }}
+              onFiles={(files, unreadable) => {
+                take(files, unreadable);
+                setSamplesTaken((taken) => taken + 1);
+              }}
+            />
+          </ToolStart>
         </Specimen>
         <Specimen title="Hero, busy">
           <Dropzone
@@ -187,6 +202,7 @@ function FilesGallery() {
             accept={['.olm']}
             buttonLabel="Choose a mailbox"
             prompt="Add an Outlook for Mac archive (.olm)."
+            sample={{ label: 'Try a sample mailbox', files: ['Sample mailbox.olm'] }}
             busy
             onFiles={take}
           />

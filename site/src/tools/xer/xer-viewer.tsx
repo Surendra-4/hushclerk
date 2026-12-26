@@ -12,6 +12,7 @@ import { ScheduleView } from './schedule-view';
 import { SidePanel } from './side-panel';
 import { giveUp, openFiles, openPartOf, preloadExports, stage, startEngine } from './store';
 import { ViewTools } from './view-tools';
+import { SAMPLE } from './words';
 import './xer.css';
 
 export interface XerViewerProps {
@@ -72,19 +73,23 @@ export function XerViewer({ prompt, unlockPrompt }: XerViewerProps) {
 
   const { failure } = current;
   return (
-    <ToolStart waiting>
-      {failure !== undefined && (
-        <ProblemNotice problem={failure.problem}>
-          {failure.problem.partReadable === true && failure.attempt !== null && (
-            <div class="notice-actions">
-              <Button size="sm" onClick={() => failure.attempt !== null && openPartOf(failure.attempt)}>
-                Open the part that is here
-              </Button>
-            </div>
-          )}
-        </ProblemNotice>
-      )}
-      <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} onFiles={openFiles} />
+    <ToolStart
+      waiting
+      notice={
+        failure !== undefined && (
+          <ProblemNotice problem={failure.problem}>
+            {failure.problem.partReadable === true && failure.attempt !== null && (
+              <div class="notice-actions">
+                <Button size="sm" onClick={() => failure.attempt !== null && openPartOf(failure.attempt)}>
+                  Open the part that is here
+                </Button>
+              </div>
+            )}
+          </ProblemNotice>
+        )
+      }
+    >
+      <Dropzone layout="hero" accept={ACCEPT} prompt={prompt} sample={SAMPLE} onFiles={openFiles} />
     </ToolStart>
   );
 }

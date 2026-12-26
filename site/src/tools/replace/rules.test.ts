@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { isListPaste, MAX_RULES, newRule, pasteIntoFind, rulesFromPaste, usableRules, withSpareRule } from './rules';
+import {
+  edited,
+  isListPaste,
+  MAX_RULES,
+  newRule,
+  pasteIntoFind,
+  rulesFromPaste,
+  usableRules,
+  withoutSample,
+  withSample,
+  withSpareRule,
+} from './rules';
 import type { RuleDraft } from './rules';
 
 const WHOLE_FIELD = (rule: RuleDraft) => ({ start: 0, end: rule.find.length });
@@ -136,5 +147,58 @@ describe('usableRules', () => {
     const broken = newRule({ find: 'Acme (Pvt', replace: 'Nova', regex: true });
     expect(usableRules([broken]).rules).toEqual([]);
     expect(usableRules([{ ...broken, regex: false }]).ids).toEqual([broken.id]);
+  });
+});
+
+describe('withSample', () => {
+  const changes = [
+    { find: 'Acme Pvt Ltd', replace: 'Nova Technologies' },
+    { find: 'FY 2025-26', replace: 'FY 2026-27' },
+  ];
+
+  it('fills a list with nothing in it, and leaves a blank rule to type into', () => {
+    expect(fields(withSample(withSpareRule([]), changes))).toEqual([
+      ['Acme Pvt Ltd', 'Nova Technologies'],
+      ['FY 2025-26', 'FY 2026-27'],
+      ['', ''],
+    ]);
+  });
+
+  it('leaves a list alone that has anything in it, if only half a rule', () => {
+    for (const typed of [newRule({ find: 'Acme' }), newRule({ replace: 'Nova' })]) {
+      const rules = withSpareRule([typed]);
+      expect(withSample(rules, changes)).toBe(rules);
+    }
+  });
+
+  it('marks its rules, so that they can be told from the visitor’s own', () => {
+    const own = newRule({ find: 'Acme Pvt Ltd', replace: 'Nova Technologies' });
+    const rules = [...withSample([], changes).slice(0, 2), own];
+    expect(withoutSample(rules)).toEqual([own]);
+  });
+
+  it('gives a rule to the visitor once they change its words, and not for a switch', () => {
+    const [name] = withSample([], changes);
+    for (const change of [{ matchCase: true }, { wholeWord: true }, { find: name.find }]) {
+      expect(withoutSample([edited(name, change)])).toEqual([]);
+    }
+    for (const change of [{ find: 'Acme' }, { replace: '' }]) {
+      expect(fields(withoutSample([edited(name, change)]))).toEqual([[change.find ?? name.find, change.replace ?? name.replace]]);
+    }
+  });
+
+  it('gives a rule to the visitor once they paste something into it', () => {
+    const rules = withSample([], changes);
+    const phrase = pasteIntoFind(rules, 0, WHOLE_FIELD(rules[0]), 'Acme').rules;
+    expect(fields(withoutSample(phrase))).toEqual([
+      ['Acme', 'Nova Technologies'],
+      ['', ''],
+    ]);
+    const list = pasteIntoFind(rules, 1, WHOLE_FIELD(rules[1]), 'old\tnew\nleft\tright').rules;
+    expect(fields(withoutSample(list))).toEqual([
+      ['old', 'new'],
+      ['left', 'right'],
+      ['', ''],
+    ]);
   });
 });
