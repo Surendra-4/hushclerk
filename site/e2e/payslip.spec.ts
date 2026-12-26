@@ -3,9 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analysePayslips, buildPayslips } from '@odt/payslip';
+import { analysePayslips, buildPayslips, readPayrollPdf } from '@odt/payslip';
 import type { BuildResult, EmployeeList } from '@odt/payslip';
-import { pageNumbers } from '@odt/payslip/plan';
+import { listPages } from '@odt/payslip/plan';
 import { readSpreadsheet, writeXlsx } from '@odt/sheets';
 import { openZip } from '@odt/zip';
 import type { ZipArchive } from '@odt/zip';
@@ -41,6 +41,8 @@ const list: EmployeeList = {
 const IDS = truth.rows.map((row) => row[truth.idColumn]);
 const NAMES = truth.rows.map((row) => row[truth.nameColumn]);
 const payroll = new Blob([readFileSync(fixture('payroll.pdf'))], { type: 'application/pdf' });
+/** The payroll as a job of one file. */
+const files = [{ name: 'payroll.pdf', pageCount: truth.pages.length, pdf: payroll }];
 const PATTERN = '{name}_{period}.pdf';
 const PERIOD = 'Nov2026';
 const LEFT_OUT = 'No one: leave this page out';
@@ -82,7 +84,13 @@ async function addFile(page: Page, opener: Locator, files: Parameters<FileChoose
 }
 
 /** The button of whichever drop zone is waiting: the panel the page opens with, then the list's. */
-const chooseFile = (page: Page): Locator => page.getByRole('button', { name: 'Choose a file' });
+const chooseFile = (page: Page): Locator => page.getByRole('button', { name: /^Choose (files|a file)$/ });
+
+/** Adds more PDFs in the first step. */
+async function addMore(page: Page, files: Parameters<FileChooser['setFiles']>[0]): Promise<void> {
+  await page.getByRole('button', { name: 'Add more' }).click();
+  await addFile(page, page.getByRole('menuitem', { name: 'Files' }), files);
+}
 
 /** Adds the payroll PDF and an employee list, and waits until both have been read. */
 async function addBoth(page: Page, employees: Parameters<FileChooser['setFiles']>[0] = fixture('employees.xlsx')): Promise<void> {
@@ -143,7 +151,7 @@ const asksForPassword = (path: string): boolean => spawnSync('qpdf', ['--require
 
 /** What the engine, run here in Node, writes for the payroll with its cover page left out. */
 function engineBuild(employees: EmployeeList = list): Promise<BuildResult> {
-  return buildPayslips({ pdf: payroll, list: employees, assignment: truth.pages, fileName: PATTERN, period: PERIOD });
+  return buildPayslips({ files, list: employees, assignment: truth.pages, fileName: PATTERN, period: PERIOD });
 }
 
 /** How much of a drawn page is ink: the dark pixels of the picture, shrunk to 400 across. */
@@ -178,7 +186,7 @@ const lockSwitch = (page: Page): Locator => page.getByRole('switch', { name: 'Lo
 
 test('a split goes from the PDF and the list to a checked download', async ({ page }, testInfo) => {
   const errors = watchForErrors(page);
-  const analysis = await analysePayslips({ pdf: payroll, list });
+  const analysis = await analysePayslips({ files: [{ name: 'payroll.pdf', reading: await readPayrollPdf(payroll) }], list });
   const built = await engineBuild();
   const fileOf = new Map(built.files.map((file) => [file.employee, file]));
 
@@ -212,7 +220,7 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
       .sort((a, b) => a.pages[0] - b.pages[0])
       .map(({ employee, pages, fileName }) => {
         const reason = analysis.pages[pages[0]].reason;
-        return [NAMES[employee], IDS[employee], pageNumbers(pages), reason === null ? '' : MATCHED_BY[reason], fileName, ''];
+        return [NAMES[employee], IDS[employee], listPages(pages, files), reason === null ? '' : MATCHED_BY[reason], fileName, ''];
       }),
   ];
   const rows = page.getByRole('grid', { name: 'Who gets which pages' }).getByRole('row');
@@ -459,7 +467,7 @@ test('a payslip that cannot be locked holds the split up until the visitor decid
   }
   // The summary is the one the engine writes for this choice: who is locked, who is not, and why.
   const chosen = await buildPayslips({
-    pdf: payroll,
+    files,
     list: { ...list, rows },
     assignment: truth.pages,
     fileName: PATTERN,
@@ -511,11 +519,10 @@ test('a whole split runs with the network switched off', async ({ page, context 
   expect(errors).toEqual([]);
 });
 
-test('a file that cannot be used is turned down in plain words, and the next one is taken', async ({ page }, testInfo) => {
+test('a file that cannot be used is turned down in plain words, and does not stand in the way of the next one', async ({ page }, testInfo) => {
   const errors = watchForErrors(page);
   const locked = testInfo.outputPath('locked.pdf');
   run('qpdf', ['--encrypt', 'open-me', 'owner', '256', '--', fixture('payroll.pdf'), locked]);
-  const another = page.getByRole('button', { name: 'Open another PDF' });
   const listStep = page.getByRole('region', { name: 'Employee list' });
 
   await openTool(page);
@@ -524,25 +531,33 @@ test('a file that cannot be used is turned down in plain words, and the next one
   await addFile(page, chooseFile(page), fixture('employees.xlsx'));
   const refusal = page.getByRole('alert');
   await expect(refusal).toContainText('employees.xlsx is the employee list, which comes second.');
-  await expect(refusal).toContainText('Add the payroll PDF first');
+  await expect(refusal).toContainText('Add the payslips first');
 
   await addFile(page, chooseFile(page), fixture('scanned.pdf'));
   await expect(page.getByText('scanned.pdf is a scan.')).toBeVisible();
   await expect(page.getByText(/^Its pages are pictures of text/)).toBeVisible();
   await expect(listStep.getByText('This step opens once there is a payroll PDF that can be read.')).toBeVisible();
 
-  await addFile(page, another, locked);
+  await addMore(page, locked);
   await expect(page.getByText('locked.pdf is protected with a password.')).toBeVisible();
 
-  await addFile(page, another, { name: 'cut-short.pdf', mimeType: 'application/pdf', buffer: readFileSync(fixture('payroll.pdf')).subarray(0, 9000) });
+  await addMore(page, { name: 'cut-short.pdf', mimeType: 'application/pdf', buffer: readFileSync(fixture('payroll.pdf')).subarray(0, 9000) });
   await expect(page.getByText('cut-short.pdf is damaged and cannot be read.')).toBeVisible();
 
-  await addFile(page, another, { name: 'letter.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Dear Sir or Madam') });
+  await addMore(page, { name: 'letter.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Dear Sir or Madam') });
   await expect(page.getByText('letter.pdf is not a PDF.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find payslips' })).toBeDisabled();
 
-  await addFile(page, another, fixture('payroll.pdf'));
+  await addMore(page, fixture('payroll.pdf'));
   await expect(page.getByText(`${truth.pages.length} pages`)).toBeVisible();
+  // The job goes on with the one that can be used. The others are still named, each until it is taken out.
+  await expect(page.getByText('cut-short.pdf is damaged and cannot be read.')).toBeVisible();
+  await expect(chooseFile(page)).toBeVisible();
+  for (const left of [3, 2, 1, 0]) {
+    await page.getByRole('button', { name: 'Take it out' }).first().click();
+    await expect(page.getByRole('button', { name: 'Take it out' })).toHaveCount(left);
+  }
+  await expect(page.getByText('locked.pdf')).toHaveCount(0);
 
   // A PDF is no employee list, and neither is an old Excel file.
   await addFile(page, chooseFile(page), fixture('payroll.pdf'));
