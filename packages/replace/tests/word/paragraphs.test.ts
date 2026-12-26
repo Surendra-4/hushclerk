@@ -8,6 +8,7 @@ import {
   outputPart,
   PROOF_TIMEOUT,
   prove,
+  readersInstalled,
   type Proof,
   type Scenario,
 } from './support/proof';
@@ -85,7 +86,7 @@ describe('a phrase split across runs', () => {
     expect(xml).toContain('<w:proofErr w:type="spellStart"/><w:r><w:t></w:t></w:r><w:proofErr w:type="spellEnd"/>');
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     expectReplacedText(proofs.splitRuns);
     expectLibraryText(proofs.splitRuns);
     expectOnlyTextChanged(proofs.splitRuns);
@@ -118,7 +119,7 @@ describe('characters stored as elements', () => {
     );
   });
 
-  it('does not take a tab stop for a tab character', () => {
+  it.skipIf(!readersInstalled)('does not take a tab stop for a tab character', () => {
     // The first paragraph defines a tab stop before any text; only the tab in its run is part of the text.
     expect(proofs.whiteSpace.result.matches[0].before).toBe('Supplier: ');
   });
@@ -141,7 +142,7 @@ describe('characters stored as elements', () => {
     expect(xml).toContain('<w:r><w:t>Nova Technologies</w:t><w:t></w:t></w:r>');
   });
 
-  it('leaves documents that read right and differ only in text and swallowed characters', () => {
+  it.skipIf(!readersInstalled)('leaves documents that read right and differ only in text and swallowed characters', () => {
     for (const proof of [proofs.characters, proofs.whiteSpace]) {
       expectReplacedText(proof);
       expectLibraryText(proof);
@@ -163,14 +164,14 @@ describe('things a match may not cross', () => {
     ]);
   });
 
-  it('leaves the text around a picture, a note mark, a symbol, an equation and a page break alone', () => {
+  it.skipIf(!readersInstalled)('leaves the text around a picture, a note mark, a symbol, an equation and a page break alone', () => {
     const { before, after } = proofs.interruptions;
     expect(after.parts[DOCUMENT].slice(1)).toEqual(before.parts[DOCUMENT].slice(1));
     expect(after.parts[DOCUMENT].slice(1, 5)).toEqual(Array(4).fill('Globex\uFFFC Corporation'));
     expect(outputPart(proofs.interruptions, DOCUMENT)).toContain('<m:t>Globex Corporation</m:t>');
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     const proof = proofs.interruptions;
     expectReplacedText(proof);
     // python-docx reads straight through a picture or a note mark, so its paragraphs look matchable.
@@ -230,7 +231,7 @@ describe('tracked changes, links, content controls and fields', () => {
     expect(xml).toContain('w:instr=" HYPERLINK &quot;https://example.com/Acme Pvt Ltd&quot; "');
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     const proof = proofs.revisions;
     expectReplacedText(proof);
     expectOnlyTextChanged(proof);
@@ -273,14 +274,14 @@ describe('text boxes', () => {
     expect(proofs.textBoxes.result.applied).toBe(7);
   });
 
-  it('changes both stored copies, and does not join the text on either side of a box', () => {
+  it.skipIf(!readersInstalled)('changes both stored copies, and does not join the text on either side of a box', () => {
     const { before, after } = proofs.textBoxes;
     expect(count(before.parts[DOCUMENT].join('\n'), 'Acme Pvt Ltd')).toBe(11);
     expect(count(after.parts[DOCUMENT].join('\n'), 'Nova Technologies')).toBe(11);
     expect(after.parts[DOCUMENT][0]).toBe('Globex\uFFFC Corporation');
   });
 
-  it('changes WordArt of the old kind, whose text is an attribute, and nothing around it', () => {
+  it.skipIf(!readersInstalled)('changes WordArt of the old kind, whose text is an attribute, and nothing around it', () => {
     const { result, after } = proofs.textBoxes;
     expect(outputPart(proofs.textBoxes, DOCUMENT)).toContain(
       '<v:textpath style="font-family:&quot;Arial Black&quot;;font-size:20pt;v-text-kern:t" trim="t" fitpath="t" ' +
@@ -291,7 +292,7 @@ describe('text boxes', () => {
     expect(count(after.parts[DOCUMENT].join('\n'), 'Globex\uFFFC Corporation')).toBe(2);
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     const proof = proofs.textBoxes;
     expectReplacedText(proof);
     expectOnlyTextChanged(proof);
@@ -353,7 +354,7 @@ describe('content controls bound to stored data', () => {
     expect(count(body, 'Globex')).toBe(1);
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     const proof = proofs.boundControls;
     const [title, preparedFor] = proof.before.parts[DOCUMENT];
     expectReplacedText(proof, { [DOCUMENT]: [title, preparedFor, 'Initech Corporation is typed here as ordinary text.'] });

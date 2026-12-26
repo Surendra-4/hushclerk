@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,13 @@ const PDF_FILTERS: Readonly<Record<string, string>> = {
   '.docx': 'pdf',
   '.pptx': 'pdf:impress_pdf_Export:{"ExportNotesPages":{"type":"boolean","value":"true"}}',
 };
+
+/**
+ * True where the programs that read the output are installed. Elsewhere `prove` still applies the scenarios,
+ * but nothing has read them: `before`, `after` and `pdf` are empty, and a test that looks at one skips itself.
+ */
+export const readersInstalled =
+  existsSync(PYTHON) && ['soffice', 'xmllint'].every((program) => spawnSync(program, ['--version']).error === undefined);
 
 /** Several minutes: LibreOffice starts slowly on a busy machine. */
 export const PROOF_TIMEOUT = 600_000;
@@ -53,7 +61,7 @@ export interface Proof {
 /**
  * Applies each scenario and gathers the evidence about its output. Every XML part of every
  * output must pass xmllint, python-docx or python-pptx must open it, and LibreOffice must
- * convert it; a scenario that fails any of these rejects here.
+ * convert it; a scenario that fails any of these rejects here. See `readersInstalled`.
  */
 export async function prove<Name extends string>(scenarios: Record<Name, Scenario>): Promise<Record<Name, Proof>> {
   await mkdir(SCRATCH, { recursive: true });
@@ -72,6 +80,12 @@ export async function prove<Name extends string>(scenarios: Record<Name, Scenari
         return { name, scenario, result, file, input, output };
       }),
     );
+    if (!readersInstalled) {
+      const unread = { before: { native: null, parts: {} }, after: { native: null, parts: {} }, pdf: '' };
+      return Object.fromEntries(
+        applied.map(({ name, scenario, result, input, output }) => [name, { scenario, result, input, output, ...unread }]),
+      ) as Record<Name, Proof>;
+    }
 
     const files = applied.map(({ file }) => file);
     const fixtures = applied.map(({ scenario }) => fixturePath(scenario.fixture));

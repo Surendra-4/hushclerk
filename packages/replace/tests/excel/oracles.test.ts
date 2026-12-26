@@ -145,13 +145,14 @@ describe.skipIf(!oraclesInstalled)('rewritten workbooks, read by other programs'
       'Nova & Co (first page)',
       'Nova & Co 2026',
       'Nova & Co internal',
-      'Page 3 of 6',
       // The phrase with formatting codes inside it, and the header stored as CDATA, stay.
       'Acme Pvt Ltd R&D by Nova & Co headers.xlsx',
       'Acme Pvt Ltd archive',
     ]) {
       expect(pages).toContain(text);
     }
+    // How many pages there are is up to the fonts of the machine.
+    expect(pages).toMatch(/Page 3 of \d/);
     expect(pages.match(/Acme/g)).toHaveLength(2);
   });
 
@@ -161,7 +162,7 @@ describe.skipIf(!oraclesInstalled)('rewritten workbooks, read by other programs'
       expect(pages).toContain(text);
     }
     // The odd header: "3M India" at font size 12, then the date and the page number.
-    expect(pages).toMatch(/3M India \S+ Page 3 of 6/);
+    expect(pages).toMatch(/3M India \S+ Page 3 of \d/);
   });
 
   it('tables: the header cells still carry the column names of the table', () => {

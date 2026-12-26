@@ -18,6 +18,7 @@ import {
   outputPart,
   PROOF_TIMEOUT,
   prove,
+  readersInstalled,
   replacedIn,
   type Proof,
   type Scenario,
@@ -88,7 +89,7 @@ describe('text on slides', () => {
     expect(title + table + shapes).not.toContain('xml:space');
   });
 
-  it('does not match across an equation', () => {
+  it.skipIf(!readersInstalled)('does not match across an equation', () => {
     const { result, after } = proofs.text;
     expect(result.matches.filter((match) => match.rule === 1)).toEqual([]);
     expect(after.parts['ppt/slides/slide3.xml']).toContain('Globex\uFFFC Corporation');
@@ -103,7 +104,7 @@ describe('text on slides', () => {
     expect(shapes).toContain('<a:br><a:rPr lang="en-US"/></a:br>');
   });
 
-  it('leaves presentations that read right and differ only in text and swallowed line breaks', () => {
+  it.skipIf(!readersInstalled)('leaves presentations that read right and differ only in text and swallowed line breaks', () => {
     for (const proof of [proofs.text, proofs.lineBreaks]) {
       expectReplacedText(proof);
       expectLibraryText(proof);
@@ -124,7 +125,7 @@ describe('text on slides', () => {
 });
 
 describe('the parts of a presentation', () => {
-  it('are processed in the order of the show, not of the file names', () => {
+  it.skipIf(!readersInstalled)('are processed in the order of the show, not of the file names', () => {
     expect(places(proofs.structure)).toEqual([
       'ppt/slides/slide3.xml | slide | Slide 1',
       'ppt/notesSlides/notesSlide2.xml | notes | Slide 1 notes',
@@ -147,7 +148,7 @@ describe('the parts of a presentation', () => {
     );
   });
 
-  it('leaves speaker notes and comments alone when they are left out', () => {
+  it.skipIf(!readersInstalled)('leaves speaker notes and comments alone when they are left out', () => {
     const proof = proofs.withoutNotes;
     const skipped = [
       'ppt/notesSlides/notesSlide1.xml',
@@ -162,7 +163,7 @@ describe('the parts of a presentation', () => {
     expectOnlyTextChanged(proof);
   });
 
-  it('leaves a presentation that reads right, shows its slides in order and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a presentation that reads right, shows its slides in order and differs only in its text', () => {
     const proof = proofs.structure;
     expectReplacedText(proof);
     expectLibraryText(proof);
@@ -288,7 +289,7 @@ describe('charts and SmartArt on slides', () => {
     expect(report.issues).toEqual([]);
   });
 
-  it('leaves a presentation that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a presentation that reads right and differs only in its text', () => {
     const proof = proofs.graphics;
     expectReplacedText(proof);
     expectLibraryText(proof);
@@ -314,7 +315,7 @@ describe('presentations from other producers', () => {
     'ppt/slides/slide2.xml | slide | Slide 2',
   ];
 
-  it('reads a presentation in ISO Strict namespaces', () => {
+  it.skipIf(!readersInstalled)('reads a presentation in ISO Strict namespaces', () => {
     const proof = proofs.strict;
     expect(places(proof)).toEqual(expected);
     expectReplacedText(proof);
@@ -324,7 +325,7 @@ describe('presentations from other producers', () => {
     expect(proof.pdf).not.toContain('Acme');
   });
 
-  it('finds elements by namespace, whatever prefixes the producer chose', () => {
+  it.skipIf(!readersInstalled)('finds elements by namespace, whatever prefixes the producer chose', () => {
     const proof = proofs.unusualProducer;
     expect(places(proof)).toEqual(expected);
     expectReplacedText(proof);

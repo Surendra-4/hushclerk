@@ -9,6 +9,7 @@ import {
   outputPart,
   PROOF_TIMEOUT,
   prove,
+  readersInstalled,
   replacedIn,
   type Proof,
   type Scenario,
@@ -56,7 +57,7 @@ describe('the parts of a Word document', () => {
     expect(proofs.stories.result.matches.map((match) => match.id)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
-  it('changes a text watermark, which Word keeps in the header as an attribute of a shape', () => {
+  it.skipIf(!readersInstalled)('changes a text watermark, which Word keeps in the header as an attribute of a shape', () => {
     const watermark = proofs.stories.result.matches[5];
     expect(inContext(watermark)).toBe('[Acme Pvt Ltd] & partners: "draft"');
     const header = 'word/header2.xml';
@@ -94,7 +95,7 @@ describe('the parts of a Word document', () => {
     expect(await partOf(output ?? file, 'word/numbering.xml')).toBe(numbering);
   });
 
-  it('leaves footnotes, endnotes and comments alone when they are left out', () => {
+  it.skipIf(!readersInstalled)('leaves footnotes, endnotes and comments alone when they are left out', () => {
     const proof = proofs.withoutNotes;
     const skipped = ['word/footnotes.xml', 'word/endnotes.xml', 'word/comments.xml'];
     expect(places(proof)).toEqual(places(proofs.stories).filter((place) => !skipped.some((part) => place.startsWith(part))));
@@ -104,7 +105,7 @@ describe('the parts of a Word document', () => {
     expectOnlyTextChanged(proof);
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     const proof = proofs.stories;
     expectReplacedText(proof);
     expectLibraryText(proof);
@@ -143,7 +144,7 @@ describe('charts and SmartArt in a Word document', () => {
     expect(new Set(matches.map((match) => match.where.kind))).toEqual(new Set(['body', 'chart', 'diagram']));
   });
 
-  it('reads the charts Office 2016 added, which keep their names in another vocabulary', () => {
+  it.skipIf(!readersInstalled)('reads the charts Office 2016 added, which keep their names in another vocabulary', () => {
     const funnel = 'word/charts/chartEx1.xml';
     expect(proofs.graphics.before.parts[funnel]).toEqual([
       'Acme Pvt Ltd East',
@@ -160,7 +161,7 @@ describe('charts and SmartArt in a Word document', () => {
     expect(xml).toContain('<cx:pt idx="0">42</cx:pt><cx:pt idx="1">17</cx:pt><cx:pt idx="2">9</cx:pt>');
   });
 
-  it('changes the drawing cached for the SmartArt in step with its data', () => {
+  it.skipIf(!readersInstalled)('changes the drawing cached for the SmartArt in step with its data', () => {
     const { before, after } = proofs.graphics;
     expect(before.parts['word/diagrams/drawing1.xml']).toEqual(['Acme Pvt Ltd', 'Sales', 'Acme Pvt Ltd Support']);
     expect(after.parts['word/diagrams/drawing1.xml']).toEqual(['Nova Technologies', 'Sales', 'Nova Technologies Support']);
@@ -206,7 +207,7 @@ describe('charts and SmartArt in a Word document', () => {
     expect(typed.issues).toEqual([]);
   });
 
-  it('leaves a document that reads right and differs only in its text', () => {
+  it.skipIf(!readersInstalled)('leaves a document that reads right and differs only in its text', () => {
     const proof = proofs.graphics;
     expectReplacedText(proof);
     expectOnlyTextChanged(proof, ['word/diagrams/drawing1.xml']);
@@ -218,7 +219,7 @@ describe('charts and SmartArt in a Word document', () => {
 });
 
 describe('files from other producers', () => {
-  it('reads a document in ISO Strict namespaces', () => {
+  it.skipIf(!readersInstalled)('reads a document in ISO Strict namespaces', () => {
     const proof = proofs.strict;
     expect(places(proof)).toEqual([
       'word/document.xml | body | Body',
@@ -233,7 +234,7 @@ describe('files from other producers', () => {
     expect(proof.pdf).not.toContain('Acme');
   });
 
-  it('finds the main document by its relationship and its elements by namespace, whatever they are called', () => {
+  it.skipIf(!readersInstalled)('finds the main document by its relationship and its elements by namespace, whatever they are called', () => {
     const proof = proofs.unusualProducer;
     expect(places(proof)).toEqual([
       'word/document2.xml | body | Body',
