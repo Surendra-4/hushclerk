@@ -20,7 +20,7 @@ Ordinary office people with a one-off, tedious file job and no specialist softwa
 - Someone handed an Access database (.accdb or .mdb) from a school, clinic, shop, NGO or government office, often on a Mac or Chromebook where Access does not run.
 - Someone who must open or hand over an Outlook for Mac mailbox (.olm): a person leaving a job or moving from Mac to Windows, a lawyer or HR team receiving a mailbox. Also people opening Google Takeout .mbox backups and batches of saved emails (Outlook .msg files, and .eml files from other mail programs).
 - Site engineers, clients, contractors, subcontractors and claims consultants who receive Primavera P6 schedules (.xer) and have no P6 licence.
-- Payroll staff and accountancy firms who receive one PDF holding every employee's payslip and must split it, name each file, password-protect it and send it out. Their payroll typically runs on Tally or Excel.
+- Payroll staff and accountancy firms who receive one PDF holding every employee's payslip and must split it, name each file, password-protect it and send it out. Those on Tally are a case of their own: TallyPrime's Export writes one PDF per employee, with no password, and the tool takes one PDF at a time.
 
 The site speaks to Indian and international visitors evenly (owner's decision): neutral international English, examples that work anywhere, and every price in the visitor's own currency: rupees in India, US dollars elsewhere.
 
