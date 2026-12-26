@@ -23,7 +23,7 @@ interface PageDate {
 }
 
 export const updated: readonly PageDate[] = [
-  { path: '/', date: '2026-12-26', seal: 'f22248d25f95' },
+  { path: '/', date: '2026-12-27', seal: '330db58fae33' },
   { path: '/batch-replace/', date: '2026-12-26', seal: '8972a4d2dff6' },
   { path: '/access-to-excel/', date: '2026-12-26', seal: 'f4c3b97a85bf' },
   { path: '/olm-converter/', date: '2026-12-26', seal: 'dec28d938924' },

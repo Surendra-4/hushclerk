@@ -19,6 +19,6 @@ export const home: HomeCopy = {
     mail: 'Open an Outlook for Mac archive, a Google Takeout .mbox file or saved .msg emails, and export them as EML, MBOX or PDF.',
     xer: 'Open a Primavera P6 .xer file as an activity table and a Gantt chart, without a P6 licence.',
     payslip:
-      'Split one payroll PDF into a named payslip or salary slip for each employee and, with a paid plan, put a password on each.',
+      'Split one payroll PDF or many into a named payslip or salary slip for each employee and, with a paid plan, put a password on each.',
   },
 };
