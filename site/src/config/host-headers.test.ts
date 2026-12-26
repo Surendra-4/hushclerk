@@ -55,9 +55,10 @@ describe('the settings of the hosts', () => {
     ]);
   });
 
-  it('add to a single file its type, in UTF-8, and keep the second copy of the prices and the samples out of search results', () => {
+  it('let browsers keep only files named after their content, give two files their type, and keep copies out of search results', () => {
     const { '/*': _everywhere, ...elsewhere } = headersFile();
     expect(elsewhere).toEqual({
+      '/_astro/*': [['Cache-Control', 'public, max-age=31536000, immutable']],
       '/llms.txt': [['Content-Type', 'text/plain; charset=utf-8']],
       '/pricing.md': [
         ['Content-Type', 'text/markdown; charset=utf-8'],

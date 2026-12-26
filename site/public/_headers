@@ -4,11 +4,16 @@
 # also reaches the script files themselves and can forbid framing, which a page-level policy cannot.
 # vercel.json has one thing more: the headers of /country.txt, which name the country of whoever asks.
 # A line here can say only the same to everyone, so on these hosts the time zone decides the currency.
+# A file under /_astro/ has a hash of its content in its name, so a changed one is another file and a browser
+# may keep it for good. Everything else keeps its name when it changes, and is left to the host: each of the
+# three has browsers ask again before they use what they kept, which costs an answer of a few bytes.
 /*
   Content-Security-Policy: connect-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
 /llms.txt
   Content-Type: text/plain; charset=utf-8
 /pricing.md
