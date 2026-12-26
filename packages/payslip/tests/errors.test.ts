@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { drawObject, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { analysePayslips, buildPayslips, PayslipError } from '../src/index';
-import type { BuildRequest, EmployeeList } from '../src/index';
-import { FIXTURES, listOf, loadPayroll, pdfBlob, pdfOfPages } from './support';
+import { PayslipError } from '../src/index';
+import type { EmployeeList } from '../src/index';
+import { analysePdf, buildFromPdf, FIXTURES, listOf, loadPayroll, pdfBlob, pdfOfPages } from './support';
+import type { PdfOrder } from './support';
 
 const list = listOf([
   ['EMP001', 'Ramesh Kumar'],
@@ -16,7 +17,7 @@ async function twoSlips(): Promise<Blob> {
   return pdfOfPages([['ID: EMP001'], ['ID: EMP002']]);
 }
 
-function request(pdf: Blob, changes: Partial<BuildRequest> = {}): BuildRequest {
+function request(pdf: Blob, changes: Partial<PdfOrder> = {}): PdfOrder {
   return { pdf, list, assignment: [0, 1], fileName: '{name}_{period}.pdf', period: 'Nov2026', ...changes };
 }
 
@@ -39,14 +40,14 @@ describe('files that cannot be used', () => {
   ];
 
   it.each(unusable)('analysing %s fails as %s', async (_what, code, file) => {
-    const failure = await analysePayslips({ pdf: file(), list }).catch((error: unknown) => error);
+    const failure = await analysePdf({ pdf: file(), list }).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(PayslipError);
     expect(failure).toMatchObject({ name: 'PayslipError', code });
   });
 
   it.each(unusable)('building from %s fails as %s', async (_what, code, file) => {
-    const failure = await buildPayslips(request(file())).catch((error: unknown) => error);
+    const failure = await buildFromPdf(request(file())).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(PayslipError);
     expect(failure).toMatchObject({ code });
@@ -63,12 +64,12 @@ describe('files that cannot be used', () => {
       new Blob([new Uint8Array(sound), `\n${number} 0 obj\n<< /Type /Font /BaseFont (never closed >>\nendobj\n`]);
 
     const spare = broken(999);
-    await expect(analysePayslips({ pdf: spare, list })).resolves.toMatchObject({ problems: [] });
-    await expect(buildPayslips(request(spare))).resolves.toMatchObject({ files: [{ employee: 0 }, { employee: 1 }] });
+    await expect(analysePdf({ pdf: spare, list })).resolves.toMatchObject({ problems: [] });
+    await expect(buildFromPdf(request(spare))).resolves.toMatchObject({ files: [{ employee: 0 }, { employee: 1 }] });
 
     const used = broken(font.ref.objectNumber);
-    await expect(analysePayslips({ pdf: used, list })).rejects.toMatchObject({ name: 'PayslipError', code: 'damaged' });
-    await expect(buildPayslips(request(used))).rejects.toMatchObject({ name: 'PayslipError', code: 'damaged' });
+    await expect(analysePdf({ pdf: used, list })).rejects.toMatchObject({ name: 'PayslipError', code: 'damaged' });
+    await expect(buildFromPdf(request(used))).rejects.toMatchObject({ name: 'PayslipError', code: 'damaged' });
   });
 
   it('refuses a PDF in which a page’s resources lead to another page', async () => {
@@ -82,8 +83,8 @@ describe('files that cannot be used', () => {
     first.pushOperators(drawObject('Stamp'));
     const pdf = pdfBlob(await document.save());
 
-    await expect(analysePayslips({ pdf, list })).rejects.toMatchObject({ name: 'PayslipError', code: 'unsupported' });
-    await expect(buildPayslips(request(pdf))).rejects.toMatchObject({ name: 'PayslipError', code: 'unsupported' });
+    await expect(analysePdf({ pdf, list })).rejects.toMatchObject({ name: 'PayslipError', code: 'unsupported' });
+    await expect(buildFromPdf(request(pdf))).rejects.toMatchObject({ name: 'PayslipError', code: 'unsupported' });
   });
 });
 
@@ -95,8 +96,8 @@ describe('requests that cannot be carried out', () => {
   ])('rejects a list that %s', async (_what, broken) => {
     const pdf = await twoSlips();
 
-    await expect(analysePayslips({ pdf, list: broken })).rejects.toMatchObject({ code: 'invalid-list' });
-    await expect(buildPayslips(request(pdf, { list: broken }))).rejects.toMatchObject({ code: 'invalid-list' });
+    await expect(analysePdf({ pdf, list: broken })).rejects.toMatchObject({ code: 'invalid-list' });
+    await expect(buildFromPdf(request(pdf, { list: broken }))).rejects.toMatchObject({ code: 'invalid-list' });
   });
 
   it.each([
@@ -104,7 +105,7 @@ describe('requests that cannot be carried out', () => {
     ['a brace that never closes', '{name_{period.pdf'],
     ['an empty field', '{}_{period}.pdf'],
   ])('rejects a file name with %s', async (_what, fileName) => {
-    await expect(buildPayslips(request(await twoSlips(), { fileName }))).rejects.toMatchObject({
+    await expect(buildFromPdf(request(await twoSlips(), { fileName }))).rejects.toMatchObject({
       code: 'invalid-template',
     });
   });
@@ -112,7 +113,7 @@ describe('requests that cannot be carried out', () => {
   it('rejects a file name that would show the password', async () => {
     const { pdf, list: employees, passwordColumn, pages } = loadPayroll('plain');
     const build = (fileName: string, protect: boolean): Promise<unknown> =>
-      buildPayslips({
+      buildFromPdf({
         pdf,
         list: employees,
         assignment: pages,
@@ -129,7 +130,7 @@ describe('requests that cannot be carried out', () => {
     const pdf = await twoSlips();
 
     for (const assignment of [[0], [0, 1, 1], [0, 2], [0, -1], [0, 0.5]]) {
-      await expect(buildPayslips(request(pdf, { assignment }))).rejects.toMatchObject({
+      await expect(buildFromPdf(request(pdf, { assignment }))).rejects.toMatchObject({
         code: 'assignment-mismatch',
       });
     }
@@ -138,7 +139,7 @@ describe('requests that cannot be carried out', () => {
   it('rejects a password column that is not a column', async () => {
     const protection = { passwordColumn: 1.5, encryption: 'aes-256' as const };
 
-    await expect(buildPayslips(request(await twoSlips(), { protection }))).rejects.toMatchObject({
+    await expect(buildFromPdf(request(await twoSlips(), { protection }))).rejects.toMatchObject({
       code: 'invalid-list',
     });
   });

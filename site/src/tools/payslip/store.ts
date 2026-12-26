@@ -6,12 +6,13 @@
 import { errorCode, saveBlob, wrap } from '@odt/app-kit';
 import type { IntakeFile, Remote } from '@odt/app-kit';
 import type { BuildResult, PayslipAnalysis } from '@odt/payslip';
-import { checkPasswords, previewFileNames } from '@odt/payslip/plan';
-import type { EmployeeList, FileNamePreview } from '@odt/payslip/plan';
+import { checkPasswords, placeOf, previewFileNames } from '@odt/payslip/plan';
+import type { EmployeeList, FileNamePreview, PdfReading } from '@odt/payslip/plan';
 import type { SheetData } from '@odt/sheets';
 import { batch, computed, signal } from '@preact/signals';
 import { hasAcceptedType } from '../../ui/intake';
-import { unreadable } from '../../ui/problem';
+import { listed } from '../../ui/format-count';
+import { NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import { startWorker } from '../../ui/start-worker';
 import { cellText, employeeLabel, employeeRows, guessColumns, listTable, looksLikeHeader } from './columns';
@@ -19,13 +20,16 @@ import type { ListColumns, ListTable } from './columns';
 import { defaultPattern } from './file-names';
 import { firstDated, maskPassword, passwordOf } from './passwords';
 import type { DateForm, Encryption, PasswordProblem } from './passwords';
-import type { PayslipApi, PdfFacts } from './payslip.worker';
+import type { PayslipApi } from './payslip.worker';
 import workerUrl from './payslip.worker?worker&url';
+import { pdfJob } from './pdfs';
+import type { AddedPdf } from './pdfs';
 import { listAndLock, planSplit } from './plan';
 import type { Locking, SplitPlan } from './plan';
 import { reviewSplit } from './review';
 import type { Review, ReviewRow } from './review';
-import { listFailure, notAList, pdfFailure, STOPPED, zipName } from './words';
+import { listFailure, notAList, pdfFault, pdfProblem, STOPPED, zipName } from './words';
+import type { PdfFault } from './words';
 
 /** The file types of the two things the tool takes. */
 export const PDF_TYPES: readonly string[] = ['.pdf'];
@@ -34,20 +38,26 @@ export const LIST_TYPES: readonly string[] = ['.xlsx', '.xlsm', '.csv', '.tsv', 
 /** For the list added before the PDF it goes with. */
 const listBeforePdf = (name: string): Problem => ({
   message: `${name} is the employee list, which comes second.`,
-  advice: 'Add the payroll PDF first: the one PDF that holds every payslip.',
+  advice: 'Add the payslips first: one PDF that holds them all, or a PDF for each employee.',
 });
 const notAPdf = (name: string): Problem => ({
   message: `${name} is not a PDF.`,
   advice: 'Add the payroll PDF: a file whose name ends in .pdf.',
 });
-const neither = (name: string): Problem => ({
-  message: `${name} was left out.`,
-  advice: 'It is neither a PDF nor an employee list, which is an Excel workbook or a CSV file.',
+const neither = (names: readonly string[]): Problem =>
+  names.length === 1
+    ? {
+        message: `${names[0]} was left out.`,
+        advice: 'It is neither a PDF nor an employee list, which is an Excel workbook or a CSV file.',
+      }
+    : {
+        message: `${listed(names)} were left out.`,
+        advice: 'They are neither PDFs nor employee lists, which are Excel workbooks or CSV files.',
+      };
+const oneList = (name: string): Problem => ({
+  message: 'One employee list is used at a time.',
+  advice: `${name} was taken, and the other lists were left out.`,
 });
-const ONE_AT_A_TIME: Problem = {
-  message: 'One payroll PDF and one employee list are used at a time.',
-  advice: 'The first of each was taken, and the others were left out.',
-};
 const pdfAsList = (name: string): Problem => ({
   message: `${name} is a PDF.`,
   advice: 'The employee list is an Excel workbook or a CSV file.',
@@ -58,17 +68,6 @@ const emptyList = (name: string): Problem => ({
 });
 
 const NO_COLUMNS: ListColumns = { name: undefined, id: undefined, password: undefined };
-
-/** The payroll PDF, and what a first reading of it found. */
-export interface PdfState {
-  /** Tells this file from the one before it, for the worker and for answers that arrive late. */
-  id: number;
-  file: File;
-  /** Null until every page has been read, and for a file that cannot be. */
-  facts: PdfFacts | null;
-  /** Why the file cannot be used. */
-  failure: Problem | null;
-}
 
 /** The file the employee list comes from. */
 export interface ListState {
@@ -83,6 +82,8 @@ export interface Activity {
   name: 'reading' | 'finding' | 'writing';
   done: number;
   total: number;
+  /** What `done` and `total` count. PDFs are counted by the file, and one by itself by its pages. */
+  unit: 'file' | 'page' | 'payslip';
 }
 
 /** A finished split. */
@@ -109,7 +110,8 @@ export interface PasswordExample {
   dated: boolean;
 }
 
-export const pdf = signal<PdfState | null>(null);
+/** Every PDF the visitor added, in the order they came. */
+export const pdfs = signal<readonly AddedPdf[]>([]);
 export const list = signal<ListState | null>(null);
 export const sheetIndex = signal(0);
 export const headerRow = signal(true);
@@ -129,7 +131,7 @@ export const activity = signal<Activity | null>(null);
 /** What went wrong with the last thing the visitor asked for. */
 export const problem = signal<Problem | null>(null);
 /** What was wrong with the files last added. */
-export const intakeNote = signal<Problem | null>(null);
+export const intakeNotes = signal<readonly Problem[]>([]);
 
 /** What the visitor decided for a page: an employee's row, or null to leave the page out. */
 export const choices = signal<ReadonlyMap<number, number | null>>(new Map());
@@ -142,18 +144,27 @@ export const onlyFlagged = signal(false);
 
 const typedPattern = signal<string | null>(null);
 const typedPeriod = signal<string | null>(null);
+/** The months that the visitor said are one pay period all the same, as the text the question about them is known by. */
+const onePeriod = signal<string | null>(null);
 /** What the engine found, with what it was found in. */
 const found = signal<{ key: string; analysis: PayslipAnalysis } | null>(null);
 const finished = signal<Finished | null>(null);
 
-/** Whether every page of the PDF is a picture, so that no payslip can be found in it. */
-const scanned = computed(() => {
-  const facts = pdf.value?.facts ?? null;
-  return facts !== null && facts.pageCount > 0 && facts.textless.length === facts.pageCount;
-});
+/** The PDFs sorted out: which are used, in which order, and what is to be said of the others. */
+export const job = computed(() => pdfJob(pdfs.value));
 
-/** Whether the PDF has been read and has text to find payslips by. */
-export const pdfReady = computed(() => (pdf.value?.facts ?? null) !== null && !scanned.value);
+const isWaiting = ({ reading, fault }: AddedPdf): boolean => reading === null && fault === null;
+
+/** Whether PDFs that were added are still to be read. */
+export const readingPdfs = computed(() => pdfs.value.some(isWaiting));
+
+/** Whether there is a PDF that has been read and has text to find payslips by. */
+export const pdfReady = computed(() => job.value.files.length > 0);
+
+const periodsKey = computed(() => job.value.periods.map(({ period }) => period.label).sort().join(' '));
+
+/** Whether the PDFs are for several months, and the visitor has not said what to make of that. */
+export const periodsOpen = computed(() => job.value.periods.length > 1 && periodsKey.value !== onePeriod.value);
 
 /** The sheet in use, cut into headings and rows. Null until a list has been read. */
 export const table = computed<ListTable | null>(() => {
@@ -178,25 +189,26 @@ export const employeeList = computed<EmployeeList | null>(() => {
 });
 
 /**
- * Everything an analysis depends on, as text: the PDF, and each row's ID and name. An analysis
+ * Everything an analysis depends on, as text: the PDFs, and each row's ID and name. An analysis
  * stands for as long as this is unchanged, so a list added again with the same people in it, their
  * passwords filled in, keeps the analysis and the visitor's decisions.
  */
 const rosterKey = computed(() => {
   const current = table.value;
-  if (pdf.value === null || current === null) return null;
+  if (pdfs.value.length === 0 || current === null) return null;
   const { name, id } = columns.value;
   const people = current.rows.map((_, row) => [cellText(current, row, id), cellText(current, row, name)]);
-  return JSON.stringify([pdf.value.id, people]);
+  const waiting = pdfs.value.filter(isWaiting);
+  return JSON.stringify([job.value.files.map((file) => file.id), waiting.map((file) => file.id), people]);
 });
 
-/** What the engine found, for as long as it was found in the PDF and the people now on screen. */
+/** What the engine found, for as long as it was found in the PDFs and the people now on screen. */
 export const analysis = computed(() => {
   const last = found.value;
   return last !== null && last.key === rosterKey.value ? last.analysis : null;
 });
 
-/** Whether the payslips were found once and that no longer holds, because the PDF or the people changed. */
+/** Whether the payslips were found once and that no longer holds, because the PDFs or the people changed. */
 export const analysisStale = computed(() => found.value !== null && analysis.value === null);
 
 /** What to call an employee in a sentence: "Ramesh Kumar (EMP001)". */
@@ -222,8 +234,11 @@ export const shownPage = computed(() => {
   return pages.length === 0 ? null : pages[Math.min(shownIndex.value, pages.length - 1)];
 });
 
-/** The pay period that goes into the names: what the visitor typed, or else what the PDF says. */
-export const period = computed(() => typedPeriod.value ?? pdf.value?.facts?.period?.label ?? '');
+/** The pay period that most of the PDFs name. Null when none does. */
+export const suggestedPeriod = computed(() => job.value.periods.at(0)?.period ?? null);
+
+/** The pay period that goes into the names: what the visitor typed, or else what the PDFs say. */
+export const period = computed(() => typedPeriod.value ?? suggestedPeriod.value?.label ?? '');
 
 /** The file-name pattern: what the visitor typed, or else the usual one for this list. */
 export const pattern = computed(
@@ -334,6 +349,10 @@ let engine: Remote<PayslipApi> | undefined;
 let lastPdf = 0;
 let lastList = 0;
 let lastRun = 0;
+/** The files of the sample. A PDF of the visitor's own takes the place of the sample's instead of joining it. */
+let sample: readonly File[] = [];
+/** What came of PDFs that were read, until the screen is told of all of them at once. */
+const outcomes = new Map<number, Pick<AddedPdf, 'reading' | 'fault'>>();
 
 const isAbort = (error: unknown): boolean => error instanceof Error && error.name === 'AbortError';
 
@@ -365,30 +384,88 @@ export function mountStore(): () => void {
   };
 }
 
-function readPdf(file: File): void {
-  const id = ++lastPdf;
-  const run = begin({ name: 'reading', done: 0, total: 0 });
+/** Changes the PDFs of the job. A pay period that was typed over another goes with the files it was typed for. */
+function setPdfs(next: readonly AddedPdf[]): void {
   batch(() => {
-    pdf.value = { id, file, facts: null, failure: null };
-    typedPeriod.value = null;
+    const before = suggestedPeriod.value?.label;
+    pdfs.value = next;
+    if (before !== undefined && suggestedPeriod.value?.label !== before) typedPeriod.value = null;
   });
-  const settle = (state: Pick<PdfState, 'facts' | 'failure'>): void => {
-    if (pdf.value?.id !== id) return;
-    batch(() => {
-      pdf.value = { id, file, ...state };
-      if (run === lastRun) activity.value = null;
-    });
+}
+
+/** Puts what came of the PDFs that were read on the screen. */
+function tellOutcomes(): void {
+  if (outcomes.size === 0) return;
+  setPdfs(pdfs.value.map((entry) => ({ ...entry, ...outcomes.get(entry.id) })));
+  outcomes.clear();
+}
+
+/** Reads one PDF and keeps what came of it. Does nothing more when the reading was stopped for something else. */
+async function readPdf({ id, file }: AddedPdf, onProgress: (done: number, total: number) => void): Promise<void> {
+  if (engine === undefined) return;
+  let outcome: { reading: PdfReading | null; fault: PdfFault | null };
+  try {
+    outcome = { reading: await engine.readPdf(file, onProgress), fault: null };
+  } catch (error) {
+    if (isAbort(error)) return;
+    outcome = { reading: null, fault: pdfFault(error) };
+  }
+  if (pdfs.value.some((entry) => entry.id === id)) outcomes.set(id, outcome);
+}
+
+/** Reads every PDF that is still to be read, one after the other. A file that cannot be used does not stop the rest. */
+async function readPdfs(): Promise<void> {
+  tellOutcomes();
+  const waiting = pdfs.value.filter(isWaiting);
+  const [only, ...others] = waiting;
+  if (engine === undefined || only === undefined) return;
+  const several = others.length > 0;
+  const run = begin({ name: 'reading', done: 0, total: several ? waiting.length : 0, unit: several ? 'file' : 'page' });
+  const tell = (done: number, total: number): void => {
+    if (run === lastRun) activity.value = { name: 'reading', done, total, unit: several ? 'file' : 'page' };
   };
-  engine
-    ?.inspect(file, (done, total) => {
-      if (run === lastRun) activity.value = { name: 'reading', done, total };
-    })
-    .then(
-      (facts) => settle({ facts, failure: null }),
-      (error: unknown) => {
-        if (!isAbort(error)) settle({ facts: null, failure: pdfFailure(error, file.name) });
-      },
-    );
+  for (const [index, entry] of waiting.entries()) {
+    await readPdf(entry, several ? () => {} : tell);
+    // Files that were added in the meantime are read by a run of their own, and so is what this one left.
+    if (run !== lastRun) return;
+    if (several) tell(index + 1, waiting.length);
+  }
+  batch(() => {
+    tellOutcomes();
+    activity.value = null;
+  });
+}
+
+/** Says which files are the sample's, before they are added. */
+export function expectSample(files: readonly File[]): void {
+  sample = files;
+}
+
+function addPdfs(added: readonly IntakeFile[]): void {
+  const paths = new Set(added.map(({ path }) => path));
+  const own = added.some(({ file }) => !sample.includes(file));
+  setPdfs([
+    // A file that could not be used gives way to another of the same name: most likely it was put right.
+    ...pdfs.value.filter(({ file, path, fault }) => (fault === null || !paths.has(path)) && !(own && sample.includes(file))),
+    ...added.map(({ file, path }) => ({ id: ++lastPdf, file, path, reading: null, fault: null })),
+  ]);
+  void readPdfs();
+}
+
+/** Takes PDFs out of the job. */
+export function takeOut(ids: readonly number[]): void {
+  const gone = new Set(ids);
+  setPdfs(pdfs.value.filter(({ id }) => !gone.has(id)));
+}
+
+/** Keeps the PDFs of one pay period, which is at `index` among those of the job, and takes those of the others out. */
+export function keepPeriod(index: number): void {
+  takeOut(job.value.periods.flatMap(({ ids }, other) => (other === index ? [] : ids)));
+}
+
+/** Goes on with PDFs that name different months: the visitor says they are for one pay period. */
+export function acceptPeriods(): void {
+  onePeriod.value = periodsKey.value;
 }
 
 /** Takes a sheet as the list: guesses whether its first row is headings, and which columns hold what. */
@@ -432,23 +509,35 @@ function readList(file: File): void {
   );
 }
 
+/** The list among files that may each be one: a workbook or a CSV file before a text file, which may be anything. */
+const likeliestList = (lists: readonly IntakeFile[]): IntakeFile | undefined =>
+  lists.find(({ file }) => !hasAcceptedType(file.name, ['.txt'])) ?? lists.at(0);
+
 /**
- * Takes what the visitor added anywhere but the list's own drop zone: a PDF becomes the payroll
- * PDF, a spreadsheet the employee list. `unread` are paths of dropped items the browser could not read.
+ * Takes what the visitor added anywhere but the list's own drop zone: PDFs join the job, and a
+ * spreadsheet becomes the employee list. `unread` are paths of dropped items the browser could not read.
  */
 export function addFiles(added: readonly IntakeFile[], unread: readonly string[] = []): void {
-  const pdfs = added.filter(({ file }) => hasAcceptedType(file.name, PDF_TYPES));
-  const lists = added.filter(({ file }) => hasAcceptedType(file.name, LIST_TYPES));
-  if (pdfs.length === 0 && (lists.length === 0 || pdf.value === null)) {
-    // Nothing of what was added can be used now. A drop brings at least one of the two: files, or what was unreadable.
-    if (lists.length > 0) intakeNote.value = listBeforePdf(lists[0].file.name);
-    else if (unread.length > 0) intakeNote.value = unreadable(unread);
-    else if (added.length > 0) intakeNote.value = (pdf.value === null ? notAPdf : neither)(added[0].file.name);
+  const isPdf = ({ file }: IntakeFile): boolean => hasAcceptedType(file.name, PDF_TYPES);
+  const isList = ({ file }: IntakeFile): boolean => hasAcceptedType(file.name, LIST_TYPES);
+  const newPdfs = added.filter(isPdf);
+  const lists = added.filter(isList);
+  const others = added.filter((file) => !isPdf(file) && !isList(file));
+  const employees = likeliestList(lists);
+  const notes: Problem[] = [];
+  if (unread.length > 0) notes.push(unreadable(unread));
+  if (newPdfs.length === 0 && pdfs.value.length === 0) {
+    // Nothing of what was added can be used before there is a PDF.
+    if (employees !== undefined) notes.push(listBeforePdf(employees.file.name));
+    else if (others.length > 0) notes.push(notAPdf(others[0].file.name));
+    intakeNotes.value = notes.slice(-1);
     return;
   }
-  intakeNote.value = pdfs.length > 1 || lists.length > 1 ? ONE_AT_A_TIME : null;
-  if (pdfs.length > 0) readPdf(pdfs[0].file);
-  if (lists.length > 0) readList(lists[0].file);
+  if (lists.length > 1 && employees !== undefined) notes.push(oneList(employees.file.name));
+  if (others.length > 0) notes.push(neither(others.map(({ file }) => file.name)));
+  intakeNotes.value = notes;
+  if (newPdfs.length > 0) addPdfs(newPdfs);
+  if (employees !== undefined) readList(employees.file);
 }
 
 /** Takes what the visitor added to the list's drop zone. A file that is no list is shown there with the reason. */
@@ -515,15 +604,19 @@ export function cancel(): void {
   quietly(engine?.cancel());
 }
 
+/** Why the work stopped, when it was not the visitor who stopped it. */
+const stopped = (error: unknown): Problem => (errorCode(error) === 'worker-crashed' ? NOT_STARTED : STOPPED);
+
 /** Asks the engine which employee each page belongs to. */
 export async function findPayslips(): Promise<void> {
-  const file = pdf.value;
+  const { files, pageCount } = job.value;
   const key = rosterKey.value;
-  if (engine === undefined || file === null || employeeList.value === null || key === null) return;
-  const run = begin({ name: 'finding', done: 0, total: file.facts?.pageCount ?? 0 });
+  if (engine === undefined || files.length === 0 || employeeList.value === null || key === null) return;
+  const run = begin({ name: 'finding', done: 0, total: pageCount, unit: 'page' });
   try {
-    const analysed = await engine.analyse(file.file, employeeList.value, (done, total) => {
-      if (run === lastRun) activity.value = { name: 'finding', done, total };
+    const read = files.map(({ name, reading }) => ({ name, reading }));
+    const analysed = await engine.analyse(read, employeeList.value, (done, total) => {
+      if (run === lastRun) activity.value = { name: 'finding', done, total, unit: 'page' };
     });
     if (run !== lastRun) return;
     batch(() => {
@@ -539,7 +632,7 @@ export async function findPayslips(): Promise<void> {
     if (run !== lastRun) return;
     batch(() => {
       activity.value = null;
-      if (!isAbort(error)) problem.value = pdfFailure(error, file.file.name);
+      if (!isAbort(error)) problem.value = stopped(error);
     });
   }
 }
@@ -584,30 +677,30 @@ export function leaveOutUndecided(): void {
   choices.value = next;
 }
 
-/** Why a build stopped: something about the PDF itself, or else the work. */
-function buildFailure(error: unknown, name: string): Problem {
-  const code = errorCode(error);
-  const known = code === 'unsupported' || code === 'damaged' || code === 'password-protected' || code === 'worker-crashed';
-  return known ? pdfFailure(error, name) : STOPPED;
-}
-
 /** Hands the finished ZIP to the browser as a download. */
 export function download(): void {
   const done = result.value;
   if (done !== null) saveBlob(done.built.zip, done.zipName);
 }
 
+/** Why a split stopped. Where it is the PDF, and there is only one, that is what is said. */
+function splitFailure(error: unknown, names: readonly string[]): Problem {
+  const fault = pdfFault(error);
+  return names.length === 1 && fault !== 'unreadable' ? pdfProblem(fault, names) : stopped(error);
+}
+
 /** Writes the payslips and starts the download. */
 export async function split(): Promise<void> {
-  const file = pdf.value;
+  const { files } = job.value;
   const current = plan.value;
   const order = current?.order ?? null;
-  if (engine === undefined || file === null || current === null || order === null) return;
+  if (engine === undefined || current === null || order === null) return;
   finished.value = null;
-  const run = begin({ name: 'writing', done: 0, total: current.naming.names.length });
+  const run = begin({ name: 'writing', done: 0, total: current.naming.names.length, unit: 'payslip' });
   try {
-    const built = await engine.build(file.file, order, (done, total) => {
-      if (run === lastRun) activity.value = { name: 'writing', done, total };
+    const sources = files.map(({ name, reading, file }) => ({ name, pageCount: reading.texts.length, pdf: file }));
+    const built = await engine.build(sources, order, (done, total) => {
+      if (run === lastRun) activity.value = { name: 'writing', done, total, unit: 'payslip' };
     });
     if (run !== lastRun) return;
     batch(() => {
@@ -619,26 +712,29 @@ export async function split(): Promise<void> {
     if (run !== lastRun) return;
     batch(() => {
       activity.value = null;
-      if (!isAbort(error)) problem.value = buildFailure(error, file.file.name);
+      if (!isAbort(error)) problem.value = splitFailure(error, files.map(({ name }) => name));
     });
   }
 }
 
-/** One page of the payroll PDF as a PNG `width` pixels wide. */
+/** One page of the job as a PNG `width` pixels wide. */
 export function pageImage(page: number, width: number): Promise<Blob> {
-  const file = pdf.value;
-  if (engine === undefined || file === null) return Promise.reject(new Error('There is no PDF to draw a page of'));
-  return engine.pageImage(file.id, file.file, page, width);
+  const { files } = job.value;
+  if (engine === undefined || analysis.value === null) return Promise.reject(new Error('There is no PDF to draw a page of'));
+  const place = placeOf(page, analysis.value.files);
+  const { id, file } = files[place.file];
+  return engine.pageImage(id, file, place.page, width);
 }
 
-/** Empties the job: both files, what was found and what was decided. The settings stay. */
+/** Empties the job: the PDFs, the list, what was found and what was decided. The settings stay. */
 export function startOver(): void {
   cancel();
   quietly(engine?.closePdf());
-  lastPdf++;
   lastList++;
+  outcomes.clear();
   batch(() => {
-    pdf.value = null;
+    pdfs.value = [];
+    onePeriod.value = null;
     list.value = null;
     sheetIndex.value = 0;
     headerRow.value = true;
@@ -652,6 +748,6 @@ export function startOver(): void {
     typedPeriod.value = null;
     leaveUnlocked.value = [];
     problem.value = null;
-    intakeNote.value = null;
+    intakeNotes.value = [];
   });
 }

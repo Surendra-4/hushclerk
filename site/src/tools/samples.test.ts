@@ -3,7 +3,7 @@
  * tool will show of it is checked, so that a sample cannot go bad unnoticed. scripts/samples.ts makes them.
  */
 import { closeDatabase, openDatabase, readRows } from '@odt/access';
-import { analysePayslips } from '@odt/payslip';
+import { analysePayslips, readPayrollPdf } from '@odt/payslip';
 import { checkPasswords } from '@odt/payslip/plan';
 import { scan } from '@odt/replace';
 import { readSpreadsheet } from '@odt/sheets';
@@ -182,7 +182,8 @@ describe('the sample payroll', () => {
     expect(columns).toEqual({ name: 0, id: 1, password: 3 });
 
     const people = { headers, rows, nameColumn: columns.name, idColumn: columns.id };
-    const { pages, problems } = await analysePayslips({ pdf: blobOf(pdf), list: people });
+    const reading = await readPayrollPdf(blobOf(pdf));
+    const { pages, problems } = await analysePayslips({ files: [{ name: pdf, reading }], list: people });
     expect(problems).toEqual([]);
     expect(pages.map(({ employee, reason }) => [employee === null ? null : rows[employee][0], reason])).toEqual([
       ['Asha Kurian', 'id-and-name'],

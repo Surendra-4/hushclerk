@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openZip } from '@odt/zip';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import type { AnalysisProblem, EmployeeList, PayslipAnalysis } from '../src/index';
+import { analysePayslips, buildPayslips, readPayrollPdf } from '../src/index';
+import type { AnalysisProblem, BuildRequest, BuildResult, EmployeeList, PageMatch, PayPeriod, PayslipAnalysis, RunOptions } from '../src/index';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -58,8 +59,39 @@ export function loadPayroll(name: string, dir = FIXTURES): Payroll {
   };
 }
 
+/** What the analysis of one PDF says, with the pay period it names. */
+export interface PdfAnalysis {
+  pages: PageMatch[];
+  problems: AnalysisProblem[];
+  period: PayPeriod | null;
+}
+
+/** Reads one PDF and analyses the job that it is by itself. `onProgress` hears of the pages as they are read. */
+export async function analysePdf({ pdf, list }: { pdf: Blob; list: EmployeeList }, options: RunOptions = {}): Promise<PdfAnalysis> {
+  const reading = await readPayrollPdf(pdf, options);
+  const { pages, problems } = await analysePayslips({ files: [{ name: 'payroll.pdf', reading }], list }, { signal: options.signal });
+  return { pages, problems, period: reading.periods.at(0) ?? null };
+}
+
+/** A build of a job of one PDF, which has as many pages as it was analysed to have. */
+export type PdfOrder = Omit<BuildRequest, 'files'> & { pdf: Blob };
+
+export function buildFromPdf({ pdf, ...order }: PdfOrder, options?: RunOptions): Promise<BuildResult> {
+  return buildPayslips({ files: [{ name: 'payroll.pdf', pageCount: order.assignment.length, pdf }], ...order }, options);
+}
+
+/** A PDF of a job of several, by its name. */
+export type NamedPdf = readonly [name: string, pdf: Blob];
+
+/** Reads the PDFs of a job and analyses them together, in the order given. */
+export async function analyseJob(pdfs: readonly NamedPdf[], list: EmployeeList): Promise<PayslipAnalysis> {
+  const files = [];
+  for (const [name, pdf] of pdfs) files.push({ name, reading: await readPayrollPdf(pdf) });
+  return analysePayslips({ files, list });
+}
+
 /** The problems of an analysis without their wording, in the order the generator records them. */
-export function flagged(analysis: PayslipAnalysis): Flagged[] {
+export function flagged(analysis: Pick<PayslipAnalysis, 'problems'>): Flagged[] {
   return analysis.problems
     .map(({ kind, pages, employees }) => ({ kind, pages, employees }))
     .sort(
@@ -74,6 +106,29 @@ function compare(a: readonly number[], b: readonly number[]): number {
   }
   return a.length - b.length;
 }
+
+export type Person = readonly [id: string, name: string];
+
+interface Slip {
+  days?: number;
+  month?: string;
+  extra?: string[];
+}
+
+/** The lines of a made-up payslip. Everybody's says how many days were worked, and 26 may be somebody's ID. */
+export const slip = ([id, name]: Person, { days = 25, month = 'November 2026', extra = [] }: Slip = {}): string[] => [
+  'Acme Mills Private Limited',
+  `Payslip for the month of ${month}`,
+  ...(id === '' ? [] : [`Employee number: ${id}`]),
+  ...(name === '' ? [] : [`Employee name: ${name}`]),
+  `Attendance present: ${days} days`,
+  'Basic salary 30,000.00 House rent allowance 12,000.00 Conveyance 1,600.00',
+  'Provident fund 3,600.00 Professional tax 200.00 Net pay 38,400.00',
+  ...extra,
+];
+export const slips = (people: readonly Person[]): string[][] => people.map((person) => slip(person));
+/** The second page that goes with a payslip, which reads differently. */
+export const leave = (...lines: string[]): string[] => ['Acme Mills Private Limited', 'Leave balance statement', ...lines];
 
 /** A line of text, or text put at a place of its own (points from the bottom left corner). */
 export type Line = string | { text: string; x: number; y: number };

@@ -2,9 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { openZip } from '@odt/zip';
 import { describe, expect, it } from 'vitest';
-import { analysePayslips, buildPayslips } from '../src/index';
 import type { EmployeeList } from '../src/index';
-import { FIXTURES, listOf, loadPayroll } from './support';
+import { analysePdf, buildFromPdf, FIXTURES, listOf, loadPayroll } from './support';
 
 /**
  * The same five payslips as other programs write them:
@@ -46,13 +45,13 @@ describe('payrolls written by other programs', () => {
   ])('%s: is read, split and comes out page for page', async (name, list, hasLinks) => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, `${name}.pdf`))]);
 
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
 
     expect(analysis.pages).toEqual(list.rows.map((_, employee) => ({ employee, reason: 'id-and-name' })));
     expect(analysis.problems).toEqual([]);
     expect(analysis.period?.label).toBe('Nov2026');
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: analysis.pages.map((page) => page.employee),
@@ -63,7 +62,7 @@ describe('payrolls written by other programs', () => {
     expect(built.annotationsDropped).toBe(hasLinks);
     const archive = await openZip(built.zip);
     for (const file of built.files) {
-      const again = await analysePayslips({ pdf: await archive.blob(file.fileName, 'application/pdf'), list });
+      const again = await analysePdf({ pdf: await archive.blob(file.fileName, 'application/pdf'), list });
       expect(again.pages).toEqual([{ employee: file.employee, reason: 'id-and-name' }]);
     }
   });
@@ -72,14 +71,14 @@ describe('payrolls written by other programs', () => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, 'from-tally-joined.pdf'))]);
     const list = { ...TALLY, headers: [...TALLY.headers, 'PAN'], rows: TALLY.rows.map((row) => [...row, `${row[0]}-pan`]) };
 
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
 
     expect(analysis.pages.map((page) => page.employee)).toEqual([2, 0, 1, 3]);
     expect(analysis.pages.every((page) => page.reason === 'id-and-name')).toBe(true);
     expect(analysis.problems).toEqual([]);
     expect(analysis.period?.label).toBe('Oct2026');
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: analysis.pages.map((page) => page.employee),
@@ -105,7 +104,7 @@ describe('payrolls written by other programs', () => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, 'from-tally-joined.pdf'))]);
     const list = { headers: ['Name'], rows: TALLY.rows.map(([, name]) => [name]), nameColumn: 0 };
 
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
 
     expect(analysis.pages).toEqual([2, 0, 1, 3].map((employee) => ({ employee, reason: 'name' })));
     expect(analysis.problems).toEqual([]);
@@ -128,7 +127,7 @@ describe('payrolls written by other programs', () => {
   ])('from-tally-joined: 26 days worked do not give a stranger’s payslip to %s', async (_who, list, owners, numbered) => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, 'from-tally-joined.pdf'))]);
 
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
 
     expect(analysis.pages.map((page) => page.employee)).toEqual(owners);
     expect(analysis.problems.filter(({ kind }) => kind !== 'missing-employee')).toMatchObject([
@@ -140,7 +139,7 @@ describe('payrolls written by other programs', () => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, 'from-tally-joined.pdf'))]);
     const list = { ...TALLY, rows: TALLY.rows.filter(([id]) => id !== 'EMP002') };
 
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
 
     expect(analysis.pages.map((page) => page.employee)).toEqual([1, 0, null, 2]);
     expect(analysis.problems).toMatchObject([{ kind: 'unconfirmed-name', pages: [2], employees: [0] }]);
@@ -149,7 +148,7 @@ describe('payrolls written by other programs', () => {
   it('from-tally: 26 days worked do not give the only payslip of a file to employee 26', async () => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, 'from-tally.pdf'))]);
 
-    const analysis = await analysePayslips({ pdf, list: listOf([['EMP002', 'Ramesh Kumar Singh'], ['26', 'Nobody Paid']]) });
+    const analysis = await analysePdf({ pdf, list: listOf([['EMP002', 'Ramesh Kumar Singh'], ['26', 'Nobody Paid']]) });
 
     expect(analysis.pages).toEqual([{ employee: null, reason: null }]);
     expect(analysis.problems[0]).toMatchObject({ kind: 'unconfirmed-number', pages: [0], employees: [1] });
@@ -159,7 +158,7 @@ describe('payrolls written by other programs', () => {
     const pdf = new Blob([readFileSync(path.join(FIXTURES, 'from-tally.pdf'))]);
     const list = { ...TALLY, rows: TALLY.rows.slice(0, 1) };
 
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
 
     expect(analysis).toEqual({
       pages: [{ employee: 0, reason: 'id-and-name' }],
@@ -167,9 +166,9 @@ describe('payrolls written by other programs', () => {
       period: { year: 2026, month: 10, label: 'Oct2026' },
     });
 
-    const built = await buildPayslips({ pdf, list, assignment: [0], fileName: '{id}.pdf', period: '' });
+    const built = await buildFromPdf({ pdf, list, assignment: [0], fileName: '{id}.pdf', period: '' });
     const archive = await openZip(built.zip);
-    const again = await analysePayslips({ pdf: await archive.blob('EMP001.pdf', 'application/pdf'), list });
+    const again = await analysePdf({ pdf: await archive.blob('EMP001.pdf', 'application/pdf'), list });
     expect(again).toEqual(analysis);
   });
 });

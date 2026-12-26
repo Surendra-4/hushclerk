@@ -15,10 +15,12 @@ import {
   label,
   licensed,
   list,
-  pdf,
   pdfReady,
+  pdfs,
+  periodsOpen,
   plan,
   problem,
+  readingPdfs,
   result,
   review,
   split,
@@ -29,12 +31,9 @@ import { leftOutSentence, progressCount, writtenSentence } from './words';
 
 /** Why "Find payslips" cannot be pressed yet, or undefined when it can. */
 function notReadyToFind(): string | undefined {
-  const file = pdf.value;
-  if (!pdfReady.value) {
-    return file !== null && file.facts === null && file.failure === null
-      ? 'The PDF is still being read.'
-      : 'Add a payroll PDF that can be read first.';
-  }
+  if (readingPdfs.value) return `The ${pdfs.value.length === 1 ? 'PDF is' : 'PDFs are'} still being read.`;
+  if (!pdfReady.value) return 'Add a payroll PDF that can be read first.';
+  if (periodsOpen.value) return 'The PDFs are for different pay periods. Choose one in step 1 first.';
   const added = list.value;
   if (added === null) return 'Add the employee list first.';
   if (added.sheets === null) {
@@ -84,7 +83,7 @@ function Running({ running }: { running: Activity }) {
       label={finding ? 'Finding payslips' : 'Writing'}
       value={running.done}
       max={running.total}
-      count={progressCount(running.done, running.total, finding ? 'page' : 'payslip')}
+      count={progressCount(running.done, running.total, running.unit)}
       onCancel={cancel}
     />
   );
@@ -156,7 +155,7 @@ function ToFind() {
 export function ActionPanel() {
   const panel = useRef<HTMLDivElement>(null);
   const active = activity.value;
-  // Reading the PDF shows its progress in the first step, where the file is.
+  // Reading the PDFs shows its progress in the first step, where the files are.
   const running = active !== null && active.name !== 'reading' ? active : null;
   const current = plan.value;
   const step = running?.name ?? (current !== null ? 'split' : 'find');

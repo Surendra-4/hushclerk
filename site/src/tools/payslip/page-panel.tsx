@@ -1,3 +1,4 @@
+import { placeOf } from '@odt/payslip/plan';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
@@ -11,7 +12,6 @@ import {
   employees,
   label,
   pageImage,
-  pdf,
   selectedRow,
   showPage,
   shownIndex,
@@ -31,9 +31,10 @@ interface Picture {
   url: string | null;
 }
 
-/** The picture of a page of the PDF, or null while it is being drawn. `view` is the box it will be shown in. */
+/** The picture of a page of the job, or null while it is being drawn. `view` is the box it will be shown in. */
 function usePagePicture(page: number | null, view: RefObject<HTMLElement | null>): Picture | null {
-  const pdfId = pdf.value?.id;
+  // Another analysis may be of other files, in which the same page is another one.
+  const found = analysis.value;
   const latest = useRef(0);
   const [picture, setPicture] = useState<Picture | null>(null);
 
@@ -56,7 +57,7 @@ function usePagePicture(page: number | null, view: RefObject<HTMLElement | null>
     return () => {
       if (url !== undefined) URL.revokeObjectURL(url);
     };
-  }, [pdfId, page, view]);
+  }, [found, page, view]);
 
   return picture !== null && picture.page === page && picture.request === latest.current ? picture : null;
 }
@@ -153,7 +154,7 @@ export function PagePanel() {
   const page = shownPage.value;
   const view = useRef<HTMLDivElement>(null);
   const picture = usePagePicture(page, view);
-  const pageCount = analysis.value?.pages.length ?? 0;
+  const files = analysis.value?.files ?? [];
 
   if (row === null) {
     return <p class="payslip-step-wait">Choose a row of the table to see its page here, large enough to read.</p>;
@@ -163,18 +164,24 @@ export function PagePanel() {
       <div class="payslip-page">
         <h4>{row.employee === null ? 'No page' : label(row.employee)}</h4>
         <p>
-          {row.notes.join(' ')} If their payslip is in the PDF, choose the row of that page and give the page to them.
+          {row.notes.join(' ')} If their payslip is in {files.length > 1 ? 'one of the PDFs' : 'the PDF'}, choose the row of
+          that page and give the page to them.
         </p>
       </div>
     );
   }
+
+  const place = placeOf(page, files);
+  const { name, pageCount } = files[place.file];
+  const several = files.length > 1;
+  const inFile = `Page ${place.page + 1} of ${several ? name : 'the payroll PDF'}`;
 
   return (
     <div class="payslip-page">
       <div class="payslip-page-head">
         <div class="payslip-page-title">
           <h4>
-            Page {page + 1} of {pageCount}
+            {several && pageCount === 1 ? name : `Page ${place.page + 1} of ${pageCount}${several ? ` in ${name}` : ''}`}
           </h4>
           {row.employee !== null && <p>{label(row.employee)}</p>}
           {row.notes.length > 0 && <p>{row.notes.join(' ')}</p>}
@@ -182,15 +189,15 @@ export function PagePanel() {
         </div>
         <Owner page={page} />
       </div>
-      <div ref={view} class="payslip-page-view scroll" role="region" aria-label={`Page ${page + 1} of the PDF`} tabIndex={0}>
+      <div ref={view} class="payslip-page-view scroll" role="region" aria-label={several ? inFile : `Page ${page + 1} of the PDF`} tabIndex={0}>
         {picture === null ? (
           <div class="skeleton" />
         ) : picture.url === null ? (
           <p class="payslip-page-fail">
-            This page could not be drawn here. Open the PDF itself and look at page {page + 1}.
+            This page could not be drawn here. Open {several ? name : 'the PDF itself'} and look at page {place.page + 1}.
           </p>
         ) : (
-          <img src={picture.url} alt={`Page ${page + 1} of the payroll PDF`} />
+          <img src={picture.url} alt={inFile} />
         )}
       </div>
     </div>

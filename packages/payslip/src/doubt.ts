@@ -1,12 +1,12 @@
 import type { PageMatch, ProblemKind } from './api';
-import type { Match, PageEvidence, Verdict } from './evidence';
+import type { Job, Match, PageEvidence, Verdict } from './evidence';
+import { createFileNameTest } from './file-name-test';
 import { createFormTest } from './form-test';
 import { isNumber } from './id-matcher';
-import type { Roster } from './roster';
 
 export type Doubt = Extract<
   ProblemKind,
-  'id-name-conflict' | 'unconfirmed-number' | 'unconfirmed-name' | 'stray-number'
+  'id-name-conflict' | 'unconfirmed-number' | 'unconfirmed-name' | 'stray-number' | 'other-file-name'
 >;
 
 /**
@@ -19,7 +19,7 @@ const HAVE_BOTH = 1 / 2;
 export interface DoubtTest {
   /** Why a page that points at one employee is not given to that employee, if it is not. `owner` is whose payslip it follows. */
   doubtOf(page: number, match: Match, owner: unknown): Doubt | undefined;
-  /** Whether the PDF has payslips with both ID and name, to hold the others against. */
+  /** Whether the job has payslips with both ID and name, to hold the others against. */
   compared: boolean;
 }
 
@@ -37,17 +37,16 @@ export interface DoubtTest {
  *   of one payslip, there is nothing to compare with, and a number is not enough by itself.
  * - A number alone does not decide on a page that does not read like the other payslips: "Page 2 of 2"
  *   is not a page of employee 2. Of two very short payslips every word passes for the form's, so both
- *   are left out.
+ *   are left out. In a job of several files a number alone needs such a payslip beside it, and does not
+ *   decide where there is none.
+ * - A page whose file is named after somebody else is doubted as `createFileNameTest` says.
  *
  * Employees are counted and not pages, so that second pages, which often have only one of the two,
  * do not weigh in. Such a page is no odd one: it follows a page of the same employee and does not
  * read like a payslip of its own.
  */
-export function createDoubtTest(
-  evidence: readonly PageEvidence[],
-  verdicts: readonly Verdict[],
-  roster: Roster,
-): DoubtTest {
+export function createDoubtTest(job: Job, verdicts: readonly Verdict[], fileOf: readonly number[]): DoubtTest {
+  const { evidence, roster, files } = job;
   const listedWithBoth = (employee: number): boolean => roster.ids[employee] !== '' && roster.names[employee] !== '';
   const matched: number[] = [];
   const pagesOf = new Map<number, number[]>();
@@ -72,12 +71,14 @@ export function createDoubtTest(
   const compared = withBoth.size > 0;
   const nameExpected = compared ? withBoth.size >= HAVE_BOTH * byId.size : byId.size === 1;
   const idExpected = compared && withBoth.size >= HAVE_BOTH * found.size;
-  const likeThoseWithBoth = createFormTest(evidence, pagesWithBoth);
-  const likePayslips = compared && nameExpected ? likeThoseWithBoth : createFormTest(evidence, matched);
+  const likeThoseWithBoth = createFormTest(evidence, pagesWithBoth, fileOf);
+  const likePayslips = compared && nameExpected ? likeThoseWithBoth : createFormTest(evidence, matched, fileOf);
+  const isNamedAfterAnother = createFileNameTest(job, verdicts, fileOf);
 
   return {
     compared,
-    doubtOf(page, { employee, reason, otherNames }, owner) {
+    doubtOf(page, match, owner) {
+      const { employee, reason, otherNames } = match;
       if (otherNames.length > 0) return 'id-name-conflict';
       const byNumber = reason === 'id' && isNumber(roster.ids[employee]);
       const continues = owner === employee && !likeThoseWithBoth(page).same;
@@ -88,20 +89,20 @@ export function createDoubtTest(
       if (byNumber && owner !== employee) {
         // Held against the pages of others: the same stray number may be on every second page.
         const { same, known } = likePayslips(page, pagesOf.get(employee));
-        if (known && !same) return 'stray-number';
+        if (known ? !same : files.length > 1) return 'stray-number';
       }
-      return undefined;
+      return isNamedAfterAnother(page, match) ? 'other-file-name' : undefined;
     },
   };
 }
 
-/** An employee who would get more payslips than the others. */
+/** An employee who would get more payslips than the others, or pages out of several files. */
 export interface Surplus {
   employee: number;
-  /** The first page of each of the payslips. */
+  /** The first page of each of the payslips, or of what the employee has in each of the files. */
   payslips: number[];
-  /** How many payslips at least half of the employees get at most. */
-  usual: number;
+  /** How many payslips at least half of the employees get at most. Null for pages out of several files, whatever others get. */
+  usual: number | null;
 }
 
 /**
@@ -112,12 +113,24 @@ export interface Surplus {
  *
  * What counts as a payslip is a page that reads like the first pages of the other payslips, which
  * leaves the later pages of a long one out. With one employee there is nothing to hold against.
+ *
+ * Pages out of two files are never put together, whatever they are and whatever others get: beside
+ * the reasons above, October's file next to November's would make one payslip of two months.
  */
-export function findSurplus(evidence: readonly PageEvidence[], pages: readonly PageMatch[]): Surplus[] {
+export function findSurplus(
+  evidence: readonly PageEvidence[],
+  pages: readonly PageMatch[],
+  fileOf: readonly number[],
+): Surplus[] {
   const firstPages = pages.flatMap(({ employee }, page) =>
-    employee !== null && employee !== pages[page - 1]?.employee ? [page] : [],
+    employee !== null && (employee !== pages[page - 1]?.employee || fileOf[page] !== fileOf[page - 1]) ? [page] : [],
   );
-  const likePayslips = createFormTest(evidence, firstPages);
+  const inFiles = new Map<number, Set<number>>();
+  for (const page of firstPages) {
+    const { employee } = pages[page];
+    if (employee !== null) inFiles.set(employee, (inFiles.get(employee) ?? new Set()).add(fileOf[page]));
+  }
+  const likePayslips = createFormTest(evidence, firstPages, fileOf);
   const payslipsOf = new Map<number, number[]>();
   for (const [page, { employee }] of pages.entries()) {
     if (employee === null) continue;
@@ -129,7 +142,9 @@ export function findSurplus(evidence: readonly PageEvidence[], pages: readonly P
   }
   const counts = [...payslipsOf.values()].map((payslips) => payslips.length).sort((a, b) => a - b);
   const usual = counts[Math.ceil(counts.length / 2) - 1] ?? 0;
-  return [...payslipsOf]
-    .filter(([, payslips]) => payslips.length > usual)
-    .map(([employee, payslips]) => ({ employee, payslips, usual }));
+  return [...inFiles].flatMap(([employee, own]): Surplus[] => {
+    if (own.size > 1) return [{ employee, payslips: firstPages.filter((page) => pages[page].employee === employee), usual: null }];
+    const payslips = payslipsOf.get(employee) ?? [];
+    return payslips.length > usual ? [{ employee, payslips, usual }] : [];
+  });
 }

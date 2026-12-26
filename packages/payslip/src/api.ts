@@ -1,11 +1,13 @@
 /**
- * Public types of @odt/payslip: split one payroll PDF into a password-protected file per employee.
+ * Public types of @odt/payslip: split payroll PDFs into a password-protected file per employee.
  *
- * The work is two calls with a person's check between them. `analysePayslips` reads the PDF and
- * says which employee each page belongs to; `buildPayslips` takes that assignment, corrected where
- * the person disagreed, and writes the files. Requests and results are plain data and Blobs, so
- * they survive postMessage. Pages and employees are zero-based indexes throughout: a page is its
- * position in the PDF, an employee is a row of `EmployeeList.rows`.
+ * A job is one PDF or several, with one employee list. `readPayrollPdf` reads each PDF by itself, so
+ * that one that cannot be used stops no other. `analysePayslips` then says which employee every page
+ * of the job belongs to, and `buildPayslips` takes that assignment, corrected where a person
+ * disagreed, and writes the files. Requests and results are plain data and Blobs, so they survive
+ * postMessage. Pages and employees are zero-based indexes throughout: a page is its position in the
+ * job, whose files follow each other in the order given (`placeOf` says which file that is), and an
+ * employee is a row of `EmployeeList.rows`.
  */
 import type { PasswordProblem, PdfEncryption } from '@odt/pdf-protect';
 
@@ -19,6 +21,21 @@ export interface EmployeeList {
   idColumn?: number;
   /** Column holding the employee's name, when the list has one. */
   nameColumn?: number;
+}
+
+/** What reading one PDF found: all that finding its payslips asks of it. Plain data. */
+export interface PdfReading {
+  /** The text of every page, in page order. Blank for a page that has none, as a scanned page has. */
+  texts: string[];
+  /** The pay periods its first pages name ("November 2026", "Nov-26", "11/2026"), the likeliest first. */
+  periods: PayPeriod[];
+}
+
+/** A PDF of a job, as far as saying where a page is goes. */
+export interface JobFile {
+  /** Its file name, with the folders above it in front where they are needed to tell two files apart. */
+  name: string;
+  pageCount: number;
 }
 
 /**
@@ -57,11 +74,14 @@ export interface PageMatch {
  *   have both. The name may be part of a longer one ("Ramesh Kumar" of "Ramesh Kumar Singh").
  *   `employees` is the one whose name it is.
  * - 'stray-number': the page carries an employee's ID that is digits only, follows no page of that
- *   employee and does not read like the payslips of others ("Page 2 of 2"). `employees` is the ID's
- *   owner.
- * - 'surplus-payslips': the pages would give the employee more payslips than others get. One of
- *   them is probably somebody else's; `pages` are all that the employee would have got.
- * - 'split-employee': the employee's pages are not next to each other.
+ *   employee and does not read like the payslips of others ("Page 2 of 2"), or is in a job of several
+ *   files without another payslip to compare it with. `employees` is the ID's owner.
+ * - 'other-file-name': the page matches an employee, and its file is named after somebody else: "Ramesh
+ *   Kumar Singh.pdf" for Ramesh Kumar, whose ID is not on the page. `employees` is the one it matches.
+ * - 'surplus-payslips': the pages would give the employee more payslips than others get, or are out of
+ *   several files. One of them is probably somebody else's, or of another month; `pages` are all that
+ *   the employee would have got.
+ * - 'split-employee': the employee's pages are not next to each other in their file.
  * - 'missing-employee': the employees have no page. Not said of those with 'surplus-payslips'.
  */
 export type ProblemKind =
@@ -73,17 +93,21 @@ export type ProblemKind =
   | 'unconfirmed-number'
   | 'unconfirmed-name'
   | 'stray-number'
+  | 'other-file-name'
   | 'surplus-payslips'
   | 'split-employee'
   | 'missing-employee';
 
 export interface AnalysisProblem {
   kind: ProblemKind;
-  /** One plain sentence a non-technical reader can act on. Page numbers in it start at 1. */
+  /**
+   * One plain sentence a non-technical reader can act on. A page in it is a number that starts at 1, and
+   * in a job of several files goes with the name of its file.
+   */
   message: string;
   /** The pages concerned, ascending. */
   pages: number[];
-  /** With 'surplus-payslips': those of `pages` that are the first page of a payslip. The others go with them. */
+  /** With 'surplus-payslips': those of `pages` that may each be another payslip. The others go with them. */
   payslips?: number[];
   /** The employees concerned. */
   employees: number[];
@@ -98,16 +122,17 @@ export interface PayPeriod {
 }
 
 export interface AnalyseRequest {
-  pdf: Blob;
+  /** The files of the job with what was read in each, in the order `arrangeFiles` puts them. */
+  files: { name: string; reading: PdfReading }[];
   list: EmployeeList;
 }
 
 export interface PayslipAnalysis {
-  /** One entry per page of the PDF, in page order. */
+  /** The files of the request: what `placeOf` tells a page's place by. */
+  files: JobFile[];
+  /** One entry per page of the job: the pages of the first file, then those of the next. */
   pages: PageMatch[];
   problems: AnalysisProblem[];
-  /** The pay period named on the first pages ("November 2026", "Nov-26", "11/2026"), when one is. */
-  period: PayPeriod | null;
 }
 
 export interface Protection {
@@ -151,11 +176,13 @@ export interface PasswordCheck {
 }
 
 export interface BuildRequest {
-  pdf: Blob;
+  /** The files that were analysed, in the same order. Each is opened when its first page is wanted. */
+  files: (JobFile & { pdf: Blob })[];
   list: EmployeeList;
   /**
    * The employee of every page, or null to leave the page out: `PageMatch.employee` of each
-   * analysed page, with the visitor's corrections. An employee's pages go into one file in page order.
+   * analysed page, with the visitor's corrections. An employee's pages go into one file in the order
+   * of the job, whichever files they come from.
    */
   assignment: (number | null)[];
   /**
@@ -172,7 +199,7 @@ export interface BuildRequest {
   protection?: Protection;
 }
 
-/** What `previewFileNames` is asked: a build request without its PDF. */
+/** What `previewFileNames` is asked: a build request without its PDFs. */
 export interface FileNamesRequest {
   list: EmployeeList;
   /** The pattern, as `BuildRequest.fileName`. */
@@ -216,7 +243,7 @@ export interface PayslipFile {
   employee: number;
   /** Name of the file inside the ZIP: safe on Windows and macOS, and unique. */
   fileName: string;
-  /** Pages of the source PDF in the file, ascending. */
+  /** Pages of the job in the file, ascending. */
   pages: number[];
   /**
    * Whether the file opens only with the employee's password. False for every file when no
@@ -227,8 +254,9 @@ export interface PayslipFile {
 
 export interface BuildResult {
   /**
-   * One PDF per employee and `_summary.xlsx`, which lists every employee with file name, pages
-   * and whether the file is protected. Passwords appear nowhere in it.
+   * One PDF per employee and `_summary.xlsx`, which lists every employee with file name, the pages
+   * it was made of, and in a job of several files which file they are from, and whether the file is
+   * protected. Passwords appear nowhere in it.
    */
   zip: Blob;
   /** The files written, in list order, each saying whether it is locked. */
@@ -253,7 +281,7 @@ export interface BuildResult {
 }
 
 export interface RunOptions {
-  /** Called as work advances: pages read while analysing, files written while building. */
+  /** Called as work advances: with the pages of the PDF read, the pages of the job matched, or the files written. */
   onProgress?(done: number, total: number): void;
   /** Aborting rejects the call with the signal's reason. */
   signal?: AbortSignal;
@@ -267,7 +295,7 @@ export interface RunOptions {
  * - 'invalid-list': no ID or name column, or a column that is not a column index.
  * - 'invalid-template': the file-name template has an unknown or unclosed field, or would put
  *   the password into the file name.
- * - 'assignment-mismatch': the assignment does not fit this PDF and list (another file was analysed).
+ * - 'assignment-mismatch': the assignment does not fit these PDFs and this list (others were analysed).
  */
 export type PayslipErrorCode =
   | 'not-pdf'

@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { analysePayslips } from '../src/index';
-import type { EmployeeList, PayslipAnalysis } from '../src/index';
-import type { Line } from './support';
-import { flagged, listOf, pdfOfPages } from './support';
+import type { EmployeeList } from '../src/index';
+import type { Line, PdfAnalysis } from './support';
+import { analysePdf, flagged, listOf, pdfOfPages } from './support';
 
-async function analyse(list: EmployeeList, pages: readonly (readonly Line[])[]): Promise<PayslipAnalysis> {
-  return analysePayslips({ pdf: await pdfOfPages(pages), list });
+async function analyse(list: EmployeeList, pages: readonly (readonly Line[])[]): Promise<PdfAnalysis> {
+  return analysePdf({ pdf: await pdfOfPages(pages), list });
 }
 
-const owners = (analysis: PayslipAnalysis): (number | null)[] => analysis.pages.map((page) => page.employee);
-const reasons = (analysis: PayslipAnalysis): (string | null)[] => analysis.pages.map((page) => page.reason);
+const owners = (analysis: PdfAnalysis): (number | null)[] => analysis.pages.map((page) => page.employee);
+const reasons = (analysis: PdfAnalysis): (string | null)[] => analysis.pages.map((page) => page.reason);
 
 describe('matching an ID', () => {
   const idsOnly = (ids: string[]): EmployeeList => ({ headers: ['ID'], rows: ids.map((id) => [id]), idColumn: 0 });

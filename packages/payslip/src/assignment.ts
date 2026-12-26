@@ -9,10 +9,7 @@ export function pagesByEmployee(assignment: readonly (number | null)[], rowCount
   assignment.forEach((employee, page) => {
     if (employee === null) return;
     if (!Number.isInteger(employee) || employee < 0 || employee >= rowCount) {
-      throw new PayslipError(
-        'assignment-mismatch',
-        `Page ${page + 1} is assigned to row ${String(employee)}, which is not a row of this list.`,
-      );
+      throw new PayslipError('assignment-mismatch', `A page is assigned to row ${String(employee)}, which this list does not have.`);
     }
     const pages = pagesOf.get(employee);
     if (pages === undefined) pagesOf.set(employee, [page]);

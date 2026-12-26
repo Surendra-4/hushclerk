@@ -60,10 +60,10 @@ function namesEncryption(bytes: Uint8Array): boolean {
 export interface SplitSource {
   /** Every page of the file, in order. */
   readonly pageRefs: readonly PageRef[];
-  /** A new PDF of the given pages, in the given order, holding nothing that belongs to any other page. */
-  extract(pages: readonly number[]): Promise<Uint8Array>;
-  /** Whether a page extracted so far had links, comments or form fields, which are not copied. */
-  annotationsDropped(): boolean;
+  /** Copies the given pages, in the given order, to the end of a PDF, with nothing that belongs to any other page. */
+  copyTo(output: PDFDocument, pages: readonly number[]): Promise<void>;
+  /** Whether the page has links, comments or form fields, which are not copied. */
+  hasAnnotations(page: number): boolean;
 }
 
 /**
@@ -90,17 +90,11 @@ export async function openSplitSource(bytes: Uint8Array): Promise<SplitSource> {
   }
   checkCopies(pages);
 
-  let annotationsDropped = false;
   return {
     pageRefs: pages.map(({ ref }) => ({ num: ref.objectNumber, gen: ref.generationNumber })),
-    annotationsDropped: () => annotationsDropped,
-    async extract(indexes) {
-      const output = await PDFDocument.create();
+    hasAnnotations: (page) => annotated[page],
+    async copyTo(output, indexes) {
       for (const page of await output.copyPages(source, [...indexes])) output.addPage(page);
-      annotationsDropped ||= indexes.some((index) => annotated[index]);
-      // Classic cross-reference tables rather than object streams: a few hundred bytes more, read
-      // by every viewer however old. Pauses between objects are for a page's main thread.
-      return output.save({ useObjectStreams: false, objectsPerTick: Infinity });
     },
   };
 }

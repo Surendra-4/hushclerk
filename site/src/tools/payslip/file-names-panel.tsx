@@ -1,7 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Field, TextInput } from '../../ui/field';
-import { employeeList, exampleName, naming, pattern, pdf, period, setPattern, setPeriod } from './store';
+import { employeeList, exampleName, job, naming, pattern, pdfReady, period, setPattern, setPeriod, suggestedPeriod } from './store';
 import { patternFaultSentence } from './words';
 
 /** The fields every pattern can use, offered before there is a list to take the others from. */
@@ -17,14 +17,14 @@ export function FileNamesPanel() {
   const fields = naming.value?.fields ?? STANDARD_FIELDS;
   const fault = naming.value?.fault ?? null;
   const example = exampleName.value;
-  const facts = pdf.value?.facts ?? null;
-  const suggested = facts?.period ?? null;
+  const several = job.value.files.length > 1;
+  const suggested = suggestedPeriod.value;
   const periodHint =
-    facts !== null && suggested === null && period.value.trim() === ''
-      ? 'The PDF names no pay period. Type one, such as Nov2026: it fills {period} in the names.'
+    pdfReady.value && suggested === null && period.value.trim() === ''
+      ? `The ${several ? 'PDFs name' : 'PDF names'} no pay period. Type one, such as Nov2026: it fills {period} in the names.`
       : suggested === null
         ? 'Fills {period} in the names.'
-        : 'Fills {period} in the names. Read from the PDF.';
+        : `Fills {period} in the names. Read from the ${several ? 'PDFs' : 'PDF'}.`;
 
   const insert = (field: string): void => {
     const text = pattern.value;

@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import type { Browser, Page } from 'playwright';
 import { chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { BuildResult, PayslipAnalysis } from '../src/index';
+import type { BuildResult, PayPeriod, PayslipAnalysis } from '../src/index';
 import type { ToWorker } from './browser-worker';
 import { flagged, listOf, loadPayroll, pdfOfPages } from './support';
 
@@ -22,6 +22,7 @@ interface Outcome {
     type: string;
     name?: string;
     analysis?: PayslipAnalysis;
+    periods?: PayPeriod[][];
     built?: Omit<BuildResult, 'zip'>;
     fetched?: string[];
     workersStarted?: number;
@@ -71,13 +72,14 @@ describe.skipIf(!existsSync(chromium.executablePath()))('inside a Web Worker of 
 
   /** Starts a fresh worker in the page, gives it one job and collects what it says. */
   async function runJob(job: {
-    pdfPath: string;
+    pdfPaths: string[];
     list: Extract<ToWorker, { type: 'run' }>['list'];
     passwordColumn: number;
     cancelAfterPages?: number;
   }): Promise<Outcome> {
-    return page.evaluate(async ({ pdfPath, list, passwordColumn, cancelAfterPages }) => {
-      const pdf = await (await fetch(pdfPath)).blob();
+    return page.evaluate(async ({ pdfPaths, list, passwordColumn, cancelAfterPages }) => {
+      const pdfs: { name: string; pdf: Blob }[] = [];
+      for (const path of pdfPaths) pdfs.push({ name: path.slice(1), pdf: await (await fetch(path)).blob() });
       const worker = new Worker('/worker.js');
       const messages: string[] = [];
       const last = await new Promise<Outcome['last'] & { built?: BuildResult }>((resolve) => {
@@ -87,7 +89,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))('inside a Web Worker of 
           if (data.type === 'done' || data.type === 'failed') resolve({ ...data, done: messages.length - 1 });
         };
         worker.onerror = (event) => resolve({ type: 'crashed', name: event.message });
-        worker.postMessage({ type: 'run', pdf, list, passwordColumn });
+        worker.postMessage({ type: 'run', pdfs, list, passwordColumn });
       });
       worker.terminate();
       if (last.built === undefined) return { messages, last };
@@ -105,7 +107,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))('inside a Web Worker of 
     requested.length = 0;
 
     const { messages, last, zip } = await runJob({
-      pdfPath: '/payroll.pdf',
+      pdfPaths: ['/payroll.pdf'],
       list: payroll.list,
       passwordColumn: payroll.passwordColumn,
     });
@@ -114,7 +116,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))('inside a Web Worker of 
     expect(messages).toEqual([...Array.from({ length: payroll.pages.length }, () => 'page'), 'done']);
     expect(last.analysis?.pages.map((entry) => entry.employee)).toEqual(payroll.pages);
     expect(last.analysis === undefined ? [] : flagged(last.analysis)).toEqual(payroll.problems);
-    expect(last.analysis?.period).toEqual({ year: 2026, month: 11, label: 'Nov2026' });
+    expect(last.periods?.[0]?.[0]).toEqual({ year: 2026, month: 11, label: 'Nov2026' });
     expect(last.fetched).toEqual([]);
     expect(last.workersStarted).toBe(0);
     expect(requested).toEqual([`${ORIGIN}/payroll.pdf`, `${ORIGIN}/worker.js`]);
@@ -133,7 +135,7 @@ describe.skipIf(!existsSync(chromium.executablePath()))('inside a Web Worker of 
     const pdf = await pdfOfPages(people.map(([id]) => [`Employee ID: ${id}`, 'Net pay 30,000.00']));
     files.set('/long.pdf', { body: Buffer.from(await pdf.arrayBuffer()), contentType: 'application/pdf' });
 
-    const { last } = await runJob({ pdfPath: '/long.pdf', list: listOf(people), passwordColumn: 0, cancelAfterPages: 1 });
+    const { last } = await runJob({ pdfPaths: ['/long.pdf'], list: listOf(people), passwordColumn: 0, cancelAfterPages: 1 });
 
     expect(last).toMatchObject({ type: 'failed', name: 'AbortError' });
     expect(last.done).toBeLessThan(400);

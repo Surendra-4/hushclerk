@@ -1,12 +1,13 @@
 /** The sentences of the PayslipSplit screen that are built from counts, names and what went wrong. */
 import { errorCode } from '@odt/app-kit';
-import type { MatchReason, PayslipFile } from '@odt/payslip';
-import type { FileNameFault } from '@odt/payslip/plan';
+import type { MatchReason, PayslipErrorCode, PayslipFile } from '@odt/payslip';
+import type { FileNameFault, PayPeriod } from '@odt/payslip/plan';
 import { counted, formatCount, listed } from '../../ui/format-count';
 import { NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import type { Sample } from '../../ui/sample';
 import type { PasswordProblem } from './passwords';
+import type { PdfJob } from './pdfs';
 
 /** For a visitor without a payroll at hand: the PDF, and the employee list that goes with it. */
 export const SAMPLE: Sample = {
@@ -19,31 +20,96 @@ export const STOPPED: Problem = {
   advice: 'Nothing was downloaded. Try again.',
 };
 
-/** Why a payroll PDF cannot be used, and what to do about it. */
-export function pdfFailure(error: unknown, name: string): Problem {
-  switch (errorCode(error)) {
+/**
+ * Why a PDF cannot be used: what the engine says of it, or one of these.
+ * - 'scan': every page is a picture.
+ * - 'not-started': the tool itself did not load.
+ * - 'unreadable': the browser could not read the file.
+ */
+export type PdfFault = Extract<PayslipErrorCode, 'not-pdf' | 'damaged' | 'password-protected' | 'unsupported'> | 'scan' | 'not-started' | 'unreadable';
+
+/** What is wrong with a PDF, from the error that reading it ended with. */
+export function pdfFault(error: unknown): PdfFault {
+  const code = errorCode(error);
+  switch (code) {
     case 'not-pdf':
-      return { message: `${name} is not a PDF.`, advice: 'Choose the PDF that holds the payslips.' };
+    case 'damaged':
+    case 'password-protected':
+    case 'unsupported':
+      return code;
+    case 'worker-crashed':
+      return 'not-started';
+    default:
+      return 'unreadable';
+  }
+}
+
+/** Why the PDFs called `names`, which have the same fault, cannot be used, and what to do about it. */
+export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
+  const one = names.length === 1;
+  const these = `${listed(names)} ${one ? 'is' : 'are'}`;
+  switch (fault) {
+    case 'not-pdf':
+      return one
+        ? { message: `${these} not a PDF.`, advice: 'Choose the PDF that holds the payslips.' }
+        : { message: `${these} not PDFs.`, advice: 'Choose the PDFs that hold the payslips.' };
     case 'password-protected':
       return {
-        message: `${name} is protected with a password.`,
-        advice: 'It cannot be read like that. Open it, save a copy without the password and add that copy.',
+        message: `${these} protected with a password.`,
+        advice: one
+          ? 'It cannot be read like that. Open it, save a copy without the password and add that copy.'
+          : 'They cannot be read like that. Open each one, save a copy without the password and add that copy.',
       };
     case 'damaged':
       return {
-        message: `${name} is damaged and cannot be read.`,
-        advice: 'Export it from your payroll software again and add the new file.',
+        message: `${these} damaged and cannot be read.`,
+        advice: `Export ${one ? 'it' : 'them'} from your payroll software again and add the new ${one ? 'file' : 'files'}.`,
       };
     case 'unsupported':
       return {
-        message: `${name} cannot be split safely.`,
-        advice: 'Its pages share parts that cannot be taken apart. Print it to a new PDF from a PDF reader and add that.',
+        message: `${listed(names)} cannot be split safely.`,
+        advice: one
+          ? 'Its pages share parts that cannot be taken apart. Print it to a new PDF from a PDF reader and add that.'
+          : 'Their pages share parts that cannot be taken apart. Print each one to a new PDF from a PDF reader and add that.',
       };
-    case 'worker-crashed':
+    case 'scan':
+      return {
+        message: one ? `${these} a scan.` : `${these} scans.`,
+        advice: one
+          ? 'Its pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDF as your payroll software saves it, not a scan of the printout.'
+          : 'Their pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDFs as your payroll software saves them, not scans of the printouts.',
+      };
+    case 'not-started':
       return NOT_STARTED;
-    default:
-      return unreadable([name]);
+    case 'unreadable':
+      return unreadable(names);
   }
+}
+
+/** What to say of PDFs that are left out because they repeat others in the job. */
+export function copiesProblem(copies: PdfJob['copies']): Problem {
+  return copies.length === 1
+    ? { message: `${copies[0].name} is a copy of ${copies[0].of}.`, advice: 'It says the same, so its payslips are used once.' }
+    : {
+        message: `${formatCount(copies.length)} PDFs are copies of others here: ${listed(copies.map(({ name }) => name))}.`,
+        advice: 'They say the same, so their payslips are used once.',
+      };
+}
+
+const monthAndYear = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** A pay period in words: "October 2026". */
+export function periodName({ year, month }: PayPeriod): string {
+  return monthAndYear.format(Date.UTC(year, month - 1));
+}
+
+/** Asks which month the job is for, where its files are for several. */
+export function periodsProblem(periods: PdfJob['periods']): Problem {
+  const groups = periods.map(({ period, ids }) => `${periodName(period)} (${counted(ids.length, 'file')})`);
+  return {
+    message: `These PDFs are for ${formatCount(periods.length)} pay periods: ${listed(groups)}.`,
+    advice: 'Split them one pay period at a time: every payslip gets the same period in its name, and each employee gets one payslip.',
+  };
 }
 
 /** For a file of a kind that no list of employees comes in. */
@@ -76,15 +142,8 @@ export function listFailure(error: unknown, name: string): Problem {
   }
 }
 
-/** What to say of a PDF in which `textless` of `pages` pages are pictures. */
-export function scanProblem(name: string, textless: number, pages: number): Problem {
-  if (textless === pages) {
-    return {
-      message: `${name} is a scan.`,
-      advice:
-        'Its pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDF as your payroll software saves it, not a scan of the printout.',
-    };
-  }
+/** What to say where `textless` of the job's `pages` pages are pictures. */
+export function scannedPages(textless: number, pages: number): Problem {
   const one = textless === 1;
   return {
     message: `${counted(textless, 'page')} of ${formatCount(pages)} cannot be read.`,

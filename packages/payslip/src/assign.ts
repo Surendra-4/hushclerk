@@ -1,29 +1,30 @@
 import type { AnalysisProblem, PageMatch } from './api';
-import { nameList, pageNumbers, pagesSubject } from './describe';
+import { nameList, namePages } from './describe';
 import { createDoubtTest, findSurplus } from './doubt';
 import type { Doubt } from './doubt';
 import { judgePages } from './evidence';
-import type { Match, PageEvidence } from './evidence';
+import type { Job, Match } from './evidence';
 import { createFormTest } from './form-test';
-import type { Roster } from './roster';
 
 /** Whose payslip the walk is inside: an employee's, or of a page left for a person to decide, or of someone not on the list, or nobody's yet. */
 type Owner = number | 'undecided' | 'stranger' | 'nobody';
 
 const one = (items: readonly unknown[]): boolean => items.length === 1;
 
-/** Gives every page its employee and lists what a person must look at. */
-export function assignPages(
-  evidence: readonly PageEvidence[],
-  roster: Roster,
-): { pages: PageMatch[]; problems: AnalysisProblem[] } {
+/** Gives every page of the job its employee and lists what a person must look at. */
+export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisProblem[] } {
+  const { evidence, roster, files } = job;
+  const several = files.length > 1;
+  const fileOf = files.flatMap(({ pageCount }, file) => Array.from({ length: pageCount }, () => file));
   const verdicts = judgePages(evidence);
   const likePayslips = createFormTest(
     evidence,
     verdicts.flatMap((verdict, page) => (verdict.kind === 'match' ? [page] : [])),
+    fileOf,
   );
-  const { doubtOf, compared } = createDoubtTest(evidence, verdicts, roster);
+  const { doubtOf, compared } = createDoubtTest(job, verdicts, fileOf);
   const people = (employees: readonly number[]): string => nameList(employees.map(roster.label));
+  const subject = (about: readonly number[]): string => namePages(about, files, true);
 
   const pages: PageMatch[] = [];
   const noText: number[] = [];
@@ -37,6 +38,8 @@ export function assignPages(
   };
 
   for (const [page, verdict] of verdicts.entries()) {
+    // The payslip before is another file's: no page of this one continues it.
+    if (fileOf[page] !== fileOf[page - 1]) owner = 'nobody';
     if (verdict.kind === 'match') {
       const doubt = doubtOf(page, verdict, owner);
       if (doubt === undefined) {
@@ -47,7 +50,7 @@ export function assignPages(
       leaveOut('undecided');
       perPage.push({
         kind: doubt,
-        message: `Page ${page + 1} ${whyDoubted(doubt, verdict, compared, people)}. It is left out until you choose.`,
+        message: `${subject([page])} ${whyDoubted(doubt, verdict, compared, several, people)}. It is left out until you choose.`,
         pages: [page],
         employees: [verdict.employee, ...verdict.otherNames],
       });
@@ -60,8 +63,8 @@ export function assignPages(
         kind: 'ambiguous-page',
         message:
           evidence[page].names.length > 2
-            ? `Page ${page + 1} names ${candidates.length} employees, as a summary sheet does. It is left out.`
-            : `Page ${page + 1} matches ${candidates.length > 2 ? '' : 'both '}${people(candidates)}. It is left out until you choose.`,
+            ? `${subject([page])} names ${candidates.length} employees, as a summary sheet does. It is left out.`
+            : `${subject([page])} matches ${candidates.length > 2 ? '' : 'both '}${people(candidates)}. It is left out until you choose.`,
         pages: [page],
         employees: candidates,
       });
@@ -83,14 +86,21 @@ export function assignPages(
     leaveOut(owner);
   }
 
-  const surplus = findSurplus(evidence, pages);
+  const surplus = findSurplus(evidence, pages, fileOf);
   for (const { employee, payslips, usual } of surplus) {
     const own = pages.flatMap((page, index) => (page.employee === employee ? [index] : []));
     for (const page of own) pages[page] = { employee: null, reason: null };
     const others = own.length > payslips.length ? ', with the pages that go with them,' : '';
+    const which = several
+      ? nameList(payslips.map((page) => namePages([page], files)))
+      : `pages ${nameList(payslips.map((page) => String(page + 1)))}`;
+    const what =
+      usual === null
+        ? `pages from ${new Set(payslips.map((page) => fileOf[page])).size} files here, ${which}`
+        : `${payslips.length} payslips here, ${which}, where others get ${usual}`;
     perPage.push({
       kind: 'surplus-payslips',
-      message: `${roster.label(employee)} would get ${payslips.length} payslips here, pages ${nameList(payslips.map((page) => String(page + 1)))}, where others get ${usual}. They are left out${others} until you choose.`,
+      message: `${roster.label(employee)} would get ${what}. They are left out${others} until you choose.`,
       pages: own,
       payslips,
       employees: [employee],
@@ -103,8 +113,8 @@ export function assignPages(
       kind: 'no-text',
       message:
         noText.length === pages.length
-          ? 'This PDF contains no text, only pictures of pages: it is a scan. Scanned pages cannot be read here, so they cannot be matched to employees.'
-          : `${pagesSubject(noText)} ${one(noText) ? 'contains' : 'contain'} no text, as a scanned page does, and cannot be read here. ${one(noText) ? 'It is' : 'They are'} left out until you choose.`,
+          ? `${several ? 'These PDFs contain no text, only pictures of pages: they are scans.' : 'This PDF contains no text, only pictures of pages: it is a scan.'} Scanned pages cannot be read here, so they cannot be matched to employees.`
+          : `${subject(noText)} ${one(noText) ? 'contains' : 'contain'} no text, as a scanned page does, and cannot be read here. ${one(noText) ? 'It is' : 'They are'} left out until you choose.`,
       pages: noText,
       employees: [],
     });
@@ -112,7 +122,7 @@ export function assignPages(
   if (unmatched.length > 0) {
     problems.push({
       kind: 'unmatched-page',
-      message: `${pagesSubject(unmatched)} ${one(unmatched) ? 'matches' : 'match'} no one on the list and will be left out.`,
+      message: `${subject(unmatched)} ${one(unmatched) ? 'matches' : 'match'} no one on the list and will be left out.`,
       pages: unmatched,
       employees: [],
     });
@@ -121,8 +131,8 @@ export function assignPages(
     problems.push({
       kind: 'unlisted-payslip',
       message: one(unlisted)
-        ? `${pagesSubject(unlisted)} looks like the payslip of someone who is not on the list. It is left out, not added to the employee before it.`
-        : `${pagesSubject(unlisted)} look like payslips of people who are not on the list. They are left out, not added to the employee before them.`,
+        ? `${subject(unlisted)} looks like the payslip of someone who is not on the list. It is left out${several ? '' : ', not added to the employee before it'}.`
+        : `${subject(unlisted)} look like payslips of people who are not on the list. They are left out${several ? '' : ', not added to the employee before them'}.`,
       pages: unlisted,
       employees: [],
     });
@@ -145,7 +155,7 @@ export function assignPages(
     } else if (own[own.length - 1] - own[0] >= own.length) {
       problems.push({
         kind: 'split-employee',
-        message: `${roster.label(employee)} appears in separate places: pages ${pageNumbers(own)}.`,
+        message: `${roster.label(employee)} appears in separate places: ${namePages(own, files)}.`,
         pages: own,
         employees: [employee],
       });
@@ -169,6 +179,7 @@ function whyDoubted(
   doubt: Doubt,
   { employee, otherNames }: Match,
   compared: boolean,
+  several: boolean,
   people: (employees: readonly number[]) => string,
 ): string {
   const who = people([employee]);
@@ -181,6 +192,8 @@ function whyDoubted(
     case 'unconfirmed-name':
       return `has the name of ${who} but not the ID${unlike}`;
     case 'stray-number':
-      return `matches ${who} by a number alone, and does not read like the payslips here`;
+      return `matches ${who} by a number alone, and ${several ? 'no other payslip here reads like it' : 'does not read like the payslips here'}`;
+    case 'other-file-name':
+      return `matches ${who}, but the file is named after someone else`;
   }
 }

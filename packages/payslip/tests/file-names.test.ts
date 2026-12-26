@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { analysePayslips, buildPayslips, previewFileNames } from '../src/index';
-import type { BuildRequest, EmployeeList } from '../src/index';
-import { loadPayroll, pdfOfPages } from './support';
+import { previewFileNames } from '../src/index';
+import type { EmployeeList } from '../src/index';
+import { analysePdf, buildFromPdf, loadPayroll, pdfOfPages } from './support';
+import type { PdfOrder } from './support';
 
 const HEADERS = ['Emp Code', 'Employee Name', 'Department'];
 
 const listOf = (rows: string[][], headers = HEADERS): EmployeeList => ({ headers, rows, idColumn: 0, nameColumn: 1 });
 
 /** The names a preview gives, as the build reports its files. */
-function previewed(request: Omit<BuildRequest, 'pdf'>): { employee: number; fileName: string }[] {
+function previewed(request: Omit<PdfOrder, 'pdf'>): { employee: number; fileName: string }[] {
   const { fault, names } = previewFileNames(request);
   expect(fault).toBeNull();
   return names;
@@ -20,7 +21,7 @@ function previewed(request: Omit<BuildRequest, 'pdf'>): { employee: number; file
  */
 async function fileNames(rows: string[][], fileName = '{name}_{period}.pdf', period = 'Nov2026'): Promise<string[]> {
   const request = { list: listOf(rows), assignment: rows.map((_, row) => row), fileName, period };
-  const built = await buildPayslips({ pdf: await pdfOfPages(rows.map(() => ['Payslip'])), ...request });
+  const built = await buildFromPdf({ pdf: await pdfOfPages(rows.map(() => ['Payslip'])), ...request });
   expect(previewed(request)).toEqual(built.files.map((file) => ({ employee: file.employee, fileName: file.fileName })));
   return built.files.map((file) => file.fileName);
 }
@@ -127,7 +128,7 @@ describe('the names a preview gives before anything is built', () => {
     ];
     const request = { list: listOf(rows), assignment: [3, null, 0, 3, null], fileName: '{name}', period: '' };
 
-    const built = await buildPayslips({ pdf: await pdfOfPages(request.assignment.map(() => ['Payslip'])), ...request });
+    const built = await buildFromPdf({ pdf: await pdfOfPages(request.assignment.map(() => ['Payslip'])), ...request });
 
     expect(previewed(request)).toEqual([
       { employee: 0, fileName: 'Ramesh_Kumar.pdf' },
@@ -143,7 +144,7 @@ describe('the names a preview gives before anything is built', () => {
     'are the names the build writes for the %s payroll',
     async (name) => {
       const { pdf, list } = loadPayroll(name);
-      const analysis = await analysePayslips({ pdf, list });
+      const analysis = await analysePdf({ pdf, list });
       const request = {
         list,
         assignment: analysis.pages.map((page) => page.employee),
@@ -151,7 +152,7 @@ describe('the names a preview gives before anything is built', () => {
         period: analysis.period?.label ?? '',
       };
 
-      const built = await buildPayslips({ pdf, ...request });
+      const built = await buildFromPdf({ pdf, ...request });
 
       expect(built.files.length).toBeGreaterThanOrEqual(9);
       expect(previewed(request)).toEqual(built.files.map(({ employee, fileName }) => ({ employee, fileName })));
@@ -171,7 +172,7 @@ describe('the names a preview gives before anything is built', () => {
       protection: { passwordColumn, encryption: 'aes-256' as const, leaveUnlocked: [5] },
     };
 
-    const built = await buildPayslips({ pdf, ...request });
+    const built = await buildFromPdf({ pdf, ...request });
     const names = previewed(request);
 
     expect(built.missingPassword).toEqual([4]);
@@ -218,7 +219,7 @@ describe('a pattern the build would reject', () => {
     const request = { list, assignment: [0], fileName, period: 'Nov2026', protection };
 
     const preview = previewFileNames(request);
-    const failure = await buildPayslips({ pdf: await pdfOfPages([['Payslip']]), ...request }).catch(
+    const failure = await buildFromPdf({ pdf: await pdfOfPages([['Payslip']]), ...request }).catch(
       (error: unknown) => error,
     );
 
@@ -269,7 +270,7 @@ describe('the fields a pattern can use', () => {
     const offered = previewFileNames({ list, fileName: '{nonsense', period: '' }).fields;
     const fileName = offered.map((field) => `{${field}}`).join('_');
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf: await pdfOfPages([['Payslip']]),
       list,
       assignment: [0],

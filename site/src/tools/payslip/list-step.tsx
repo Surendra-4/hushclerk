@@ -21,8 +21,9 @@ import {
   list,
   LIST_TYPES,
   openSheet,
-  pdf,
   pdfReady,
+  pdfs,
+  readingPdfs,
   rowsLeftOut,
   setHeaderRow,
   sheetIndex,
@@ -134,11 +135,9 @@ export function ListStep() {
   const sheet = table.value;
 
   if (!pdfReady.value) {
-    const file = pdf.value;
-    const waiting =
-      file !== null && file.facts === null && file.failure === null
-        ? 'This step opens once the PDF has been read.'
-        : 'This step opens once there is a payroll PDF that can be read.';
+    const waiting = !readingPdfs.value
+      ? 'This step opens once there is a payroll PDF that can be read.'
+      : `This step opens once the ${pdfs.value.length === 1 ? 'PDF has' : 'PDFs have'} been read.`;
     return <Step number={2} title="Employee list" state="waiting" waiting={waiting} />;
   }
 
@@ -158,7 +157,7 @@ export function ListStep() {
         />
       ) : (
         <>
-          <StepFile name={current.file.name} facts={formatBytes(current.file.size)}>
+          <StepFile title={current.file.name} fileName={current.file.name} facts={formatBytes(current.file.size)}>
             <Button size="sm" icon="folder" onClick={() => void openAnother()}>
               Open another list
             </Button>

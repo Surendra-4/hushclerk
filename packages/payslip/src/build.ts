@@ -7,16 +7,16 @@ import { nameFiles, readPattern } from './file-names';
 import { createCheckpoint } from './pace';
 import { passwordFault, passwordOf } from './passwords';
 import { PayslipError } from './payslip-error';
-import { readPdf } from './pdf-bytes';
 import { checkColumn, readRoster } from './roster';
-import { openSplitSource } from './split';
+import { createPageSource } from './page-source';
 import { SUMMARY_NAME, writeSummary } from './summary';
 import type { Outcome } from './summary';
 
 /**
  * Step two: writes one PDF per employee from the pages assigned to them, named from the pattern
  * and, when asked, locked with the employee's own password, and returns them in a ZIP with a
- * summary sheet. Only one payslip is held in memory at a time.
+ * summary sheet. Only one payslip is held in memory at a time, and of the PDFs only those whose pages
+ * are still wanted.
  *
  * With protection, an employee named in `leaveUnlocked` gets an unlocked file. Any other whose
  * password is missing or cannot be used gets no file and is named in the result and in the
@@ -25,7 +25,7 @@ import type { Outcome } from './summary';
  * Rejects with PayslipError, or with the signal's reason when aborted.
  */
 export async function buildPayslips(request: BuildRequest, options: RunOptions = {}): Promise<BuildResult> {
-  const { list, assignment, protection } = request;
+  const { files: sources, list, assignment, protection } = request;
   const checkpoint = createCheckpoint(options.signal);
   await checkpoint();
 
@@ -34,11 +34,11 @@ export async function buildPayslips(request: BuildRequest, options: RunOptions =
   const pattern = readPattern(request.fileName, list, protection?.passwordColumn);
   if (pattern.fault !== null) throw new PayslipError('invalid-template', pattern.fault.message);
 
-  const source = await openSplitSource(await readPdf(request.pdf));
-  if (assignment.length !== source.pageRefs.length) {
+  const pageCount = sources.reduce((sum, file) => sum + file.pageCount, 0);
+  if (assignment.length !== pageCount) {
     throw new PayslipError(
       'assignment-mismatch',
-      `The assignment covers ${assignment.length} pages but this PDF has ${source.pageRefs.length}. Analyse this PDF again.`,
+      `The assignment covers ${assignment.length} pages but the PDFs of this job have ${pageCount}. Analyse them again.`,
     );
   }
   const pagesOf = pagesByEmployee(assignment, list.rows.length);
@@ -71,8 +71,9 @@ export async function buildPayslips(request: BuildRequest, options: RunOptions =
     outcomes.set(employee, { pages, file, fault, onPurpose });
   });
 
+  const source = createPageSource(sources, files.map((file) => file.pages));
   async function* entries(): AsyncGenerator<ZipInput> {
-    yield { name: SUMMARY_NAME, data: await writeSummary(list, roster, outcomes) };
+    yield { name: SUMMARY_NAME, data: await writeSummary(list, roster, outcomes, sources) };
     for (const [index, file] of files.entries()) {
       await checkpoint();
       const plain = await source.extract(file.pages);

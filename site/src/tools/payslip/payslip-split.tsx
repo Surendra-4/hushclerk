@@ -20,15 +20,18 @@ import {
   activity,
   addFiles,
   employeeList,
+  expectSample,
   findPayslips,
-  intakeNote,
+  intakeNotes,
   licensed,
   list,
   LIST_TYPES,
   mountStore,
-  pdf,
   PDF_TYPES,
   pdfReady,
+  pdfs,
+  periodsOpen,
+  readingPdfs,
   startOver,
 } from './store';
 import { SAMPLE } from './words';
@@ -44,8 +47,8 @@ export interface PayslipSplitProps {
 const BOTH_TYPES = [...PDF_TYPES, ...LIST_TYPES];
 
 /**
- * The PayslipSplit screen. It opens as a drop panel for the payroll PDF; with the PDF in, it is a
- * workspace: three steps one under the other on one side (the PDF, the employee list, the split to
+ * The PayslipSplit screen. It opens as a drop panel for the payroll PDFs; with one in, it is a
+ * workspace: three steps one under the other on one side (the PDFs, the employee list, the split to
  * check), and on the other the file names, the passwords and the one action that is due.
  */
 export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
@@ -54,7 +57,7 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   /** The two files of the sample, from their arrival until the payslips in them are looked for. */
   const sample = useRef<readonly File[]>([]);
   const { unlocked } = useLicence('payslip');
-  const working = pdf.value !== null;
+  const working = pdfs.value.length > 0;
 
   useEffect(() => mountStore(), []);
   useEffect(() => {
@@ -64,10 +67,11 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   // The sample is there to show who gets which pages, so its payslips are found as if "Find payslips"
   // had been pressed. A payroll of the visitor's own waits for them to look over the list first, and so
   // does one of the two files with something else in place of the other.
-  const [payroll, roster] = [pdf.value?.file, list.value?.file];
-  const readyToFind = pdfReady.value && employeeList.value !== null;
+  const payroll = pdfs.value;
+  const roster = list.value?.file;
+  const readyToFind = pdfReady.value && !readingPdfs.value && !periodsOpen.value && employeeList.value !== null;
   useEffect(() => {
-    const ofSample = [payroll, roster].every((file) => file !== undefined && sample.current.includes(file));
+    const ofSample = [...payroll.map(({ file }) => file), roster].every((file) => file !== undefined && sample.current.includes(file));
     if (!readyToFind || !ofSample) return;
     sample.current = [];
     void findPayslips();
@@ -93,16 +97,21 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
       <ToolStart
         waiting
         returning={returning.current}
-        notice={intakeNote.value !== null && <ProblemNotice problem={intakeNote.value} />}
+        notice={intakeNotes.value.map((problem) => (
+          <ProblemNotice key={problem.message} problem={problem} />
+        ))}
       >
         <Dropzone
           layout="hero"
           accept={PDF_TYPES}
+          multiple
+          folders
           prompt={prompt}
           sample={{
             ...SAMPLE,
             onArrive: (files) => {
               sample.current = files;
+              expectSample(files);
             },
           }}
           onFiles={take}
@@ -116,16 +125,18 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
 
   return (
     <div ref={workspace} class="workspace">
-      <PageDropTarget accept={BOTH_TYPES} label="Drop the payroll PDF or the employee list" onFiles={take} />
+      <PageDropTarget accept={BOTH_TYPES} label="Drop payroll PDFs or the employee list" onFiles={take} />
       <section class="workspace-main" aria-label="The steps of the split">
         <WorkspaceBar title="Split by employee">
           <Button variant="ghost" size="sm" icon="refresh" onClick={reset}>
             Start over
           </Button>
         </WorkspaceBar>
-        {intakeNote.value !== null && (
+        {intakeNotes.value.length > 0 && (
           <div class="workspace-note">
-            <ProblemNotice tone="warning" problem={intakeNote.value} />
+            {intakeNotes.value.map((problem) => (
+              <ProblemNotice key={problem.message} tone="warning" problem={problem} />
+            ))}
           </div>
         )}
         <fieldset class="payslip-steps" disabled={busy}>

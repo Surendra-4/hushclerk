@@ -3,14 +3,13 @@ import path from 'node:path';
 import type { PdfEncryption } from '@odt/pdf-protect';
 import { openZip } from '@odt/zip';
 import { describe, expect, it } from 'vitest';
-import { analysePayslips, buildPayslips } from '../src/index';
 import type { BuildResult } from '../src/index';
 import type { Payroll } from './support';
-import { hasTool, loadPayroll, run, unpack } from './support';
+import { analysePdf, buildFromPdf, hasTool, loadPayroll, run, unpack } from './support';
 
 async function buildProtected(payroll: Payroll, encryption: PdfEncryption): Promise<BuildResult> {
   const { pdf, list, passwordColumn, pages } = payroll;
-  return buildPayslips({
+  return buildFromPdf({
     pdf,
     list,
     assignment: pages,
@@ -31,7 +30,7 @@ describe('protected payslips', () => {
     for (const file of built.files) {
       expect(file.protected).toBe(true);
       const locked = await archive.blob(file.fileName, 'application/pdf');
-      await expect(analysePayslips({ pdf: locked, list: payroll.list })).rejects.toMatchObject({
+      await expect(analysePdf({ pdf: locked, list: payroll.list })).rejects.toMatchObject({
         code: 'password-protected',
       });
     }
@@ -50,7 +49,7 @@ describe('protected payslips', () => {
     const archive = await openZip(built.zip);
     for (const file of built.files) {
       const locked = await archive.blob(file.fileName, 'application/pdf');
-      await expect(analysePayslips({ pdf: locked, list: payroll.list })).rejects.toMatchObject({
+      await expect(analysePdf({ pdf: locked, list: payroll.list })).rejects.toMatchObject({
         code: 'password-protected',
       });
     }
@@ -62,7 +61,7 @@ describe('protected payslips', () => {
     list.rows[2][passwordColumn] = '';
     list.rows[5][passwordColumn] = 'Müller-1990';
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: pages,
@@ -78,9 +77,9 @@ describe('protected payslips', () => {
     for (const file of built.files) {
       const payslip = await archive.blob(file.fileName, 'application/pdf');
       if (file.protected) {
-        await expect(analysePayslips({ pdf: payslip, list })).rejects.toMatchObject({ code: 'password-protected' });
+        await expect(analysePdf({ pdf: payslip, list })).rejects.toMatchObject({ code: 'password-protected' });
       } else {
-        const read = await analysePayslips({ pdf: payslip, list });
+        const read = await analysePdf({ pdf: payslip, list });
         expect(read.pages.map((page) => page.employee)).toEqual([file.employee]);
       }
     }

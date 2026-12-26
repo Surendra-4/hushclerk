@@ -1,5 +1,5 @@
-import type { PayslipAnalysis } from '@odt/payslip';
-import { pageNumbers } from '@odt/payslip/plan';
+import type { JobFile, PayslipAnalysis } from '@odt/payslip';
+import { listPages } from '@odt/payslip/plan';
 import { useEffect, useRef } from 'preact/hooks';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -38,11 +38,16 @@ import { MATCHED_BY } from './words';
 const ROWS_IN_VIEW = 9;
 const ANCHOR = 'payslip-check';
 
-/** The columns of the table. The ID has a column of its own only beside a name. */
-function gridColumns(): GridColumn<ReviewRow>[] {
+/**
+ * The columns of the table. The ID has a column of its own only beside a name. Where the pages are out of
+ * several files, the column that says which pages a row has says which file they are from.
+ */
+function gridColumns(files: readonly JobFile[]): GridColumn<ReviewRow>[] {
   const sheet = table.value;
   const { name, id } = columns.value;
   const names = fileNameOf.value;
+  // The column that names a file takes its room from the names the files will get, so that whose payslip a row is and what there is to check stay in view.
+  const several = files.length > 1;
   const text = (row: ReviewRow, column: number | undefined): string =>
     sheet === null || row.employee === null ? '' : cellText(sheet, row.employee, column);
 
@@ -50,7 +55,7 @@ function gridColumns(): GridColumn<ReviewRow>[] {
     {
       key: 'employee',
       header: 'Employee',
-      width: { min: 10, grow: 2 },
+      width: { min: several ? 10.5 : 10, grow: 2 },
       cell: (row) => {
         if (row.employee !== null) return text(row, name ?? id);
         return row.leftOut ? 'Left out' : <Badge tone="warning">No one yet</Badge>;
@@ -59,18 +64,20 @@ function gridColumns(): GridColumn<ReviewRow>[] {
     ...(name !== undefined && id !== undefined
       ? [{ key: 'id', header: 'ID', width: 5.5, cell: (row: ReviewRow) => text(row, id) }]
       : []),
-    { key: 'pages', header: 'Pages', width: 4.5, figures: true, cell: (row) => pageNumbers(row.pages) },
+    several
+      ? { key: 'pages', header: 'From', width: { min: 10.5, grow: 2 }, cell: (row) => listPages(row.pages, files) }
+      : { key: 'pages', header: 'Pages', width: 4.5, figures: true, cell: (row) => listPages(row.pages, files) },
     { key: 'matched', header: 'Matched by', width: 6.75, cell: (row) => (row.matched === null ? '' : MATCHED_BY[row.matched]) },
     {
       key: 'file',
       header: 'File name',
-      width: { min: 14.5, grow: 3 },
+      width: { min: several ? 11 : 14.5, grow: 3 },
       cell: (row) => (row.employee === null ? '' : (names.get(row.employee) ?? '')),
     },
     {
       key: 'check',
       header: 'To check',
-      width: { min: 9.5, grow: 2 },
+      width: { min: several ? 9 : 9.5, grow: 2 },
       cell: (row) => {
         if (row.notes.length === 0) return '';
         const notes = row.notes.join(' ');
@@ -109,7 +116,7 @@ export function ReviewStep() {
       activity.value?.name === 'finding'
         ? 'Reading the pages and matching them to the list.'
         : analysisStale.value
-          ? 'The PDF or the list has changed since the payslips were found. Find them again.'
+          ? 'The PDFs or the list have changed since the payslips were found. Find them again.'
           : 'Press “Find payslips” to see who gets which pages. Nothing is written before you have checked.';
     return <Step number={3} title="Check the split" state="waiting" waiting={waiting} anchor={ANCHOR} />;
   }
@@ -157,7 +164,7 @@ export function ReviewStep() {
       <div class="fitted-table payslip-table">
         <DataGrid
           label="Who gets which pages"
-          columns={gridColumns()}
+          columns={gridColumns(found.files)}
           rows={shown}
           rowsInView={ROWS_IN_VIEW}
           selected={selected === -1 ? null : selected}

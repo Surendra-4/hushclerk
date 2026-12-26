@@ -17,18 +17,29 @@ export interface FormLikeness {
 const NONE: readonly number[] = [];
 
 /**
- * Compares a page with the payslips around it.
+ * Compares a page with the payslips around it in its file, and with the first page of every other file
+ * that begins with a payslip. Where a file comes in the job is an accident of its name, so no other file
+ * is nearer than the rest. One page of each is enough, since a file is most often one program's work; and
+ * a later page is not taken, because it may be anything that goes with a payslip.
  *
  * Payslips are one form filled in many times, so a page that repeats the form's wording is a
  * payslip. The wording of the form is what the `payslips`, page indexes that are ascending, share: a
  * word on two or more of them is a label, a word on one is somebody's detail. A page is never held
  * against itself, nor against the pages in `except`, which are counted once for each array given.
+ * `fileOf` is the file of every page of the job.
  */
 export function createFormTest(
   evidence: readonly PageEvidence[],
   payslips: readonly number[],
+  fileOf: readonly number[],
 ): (page: number, except?: readonly number[]) => FormLikeness {
   const isPayslip = new Set(payslips);
+  const inFiles = new Map<number, number[]>();
+  for (const page of payslips) {
+    const own = inFiles.get(fileOf[page]);
+    if (own === undefined) inFiles.set(fileOf[page], [page]);
+    else own.push(page);
+  }
   const countWords = (pages: Iterable<number>): Map<string, number> => {
     const counts = new Map<string, number>();
     for (const page of pages) {
@@ -47,6 +58,23 @@ export function createFormTest(
     return known;
   };
 
+  const firstPages = payslips.filter((page) => fileOf[page] !== fileOf[page - 1]);
+  function* neighbours(page: number, except: ReadonlySet<number>): Generator<number> {
+    yield* nearest(inFiles.get(fileOf[page]) ?? NONE, page, except);
+    for (const first of firstPages) if (fileOf[first] !== fileOf[page] && !except.has(first)) yield first;
+  }
+
+  /** The words of a payslip, and how many of the payslips have each. Kept, since a page may be compared with hundreds. */
+  const formWords = new Map<number, [word: string, count: number][]>();
+  const formWordsOf = (page: number): [word: string, count: number][] => {
+    let known = formWords.get(page);
+    if (known === undefined) {
+      known = Array.from(evidence[page].wording ?? [], (word) => [word, pagesWith.get(word) ?? 0]);
+      formWords.set(page, known);
+    }
+    return known;
+  };
+
   return (page, except = NONE) => {
     const { wording } = evidence[page];
     const without = leaveOut(except);
@@ -55,15 +83,19 @@ export function createFormTest(
     const likeness: FormLikeness = { same: false, known: false };
     if (wording === null) return likeness;
     const labelFloor = Math.min(2, others);
-    const isLabel = (word: string): boolean =>
-      (pagesWith.get(word) ?? 0) - (without.pagesWith.get(word) ?? 0) - (wording.has(word) ? itself : 0) >= labelFloor;
 
-    for (const neighbour of neighbours(payslips, page, without.pages)) {
-      const labels = [...(evidence[neighbour].wording ?? [])].filter(isLabel);
-      if (labels.length === 0) continue;
-      const repeated = labels.filter((word) => wording.has(word)).length;
-      if (repeated >= SAME_FORM * labels.length) likeness.same = true;
-      if (labels.length >= FORM_WORDS) likeness.known = true;
+    for (const neighbour of neighbours(page, without.pages)) {
+      let labels = 0;
+      let repeated = 0;
+      for (const [word, count] of formWordsOf(neighbour)) {
+        const isHere = wording.has(word);
+        if (count - (without.pagesWith.get(word) ?? 0) - (isHere ? itself : 0) < labelFloor) continue;
+        labels++;
+        if (isHere) repeated++;
+      }
+      if (labels === 0) continue;
+      if (repeated >= SAME_FORM * labels) likeness.same = true;
+      if (labels >= FORM_WORDS) likeness.known = true;
       if (likeness.same && likeness.known) break;
     }
     return likeness;
@@ -71,7 +103,7 @@ export function createFormTest(
 }
 
 /** The payslips nearest to a page on both sides of it, without the page itself and those in `except`. */
-function neighbours(payslips: readonly number[], page: number, except: ReadonlySet<number>): number[] {
+function nearest(payslips: readonly number[], page: number, except: ReadonlySet<number>): number[] {
   let after = 0;
   for (let end = payslips.length; after < end; ) {
     const middle = (after + end) >> 1;

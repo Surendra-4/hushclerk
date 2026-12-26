@@ -1,40 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { analysePayslips } from '../src/index';
-import type { EmployeeList, PayslipAnalysis, ProblemKind } from '../src/index';
-import { listOf, pdfOfPages } from './support';
+import type { EmployeeList, ProblemKind } from '../src/index';
+import { analysePdf, leave, listOf, pdfOfPages, slip, slips } from './support';
+import type { PdfAnalysis, Person } from './support';
 
 /**
  * Payrolls in which a page points at an employee it does not belong to. A page in the wrong file
  * shows somebody's pay to a colleague, so each of them is left for a person to decide. Beside each
  * stands a payroll that looks alike and must be filed without a question.
  */
-type Person = readonly [id: string, name: string];
-
-interface Slip {
-  days?: number;
-  extra?: string[];
+async function analyse(list: EmployeeList, pages: readonly string[][]): Promise<PdfAnalysis> {
+  return analysePdf({ pdf: await pdfOfPages(pages), list });
 }
 
-const slip = ([id, name]: Person, { days = 25, extra = [] }: Slip = {}): string[] => [
-  'Acme Mills Private Limited',
-  'Payslip for the month of November 2026',
-  ...(id === '' ? [] : [`Employee number: ${id}`]),
-  ...(name === '' ? [] : [`Employee name: ${name}`]),
-  `Attendance present: ${days} days`,
-  'Basic salary 30,000.00 House rent allowance 12,000.00 Conveyance 1,600.00',
-  'Provident fund 3,600.00 Professional tax 200.00 Net pay 38,400.00',
-  ...extra,
-];
-const slips = (people: readonly Person[]): string[][] => people.map((person) => slip(person));
-const leave = (...lines: string[]): string[] => ['Acme Mills Private Limited', 'Leave balance statement', ...lines];
-
-async function analyse(list: EmployeeList, pages: readonly string[][]): Promise<PayslipAnalysis> {
-  return analysePayslips({ pdf: await pdfOfPages(pages), list });
-}
-
-const owners = ({ pages }: PayslipAnalysis): (number | null)[] => pages.map(({ employee }) => employee);
+const owners = ({ pages }: PdfAnalysis): (number | null)[] => pages.map(({ employee }) => employee);
 /** The problems of a kind by their pages, and none of any other kind that is about pages. */
-const only = ({ problems }: PayslipAnalysis, kind: ProblemKind): number[][] => {
+const only = ({ problems }: PdfAnalysis, kind: ProblemKind): number[][] => {
   const aboutPages = problems.filter((problem) => problem.kind !== 'missing-employee');
   expect(aboutPages.map((problem) => problem.kind)).toEqual(aboutPages.map(() => kind));
   return aboutPages.map(({ pages }) => pages);

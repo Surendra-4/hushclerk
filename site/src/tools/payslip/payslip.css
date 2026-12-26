@@ -9,9 +9,10 @@
   border: 0;
 }
 
-/* The three steps, one under the other, all in view. */
+/* The three steps, one under the other, all in view. What is in one is never wider than it, however long a file's name. */
 .payslip-step {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-5) var(--space-4);
   border-block-end: 1px solid var(--line);
@@ -59,6 +60,7 @@
 
 .payslip-step-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-inline-size: 0;
 }
@@ -75,6 +77,42 @@
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   font-size: var(--text-control);
+}
+
+/* The PDFs of a job of several, in rows as high as a table's. A long list scrolls in itself, nine rows at a time. */
+.payslip-files > summary {
+  font-size: var(--text-control);
+  font-weight: 600;
+}
+
+.payslip-files > ul {
+  max-block-size: calc(9 * 2.25rem);
+  margin-block-start: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.payslip-files li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 2.25rem;
+  padding-inline: var(--space-3) 0.125rem;
+  font-size: var(--text-sm);
+}
+
+.payslip-files li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.payslip-files li > .file-name {
+  flex: 1 1 auto;
+}
+
+.payslip-files-pages {
+  flex: none;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .payslip-list-setup {
@@ -186,6 +224,11 @@
   flex: 1 1 18rem;
   gap: var(--space-1);
   min-inline-size: 0;
+}
+
+/* The name of the file a page is from may be one long word. */
+.payslip-page-title > h4 {
+  overflow-wrap: anywhere;
 }
 
 .payslip-page > p,

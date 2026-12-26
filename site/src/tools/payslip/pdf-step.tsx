@@ -1,50 +1,168 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
+import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
+import { firstControl } from '../../ui/first-control';
 import { counted } from '../../ui/format-count';
+import { Icon } from '../../ui/icon';
+import { MenuButton } from '../../ui/menu-button';
+import { Notice } from '../../ui/notice';
 import { ProblemNotice } from '../../ui/problem-notice';
 import { Progress } from '../../ui/progress';
+import type { AddedPdf, UsedPdf } from './pdfs';
 import { StepFile } from './step-file';
 import { Step } from './step';
-import { activity, addFiles, pdf, PDF_TYPES, pdfReady } from './store';
-import { progressCount, scanProblem } from './words';
+import {
+  acceptPeriods,
+  activity,
+  addFiles,
+  job,
+  keepPeriod,
+  pdfReady,
+  PDF_TYPES,
+  pdfs,
+  periodsOpen,
+  readingPdfs,
+  takeOut,
+} from './store';
+import { copiesProblem, pdfProblem, periodName, periodsProblem, progressCount, scannedPages } from './words';
 
-/** Step one: the payroll PDF, what a first reading found in it, and the way to choose another. */
+/** A job of up to this many PDFs shows their names at once. A longer list is folded away under its count. */
+const FEW = 6;
+/** Of so many different months a button is offered for the first few, which are those of most files. */
+const PERIODS_OFFERED = 3;
+
+const sizeOf = (files: readonly AddedPdf[]): number => files.reduce((sum, { file }) => sum + file.size, 0);
+
+/** The PDFs of a job of several by name, each with its pages and the way to take it out. */
+function FileList({ files }: { files: readonly UsedPdf[] }) {
+  const list = useRef<HTMLUListElement>(null);
+
+  const remove = (id: number, index: number): void => {
+    const step = list.current?.closest('section');
+    takeOut([id]);
+    // The button that was pressed is gone with its file. The next file's is where to go on, or the one that adds more.
+    setTimeout(() => {
+      const buttons = list.current?.querySelectorAll<HTMLElement>('button') ?? [];
+      (buttons[Math.min(index, buttons.length - 1)] ?? firstControl(step?.querySelector('.workspace-actions') ?? null))?.focus();
+    });
+  };
+
+  return (
+    <details class="fold payslip-files" open={files.length <= FEW}>
+      <summary>
+        Files in this job
+        <Icon name="chevron-down" />
+      </summary>
+      <ul ref={list} class="scroll" aria-label="The PDFs of this job">
+        {files.map(({ id, name, path, reading }, index) => (
+          <li key={id}>
+            <span class="file-name" title={path}>
+              {name}
+            </span>
+            <span class="payslip-files-pages">{counted(reading.texts.length, 'page')}</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="x"
+              aria-label={`Take ${name} out`}
+              title="Take out"
+              onClick={() => remove(id, index)}
+            />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Asks which pay period to go on with, where the PDFs are for several. */
+function Periods() {
+  const { periods } = job.value;
+  const { message, advice } = periodsProblem(periods);
+  return (
+    <Notice tone="warning" title={message}>
+      <p>{advice}</p>
+      <div class="notice-actions">
+        {periods.slice(0, PERIODS_OFFERED).map(({ period }, index) => (
+          <Button key={period.label} size="sm" onClick={() => keepPeriod(index)}>
+            Keep only {periodName(period)}
+          </Button>
+        ))}
+        <Button size="sm" onClick={acceptPeriods}>
+          They are all for one period
+        </Button>
+      </div>
+    </Notice>
+  );
+}
+
+/** Step one: the payroll PDFs, what was found in them, and the ways to add more and to take one out. */
 export function PdfStep() {
-  const current = pdf.value;
-  if (current === null) return null;
-  const { file, facts, failure } = current;
-  const size = formatBytes(file.size);
+  const added = pdfs.value;
+  const { files, pageCount, textless, copies, faults } = job.value;
+  if (added.length === 0) return null;
   const reading = activity.value?.name === 'reading' ? activity.value : null;
+  const waiting = readingPdfs.value;
+  // What is used, once that is known; until then, and where none can be, what was added.
+  const shown = waiting || files.length === 0 ? added : files;
+  const size = formatBytes(sizeOf(shown));
 
-  const openAnother = async (): Promise<void> => {
-    const picked = await pickFiles({ accept: PDF_TYPES.join(',') });
+  const addMore = async (mode: 'multiple' | 'folder'): Promise<void> => {
+    const picked = await pickFiles({ mode, accept: PDF_TYPES.join(',') });
     if (picked.length > 0) addFiles(picked);
   };
 
   return (
-    <Step number={1} title="Payroll PDF" state={pdfReady.value ? 'done' : 'open'}>
-      <StepFile name={file.name} facts={facts === null ? size : `${size}, ${counted(facts.pageCount, 'page')}`}>
-        <Button size="sm" icon="folder" onClick={() => void openAnother()}>
-          Open another PDF
-        </Button>
+    <Step number={1} title="Payroll PDFs" state={pdfReady.value && !waiting && !periodsOpen.value ? 'done' : 'open'}>
+      <StepFile
+        title={shown.length === 1 ? shown[0].file.name : counted(shown.length, 'PDF')}
+        fileName={shown[0].file.name}
+        facts={shown === files ? `${size}, ${counted(pageCount, 'page')}` : size}
+      >
+        <MenuButton
+          label="Add more"
+          icon="plus"
+          size="sm"
+          items={[
+            { label: 'Files', icon: 'files', onSelect: () => void addMore('multiple') },
+            { label: 'A folder', icon: 'folder', onSelect: () => void addMore('folder') },
+          ]}
+        />
       </StepFile>
-      {facts === null && failure === null && (
+      {waiting && (
         <div>
           <Progress
-            label="Reading the PDF"
+            label={added.length === 1 ? 'Reading the PDF' : 'Reading the PDFs'}
             value={reading?.done ?? 0}
             max={Math.max(reading?.total ?? 0, 1)}
-            count={reading === null || reading.total === 0 ? undefined : progressCount(reading.done, reading.total, 'page')}
+            count={reading === null || reading.total === 0 ? undefined : progressCount(reading.done, reading.total, reading.unit)}
           />
         </div>
       )}
-      {failure !== null && <ProblemNotice problem={failure} />}
-      {facts !== null && facts.textless.length > 0 && (
+      {files.length > 1 && <FileList files={files} />}
+      {periodsOpen.value && <Periods />}
+      {faults.map(({ fault, files: same }) => (
         <ProblemNotice
-          tone={pdfReady.value ? 'warning' : 'danger'}
-          problem={scanProblem(file.name, facts.textless.length, facts.pageCount)}
-        />
+          key={fault}
+          tone={files.length > 0 ? 'warning' : 'danger'}
+          problem={pdfProblem(fault, same.map(({ file }) => file.name))}
+        >
+          {same.length < added.length && (
+            <div class="notice-actions">
+              <Button size="sm" onClick={() => takeOut(same.map(({ id }) => id))}>
+                {same.length === 1 ? 'Take it out' : 'Take them out'}
+              </Button>
+            </div>
+          )}
+        </ProblemNotice>
+      ))}
+      {copies.length > 0 && (
+        <Notice title={copiesProblem(copies).message}>
+          <p>{copiesProblem(copies).advice}</p>
+        </Notice>
       )}
+      {textless > 0 && <ProblemNotice tone="warning" problem={scannedPages(textless, pageCount)} />}
     </Step>
   );
 }

@@ -1,8 +1,7 @@
 import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
 import { describe, expect, it } from 'vitest';
-import { analysePayslips, buildPayslips } from '../src/index';
-import { loadPayroll } from './support';
+import { analysePdf, buildFromPdf, loadPayroll } from './support';
 
 const PAYROLLS = [
   'plain',
@@ -25,10 +24,10 @@ describe('building the payrolls kept as fixtures', () => {
   it.each(PAYROLLS)('%s: each file holds its employee’s pages and nobody else’s', async (name) => {
     const payroll = loadPayroll(name);
     const { pdf, list } = payroll;
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
     const assignment = analysis.pages.map((page) => page.employee);
 
-    const built = await buildPayslips({ pdf, list, assignment, fileName: '{name}_{period}.pdf', period: 'Nov2026' });
+    const built = await buildFromPdf({ pdf, list, assignment, fileName: '{name}_{period}.pdf', period: 'Nov2026' });
 
     const employees = [...new Set(assignment.filter((employee) => employee !== null))].sort((a, b) => a - b);
     expect(built.files.map((file) => file.employee)).toEqual(employees);
@@ -50,7 +49,7 @@ describe('building the payrolls kept as fixtures', () => {
 
       // Read back, the file is that employee's and no one else's: page for page what the
       // analysis said of the same pages in the payroll.
-      const again = await analysePayslips({ pdf: await archive.blob(file.fileName, 'application/pdf'), list });
+      const again = await analysePdf({ pdf: await archive.blob(file.fileName, 'application/pdf'), list });
       expect(again.pages).toEqual(expectedPages.map((page) => analysis.pages[page]));
     }
 

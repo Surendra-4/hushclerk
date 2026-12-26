@@ -11,8 +11,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { analysePayslips, buildPayslips } from '../src/index';
-import { FIXTURES, flagged, generatePayrolls, hasTool, loadPayroll, run, TMP, unpack } from './support';
+import { analysePdf, buildFromPdf, FIXTURES, flagged, generatePayrolls, hasTool, loadPayroll, run, TMP, unpack } from './support';
 
 const EMPLOYEES = Number(process.env.PAYSLIP_PROOF_EMPLOYEES ?? 12);
 const TOOLS = ['pdfinfo', 'pdftotext', 'pdftoppm', 'qpdf'].every(hasTool);
@@ -54,11 +53,11 @@ describe.skipIf(!TOOLS)(`payrolls of ${EMPLOYEES} employees, checked with popple
       const payroll = loadPayroll(name, source);
       const { pdf, list, printedIds } = payroll;
 
-      const analysis = await analysePayslips({ pdf, list });
+      const analysis = await analysePdf({ pdf, list });
       expect(analysis.pages.map((page) => page.employee)).toEqual(payroll.pages);
       expect(flagged(analysis)).toEqual(payroll.problems);
 
-      const built = await buildPayslips({
+      const built = await buildFromPdf({
         pdf,
         list,
         assignment: analysis.pages.map((page) => page.employee),

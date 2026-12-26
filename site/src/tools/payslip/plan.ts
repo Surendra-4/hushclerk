@@ -37,8 +37,8 @@ export interface SplitSettings {
   locking: Locking | null;
 }
 
-/** What the worker needs for a build: the engine's request, apart from the PDF itself. */
-export type SplitOrder = Omit<BuildRequest, 'pdf'>;
+/** What the worker needs for a build: the engine's request, apart from the PDFs themselves. */
+export type SplitOrder = Omit<BuildRequest, 'files'>;
 
 /**
  * Why nothing can be written yet.

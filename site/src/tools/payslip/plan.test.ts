@@ -32,7 +32,7 @@ const accented: EmployeeList = {
 const analysisOf = (pages: (number | null)[]): PayslipAnalysis => ({
   pages: pages.map((employee) => ({ employee, reason: employee === null ? null : 'id' })),
   problems: [],
-  period: null,
+  files: [{ name: 'payroll.pdf', pageCount: pages.length }],
 });
 
 /** Four payslips, one page each. The fifth employee has no page. */
@@ -230,7 +230,7 @@ describe('what the screen shows and what is then built', () => {
     expect(plan.locked).toEqual(everyone.filter((employee) => employee !== 4 && employee !== 6));
     if (plan.order === null) throw new Error('Nothing blocks, so there is an order to build');
 
-    const built = await buildPayslips({ pdf, ...plan.order });
+    const built = await buildPayslips({ files: [{ name: 'payroll.pdf', pageCount: truth.pages.length, pdf }], ...plan.order });
 
     expect(built.files.map(({ employee, fileName }) => ({ employee, fileName }))).toEqual(plan.naming.names);
     expect(plan.naming.names.slice(6, 8).map(({ fileName }) => fileName)).toEqual([

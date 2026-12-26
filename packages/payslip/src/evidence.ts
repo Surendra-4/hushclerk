@@ -1,4 +1,6 @@
-import type { MatchReason } from './api';
+import type { JobFile, MatchReason } from './api';
+import type { Word } from './fold';
+import type { Roster } from './roster';
 
 /** What one page says about whose it is. */
 export interface PageEvidence {
@@ -10,6 +12,17 @@ export interface PageEvidence {
   names: number[];
   /** The page's words that are letters only: its wording without anyone's numbers. Null for a page with no text at all. */
   wording: Set<string> | null;
+}
+
+/** The pages of a job, and what tells one employee's from another's. */
+export interface Job {
+  evidence: readonly PageEvidence[];
+  roster: Roster;
+  files: readonly JobFile[];
+  /** The text of every page. */
+  texts: readonly string[];
+  /** Finds the listed names among the words of a text. */
+  matchNames(words: readonly Word[]): number[];
 }
 
 /** A page that points at one employee. */

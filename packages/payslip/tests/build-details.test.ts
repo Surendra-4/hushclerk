@@ -3,8 +3,7 @@ import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
 import { PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 import { describe, expect, it, vi } from 'vitest';
-import { analysePayslips, buildPayslips } from '../src/index';
-import { listOf, loadPayroll, pdfBlob } from './support';
+import { analysePdf, buildFromPdf, listOf, loadPayroll, pdfBlob } from './support';
 
 /**
  * Stands in for @odt/pdf-protect: instead of encrypting, it writes down after the file which
@@ -30,7 +29,7 @@ describe('protecting each file with its employee’s password', () => {
   it('hands every payslip to the protector with that employee’s own password', async () => {
     const { pdf, list, passwordColumn, pages } = loadPayroll('two-page');
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: pages,
@@ -53,7 +52,7 @@ describe('protecting each file with its employee’s password', () => {
     list.rows[7][passwordColumn] = '   ';
     list.rows[9] = ['EMP010'];
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: pages,
@@ -89,7 +88,7 @@ describe('protecting each file with its employee’s password', () => {
     list.rows[8][passwordColumn] = 'x'.repeat(128);
     const request = { pdf, list, assignment: pages, fileName: '{id}.pdf', period: '' };
 
-    const built = await buildPayslips({ ...request, protection: { passwordColumn, encryption: 'aes-256' } });
+    const built = await buildFromPdf({ ...request, protection: { passwordColumn, encryption: 'aes-256' } });
 
     expect(built.unusablePassword).toEqual([2, 8]);
     expect(built.missingPassword).toEqual([5]);
@@ -118,7 +117,7 @@ describe('protecting each file with its employee’s password', () => {
     expect(summary.rows.flat().join('\n')).not.toContain('José1990');
 
     // AES-128 reads only the first 32 characters of a password, so a long one is no obstacle there.
-    const older = await buildPayslips({ ...request, protection: { passwordColumn, encryption: 'aes-128' } });
+    const older = await buildFromPdf({ ...request, protection: { passwordColumn, encryption: 'aes-128' } });
     expect(older.unusablePassword).toEqual([2]);
     expect(older.files).toHaveLength(10);
   });
@@ -128,7 +127,7 @@ describe('protecting each file with its employee’s password', () => {
     list.rows[0][passwordColumn] = '  ABCDE1234F \t';
     list.rows[1][passwordColumn] = '\u00a0two words\u00a0';
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: pages,
@@ -146,7 +145,7 @@ describe('protecting each file with its employee’s password', () => {
   it('keeps every password out of the summary', async () => {
     const { pdf, list, passwordColumn, pages } = loadPayroll('plain');
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: pages,
@@ -172,7 +171,7 @@ describe('leaving chosen payslips unlocked', () => {
     list.rows[9][passwordColumn] = 'José';
     const progress: [number, number][] = [];
 
-    const built = await buildPayslips(
+    const built = await buildFromPdf(
       {
         pdf,
         list,
@@ -229,7 +228,7 @@ describe('leaving chosen payslips unlocked', () => {
   it('has nothing to leave unlocked when no protection is asked for', async () => {
     const { pdf, list, pages } = loadPayroll('plain');
 
-    const built = await buildPayslips({ pdf, list, assignment: pages, fileName: '{id}.pdf', period: '' });
+    const built = await buildFromPdf({ pdf, list, assignment: pages, fileName: '{id}.pdf', period: '' });
 
     expect(built.files.every((file) => !file.protected)).toBe(true);
     const archive = await openZip(built.zip);
@@ -241,11 +240,11 @@ describe('leaving chosen payslips unlocked', () => {
 describe('the summary sheet', () => {
   it('lists every employee with file, pages and protection, and notes who got nothing', async () => {
     const { pdf, list } = loadPayroll('problems');
-    const analysis = await analysePayslips({ pdf, list });
+    const analysis = await analysePdf({ pdf, list });
     // What the visitor decides: page 5 goes with page 4, and both payslips of Anil Kumar are his.
     const decided = new Map([[4, 3], [5, 4], [15, 4]]);
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list,
       assignment: analysis.pages.map((page, index) => decided.get(index) ?? page.employee),
@@ -269,7 +268,7 @@ describe('the summary sheet', () => {
   it('has only the columns the list has', async () => {
     const { pdf, list, pages } = loadPayroll('plain');
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf,
       list: { headers: list.headers, rows: list.rows, idColumn: 0 },
       assignment: pages,
@@ -291,7 +290,7 @@ describe('what a payslip file carries', () => {
     const { pdf, list } = loadPayroll('plain');
     const assignment = [1, 0, null, 0, 1, ...Array.from({ length: 7 }, () => null)];
 
-    const built = await buildPayslips({ pdf, list, assignment, fileName: '{id}', period: '' });
+    const built = await buildFromPdf({ pdf, list, assignment, fileName: '{id}', period: '' });
 
     expect(built.files).toEqual([
       { employee: 0, fileName: 'EMP001.pdf', pages: [1, 3], protected: false },
@@ -315,7 +314,7 @@ describe('what a payslip file carries', () => {
     });
     page.node.set(PDFName.of('Annots'), document.context.obj([document.context.register(link)]));
 
-    const built = await buildPayslips({
+    const built = await buildFromPdf({
       pdf: pdfBlob(await document.save()),
       list: listOf([['EMP001', 'Ramesh Kumar']]),
       assignment: [0],

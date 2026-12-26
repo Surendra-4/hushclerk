@@ -1,11 +1,14 @@
 import type { PayslipFile } from '@odt/payslip';
 import { describe, expect, it } from 'vitest';
 import {
+  copiesProblem,
   leftOutSentence,
   listFailure,
-  pdfFailure,
+  pdfFault,
+  pdfProblem,
+  periodsProblem,
   progressCount,
-  scanProblem,
+  scannedPages,
   unusablePasswordSentence,
   writtenSentence,
   zipName,
@@ -65,11 +68,46 @@ describe('what went wrong, in words', () => {
   const failure = (code: string): Error => Object.assign(new Error('from the worker'), { code });
 
   it('names the PDF that cannot be used and says what to do', () => {
-    expect(pdfFailure(failure('password-protected'), 'pay.pdf').message).toBe('pay.pdf is protected with a password.');
-    expect(pdfFailure(failure('damaged'), 'pay.pdf').message).toBe('pay.pdf is damaged and cannot be read.');
-    expect(pdfFailure(failure('not-pdf'), 'letter.pdf').message).toBe('letter.pdf is not a PDF.');
-    expect(pdfFailure(new Error('gone'), 'pay.pdf').message).toBe('pay.pdf could not be read from your computer.');
-    expect(pdfFailure(failure('worker-crashed'), 'pay.pdf').message).toBe('The tool could not start.');
+    const said = (error: Error, name: string): string => pdfProblem(pdfFault(error), [name]).message;
+
+    expect(said(failure('password-protected'), 'pay.pdf')).toBe('pay.pdf is protected with a password.');
+    expect(said(failure('damaged'), 'pay.pdf')).toBe('pay.pdf is damaged and cannot be read.');
+    expect(said(failure('unsupported'), 'pay.pdf')).toBe('pay.pdf cannot be split safely.');
+    expect(said(failure('not-pdf'), 'letter.pdf')).toBe('letter.pdf is not a PDF.');
+    expect(said(new Error('gone'), 'pay.pdf')).toBe('pay.pdf could not be read from your computer.');
+    expect(said(failure('worker-crashed'), 'pay.pdf')).toBe('The tool could not start.');
+    expect(pdfProblem('scan', ['scan.pdf']).message).toBe('scan.pdf is a scan.');
+  });
+
+  it('says it once of PDFs that have the same fault', () => {
+    const names = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf'];
+
+    expect(pdfProblem('password-protected', names)).toEqual({
+      message: 'a.pdf, b.pdf, c.pdf and 2 more are protected with a password.',
+      advice: 'They cannot be read like that. Open each one, save a copy without the password and add that copy.',
+    });
+    expect(pdfProblem('damaged', names.slice(0, 2))).toEqual({
+      message: 'a.pdf and b.pdf are damaged and cannot be read.',
+      advice: 'Export them from your payroll software again and add the new files.',
+    });
+    expect(pdfProblem('scan', names.slice(0, 2)).message).toBe('a.pdf and b.pdf are scans.');
+    expect(pdfProblem('not-pdf', names.slice(0, 2)).message).toBe('a.pdf and b.pdf are not PDFs.');
+    expect(pdfProblem('unreadable', names.slice(0, 2)).message).toBe('a.pdf and 1 more could not be read from your computer.');
+  });
+
+  it('names the PDFs that are there twice', () => {
+    expect(copiesProblem([{ name: 'a (1).pdf', of: 'a.pdf' }]).message).toBe('a (1).pdf is a copy of a.pdf.');
+    expect(copiesProblem(['a', 'b', 'c', 'd', 'e'].map((name) => ({ name, of: 'x' }))).message).toBe(
+      '5 PDFs are copies of others here: a, b, c and 2 more.',
+    );
+  });
+
+  it('counts the PDFs of each pay period', () => {
+    const group = (month: number, label: string, count: number) => ({ period: { year: 2026, month, label }, ids: Array.from({ length: count }, (_, id) => id) });
+
+    expect(periodsProblem([group(10, 'Oct2026', 10), group(11, 'Nov2026', 1)]).message).toBe(
+      'These PDFs are for 2 pay periods: October 2026 (10 files) and November 2026 (1 file).',
+    );
   });
 
   it('names the list that cannot be used and says what to do', () => {
@@ -82,13 +120,12 @@ describe('what went wrong, in words', () => {
     expect(listFailure('no error at all', 'staff.csv').message).toBe('staff.csv could not be read from your computer.');
   });
 
-  it('tells a scan from a PDF with a few scanned pages', () => {
-    expect(scanProblem('scan.pdf', 12, 12).message).toBe('scan.pdf is a scan.');
-    expect(scanProblem('pay.pdf', 1, 16)).toEqual({
+  it('counts the scanned pages among the others', () => {
+    expect(scannedPages(1, 16)).toEqual({
       message: '1 page of 16 cannot be read.',
       advice: 'It is a picture of text, as a scanned page is. You place it yourself when you check the split.',
     });
-    expect(scanProblem('pay.pdf', 3, 1200).message).toBe('3 pages of 1,200 cannot be read.');
+    expect(scannedPages(3, 1200).message).toBe('3 pages of 1,200 cannot be read.');
   });
 
   it('says why a password cannot be used without saying the password', () => {

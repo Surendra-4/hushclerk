@@ -2,8 +2,7 @@ import { openZip } from '@odt/zip';
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, StandardFonts } from 'pdf-lib';
 import type { PDFObject, PDFRef } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
-import { analysePayslips, buildPayslips } from '../src/index';
-import { listOf, loadPayroll, pdfBlob } from './support';
+import { analysePdf, buildFromPdf, listOf, loadPayroll, pdfBlob } from './support';
 
 const list = listOf([['EMP001', 'Ramesh Kumar']]);
 /** Plain values that pdf-lib turns into a PDF dictionary. */
@@ -45,7 +44,7 @@ async function onePage(
 
 /** Builds the one payslip and returns the resources its page came out with, and the file. */
 async function builtResources(pdf: Blob): Promise<{ resources: PDFDict; names: (kind: string, of?: PDFDict) => string[]; file: Blob }> {
-  const { zip } = await buildPayslips({ pdf, list, assignment: [0], fileName: '{id}', period: '' });
+  const { zip } = await buildFromPdf({ pdf, list, assignment: [0], fileName: '{id}', period: '' });
   const archive = await openZip(zip);
   const output = await PDFDocument.load(await archive.read('EMP001.pdf'));
   const resources = output.getPage(0).node.Resources();
@@ -61,7 +60,7 @@ describe('what a payslip takes along from the payroll', () => {
   it('takes only its own picture when every page shares one list of resources', async () => {
     const { pdf, list: employees, pages } = loadPayroll('shared-resources');
 
-    const { zip, files } = await buildPayslips({ pdf, list: employees, assignment: pages, fileName: '{id}', period: '' });
+    const { zip, files } = await buildFromPdf({ pdf, list: employees, assignment: pages, fileName: '{id}', period: '' });
 
     const archive = await openZip(zip);
     for (const { fileName } of files) {
@@ -107,7 +106,7 @@ describe('what a payslip takes along from the payroll', () => {
 
     expect(names('Font')).toEqual(['F1']);
     expect(names('XObject')).toEqual(['Fm1', 'Im1']);
-    expect((await analysePayslips({ pdf: file, list })).pages).toEqual([{ employee: 0, reason: 'id' }]);
+    expect((await analysePdf({ pdf: file, list })).pages).toEqual([{ employee: 0, reason: 'id' }]);
   });
 
   it('prunes the resources a form brings itself', async () => {
@@ -129,7 +128,7 @@ describe('what a payslip takes along from the payroll', () => {
     const own = letterhead.dict.lookup(PDFName.of('Resources'), PDFDict);
     expect(names('Font', own)).toEqual(['F1']);
     expect(names('XObject', own)).toEqual([]);
-    expect((await analysePayslips({ pdf: file, list })).pages).toEqual([{ employee: 0, reason: 'id' }]);
+    expect((await analysePdf({ pdf: file, list })).pages).toEqual([{ employee: 0, reason: 'id' }]);
   });
 
   it('keeps a default colour space, which no content names', async () => {

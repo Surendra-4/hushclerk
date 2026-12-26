@@ -1,9 +1,10 @@
 /**
- * The split as the visitor checks it: one row per payslip in the order of the PDF, a row for every
- * page that belongs to no one, and a row for every employee without a page.
+ * The split as the visitor checks it: one row per payslip in the order of the PDFs, a row for every
+ * page that belongs to no one, and a row for every employee without a page. A page is its position in
+ * the job throughout; the analysis says which files that runs over.
  */
-import type { AnalysisProblem, MatchReason, PayslipAnalysis } from '@odt/payslip';
-import { pageNumbers } from '@odt/payslip/plan';
+import type { AnalysisProblem, JobFile, MatchReason, PayslipAnalysis } from '@odt/payslip';
+import { namePages, placeOf } from '@odt/payslip/plan';
 import { counted, formatCount, listed } from '../../ui/format-count';
 
 /** What the visitor decided for a page: an employee's row, or null to leave the page out. */
@@ -43,7 +44,7 @@ export interface Review {
 /** The engine's reasons from the surest down: a row is as sure as its best page. */
 const BY_STRENGTH: readonly MatchReason[] = ['id-and-name', 'id', 'name', 'continuation'];
 
-/** The engine's own test for pages that are not next to each other. */
+/** The engine's own test for pages that are not next to each other. It finds nobody's in more than one file. */
 const apart = (pages: readonly number[]): boolean =>
   pages.length > 0 && pages[pages.length - 1] - pages[0] >= pages.length;
 
@@ -74,8 +75,8 @@ export function candidatesOf(analysis: PayslipAnalysis, page: number): number[] 
 
 /**
  * Whose page comes before one that is most likely a later page of the same payslip: one without text,
- * or with a stray number on it. Null for any other page, and where the page before is nobody's either.
- * `assignment` is the employee of every page as the visitor has left things.
+ * or with a stray number on it. Null for any other page, for the first page of a file, and where the page
+ * before is nobody's either. `assignment` is the employee of every page as the visitor has left things.
  */
 export function employeeBefore(
   analysis: PayslipAnalysis,
@@ -83,7 +84,8 @@ export function employeeBefore(
   page: number,
 ): number | null {
   const kind = problemOf(analysis, page)?.kind;
-  return page > 0 && (kind === 'no-text' || kind === 'stray-number') ? assignment[page - 1] : null;
+  const mayContinue = placeOf(page, analysis.files).page > 0 && (kind === 'no-text' || kind === 'stray-number');
+  return mayContinue ? assignment[page - 1] : null;
 }
 
 /** The problems in which an ID of the list was found, though the page was given to no one. */
@@ -101,7 +103,7 @@ export function noIdFound({ pages, problems }: PayslipAnalysis, listHasNames: bo
 }
 
 /**
- * Why a page was given to no one, as a sentence about that page. `compared` says whether the PDF has
+ * Why a page was given to no one, as a sentence about that page. `compared` says whether the PDFs have
  * payslips with both ID and name, which is what the engine holds a page with one of them against.
  */
 function unassignedNote(
@@ -109,6 +111,7 @@ function unassignedNote(
   problem: AnalysisProblem | undefined,
   label: (employee: number) => string,
   compared: boolean,
+  files: readonly JobFile[],
 ): string {
   if (problem === undefined) return '';
   const [first, ...others] = problem.employees.length <= MOST_CANDIDATES ? problem.employees.map(label) : [];
@@ -128,11 +131,16 @@ function unassignedNote(
     case 'unconfirmed-name':
       return `Has the name of ${first} but not the ID${unlike}.`;
     case 'stray-number':
-      return `Matches ${first} by a number alone, and does not read like the payslips here.`;
-    case 'surplus-payslips':
-      return problem.payslips?.includes(page) === false
-        ? `Goes with a payslip that may be for ${first}, which is left out.`
+      return `Matches ${first} by a number alone, and ${files.length > 1 ? 'no other payslip here reads like it' : 'does not read like the payslips here'}.`;
+    case 'other-file-name':
+      return `Matches ${first}, but the file is named after someone else.`;
+    case 'surplus-payslips': {
+      if (problem.payslips?.includes(page) === false) return `Goes with a payslip that may be for ${first}, which is left out.`;
+      const from = new Set(problem.payslips?.map((payslip) => placeOf(payslip, files).file)).size;
+      return from > 1
+        ? `With this page, ${first} would get pages from ${formatCount(from)} files.`
         : `With this page, ${first} would get more payslips than others do.`;
+    }
     case 'no-text':
       return 'Has no text, as a scanned page does, so it could not be read.';
     default:
@@ -141,8 +149,8 @@ function unassignedNote(
 }
 
 /** Why an employee has no page, given the pages that might have been theirs and what the visitor decided. */
-function absentNote(pages: readonly number[], choices: Choices): string {
-  const named = (some: readonly number[]): string => `${some.length === 1 ? 'page' : 'pages'} ${pageNumbers(some)}`;
+function absentNote(pages: readonly number[], choices: Choices, files: readonly JobFile[]): string {
+  const named = (some: readonly number[]): string => namePages(some, files);
   const waiting = pages.filter((page) => !choices.has(page));
   if (waiting.length > 0) return `No page yet. Decide ${named(waiting)} first.`;
   const leftOut = pages.filter((page) => choices.get(page) === null);
@@ -161,6 +169,7 @@ export function reviewSplit(
   employees: readonly number[],
   label: (employee: number) => string,
 ): Review {
+  const { files } = analysis;
   const assignment = assignmentOf(analysis, choices);
   const problems = new Map<number, AnalysisProblem>();
   for (const problem of analysis.problems.filter(aboutPages)) {
@@ -185,7 +194,7 @@ export function reviewSplit(
       undecided.push(page);
       toLook.add(page);
     }
-    const why = found === null ? unassignedNote(page, problems.get(page), label, compared) : `Was matched to ${label(found)}.`;
+    const why = found === null ? unassignedNote(page, problems.get(page), label, compared, files) : `Was matched to ${label(found)}.`;
     return {
       key: `p${page}`,
       employee: null,
@@ -204,11 +213,12 @@ export function reviewSplit(
     // Pages the visitor moved in or out do not make a payslip doubtful: only what the analysis found does.
     const scattered = apart(pages) && apart(found);
     if (scattered) {
-      notes.push('These pages are in separate places in the PDF.');
+      const inFile = files.length === 1 ? 'the PDF' : files[placeOf(found[0], files).file].name;
+      notes.push(`These pages are in separate places in ${inFile}.`);
       for (const page of found) toLook.add(page);
     }
     if (byHand.length > 0) {
-      notes.push(`${byHand.length === 1 ? 'Page' : 'Pages'} ${pageNumbers(byHand)} assigned by you.`);
+      notes.push(`${namePages(byHand, files, true)} assigned by you.`);
     }
     const reasons = new Set(found.map((page) => analysis.pages[page].reason));
     return {
@@ -250,7 +260,7 @@ export function reviewSplit(
       matched: null,
       flag: 'look',
       leftOut: false,
-      notes: [absentNote(mightBe.get(employee) ?? [], choices)],
+      notes: [absentNote(mightBe.get(employee) ?? [], choices, files)],
     });
   }
 

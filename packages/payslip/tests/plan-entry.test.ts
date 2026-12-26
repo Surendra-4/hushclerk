@@ -8,11 +8,17 @@ import * as whole from '../src/index';
 const PLAN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/plan.ts');
 
 describe('the entry a page can import, @odt/payslip/plan', () => {
-  it('gives the same three functions as the main entry', () => {
-    expect(Object.keys(plan).sort()).toEqual(['checkPasswords', 'pageNumbers', 'previewFileNames']);
-    expect(plan.previewFileNames).toBe(whole.previewFileNames);
-    expect(plan.checkPasswords).toBe(whole.checkPasswords);
-    expect(plan.pageNumbers).toBe(whole.pageNumbers);
+  it('gives the functions of the main entry that need no PDF', () => {
+    expect(Object.keys(plan).sort()).toEqual([
+      'arrangeFiles',
+      'checkPasswords',
+      'listPages',
+      'namePages',
+      'payPeriods',
+      'placeOf',
+      'previewFileNames',
+    ]);
+    for (const [name, value] of Object.entries(plan)) expect(Reflect.get(whole, name)).toBe(value);
   });
 
   it('brings neither pdf.js nor pdf-lib into the page', async () => {
@@ -28,7 +34,7 @@ describe('the entry a page can import, @odt/payslip/plan', () => {
     });
 
     const sources = Object.keys(bundle.metafile.inputs);
-    expect(sources.filter((source) => /pdfjs-dist|pdf-lib|pdf-text|split|analyse|build/.test(source))).toEqual([]);
+    expect(sources.filter((source) => /pdfjs-dist|pdf-lib|pdf-text|page-source|split|read|analyse|build/.test(source))).toEqual([]);
     // The worker's script, which holds both libraries, is about 2.3 MB.
     expect(bundle.outputFiles[0].contents.length).toBeLessThan(60_000);
   });

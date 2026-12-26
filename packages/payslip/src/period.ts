@@ -31,10 +31,10 @@ interface Sighting {
 }
 
 /**
- * The pay period the first pages name: the month and year that most of them spell out, or failing
- * that give in figures. Null when they name none.
+ * The pay periods the first pages name, the likeliest first: the month and year that most of them spell
+ * out, or failing that give in figures. Among equals it is the one that is named first.
  */
-export function suggestPeriod(firstPages: readonly string[]): PayPeriod | null {
+export function namedPeriods(firstPages: readonly string[]): PayPeriod[] {
   const sightings = new Map<number, Sighting>();
   const see = (year: number, month: number): Sighting => {
     const key = year * 12 + month;
@@ -57,17 +57,8 @@ export function suggestPeriod(firstPages: readonly string[]): PayPeriod | null {
     for (const sighting of numeric) sighting.numeric++;
   }
 
-  // A Map keeps insertion order, so among equals the period seen first wins.
-  let best: Sighting | undefined;
-  for (const sighting of sightings.values()) {
-    if (
-      best === undefined ||
-      sighting.named > best.named ||
-      (sighting.named === best.named && sighting.numeric > best.numeric)
-    ) {
-      best = sighting;
-    }
-  }
-  if (best === undefined) return null;
-  return { year: best.year, month: best.month, label: `${SHORT_MONTHS[best.month - 1]}${best.year}` };
+  // A Map keeps the order of insertion and the sort keeps it among equals.
+  return [...sightings.values()]
+    .sort((a, b) => b.named - a.named || b.numeric - a.numeric)
+    .map(({ year, month }) => ({ year, month, label: `${SHORT_MONTHS[month - 1]}${year}` }));
 }

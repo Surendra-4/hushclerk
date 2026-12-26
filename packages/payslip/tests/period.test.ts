@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { analysePayslips } from '../src/index';
 import type { PayPeriod } from '../src/index';
-import { listOf, loadPayroll, pdfOfPages } from './support';
+import { analysePdf, listOf, loadPayroll, pdfOfPages } from './support';
 
 const list = listOf([['EMP001', 'Ramesh Kumar']]);
 
 async function periodOf(...pages: string[][]): Promise<PayPeriod | null> {
-  const { period } = await analysePayslips({ pdf: await pdfOfPages(pages), list });
+  const { period } = await analysePdf({ pdf: await pdfOfPages(pages), list });
   return period;
 }
 
@@ -69,7 +68,7 @@ describe('suggesting the pay period', () => {
 
   it('finds the period of a generated payroll', async () => {
     const { pdf, list: employees, period } = loadPayroll('cover');
-    const analysis = await analysePayslips({ pdf, list: employees });
+    const analysis = await analysePdf({ pdf, list: employees });
 
     expect(analysis.period).toMatchObject(period);
   });

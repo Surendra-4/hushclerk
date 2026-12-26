@@ -1,7 +1,7 @@
 import { writeXlsx } from '@odt/sheets';
 import type { SheetColumn } from '@odt/sheets';
-import type { EmployeeList, PasswordFault, PayslipFile } from './api';
-import { pageNumbers } from './describe';
+import type { EmployeeList, JobFile, PasswordFault, PayslipFile } from './api';
+import { listPages } from './describe';
 import type { Roster } from './roster';
 
 /** Name of the summary inside the ZIP. The underscore sorts it ahead of the payslips. */
@@ -33,19 +33,20 @@ function note({ file, fault, onPurpose }: Outcome): string {
 
 /**
  * The record of a build: every employee of the list with their file, its pages and whether it is
- * protected, and a note for those whose payslip was left out or left unlocked. It never holds a
- * password.
+ * protected, and a note for those whose payslip was left out or left unlocked. Of a job of several
+ * files it says which file the pages are from. It never holds a password.
  */
 export function writeSummary(
   list: EmployeeList,
   roster: Roster,
   outcomes: ReadonlyMap<number, Outcome>,
+  sources: readonly JobFile[],
 ): Promise<Blob> {
   const identity = [
     ...(list.nameColumn === undefined ? [] : [{ header: 'Employee', values: roster.names }]),
     ...(list.idColumn === undefined ? [] : [{ header: 'ID', values: roster.ids }]),
   ];
-  const headers = [...identity.map(({ header }) => header), 'File', 'Pages', 'Protected', 'Note'];
+  const headers = [...identity.map(({ header }) => header), 'File', sources.length > 1 ? 'Taken from' : 'Pages', 'Protected', 'Note'];
   const columns: SheetColumn[] = headers.map((header) => ({ header, type: 'text' }));
 
   const rows: string[][] = [];
@@ -59,7 +60,7 @@ export function writeSummary(
     }
     const { file } = outcome;
     const locked = file === undefined ? '' : file.protected ? 'Yes' : 'No';
-    rows.push([...who, file?.fileName ?? '', pageNumbers(outcome.pages), locked, note(outcome)]);
+    rows.push([...who, file?.fileName ?? '', listPages(outcome.pages, sources), locked, note(outcome)]);
   }
   return writeXlsx([{ name: 'Payslips', columns, rows }]);
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analysePayslips } from '../src/index';
-import { flagged, loadPayroll } from './support';
+import { analysePdf, flagged, loadPayroll } from './support';
 
 const PAYROLLS = [
   'plain',
@@ -23,7 +22,7 @@ const PAYROLLS = [
 describe('analysing the payrolls kept as fixtures', () => {
   it.each(PAYROLLS)('%s: every page goes to its employee and exactly the planted problems are flagged', async (name) => {
     const payroll = loadPayroll(name);
-    const analysis = await analysePayslips({ pdf: payroll.pdf, list: payroll.list });
+    const analysis = await analysePdf({ pdf: payroll.pdf, list: payroll.list });
 
     expect(analysis.pages.map((page) => page.employee)).toEqual(payroll.pages);
     expect(flagged(analysis)).toEqual(payroll.problems);
@@ -39,7 +38,7 @@ describe('analysing the payrolls kept as fixtures', () => {
       const { headers, rows, idColumn } = payroll.list;
       expect(rows.map((row) => row[0])).not.toEqual(payroll.printedIds);
 
-      const analysis = await analysePayslips({ pdf: payroll.pdf, list: { headers, rows, idColumn } });
+      const analysis = await analysePdf({ pdf: payroll.pdf, list: { headers, rows, idColumn } });
 
       expect(analysis.pages).toEqual(
         payroll.pages.map((employee) => ({ employee, reason: employee === null ? null : 'id' })),
