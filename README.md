@@ -215,6 +215,15 @@ month of them. Past that number the counting goes on for 3 days and then pauses 
 To see whether it works, open the site in a browser of your own: Vercel's script sends nothing from one that
 a program drives.
 
+The live site has counted since 2026-12-26 (UTC). That evening one visit to
+`/xer-viewer/?utm_source=mail&to=someone#saved` asked for the script once and sent one note, whose whole
+content was `{"o":"https://hushclerk.vercel.app/xer-viewer/","sv":"0.1.3","r":""}`. Nothing followed after
+an in-page link, a new address, Back, or the tab going out of sight. No cookie was set, and local storage
+held only the country.
+
+To stop counting, remove `PUBLIC_ANALYTICS` from the project's settings, give `/privacy/` that day's date
+and the seal the tests print, and push. The privacy page then says nothing of counting again.
+
 ## Operating it
 
 The site is a folder of files on a host, so there is little to run. What there is runs on GitHub, free of
