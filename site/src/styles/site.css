@@ -658,20 +658,29 @@
   color: var(--ink-2);
 }
 
-/* The tags stand close, so that four of them and the last word share a line in the narrowest of three columns. */
+/* Where the tags fold, the last word stays at the end of their last line, level with those of the cards beside it. */
 .tool-card-foot {
   display: flex;
+  align-items: end;
+  gap: var(--space-1);
+  margin-block-start: var(--space-1);
+}
+
+/* They stand close, so that four of them and the last word share a line in the narrowest of three columns. */
+.tool-card-tags {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-1);
-  margin-block-start: var(--space-1);
+  gap: var(--space-1);
+  min-block-size: 1.5rem;
 }
 
 .tool-card-go {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-1);
-  margin-inline-start: auto;
   color: var(--accent-ink);
   font-size: var(--text-control);
   font-weight: 600;
@@ -696,9 +705,9 @@
 }
 
 /*
- * Buttons that lead to other pages, centred. Three at the most share one row. Four go two by two, six
- * three by two where there is room and two by three where there is less, and seven three over two over
- * two, so that none is left alone on a line. Otherwise they stack and share one width.
+ * Buttons that lead to other pages, centred. Three at the most share one row. Four and eight go two by
+ * two, and where there is room eight go three over three over two. Seven go three over two over two. So
+ * none is left alone on a line. Otherwise they stack and share one width.
  */
 .link-list {
   display: grid;
@@ -718,18 +727,13 @@
   }
 
   .link-list:has(> :nth-child(4):last-child),
-  .link-list:has(> :nth-child(6):last-child) {
+  .link-list:has(> :nth-child(8):last-child) {
     grid-template-columns: repeat(2, auto);
   }
-}
 
-@media (width >= 62rem) {
-  .link-list:has(> :nth-child(6):last-child) {
-    grid-template-columns: repeat(3, auto);
-  }
-
+  /* Three equal columns, up to the width of the stage, each of two tracks: a row of two starts one track in. */
   .link-list:has(> :nth-child(7):last-child) {
-    grid-template-columns: repeat(6, auto);
+    grid-template-columns: repeat(6, minmax(0, 9.375rem));
   }
 
   .link-list:has(> :nth-child(7):last-child) > .btn {
@@ -741,11 +745,42 @@
   }
 }
 
-/* A link here can be a whole sentence, which on a phone takes two lines of about one length. */
+/* In narrower columns a link needs more of its button, so that a long one folds into two lines and not three. */
+@media (40rem <= width < 62rem) {
+  .link-list:has(> :nth-child(7):last-child) > .btn {
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (width >= 62rem) {
+  /* As seven do. */
+  .link-list:has(> :nth-child(8):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 9.375rem));
+  }
+
+  .link-list:has(> :nth-child(8):last-child) > .btn {
+    grid-column: span 2;
+  }
+
+  .link-list:has(> :nth-child(8):last-child) > .btn:nth-child(7) {
+    grid-column: 2 / span 2;
+  }
+}
+
+/* A link here can be a whole sentence, which on a phone takes two lines of about one length. Links short of room in a row get equal shares of it. */
 .link-list > .btn {
+  min-inline-size: 0;
   text-align: center;
   white-space: normal;
   text-wrap: balance;
+}
+
+/* The arrow stays with the last word when the line breaks. */
+.link-end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
 }
 
 /* Two lists under one heading, as the guides and the tools that end a guide, stand a little apart. */
@@ -761,6 +796,13 @@
 
   .price-actions > .btn {
     inline-size: 100%;
+  }
+}
+
+/* On the smallest a link has less at its sides, so that all but the longest keep to one line. */
+@media (width < 22.5rem) {
+  .link-list > .btn {
+    padding-inline: var(--space-3);
   }
 }
 
@@ -921,6 +963,14 @@
   border-block-start: 1px solid var(--line);
 }
 
+/* As in a paragraph, no word stands alone on the last line where the browser can help it. */
+.ticks li,
+.plain-list li,
+.prose ol li,
+.faq summary {
+  text-wrap: pretty;
+}
+
 /* A white section right after the hero, or after another white one, needs no top padding of its own. */
 .section[data-flush] {
   padding-block-start: 0;
@@ -950,13 +1000,27 @@
 .tool-card-also {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-3);
   font-size: var(--text-control);
 }
 
 .tool-card-also a {
   position: relative;
   z-index: 1;
+}
+
+/* Under a finger each is 44px tall, since a miss opens the card. One line of them moves nothing: the height reaches into the gaps around it. */
+@media (pointer: coarse) {
+  .tool-card-also {
+    row-gap: 0;
+    margin-block: -0.625rem;
+  }
+
+  .tool-card-also a {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
 }
 
 @media (width < 62rem) {

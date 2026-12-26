@@ -1,0 +1,16 @@
+---
+import { toolById } from '../config/tools';
+import { mboxToPdf } from '../content/mbox-to-pdf';
+import ToolPage from '../layouts/ToolPage.astro';
+import { MailTool } from '../tools/mail/mail-tool';
+---
+
+<ToolPage tool={toolById('mail')} copy={mboxToPdf}>
+  <MailTool
+    client:load
+    kind="mbox"
+    startFormat="pdf"
+    prompt={mboxToPdf.labels.emptyState}
+    unlockPrompt={mboxToPdf.labels.unlockPrompt}
+  />
+</ToolPage>

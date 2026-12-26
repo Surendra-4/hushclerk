@@ -8,6 +8,7 @@ import { toolById, toolPages as toolLinks } from '../config/tools';
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
 import { home } from './home';
+import { mboxToPdf } from './mbox-to-pdf';
 import { mboxViewer } from './mbox-viewer';
 import { msgToPdf } from './msg-to-pdf';
 import { olmConverter } from './olm-converter';
@@ -41,6 +42,7 @@ const toolPages: Record<string, ToolPageCopy> = {
   accessToExcel,
   olmConverter,
   mboxViewer,
+  mboxToPdf,
   msgToPdf,
   xerViewer,
   payslipSplitter,
@@ -183,6 +185,7 @@ const toolPageWords = new Set(
 const sharedWords: Readonly<Record<string, readonly string[]>> = {
   '/compare-xer-files/': ['xer', 'file'],
   '/replace-from-excel-list/': ['find', 'replace', 'word', 'excel'],
+  '/change-company-name/': ['word', 'excel', 'file'],
 };
 
 /** The words of `text` that belong to the tool pages, so that the guide at `path` should not be named by them. */

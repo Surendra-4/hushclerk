@@ -75,11 +75,11 @@ test.describe('on the narrowest phone, without a licence', () => {
   });
 });
 
-test('no step, statement or link is left alone on a line under a fuller one', async ({ page }) => {
-  const alone: string[] = [];
+test('no step, statement or link is left alone on a line under a fuller one, and no link takes three lines', async ({ page }) => {
+  const wrong: string[] = [];
   for (const path of [...routes, '/no-such-page/']) {
     await page.goto(path, { waitUntil: 'networkidle' });
-    for (const width of [1440, 1024, 900, 768, 700, 390]) {
+    for (const width of [1440, 1024, 900, 768, 700, 640, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const lines = await page.locator('.steps, .plain-list, .link-list').evaluateAll((lists) =>
         lists.map((list) => {
@@ -92,11 +92,21 @@ test('no step, statement or link is left alone on a line under a fuller one', as
         }),
       );
       for (const { name, counts } of lines) {
-        if (counts.includes(1) && Math.max(...counts) > 1) alone.push(`${path} at ${width}: ${name} ${counts.join(' + ')}`);
+        if (counts.includes(1) && Math.max(...counts) > 1) wrong.push(`${path} at ${width}: ${name} ${counts.join(' + ')}`);
       }
+      const tall = await page.locator('.link-list > a').evaluateAll((links) =>
+        links
+          .filter((link) => {
+            const words = document.createRange();
+            words.selectNodeContents(link);
+            return words.getBoundingClientRect().height > 2.5 * Number.parseFloat(getComputedStyle(link).lineHeight);
+          })
+          .map((link) => link.textContent.trim()),
+      );
+      wrong.push(...tall.map((text) => `${path} at ${width}: “${text}” takes more than two lines`));
     }
   }
-  expect(alone).toEqual([]);
+  expect(wrong).toEqual([]);
 });
 
 test('the footer has each link on one line, and folds a longer one before it sticks out', async ({ page }) => {

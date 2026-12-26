@@ -2,13 +2,19 @@
 import FormatTags from '../components/FormatTags.astro';
 import Icon from '../components/Icon.astro';
 import StructuredData from '../components/StructuredData.astro';
-import { tools } from '../config/tools';
+import { type Tool, tools } from '../config/tools';
 import { home } from '../content/home';
 import { pricingPage } from '../content/pricing-page';
 import { privacy } from '../content/privacy';
 import { privacyLine, seePlans } from '../content/shared';
 import { siteData } from '../content/structured-data';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+/** The files a tool takes on any of its pages, each kind once: two pages can take the same. */
+const formatsOf = (tool: Tool) => {
+  const all = [tool, ...tool.companions].flatMap((page) => page.formats);
+  return all.filter(({ label }, index) => all.findIndex((format) => format.label === label) === index);
+};
 ---
 
 <BaseLayout title={home.meta.title} description={home.meta.description}>
@@ -44,7 +50,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
                 </p>
               )}
               <div class="tool-card-foot">
-                <FormatTags formats={[...tool.formats, ...tool.companions.flatMap((page) => page.formats)]} />
+                <span class="tool-card-tags">
+                  <FormatTags formats={formatsOf(tool)} />
+                </span>
                 <span class="tool-card-go">
                   Open
                   <Icon name="arrow-right" size={16} />

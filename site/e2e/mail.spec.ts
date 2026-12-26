@@ -1062,6 +1062,28 @@ test('a Google Takeout mbox opens under its labels, and exports each message onc
   expect(errors).toEqual(consoleAfterFigures(browserName));
 });
 
+test('the page for turning an mbox into PDFs starts on PDF, and gives one for each message', async ({ page }) => {
+  const errors = watchForErrors(page);
+  const text = sampleMbox();
+  const mailbox = await openMbox(new File([Buffer.from(text, 'latin1')], 'Backup.mbox'));
+
+  await openTool(page, '/mbox-to-pdf/');
+  await chooseFiles(page, page.getByRole('button', { name: 'Choose files' }), [picked('Backup.mbox', text)]);
+  const side = exportPanel(page);
+  await expect(side.getByRole('combobox', { name: 'Format' })).toHaveValue('pdf');
+  await side.getByRole('button', { name: 'Whole mailbox' }).click();
+  const pdfs = await download(page, side.getByRole('button', { name: `Download ${messages(mailbox.messageCount)} as PDF` }));
+  expect(pdfs.name).toBe('Backup - PDF.zip');
+  const names = await namesIn(pdfs.file);
+  // An attachment is saved after the name of its message, and can be a PDF itself.
+  const ofMessages = names.filter((name) => name.endsWith('.pdf') && !name.endsWith(` - ${CONTRACT.name}`));
+  expect(ofMessages).toHaveLength(mailbox.messageCount);
+  expect(ofMessages).toContain(`Inbox/2024-03-21 1935 - ${FIGURES_MESSAGE.subject}.pdf`);
+  expect(names).toEqual(expect.arrayContaining(['Export report.txt', 'Index.xlsx']));
+
+  expect(errors).toEqual([]);
+});
+
 test('loose message files open as one list and convert to PDF', async ({ page, requests, browserName }) => {
   const errors = watchForErrors(page);
   const emls = sampleEmls();

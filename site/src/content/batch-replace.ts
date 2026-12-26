@@ -48,7 +48,7 @@ export const batchReplace: ToolPageCopy = {
     'Old-format files (.doc, .xls, .ppt) and Excel binary workbooks (.xlsb) are left out and named in the report.',
     'Password-protected files cannot be opened until you remove the password.',
     'Text inside pictures, such as a logo or a scanned page, is not read.',
-    'Excel formulas, sheet tab names and table column headers are left unchanged, and the report lists any that contain your phrase.',
+    'Excel formulas, sheet tab names and table column headers are left unchanged, and the report names the sheet, the tab or the header cell where a phrase of yours stands.',
     'Range names in Excel and drop-down lists typed into Data Validation are left unchanged too, while a list taken from cells changes with them.',
     'The cells a pivot table shows are changed like any others, but the data stored behind it keeps the old text until you refresh it in Excel.',
     'A chart in Word or PowerPoint is updated, but the data sheet stored inside the chart keeps the old text, and the report says where.',
@@ -108,7 +108,7 @@ export const batchReplace: ToolPageCopy = {
     {
       question: 'What happens to my original files?',
       answer:
-        'Nothing. The tool reads them and gives you updated copies in a ZIP, so the originals on your disk stay exactly as they were.',
+        'The tool does not change them: it reads them and gives you updated copies in a ZIP. Some browsers can also save the copies to a folder you pick, where a file of the same name is replaced, so pick an empty folder if the originals are to stay.',
     },
     {
       question: 'Is the search case-sensitive?',

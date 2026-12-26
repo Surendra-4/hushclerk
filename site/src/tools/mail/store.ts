@@ -79,7 +79,7 @@ function whenIdle(work: () => void): void {
  * mean fetching its script again, which fails once the visitor has gone offline to check that
  * nothing is uploaded.
  */
-export function createMailStore(kind: MailKind) {
+export function createMailStore(kind: MailKind, startFormat: ExportFormat = kind === 'messages' ? 'pdf' : 'eml') {
   const flatByDefault = kind === 'messages';
   const stage = signal<Stage>({ kind: 'empty', leftOut: [] });
   /** The folder on screen. */
@@ -97,7 +97,7 @@ export function createMailStore(kind: MailKind) {
   /** How far "Tick all" has read the folder, while it does. */
   const selecting = signal<{ done: number; total: number } | null>(null);
   const scope = signal<ExportScope>(flatByDefault ? 'mailbox' : 'folder');
-  const format = signal<ExportFormat>(kind === 'messages' ? 'pdf' : 'eml');
+  const format = signal<ExportFormat>(startFormat);
   const attachments = signal(true);
   const index = signal(true);
   const exporting = signal<ExportState>({ kind: 'idle' });

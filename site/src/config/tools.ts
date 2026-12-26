@@ -83,6 +83,12 @@ export const tools: readonly Tool[] = [
         formats: [{ label: 'MBOX', kind: 'mail' }],
       },
       {
+        path: '/mbox-to-pdf/',
+        name: 'MBOX to PDF',
+        linkText: 'Convert MBOX to PDF',
+        formats: [{ label: 'MBOX', kind: 'mail' }],
+      },
+      {
         path: '/msg-to-pdf/',
         name: 'MSG to PDF',
         linkText: 'MSG and EML to PDF',

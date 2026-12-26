@@ -118,7 +118,8 @@ export const olmConverter: ToolPageCopy = {
     heading: 'Other mail files',
     items: [
       pageLink('/mbox-viewer/', 'Open a Google Takeout .mbox file'),
-      pageLink('/msg-to-pdf/', 'Convert Outlook .msg files to PDF'),
+      pageLink('/mbox-to-pdf/', 'Convert .mbox files to PDF'),
+      pageLink('/msg-to-pdf/', 'Convert .msg files to PDF'),
     ],
   },
 };

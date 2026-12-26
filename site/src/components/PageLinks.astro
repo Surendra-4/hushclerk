@@ -9,18 +9,26 @@ interface Props {
 }
 
 const { links, space } = Astro.props;
+
+/** A text in two parts: up to its last word, and that word, which the arrow stays with where the text takes two lines. */
+const inParts = (text: string): [string, string] => {
+  const cut = text.lastIndexOf(' ') + 1;
+  return [text.slice(0, cut), text.slice(cut)];
+};
 ---
 
 <div class="link-list" data-space={space}>
   {/* The space after each link keeps their words apart where the page is read without its styles. */}
   {
-    links.map(({ path, text }) => (
-      <>
-        <a class="btn" data-size="lg" href={path}>
-          {text}
-          <Icon name="arrow-right" size={16} />
-        </a>{' '}
-      </>
-    ))
+    links.map(({ path, text }) => {
+      const [start, end] = inParts(text);
+      return (
+        <>
+          <a class="btn" data-size="lg" href={path}>
+            <span>{start}<span class="link-end">{end}<Icon name="arrow-right" size={16} /></span></span>
+          </a>{' '}
+        </>
+      );
+    })
   }
 </div>

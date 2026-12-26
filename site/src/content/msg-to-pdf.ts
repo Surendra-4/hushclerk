@@ -104,8 +104,9 @@ export const msgToPdf: ToolPageCopy = {
   related: {
     heading: 'Other mail files',
     items: [
-      pageLink('/olm-converter/', 'Open an Outlook for Mac .olm archive'),
+      pageLink('/mbox-to-pdf/', 'Convert .mbox files to PDF'),
       pageLink('/mbox-viewer/', 'Open a Google Takeout .mbox file'),
+      pageLink('/olm-converter/', 'Open an Outlook .olm archive'),
     ],
   },
 };

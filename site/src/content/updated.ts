@@ -22,17 +22,19 @@ interface PageDate {
 }
 
 export const updated: readonly PageDate[] = [
-  { path: '/', date: '2026-12-25', seal: '542afdfeb6f2' },
-  { path: '/batch-replace/', date: '2026-12-25', seal: '409b7741d47a' },
-  { path: '/access-to-excel/', date: '2026-12-25', seal: 'bd7cfa414721' },
-  { path: '/olm-converter/', date: '2026-12-25', seal: '03ec4b19ff3f' },
-  { path: '/mbox-viewer/', date: '2026-12-25', seal: 'f01ab8c2e874' },
-  { path: '/msg-to-pdf/', date: '2026-12-25', seal: '9b089ee0ef55' },
-  { path: '/xer-viewer/', date: '2026-12-25', seal: 'ccaa868d0daf' },
-  { path: '/payslip-splitter/', date: '2026-12-25', seal: 'be603c6f51e3' },
-  { path: '/compare-xer-files/', date: '2026-12-25', seal: 'c41e314d0201' },
-  { path: '/replace-from-excel-list/', date: '2026-12-25', seal: '462cbd46ea6d' },
-  { path: '/pricing/', date: '2026-12-25', seal: 'bfb235f48ede' },
+  { path: '/', date: '2026-12-26', seal: '436c42b56397' },
+  { path: '/batch-replace/', date: '2026-12-26', seal: '1a504995c07a' },
+  { path: '/access-to-excel/', date: '2026-12-26', seal: '01c08d307958' },
+  { path: '/olm-converter/', date: '2026-12-26', seal: 'e07d9dc32003' },
+  { path: '/mbox-viewer/', date: '2026-12-26', seal: '06845a9f096f' },
+  { path: '/mbox-to-pdf/', date: '2026-12-26', seal: '7ddd76774e92' },
+  { path: '/msg-to-pdf/', date: '2026-12-26', seal: '6ec04dc64152' },
+  { path: '/xer-viewer/', date: '2026-12-26', seal: 'baf118745278' },
+  { path: '/payslip-splitter/', date: '2026-12-26', seal: '6d5f5839ce1d' },
+  { path: '/compare-xer-files/', date: '2026-12-26', seal: '4f354bc51846' },
+  { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '4d6d6c277a43' },
+  { path: '/change-company-name/', date: '2026-12-26', seal: '049a8c2e4419' },
+  { path: '/pricing/', date: '2026-12-26', seal: 'b7d90ced692d' },
   { path: '/privacy/', date: '2026-12-25', seal: '00a0046907a6' },
 ];
 

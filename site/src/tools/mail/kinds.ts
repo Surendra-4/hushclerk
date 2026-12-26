@@ -1,6 +1,6 @@
 import type { MailKind } from './engine/open-files';
 
-/** What differs between the three pages that share the mail screen. */
+/** What differs between the mail pages by the files they take. Two that take the same share a kind. */
 export interface KindProfile {
   /** How the names of the files the page takes end. */
   accept: readonly string[];

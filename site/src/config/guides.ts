@@ -16,6 +16,7 @@ export interface Guide {
 export const guides: readonly Guide[] = [
   { path: '/compare-xer-files/', linkText: 'Compare two .xer files', howTo: 'How to compare two .xer files', tool: 'xer' },
   { path: '/replace-from-excel-list/', linkText: 'Replace from an Excel list', howTo: 'How to use an Excel list', tool: 'replace' },
+  { path: '/change-company-name/', linkText: 'Change a company name', howTo: 'How to change a company name', tool: 'replace' },
 ];
 
 /** The guide served at `path`. */

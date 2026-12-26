@@ -8,12 +8,13 @@ database.
 |---|---|---|---|
 | Batch Replace | `/batch-replace/` | Up to 3 files | More than 3 files |
 | Access to Excel | `/access-to-excel/` | Viewing, and exports of up to 1,000 rows per table | Exporting a big database in full |
-| Mailbox Converter | `/olm-converter/`, `/mbox-viewer/`, `/msg-to-pdf/` | Reading, and exports of up to 25 messages | Bulk export |
+| Mailbox Converter | `/olm-converter/`, `/mbox-viewer/`, `/mbox-to-pdf/`, `/msg-to-pdf/` | Reading, and exports of up to 25 messages | Bulk export |
 | Schedule Viewer | `/xer-viewer/` | Activity table and Gantt chart | Export, critical path, comparing two versions |
 | PayslipSplit | `/payslip-splitter/` | Splitting | A password on each payslip |
 
-Two guides show how a tool does one job and lead into it: `/compare-xer-files/` for Schedule Viewer and
-`/replace-from-excel-list/` for Batch Replace. `site/src/config/guides.ts` lists them.
+Three guides show how a tool does one job and lead into it: `/compare-xer-files/` for Schedule Viewer,
+and `/replace-from-excel-list/` and `/change-company-name/` for Batch Replace. `site/src/config/guides.ts`
+lists them.
 
 One paid plan covers all five tools. It is sold in three lengths, 7 days, one month and one year, each
 a single payment that does not renew. When a plan ends, the tools go back to their free part.

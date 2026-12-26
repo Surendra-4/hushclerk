@@ -1,6 +1,6 @@
 import type { FactTable } from './types';
 
-/** What each kind of export writes, on all three mail pages: they share one tool. */
+/** What each kind of export writes, on all the mail pages: they share one tool. */
 export const mailFormats: FactTable = {
   caption: 'EML, MBOX or PDF',
   columns: ['Format', 'Files', 'Other scripts and emoji', 'Good for'],

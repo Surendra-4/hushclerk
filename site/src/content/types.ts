@@ -145,8 +145,8 @@ export interface ToolPageCopy extends ToolPricing {
   questions: readonly Question[];
   labels: ToolLabels;
   /**
-   * Pages for neighbouring jobs, linked near the end of the page, above the other tools: the three
-   * mail pages point at one another.
+   * Pages for neighbouring jobs, linked near the end of the page, above the other tools: the mail
+   * pages point at one another.
    */
   related?: Section<PageLink>;
 }

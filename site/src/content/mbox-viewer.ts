@@ -115,8 +115,9 @@ export const mboxViewer: ToolPageCopy = {
   related: {
     heading: 'Other mail files',
     items: [
-      pageLink('/olm-converter/', 'Open an Outlook for Mac .olm archive'),
-      pageLink('/msg-to-pdf/', 'Convert Outlook .msg files to PDF'),
+      pageLink('/mbox-to-pdf/', 'Convert .mbox files to PDF'),
+      pageLink('/msg-to-pdf/', 'Convert .msg files to PDF'),
+      pageLink('/olm-converter/', 'Open an Outlook .olm archive'),
     ],
   },
 };

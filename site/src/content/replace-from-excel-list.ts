@@ -36,7 +36,7 @@ export const replaceFromExcelList: GuidePageCopy = {
   results: {
     heading: 'What you get',
     items: [
-      'A ZIP of the changed files in their original folders, while your own files stay as they were',
+      'A ZIP of the changed files in their original folders, which leaves your own files as they were',
       'A report, changes.csv, with a row for each change: the file, the place, what was found and what replaced it',
       'A second report, not-changed.csv, when something was left as it was, with the reason',
       'Your list kept in this browser for the next job, until you clear it',

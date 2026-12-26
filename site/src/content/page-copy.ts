@@ -1,7 +1,9 @@
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
+import { changeCompanyName } from './change-company-name';
 import { compareXerFiles } from './compare-xer-files';
 import { home } from './home';
+import { mboxToPdf } from './mbox-to-pdf';
 import { mboxViewer } from './mbox-viewer';
 import { msgToPdf } from './msg-to-pdf';
 import { olmConverter } from './olm-converter';
@@ -26,11 +28,13 @@ export const pageCopy: Readonly<Partial<Record<string, AnyPageCopy>>> = {
   '/access-to-excel/': accessToExcel,
   '/olm-converter/': olmConverter,
   '/mbox-viewer/': mboxViewer,
+  '/mbox-to-pdf/': mboxToPdf,
   '/msg-to-pdf/': msgToPdf,
   '/xer-viewer/': xerViewer,
   '/payslip-splitter/': payslipSplitter,
   '/compare-xer-files/': compareXerFiles,
   '/replace-from-excel-list/': replaceFromExcelList,
+  '/change-company-name/': changeCompanyName,
   '/pricing/': pricingPage,
   '/privacy/': privacy,
 };
