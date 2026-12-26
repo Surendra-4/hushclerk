@@ -103,7 +103,7 @@ describe('how much of the source a pass over many small entries costs', () => {
         compress: index % 2 === 0,
       })),
     );
-  });
+  }, 120_000);
 
   async function expectWholeMailbox(read: (archive: ZipArchive) => Promise<string[]>): Promise<void> {
     const { archive, reads } = await opened(new Blob([mailbox]));

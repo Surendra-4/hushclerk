@@ -571,6 +571,54 @@ test('a file that cannot be used is turned down in plain words, and the next one
   expect(errors).toEqual([]);
 });
 
+/** What `watchWriting` counts. */
+interface Watched {
+  /** The payslips that came while the page was left alone, and in how many steps the page saw them come. */
+  came: number;
+  steps: number;
+  /** The frames the page drew in that time. */
+  frames: number;
+  /** The payslips that were written while the page's main thread was held. */
+  meanwhile: number;
+}
+
+/**
+ * Watches the page while payslips are written: first left alone, until `payslips` of them have come and two
+ * frames are drawn, and then with its main thread held for three times as long as that took. All of it is
+ * counted in payslips and not in seconds, because a busy machine slows the page and the writing alike.
+ */
+function watchWriting(bar: Locator, payslips: number): Promise<Watched> {
+  return bar.evaluate(async (bar: HTMLProgressElement, payslips) => {
+    const pause = (time = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, time));
+    const watched = { came: 0, steps: 0, frames: 0, meanwhile: 0 };
+    let watching = true;
+    const draw = (): void => {
+      if (!watching) return;
+      watched.frames++;
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+
+    const began = performance.now();
+    const first = bar.value;
+    while (bar.isConnected && (watched.came < payslips || watched.frames < 2)) {
+      await pause();
+      if (bar.value - first > watched.came) watched.steps++;
+      watched.came = bar.value - first;
+    }
+    watching = false;
+
+    const alone = performance.now() - began;
+    const until = performance.now() + 3 * alone;
+    while (performance.now() < until);
+    // What the worker sent in the meantime reaches the page bit by bit. Two payslips' time is enough for that,
+    // and too short for the page to have written many itself.
+    await pause(alone / 8);
+    watched.meanwhile = bar.value - first - watched.came;
+    return watched;
+  }, payslips);
+}
+
 test('three hundred payslips are found and written without freezing the page, and can be cancelled', async ({ page }, testInfo) => {
   const python = join(ROOT, '.venv/bin/python');
   test.skip(!existsSync(python), 'The payroll of 300 employees is drawn with the project’s Python');
@@ -611,21 +659,12 @@ test('three hundred payslips are found and written without freezing the page, an
   await splitButton.click();
   await expect(progress).toBeVisible();
   await expect.poll(() => progress.evaluate((bar: HTMLProgressElement) => bar.value)).toBeGreaterThan(3);
-  const frames = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        let count = 0;
-        const until = performance.now() + 1000;
-        const tick = (): void => {
-          count++;
-          if (performance.now() < until) requestAnimationFrame(tick);
-          else resolve(count);
-        };
-        requestAnimationFrame(tick);
-      }),
-  );
-  // A page whose main thread is taken draws no frame in this second; a busy machine still draws a few.
-  expect(frames).toBeGreaterThan(3);
+  const { came, steps, frames, meanwhile } = await watchWriting(progress, 16);
+  // To a page that is frozen they come in heaps.
+  expect(steps).toBeGreaterThan(came / 2);
+  expect(frames).toBeGreaterThan(1);
+  // The worker writes on while the page is held. A page that did the writing itself had five at most to show.
+  expect(meanwhile).toBeGreaterThan(10);
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(splitButton).toBeEnabled();
   await expect(progress).toHaveCount(0);

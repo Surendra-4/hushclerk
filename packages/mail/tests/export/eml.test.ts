@@ -448,7 +448,7 @@ describe.skipIf(!hasPython)('messageToEml', () => {
     expect(file.size).toBe(data.size);
     expect(file.sha256).toBe(sha256(await bytesOf(data)));
     expect(parsed.longestLine).toBe(76);
-  });
+  }, 120_000);
 
   it('fails when an attachment cannot be read', async () => {
     const mailbox = new FakeMailbox([

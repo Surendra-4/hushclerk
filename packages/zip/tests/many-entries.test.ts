@@ -9,15 +9,18 @@ const nameOf = (index: number): string => `${FOLDER}folder-${index % 200}/messag
 const contentOf = (index: number): string => `<email id="${index}"/>`;
 
 /** A mailbox the way Outlook for Mac archives one: many small files, and a folder entry listed twice. */
-function* mailbox(): Generator<ZipInput> {
+function* mailbox(messages: number): Generator<ZipInput> {
   yield { name: FOLDER, data: new Uint8Array(0) };
   yield { name: FOLDER, data: new Uint8Array(0) };
-  for (let index = 0; index < COUNT; index++) yield { name: nameOf(index), data: utf8(contentOf(index)) };
+  for (let index = 0; index < messages; index++) yield { name: nameOf(index), data: utf8(contentOf(index)) };
 }
 
 const text = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 
-/** Processor time `work` takes, in milliseconds. Not the clock: the build server is shared, and a busy neighbour must not fail a test. */
+/**
+ * Processor time `work` takes, in milliseconds. Not the clock, which also counts the time spent waiting for
+ * a processor on the shared build server. A busy neighbour still stretches it, up to threefold.
+ */
 async function processorTime(work: () => Promise<void>): Promise<number> {
   const before = process.cpuUsage();
   await work();
@@ -27,20 +30,43 @@ async function processorTime(work: () => Promise<void>): Promise<number> {
 
 describe(`an archive of ${COUNT} entries`, () => {
   let source: Blob;
+  /** The same mailbox with a tenth of the messages. */
+  let tenth: Blob;
 
   beforeAll(async () => {
-    // One flat Blob, like a file picked in a browser.
-    source = new Blob([await bytesOf(await createZip(mailbox()))]);
+    // Flat Blobs, like files picked in a browser.
+    source = new Blob([await bytesOf(await createZip(mailbox(COUNT)))]);
+    tenth = new Blob([await bytesOf(await createZip(mailbox(COUNT / 10)))]);
   }, 120_000);
 
-  it('opens in well under a second', async () => {
-    let entries = 0;
-    const spent = await processorTime(async () => {
-      entries = (await openZip(source)).entries.length;
-    });
-    expect(entries).toBe(COUNT + 2);
-    expect(spent).toBeLessThan(1000);
+  it('opens with two reads, of its tail and of its directory', async () => {
+    const reads: number[] = [];
+    const archive = await openZip(tracked(source, reads));
+    expect(archive.entries).toHaveLength(COUNT + 2);
+    expect(reads).toHaveLength(2);
   });
+
+  it('opens at a cost that grows with the number of entries, and no faster', async () => {
+    // As many entries are opened in one archive as in ten, right after one another, so a slow or a busy
+    // machine weighs on both alike. The one costs 0.5 to 2.2 times what the ten do. Were every entry only
+    // looked up in the list of them all, it would cost nearly six times. A neighbour that comes or goes half
+    // way can spoil a turn, so there are up to three. The ceiling is a backstop, for a cost too high for
+    // every entry alike: opening takes one to three seconds.
+    const ceiling = 10_000;
+    let whole = 0;
+    let ratio = Infinity;
+    for (let turn = 0; turn < 3 && ratio >= 3 && whole < ceiling; turn++) {
+      const inTen = await processorTime(async () => {
+        for (let part = 0; part < 10; part++) await openZip(tenth);
+      });
+      whole = await processorTime(async () => {
+        await openZip(source);
+      });
+      ratio = whole / inTen;
+    }
+    expect(ratio).toBeLessThan(3);
+    expect(whole).toBeLessThan(ceiling);
+  }, 300_000);
 
   it('reads every entry by its entry object in a few seconds and a few dozen reads of the source', async () => {
     const reads: number[] = [];
