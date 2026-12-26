@@ -60,7 +60,9 @@ export function withSample(rules: readonly RuleDraft[], changes: readonly Partia
 
 /** Why the engine cannot run a rule, or undefined when it can or has nothing to find. */
 export function problemOf(rule: Rule): string | undefined {
-  return rule.find === '' ? undefined : ruleProblem(rule);
+  const problem = rule.find === '' ? undefined : ruleProblem(rule);
+  // "Pattern" is easily pressed by someone who never heard of a regular expression, and has the way out of it.
+  return problem === undefined ? undefined : `${problem} Correct it, or switch off “Pattern” to find these words as they are.`;
 }
 
 export interface UsableRules {

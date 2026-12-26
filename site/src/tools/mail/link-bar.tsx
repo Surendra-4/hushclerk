@@ -27,6 +27,7 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
   const { address } = link;
   const [copied, setCopied] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
+  const shown = useRef<HTMLSpanElement>(null);
   const since = useRef(0);
   const words = useId();
   const web = /^https?:/i.test(address);
@@ -47,7 +48,8 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
       await navigator.clipboard.writeText(address);
       setCopied(true);
     } catch {
-      // The browser refused the clipboard. The address is on screen and can be selected by hand.
+      // The browser refused the clipboard. The address is selected, for the visitor to copy with the keys or a long press.
+      if (shown.current !== null) getSelection()?.selectAllChildren(shown.current);
     }
   };
 
@@ -64,7 +66,10 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
       }}
     >
       <p id={words} class="mail-link-text">
-        This link goes to <span class="mail-link-address">{address}</span>
+        This link goes to{' '}
+        <span ref={shown} class="mail-link-address">
+          {address}
+        </span>
       </p>
       <div class="toolbar">
         {web && (

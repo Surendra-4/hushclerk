@@ -5,6 +5,7 @@ import {
   MAX_RULES,
   newRule,
   pasteIntoFind,
+  problemOf,
   rulesFromPaste,
   usableRules,
   withoutSample,
@@ -200,5 +201,21 @@ describe('withSample', () => {
       ['left', 'right'],
       ['', ''],
     ]);
+  });
+});
+
+describe('problemOf', () => {
+  const rule = { replace: '', matchCase: false, wholeWord: false, regex: true };
+
+  it('says what is wrong with a pattern and both ways out of it', () => {
+    expect(problemOf({ ...rule, find: 'Acme (Pvt' })).toBe(
+      '“Acme (Pvt” is not a valid regular expression. Correct it, or switch off “Pattern” to find these words as they are.',
+    );
+  });
+
+  it('has nothing to say of a pattern that works, of plain words, or of an empty field', () => {
+    expect(problemOf({ ...rule, find: 'Acme (Pvt|Private)' })).toBeUndefined();
+    expect(problemOf({ ...rule, find: 'Acme (Pvt', regex: false })).toBeUndefined();
+    expect(problemOf({ ...rule, find: '' })).toBeUndefined();
   });
 });
