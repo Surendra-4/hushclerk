@@ -5,16 +5,16 @@ export const payslipSplitter: ToolPageCopy = {
   meta: {
     title: 'Split a payslip PDF by employee and password-protect each',
     description:
-      'Split one payroll PDF into a payslip or salary slip per employee. Splitting is free, a password on each needs a paid plan, and nothing is uploaded.',
+      'Split payroll PDFs into a payslip or salary slip per employee. Splitting is free, a password on each needs a paid plan, and nothing is uploaded.',
   },
   headline: 'Split a payroll PDF into password-protected payslips',
   support:
-    'PayslipSplit turns one payroll PDF and a list of employees into a payslip for each person, named your way and, with a paid plan, locked with that person’s own password.',
+    'PayslipSplit turns payroll PDFs and a list of employees into a payslip for each person, named your way and, with a paid plan, locked with that person’s own password.',
   stepsHeading: 'How to split a payroll PDF by employee',
   steps: [
     {
-      title: 'Add the payroll PDF',
-      text: 'Choose the one PDF that holds every employee’s payslip, as it came from Excel or your payroll software.',
+      title: 'Add the payslips',
+      text: 'Choose the PDF that holds every employee’s payslip or, if your payroll software writes a PDF for each employee, all of those at once.',
     },
     {
       title: 'Add the employee list',
@@ -30,7 +30,7 @@ export const payslipSplitter: ToolPageCopy = {
     },
   ],
   handles: [
-    'One PDF at a time: every employee’s payslip in one file, or a single payslip as TallyPrime exports it',
+    'One PDF with every employee’s payslip in it, or many PDFs at once, such as the one TallyPrime exports for each employee',
     'An employee list in Excel or CSV: name, employee ID and password',
     'Payslips of several pages: a page of text with no ID or name stays with the payslip before it',
     'File names from a pattern you set, such as {name}_{period}.pdf',
@@ -40,25 +40,26 @@ export const payslipSplitter: ToolPageCopy = {
   limits: [
     'A scanned PDF cannot be split automatically: if you cannot select its words with the mouse, it is a picture of the page with no real text to read.',
     'A payroll PDF that is itself protected with a password cannot be read.',
+    'It splits one pay period at a time: the payslips of two months are two jobs.',
     'It cannot be sure of every page: one it doubts is left out and shown to you, but a payslip can still be matched to the wrong employee, most easily when someone who is paid is missing from your list.',
     'It does not email the payslips: you get the files and send them yourself.',
   ],
   audience: [
-    'Your payroll software gives you one PDF for the whole company.',
+    'Your payroll software gives you one PDF for the whole company, or a PDF for each employee with no password on it.',
     'You work at an accountancy firm that prepares salary slips for its clients every month.',
     'You have 300 payslips to send, and each must open only for its own employee.',
-    'Until now you have split the PDF and set the passwords by hand, one employee at a time.',
+    'Until now you have split PDFs and set the passwords by hand, one employee at a time.',
   ],
   questions: [
     {
       question: 'Is salary data uploaded?',
       answer:
-        'No. Your browser reads the payroll PDF and the employee list on your own computer, and no part of them is sent to a server. To check, load this page, switch off your internet connection and run the split, which still works.',
+        'No. Your browser reads the payroll PDFs and the employee list on your own computer, and no part of them is sent to a server. To check, load this page, switch off your internet connection and run the split, which still works.',
     },
     {
       question: 'Is it free?',
       answer:
-        'Splitting is free: you get one named PDF per employee, in a ZIP. A password on each payslip needs a paid plan.',
+        'Splitting is free, from one payroll PDF or from many: you get one named PDF per employee, in a ZIP. A password on each payslip needs a paid plan.',
     },
     {
       question: 'How does it know which pages belong to whom?',
@@ -105,16 +106,16 @@ export const payslipSplitter: ToolPageCopy = {
     },
   ],
   free: {
-    summary: 'Split the PDF, one file per employee',
-    text: 'Split the payroll PDF into one named file per employee and download them all as a ZIP, with nothing to install and no account.',
+    summary: 'Split payroll PDFs, one file per employee',
+    text: 'Split one payroll PDF or many into one named file per employee and download them all as a ZIP, with nothing to install and no account.',
   },
   paid: {
     summary: 'Put a password on every payslip',
     text: 'A paid plan protects each file with that employee’s own password. Where the list has no usable password for someone, the tool stops and asks: you fix the list, or you choose to send those payslips without a password. None goes out unprotected by accident.',
   },
   labels: {
-    privacy: 'Your payroll file stays on this computer. Nothing is uploaded.',
-    emptyState: 'The payroll PDF first, then the employee list',
+    privacy: 'Your payroll files stay on this computer. Nothing is uploaded.',
+    emptyState: 'One payroll PDF or many first, then the employee list',
     unlockPrompt: 'Splitting is free. A password on each payslip needs a paid plan.',
   },
 };

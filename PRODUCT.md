@@ -20,7 +20,7 @@ Ordinary office people with a one-off, tedious file job and no specialist softwa
 - Someone handed an Access database (.accdb or .mdb) from a school, clinic, shop, NGO or government office, often on a Mac or Chromebook where Access does not run.
 - Someone who must open or hand over an Outlook for Mac mailbox (.olm): a person leaving a job or moving from Mac to Windows, a lawyer or HR team receiving a mailbox. Also people opening Google Takeout .mbox backups and batches of saved emails (Outlook .msg files, and .eml files from other mail programs).
 - Site engineers, clients, contractors, subcontractors and claims consultants who receive Primavera P6 schedules (.xer) and have no P6 licence.
-- Payroll staff and accountancy firms who receive one PDF holding every employee's payslip and must split it, name each file, password-protect it and send it out. Those on Tally are a case of their own: TallyPrime's Export writes one PDF per employee, with no password, and the tool takes one PDF at a time.
+- Payroll staff and accountancy firms who receive one PDF holding every employee's payslip and must split it, name each file, password-protect it and send it out. Those on Tally are a case of their own: TallyPrime's Export writes one PDF per employee, named after the employee and with no password, so they add all of those at once with the list and get each one named and locked. A job is one pay period, from one PDF or many.
 
 The site speaks to Indian and international visitors evenly (owner's decision): neutral international English, examples that work anywhere, and every price in the visitor's own currency: rupees in India, US dollars elsewhere.
 
@@ -34,7 +34,7 @@ Hushclerk is one site of office-file tools that run entirely in the visitor's br
 2. Access to Excel: open an Access database, browse its tables, export them to Excel or CSV.
 3. Mailbox converter: open an Outlook for Mac archive (.olm), browse it like an inbox, export to EML or MBOX, PDF, or a spreadsheet index. Companion pages open Google Takeout .mbox files, convert .mbox files to PDF, and convert Outlook .msg and .eml files to PDF in bulk.
 4. P6 schedule viewer: open a .xer file, see the activity table and a Gantt chart; export, critical path and comparison of two versions are the paid extras.
-5. PayslipSplit: split one payroll PDF into a named, password-protected PDF per employee.
+5. PayslipSplit: split one payroll PDF, or many at once, into a named, password-protected PDF per employee.
 
 The tools share buyers and search authority, which is why they live on one site (owner's reasoning).
 
