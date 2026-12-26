@@ -12,11 +12,6 @@ export interface FormLikeness {
   same: boolean;
   /** The payslips have enough wording in common for that to say something. */
   known: boolean;
-  /**
-   * How many payslips there were to tell the form from. With one, every word on it passes for the
-   * form's, the name too, so that a page may be like it but cannot be said to be unlike the form.
-   */
-  others: number;
 }
 
 const NONE: readonly number[] = [];
@@ -57,7 +52,7 @@ export function createFormTest(
     const without = leaveOut(except);
     const itself = isPayslip.has(page) && !without.pages.has(page) ? 1 : 0;
     const others = payslips.length - without.pages.size - itself;
-    const likeness: FormLikeness = { same: false, known: false, others };
+    const likeness: FormLikeness = { same: false, known: false };
     if (wording === null) return likeness;
     const labelFloor = Math.min(2, others);
     const isLabel = (word: string): boolean =>

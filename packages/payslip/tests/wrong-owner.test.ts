@@ -232,13 +232,23 @@ describe('a number alone on a page that is no payslip', () => {
     expect(only(analysis, 'stray-number')).toEqual([[1]]);
   });
 
-  it('is an ID where there is only one other payslip, whose every word passes for the form’s', async () => {
+  it('is nobody’s ID either where there is one other payslip to compare with', async () => {
+    const analysis = await analyse(idsOnly(['1', '2']), ['1', '2'].flatMap((id) => [slip([id, '']), second]));
+
+    expect(owners(analysis)).toEqual([0, null, 1, 1]);
+    expect(only(analysis, 'stray-number')).toEqual([[1]]);
+  });
+
+  it('may be the ID of a very short payslip, which a person then has to say', async () => {
     const terse = (id: string, name: string, department: string, pay: string): string[] => [`Emp No: ${id}`, `Name: ${name}`, `Dept: ${department}`, `Net pay: ${pay}`];
     const two = [terse('41', 'Ramesh Kumar', 'Weaving Shed', '18,400.00'), terse('42', 'Kavita Fernandes', 'Accounts Office', '22,150.00')];
 
-    expect(owners(await analyse(idsOnly(['41', '42']), two))).toEqual([0, 1]);
-    // With the names on the list, but written in another way.
-    expect(owners(await analyse(listOf([['41', 'Kumar R'], ['42', 'Fernandes K']]), two))).toEqual([0, 1]);
+    // Of two, every word that one has passes for the form's, the name too. A third shows what the form is.
+    expect(owners(await analyse(idsOnly(['41', '42']), two))).toEqual([null, null]);
+    const three = [...two, terse('43', 'Anil Sharma', 'Stores', '19,900.00')];
+    expect(owners(await analyse(idsOnly(['41', '42', '43']), three))).toEqual([0, 1, 2]);
+    // With the name beside the number there is nothing to doubt.
+    expect(owners(await analyse(listOf([['41', 'Ramesh Kumar'], ['42', 'Kavita Fernandes']]), two))).toEqual([0, 1]);
   });
 
   it('is an ID on a payslip like the others, and where the pages have no form to go by', async () => {

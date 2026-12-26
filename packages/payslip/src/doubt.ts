@@ -35,8 +35,9 @@ export interface DoubtTest {
  *   says nothing, and the other decides.
  * - Where the IDs found are all one employee's and the name stands beside none of them, as in a PDF
  *   of one payslip, there is nothing to compare with, and a number is not enough by itself.
- * - A number alone does not decide on a page that does not read like a payslip, as far as two other
- *   payslips or more can show that: "Page 2 of 2" is not a page of employee 2.
+ * - A number alone does not decide on a page that does not read like the other payslips: "Page 2 of 2"
+ *   is not a page of employee 2. Of two very short payslips every word passes for the form's, so both
+ *   are left out.
  *
  * Employees are counted and not pages, so that second pages, which often have only one of the two,
  * do not weigh in. Such a page is no odd one: it follows a page of the same employee and does not
@@ -86,8 +87,8 @@ export function createDoubtTest(
       }
       if (byNumber && owner !== employee) {
         // Held against the pages of others: the same stray number may be on every second page.
-        const { same, known, others } = likePayslips(page, pagesOf.get(employee));
-        if (known && others >= 2 && !same) return 'stray-number';
+        const { same, known } = likePayslips(page, pagesOf.get(employee));
+        if (known && !same) return 'stray-number';
       }
       return undefined;
     },

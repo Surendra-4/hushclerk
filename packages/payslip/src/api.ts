@@ -57,8 +57,8 @@ export interface PageMatch {
  *   have both. The name may be part of a longer one ("Ramesh Kumar" of "Ramesh Kumar Singh").
  *   `employees` is the one whose name it is.
  * - 'stray-number': the page carries an employee's ID that is digits only, follows no page of that
- *   employee and does not read like the payslips of two others or more ("Page 2 of 2").
- *   `employees` is the ID's owner.
+ *   employee and does not read like the payslips of others ("Page 2 of 2"). `employees` is the ID's
+ *   owner.
  * - 'surplus-payslips': the pages would give the employee more payslips than others get. One of
  *   them is probably somebody else's; `pages` are all that the employee would have got.
  * - 'split-employee': the employee's pages are not next to each other.
