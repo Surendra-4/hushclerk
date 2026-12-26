@@ -12,9 +12,9 @@ database.
 | Schedule Viewer | `/xer-viewer/` | Activity table and Gantt chart | Export, critical path, comparing two versions |
 | PayslipSplit | `/payslip-splitter/` | Splitting | A password on each payslip |
 
-Three guides show how a tool does one job and lead into it: `/compare-xer-files/` for Schedule Viewer,
-and `/replace-from-excel-list/` and `/change-company-name/` for Batch Replace. `site/src/config/guides.ts`
-lists them.
+Four guides show how a tool does one job and lead into it: `/compare-xer-files/` for Schedule Viewer,
+`/replace-from-excel-list/` and `/change-company-name/` for Batch Replace, and `/tally-payslip-password/`
+for PayslipSplit. `site/src/config/guides.ts` lists them.
 
 Four pages are about the site as a whole: `/pricing/`, `/privacy/`, `/about/` (who runs it, from where, and
 how to reach them) and `/terms/`. The name, the country, the email address and the profiles are written once,
@@ -41,7 +41,7 @@ packages/
   mail         reads .olm, .mbox, .eml and .msg; writes EML, MBOX, PDF and a spreadsheet index
   xer          reads Primavera P6 .xer; critical path, comparison, Excel and PDF export
   pdf-protect  puts a password on a PDF (AES-256 or AES-128)
-  payslip      splits one payroll PDF into a file per employee
+  payslip      splits one payroll PDF or many into a file per employee
 site/          the Astro site: pages, copy, design system, tool screens, browser tests
 ops/           what looks after the site once it is live: the check of the live site, alerts, budgets
 ```
