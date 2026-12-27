@@ -45,6 +45,24 @@
   gap: var(--space-2);
 }
 
+/* The switch that keeps a browser out of the count, under the words about counting. */
+.counting-choice {
+  margin-block-start: var(--space-5);
+}
+
+/* Not to be changed: the browser has settled it, or has not been asked yet. */
+.counting-choice label:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.counting-choice input:disabled {
+  opacity: 0.5;
+}
+
+.prose noscript p {
+  margin-block-start: var(--space-4);
+}
+
 .prose + astro-island > .panel {
   margin-block-start: var(--space-8);
 }
@@ -71,9 +89,10 @@
   }
 }
 
-/* Without scripts nothing is saved, and the button could remove nothing. */
+/* Without scripts nothing is saved, and the button could remove nothing. Nothing is counted either. */
 @media (scripting: none) {
-  .saved-foot {
+  .saved-foot,
+  .counting-choice {
     display: none;
   }
 }

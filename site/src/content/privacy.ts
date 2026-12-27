@@ -2,7 +2,7 @@ import { owner } from '../config/owner';
 import { countsPageViews } from '../config/page-views';
 import { site } from '../config/site';
 import { headings } from './shared';
-import type { PrivacyCopy, Section } from './types';
+import type { CountingChoiceWords, PrivacyCopy, Section } from './types';
 
 /**
  * What Vercel Web Analytics does, for a site that is built to use it. What is said to be Vercel's own word
@@ -10,16 +10,24 @@ import type { PrivacyCopy, Section } from './types';
  * What the note holds was read in its script on 2026-12-26. That it is sent once, and without what a visitor
  * may have in the address, is the work of scripts/page-views.ts.
  */
-const counting: Section<string> = {
+const counting: Section<string> & { choice: CountingChoiceWords } = {
   heading: 'How page views are counted',
   items: [
     'The site counts how often its pages are opened, to learn which of them people use. Vercel does the counting, with its Web Analytics.',
     'When a page opens, it loads a small script from Vercel, which comes from this site’s own address. The script sends one short note back to that address: which page was opened, which page led you to it, if your browser says, and the version of the script. Whatever follows a question mark or a hash sign in the page’s address is left out, and so is an address that this site does not have.',
     'Vercel adds the time and what the request itself tells it: your country, region and city, worked out from your IP address, and your browser, your system and the kind of device. Vercel says that what it records is not tied to a person or an IP address.',
-    'The counting sets no cookie and keeps nothing in your browser. To tell two visitors from one who opens two pages, Vercel makes a code out of the request, which it says it discards after 24 hours. On the plan this site uses, the site can look back over one month of counts, and Vercel may keep them for longer.',
+    'The counting sets no cookie. It keeps nothing in your browser unless you switch counting off below, and then it keeps that choice. To tell two visitors from one who opens two pages, Vercel makes a code out of the request, which it says it discards after 24 hours. On the plan this site uses, the site can look back over one month of counts, and Vercel may keep them for longer.',
     'Nothing about your files is in the note, nor anything you do in a tool. It is sent once, as the page opens: nothing follows while you work, or when you leave.',
-    'If you do not want to be counted, switch on Global Privacy Control or Do Not Track in your browser. The page then does not load the script, and no note is sent. Where your browser has neither, a content blocker that stops the script does the same. The tools work without it.',
+    'If you do not want to be counted, switch on “Do not count this browser” below: the pages you open after that load no script and send no note. You can also switch on Global Privacy Control or Do Not Track in your browser, or use a content blocker that stops the script. The tools work without it.',
   ],
+  choice: {
+    label: 'Do not count this browser',
+    reach:
+      'It holds for this browser only, and works from the next page you open. This page was counted as it opened, unless counting was already off for you.',
+    browserAsks: 'Your browser already sends Global Privacy Control or Do Not Track, so nothing is counted.',
+    notKept: 'This browser keeps no site data, so it cannot keep this choice.',
+    noScripts: 'Scripts are switched off in your browser, so no page view is counted and there is nothing to switch off.',
+  },
 };
 
 /** Copy for /privacy/: how the tools work without an upload, and how a visitor can check it. */
@@ -111,7 +119,7 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
   rights: {
     heading: 'Your rights',
     items: [
-      'If you are in the European Economic Area or the United Kingdom, you can ask for a copy of personal data about you, ask for it to be corrected or deleted, and object to its use. The site has no accounts and holds no name or email address for visitors, so one visitor can usually not be picked out in the host’s records. You can also complain to the data protection authority where you live.',
+      'If you are in the European Economic Area or the United Kingdom, you can ask for a copy of personal data about you, ask for it to be corrected or deleted, and object to its use. The site itself has no accounts and holds no name or email address for visitors, so one visitor can usually not be picked out in the host’s records. You can also complain to the data protection authority where you live.',
     ],
   },
   responsible: {
@@ -124,6 +132,7 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
         { text: 'about page', href: '/about/' },
         '.',
       ],
+      'If you write to that address, your message and your email address arrive in a Gmail mailbox, which Google runs, and are used to answer you.',
       'The site is for adults and is not directed to children.',
       // The month is the owner’s promise, and the officer is what India’s rules ask a site to name.
       [

@@ -36,7 +36,7 @@ export const updated: readonly PageDate[] = [
   { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '62b900cb316b' },
   { path: '/change-company-name/', date: '2026-12-26', seal: '997e69a8f62e' },
   { path: '/pricing/', date: '2026-12-26', seal: 'b7d90ced692d' },
-  { path: '/privacy/', date: '2026-12-27', seal: 'c21a9778a65f' },
+  { path: '/privacy/', date: '2026-12-27', seal: '7bdac5e74c7c' },
   { path: '/about/', date: '2026-12-27', seal: '74b60c754961' },
   { path: '/terms/', date: '2026-12-27', seal: '653bed90c5d0' },
 ];

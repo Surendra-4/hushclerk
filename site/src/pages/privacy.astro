@@ -4,6 +4,7 @@ import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
 import PageDate from '../components/PageDate.astro';
 import Paragraphs from '../components/Paragraphs.astro';
+import { CountingSwitch } from '../components/privacy/counting-switch';
 import { SavedData } from '../components/privacy/saved-data';
 import { privacy } from '../content/privacy';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -59,6 +60,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             <>
               <h2>{privacy.counting.heading}</h2>
               {privacy.counting.items.map((paragraph) => <p>{paragraph}</p>)}
+              <CountingSwitch client:load words={privacy.counting.choice} />
+              {/* The switch is hidden without scripts, which the counting needs too. */}
+              <noscript>
+                <p>{privacy.counting.choice.noScripts}</p>
+              </noscript>
             </>
           )
         }

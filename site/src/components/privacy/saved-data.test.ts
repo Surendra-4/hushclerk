@@ -34,8 +34,18 @@ const [licenceKey] = kept;
 if (licenceKey?.key !== 'odt.license') throw new Error('The licence key is not the first thing on the list');
 
 describe('the list of what is saved in the browser', () => {
+  it('offers to keep the choice not to be counted where the site counts, and lists it elsewhere only while it is there', () => {
+    const choice = kept.find(({ key }) => key === 'odt.nocount');
+    if (choice === undefined) throw new Error('The choice not to be counted is not on the list');
+    expect(drawn({ counting: true })).toContain(choice.why);
+    expect(drawn({ counting: false })).not.toContain(choice.why);
+    // One left from when the site counted can still be seen and removed, and the list does not jump as it goes.
+    expect(drawn({ counting: false, saved: [choice] })).toContain(choice.why);
+    expect(drawn({ counting: false, removed: [choice] })).toContain(choice.why);
+  });
+
   it('names each thing and why it is kept, before the browser can say which of them it has', () => {
-    const words = drawn({ saved: undefined });
+    const words = drawn({ saved: undefined, counting: true });
     for (const { why } of kept) expect(words).toContain(why);
     expect(words.filter((word) => /^(?:Not saved|Saved)$/.test(word))).toEqual([]);
     expect(words.at(-1)).toBe('Remove all of it');
@@ -68,7 +78,7 @@ describe('the list of what is saved in the browser', () => {
 
   it('says what was removed', () => {
     expect(drawn({ removed: kept }).join('')).toContain(
-      'Removed: your licence key, your Batch Replace list and options, the currency you chose and the country you are in.',
+      'Removed: your licence key, your Batch Replace list and options, the currency you chose, the country you are in and your choice not to be counted.',
     );
   });
 });

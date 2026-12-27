@@ -1,10 +1,5 @@
+import { mayBeCounted } from '../config/not-counted';
 import { countsPageViews } from '../config/page-views';
-
-/** Whether the browser tells every site that its visitor does not want to be followed or counted. */
-function asksNotToBeCounted(): boolean {
-  const { doNotTrack, globalPrivacyControl } = navigator as Navigator & { globalPrivacyControl?: boolean };
-  return globalPrivacyControl === true || doNotTrack === '1';
-}
 
 /**
  * The address of the page as the site wrote it, and not as it was asked for: a link can carry a name after
@@ -44,4 +39,5 @@ function countPageView(): void {
   document.head.append(script);
 }
 
-if (countsPageViews && !asksNotToBeCounted()) countPageView();
+// Asked as each page opens, so that what is switched on the privacy page holds from the next one.
+if (countsPageViews && mayBeCounted(navigator)) countPageView();

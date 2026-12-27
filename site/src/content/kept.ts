@@ -1,3 +1,5 @@
+import { NOT_COUNTED_KEY } from '../config/not-counted';
+
 /** One thing the site keeps in the visitor's browser. */
 export interface Kept {
   /** What it is kept under in local storage. */
@@ -32,5 +34,11 @@ export const kept: readonly Kept[] = [
     key: 'odt.country',
     name: 'the country you are in',
     why: 'Two letters, such as IN, which the site’s host sends. Kept so that the next page starts with the right prices. Each page you open asks again and keeps the new answer.',
+  },
+  // Listed where the site counts its page views, and elsewhere only while a browser still has it.
+  {
+    key: NOT_COUNTED_KEY,
+    name: 'your choice not to be counted',
+    why: 'Kept while “Do not count this browser” is switched on, so that no page you open is counted. Removing it turns counting back on.',
   },
 ];

@@ -213,6 +213,19 @@ export interface PricingCopy {
   questions: Section<Question>;
 }
 
+/** The words of the switch that keeps a browser out of the count. */
+export interface CountingChoiceWords {
+  label: string;
+  /** Under the label while the choice can be made: what it holds for, and from when. */
+  reach: string;
+  /** Under it where a setting of the browser already keeps the visitor out of the count. */
+  browserAsks: string;
+  /** Under it where the browser keeps no site data, and so no choice. */
+  notKept: string;
+  /** Said where the switch would be, to a browser that runs no scripts. */
+  noScripts: string;
+}
+
 export interface PrivacyCopy {
   meta: PageMeta;
   navLabel: string;
@@ -229,8 +242,8 @@ export interface PrivacyCopy {
   boundary: Section<string>;
   /** What follows for the visitor, one sentence each. */
   consequences: Section<string>;
-  /** How the site counts its page views, in paragraphs. Only on a site that is built to count them. */
-  counting?: Section<string>;
+  /** How the site counts its page views, in paragraphs, and the switch under them. Only on a site that is built to count them. */
+  counting?: Section<string> & { choice: CountingChoiceWords };
   /** What the host receives and what is counted are used for, and on what ground. */
   use: Section<string>;
   /** Where the host handles it. */

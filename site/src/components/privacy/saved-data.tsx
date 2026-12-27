@@ -1,6 +1,8 @@
 import type { Ref } from 'preact';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { COUNTRY_KEPT } from '../../config/currency';
+import { NOT_COUNTED_CHANGED, NOT_COUNTED_KEY } from '../../config/not-counted';
+import { countsPageViews } from '../../config/page-views';
 import { kept } from '../../content/kept';
 import type { Kept } from '../../content/kept';
 import { Badge } from '../../ui/badge';
@@ -36,6 +38,8 @@ function removeAll(): void {
   }
   // The licence key has a store of its own, which tells the button in the header that the key is gone.
   removeLicenceKey();
+  // And the switch over the list, where there is one, goes off.
+  dispatchEvent(new Event(NOT_COUNTED_CHANGED));
 }
 
 /** The words over the question and the outcome, which also name the part of the page they stand in. */
@@ -58,16 +62,22 @@ export interface SavedDataViewProps {
   onRemove: () => void;
   /** The part under the list, which takes the focus when what was pressed in it is gone. */
   foot?: Ref<HTMLDivElement>;
+  /** Whether the site counts its page views, and so has a choice not to be counted to keep. */
+  counting?: boolean;
 }
 
 /** The list and what can be done about it, as a picture of their state. SavedData supplies the state. */
 export function SavedDataView(props: SavedDataViewProps) {
-  const { saved, asking, foot } = props;
+  const { saved, asking, removed, foot, counting = countsPageViews } = props;
+  // A site that does not count lists that choice only while a browser still has it, or has just given it up.
+  const listed = kept.filter(
+    (thing) => counting || thing.key !== NOT_COUNTED_KEY || saved?.includes(thing) || removed.includes(thing),
+  );
   const name = saved?.length === 0 ? OUTCOME : saved !== undefined && asking ? QUESTION : undefined;
   return (
     <div class="panel">
       <ul class="saved-list">
-        {kept.map((thing) => (
+        {listed.map((thing) => (
           <li key={thing.key}>
             <h3>{asHeading(thing.name)}</h3>
             {saved !== undefined &&
@@ -155,9 +165,9 @@ export function SavedData() {
 
   useEffect(() => {
     setMounted(true);
-    // Another tab has changed something, this page has asked for the country by itself, or the visitor has
-    // come back to it from another page that has.
-    const news = ['storage', COUNTRY_KEPT, 'pageshow'];
+    // Another tab has changed something, this page has asked for the country by itself or been told not to
+    // count, or the visitor has come back to it from another page.
+    const news = ['storage', COUNTRY_KEPT, NOT_COUNTED_CHANGED, 'pageshow'];
     for (const type of news) addEventListener(type, look);
     return () => {
       for (const type of news) removeEventListener(type, look);
