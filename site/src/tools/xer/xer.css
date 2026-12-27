@@ -321,6 +321,9 @@
   line-height: 1.45;
   /* A long name without a space in it breaks where it has to. */
   overflow-wrap: anywhere;
+}
+
+.xer-tip:not([data-pointed]) {
   pointer-events: none;
 }
 

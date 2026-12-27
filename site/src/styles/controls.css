@@ -336,9 +336,19 @@
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--accent-line);
+  border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent-ink);
+}
+
+/* That it is pressed is told by a mark too, for whoever does not see the tint. */
+.chip[aria-pressed='true']::before {
+  content: '';
+  flex: none;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* How many there are of what a filter shows: a plain number after its words. */
@@ -378,7 +388,7 @@
 .segmented > button[aria-pressed='true'] {
   background: var(--bg);
   color: var(--ink);
-  box-shadow: var(--shadow-1);
+  box-shadow: inset 0 0 0 1px var(--field-line), var(--shadow-1);
 }
 
 /* On the narrowest phones three options do not fit on one line, and each may take two. */
@@ -715,6 +725,20 @@
     flex-direction: column;
   }
 
+  /* One under another, each as wide as what they stand in, so that a word is broken only where it is wider still. */
+  .workspace-side .segmented {
+    flex-direction: column;
+  }
+
+  .notice-actions > .btn {
+    inline-size: 100%;
+    padding: var(--space-1);
+  }
+
+  .notice-actions > .btn > .icon {
+    display: none;
+  }
+
   .segmented > button,
   .notice-actions > .btn {
     overflow-wrap: anywhere;
@@ -759,6 +783,19 @@
 
   .segmented {
     border: 1px solid;
+  }
+
+  .dialog {
+    border: 1px solid CanvasText;
+  }
+
+  /*
+   * The system's own colour for what is switched off, as the settings are while a job runs. The browser would
+   * give it by itself, but Chrome then goes on painting it when they are switched on again.
+   */
+  .chip:disabled {
+    border-color: GrayText;
+    color: GrayText;
   }
 
   /* The browser's own arrow, which knows the colours. */

@@ -15,6 +15,8 @@ import type { TimeScale, TimeSpan } from './time-scale';
 const DRAG_THRESHOLD = 4;
 /** How much of the chart's width is left before a bar that was scrolled to. */
 const BAR_LEAD = 0.15;
+/** How long a note stays once the pointer has left its bar, in milliseconds: time to move onto the note. */
+const NOTE_LINGERS = 300;
 /** The most one turn of the wheel changes the zoom, as a difference of logarithms. */
 const WHEEL_ZOOM_LIMIT = 0.3;
 
@@ -65,6 +67,17 @@ export function GanttChart(props: GanttChartProps) {
   /** The pane's width and how far it is scrolled: kept as state so that a change draws the chart again. */
   const [box, setBox] = useState({ width: 0, scrollLeft: 0 });
   const pointed = useSignal<Tip | null>(null);
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Describes a bar, or nothing, from now on. */
+  const point = (tip: Tip | null): void => {
+    clearTimeout(leaving.current);
+    leaving.current = undefined;
+    pointed.value = tip;
+  };
+  /** The pointer has left the bar, and may be on its way to the note. */
+  const pointAway = (): void => {
+    if (pointed.value !== null) leaving.current ??= setTimeout(() => point(null), NOTE_LINGERS);
+  };
 
   const shown = project.value;
   const compared = comparison.value;
@@ -158,7 +171,7 @@ export function GanttChart(props: GanttChartProps) {
     extent.current.style.inlineSize = px === fit ? '100%' : `${((current.end - current.start) / MS_PER_DAY) * px}px`;
     pane.current.scrollLeft = scrollLeft;
     zoom.value = { pxPerDay: px, fit };
-    pointed.value = null;
+    point(null);
     setBox({ width, scrollLeft: pane.current.scrollLeft });
     drawSoon();
   };
@@ -229,11 +242,17 @@ export function GanttChart(props: GanttChartProps) {
   // The note lies over the rows beside its bar: Escape takes it away, for whoever wants to read those.
   useEffect(() => {
     const onKeyDown = ({ key }: KeyboardEvent): void => {
-      if (key === 'Escape') pointed.value = null;
+      if (key === 'Escape') point(null);
     };
     addEventListener('keydown', onKeyDown);
-    return () => removeEventListener('keydown', onKeyDown);
-  }, [pointed]);
+    return () => {
+      removeEventListener('keydown', onKeyDown);
+      clearTimeout(leaving.current);
+    };
+  }, []);
+
+  // The rows have moved under it. Where the pointer is on a bar, the browser says so again and the note is back.
+  useLayoutEffect(() => point(null), [first, firstRowTop]);
 
   const rowTopOf = (index: number): number => headHeight + firstRowTop + (index - first) * rowHeight;
 
@@ -273,7 +292,7 @@ export function GanttChart(props: GanttChartProps) {
         aria-label="Chart"
         tabIndex={zoomedIn ? 0 : -1}
         onScroll={(event) => {
-          pointed.value = null;
+          point(null);
           setBox({ width: event.currentTarget.clientWidth, scrollLeft: event.currentTarget.scrollLeft });
         }}
       >
@@ -291,7 +310,10 @@ export function GanttChart(props: GanttChartProps) {
           onPointerMove={(event) => {
             const hold = held.current;
             if (hold === null || hold.pointer !== event.pointerId) {
-              if (event.pointerType === 'mouse') pointed.value = describeAt(event.offsetX, event.offsetY);
+              if (event.pointerType !== 'mouse') return;
+              const tip = describeAt(event.offsetX, event.offsetY);
+              if (tip === null) pointAway();
+              else point(tip);
               return;
             }
             const moved = event.clientX - hold.startX;
@@ -309,7 +331,7 @@ export function GanttChart(props: GanttChartProps) {
             delete event.currentTarget.dataset.dragging;
           }}
           onPointerLeave={() => {
-            if (held.current === null) pointed.value = null;
+            if (held.current === null) pointAway();
           }}
           onClick={(event) => {
             if (dragged.current) return;
@@ -317,13 +339,15 @@ export function GanttChart(props: GanttChartProps) {
             if (index === null) return;
             select(index);
             // A finger cannot point without pressing, so a tap also describes the bar it lands on.
-            pointed.value = describeAt(event.offsetX, event.offsetY);
+            point(describeAt(event.offsetX, event.offsetY));
           }}
         />
         <div ref={extent} class="xer-timeline" />
       </div>
       <ChartTip
         pointed={pointed}
+        onEnter={() => point(pointed.value)}
+        onLeave={pointAway}
         fallback={describedRow === null ? null : describeRow(describedRow)}
         width={box.width}
         height={headHeight + bodyHeight}

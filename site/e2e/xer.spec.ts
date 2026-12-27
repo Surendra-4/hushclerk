@@ -413,6 +413,29 @@ test('the chart draws each bar level with its row and where its dates fall', asy
   await expect(tip(page)).toContainText('A1010 Excavation – zone nord');
   await expect(tip(page)).toContainText('Start 02-Mar-26 A, finish 06-Mar-26 A');
   await expect(tip(page)).toContainText('Completed');
+  // The pointer can go to the note, which stays for as long as it is there, and until Escape.
+  const note = await tip(page).boundingBox();
+  if (note === null) throw new Error('The note is not on screen');
+  await page.mouse.move(note.x + 20, note.y + note.height / 2, { steps: 6 });
+  await page.waitForTimeout(600);
+  await expect(tip(page)).toContainText('A1010 Excavation – zone nord');
+  await page.keyboard.press('Escape');
+  await expect(tip(page)).toBeHidden();
+  // Nor does the note stop the pointer on its way down the chart, from each bar to the one that follows it.
+  for (const [activityId, time] of [
+    ['A1010', '2026-03-04 12:00'],
+    ['A1020', '2026-03-12 12:00'],
+    ['A1030', '2026-03-22 12:00'],
+    ['A1040', '2026-03-28 12:00'],
+  ]) {
+    await page.mouse.move(box.x + across(at(time)), box.y + down(activityId), { steps: 12 });
+    await expect(tip(page)).toContainText(activityId);
+  }
+  // Back up it may lie in the way. Off the chart, or with Escape, it goes.
+  await page.mouse.move(box.x + 20, box.y + box.height + 60);
+  await expect(tip(page)).toBeHidden();
+  await page.mouse.move(box.x + across(at('2026-03-04 12:00')), box.y + down('A1010'));
+  await expect(tip(page)).toContainText('A1010 Excavation – zone nord');
   await page.mouse.move(box.x + across(at('2026-03-08 12:00')), box.y + down('A1010'));
   await expect(tip(page)).toBeHidden();
 
@@ -461,6 +484,23 @@ test('the chart draws each bar level with its row and where its dates fall', asy
   // The chart took the room the table gave up, and still shows the whole project.
   await expect.poll(async () => (await chart(page).boundingBox())?.width).toBe(box.width + 124);
   await expect(fit).toBeDisabled();
+  // Pressed and not dragged, it goes from one of three places to the next: half and half, a wide table, a narrow one.
+  const share = async (): Promise<number> => {
+    const [now, most] = await Promise.all(['aria-valuenow', 'aria-valuemax'].map((name) => divider.getAttribute(name)));
+    return Number(now) / Number(most);
+  };
+  const press = async (): Promise<void> => {
+    const bar = await divider.boundingBox();
+    if (bar === null) throw new Error('The divider is not on screen');
+    await page.mouse.click(bar.x + bar.width / 2, bar.y + 120);
+  };
+  const order: string[] = [];
+  for (let presses = 0; presses < 4; presses++) {
+    await press();
+    const now = await share();
+    order.push(now < 0.2 ? 'narrow' : now > 0.8 ? 'wide' : now > 0.45 && now < 0.55 ? 'half' : String(now));
+  }
+  expect(order.join(' ')).toMatch(/^(half wide narrow half|wide narrow half wide)$/);
 
   expect(errors).toEqual([]);
 });

@@ -165,7 +165,7 @@ const columns: readonly GridColumn<PreviewRow>[] = [
   {
     key: 'match',
     header: 'Match',
-    width: { min: 18 },
+    width: { min: 12 },
     cell: (row) => (row.type === 'file' ? <FileCell row={row} /> : <MatchCell row={row} />),
   },
 ];

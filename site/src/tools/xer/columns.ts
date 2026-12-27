@@ -98,6 +98,17 @@ export function startingTableWidth(columns: readonly TableColumn[], viewWidth: n
 /** The narrowest either pane may be dragged to, in pixels. */
 export const NARROWEST_PANE = 96;
 
+/**
+ * Where a press on the divider takes it, for whoever cannot drag: to the next of three places that is further
+ * out than where it stands, a narrow table, half and half or a wide table, and from the last back to the first.
+ */
+export function nextTableWidth(width: number, viewWidth: number, dividerWidth: number): number {
+  const places = [0, Math.round((viewWidth - dividerWidth) / 2), viewWidth].map((place) =>
+    clampTableWidth(place, viewWidth, dividerWidth),
+  );
+  return places.find((place) => place > width + 1) ?? places[0];
+}
+
 /** The width of the table's pane, kept within what the view allows. */
 export function clampTableWidth(width: number, viewWidth: number, dividerWidth: number): number {
   const widest = Math.max(NARROWEST_PANE, viewWidth - dividerWidth - NARROWEST_PANE);

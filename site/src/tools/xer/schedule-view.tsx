@@ -5,7 +5,7 @@ import { focusNext } from '../../ui/focus-next';
 import { canvasHeight, columnTracks, gridWindow, rowAfterKey, scrollTopToShow } from '../../ui/grid-window';
 import type { GridMetrics } from '../../ui/grid-window';
 import { ActivityTable, rowElementId } from './activity-table';
-import { clampTableWidth, startingTableWidth, tableColumns } from './columns';
+import { clampTableWidth, nextTableWidth, startingTableWidth, tableColumns } from './columns';
 import { GanttChart } from './gantt-chart';
 import type { ChartApi } from './gantt-chart';
 import {
@@ -31,6 +31,8 @@ const OVERSCAN = 8;
 const FETCH_AHEAD = 64;
 /** How far one press of an arrow key moves the divider, in pixels. */
 const DIVIDER_STEP = 24;
+/** How far the pointer travels on the divider before it is taken for a drag and not a press. A finger is never quite still. */
+const DIVIDER_SLACK = 4;
 /** The keys that open and close the selected band, as they do in a tree. */
 const BAND_KEYS = ['ArrowLeft', 'ArrowRight', 'Enter', ' '];
 
@@ -72,7 +74,7 @@ export function ScheduleView() {
   const table = useRef<HTMLDivElement>(null);
   const divider = useRef<HTMLDivElement>(null);
   const chart = useRef<ChartApi | null>(null);
-  const dividerDrag = useRef<{ pointer: number; startX: number; startWidth: number } | null>(null);
+  const dividerDrag = useRef<{ pointer: number; startX: number; startWidth: number; moved: boolean } | null>(null);
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   /** The table pane's width once the visitor has moved the divider; until then it follows the view. */
@@ -285,17 +287,23 @@ export function ScheduleView() {
               aria-valuenow={tableWidth === null ? undefined : Math.round(tableWidth)}
               onPointerDown={(event) => {
                 if (tableWidth === null) return;
-                dividerDrag.current = { pointer: event.pointerId, startX: event.clientX, startWidth: tableWidth };
+                dividerDrag.current = { pointer: event.pointerId, startX: event.clientX, startWidth: tableWidth, moved: false };
                 event.currentTarget.setPointerCapture(event.pointerId);
                 event.currentTarget.dataset.dragging = '';
               }}
               onPointerMove={(event) => {
                 const held = dividerDrag.current;
-                if (held !== null && held.pointer === event.pointerId) moveDivider(held.startWidth + event.clientX - held.startX);
+                if (held === null || held.pointer !== event.pointerId) return;
+                const by = event.clientX - held.startX;
+                held.moved ||= Math.abs(by) >= DIVIDER_SLACK;
+                if (held.moved) moveDivider(held.startWidth + by);
               }}
               onPointerUp={(event) => {
+                const held = dividerDrag.current;
                 dividerDrag.current = null;
                 delete event.currentTarget.dataset.dragging;
+                if (held === null || held.moved || measured === null) return;
+                setChosenWidth(nextTableWidth(held.startWidth, measured.width, measured.dividerWidth));
               }}
               onPointerCancel={(event) => {
                 dividerDrag.current = null;

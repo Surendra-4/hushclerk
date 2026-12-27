@@ -157,9 +157,23 @@ astro-island[ssr] .on-accent-link[aria-busy='true']::before {
   vertical-align: -0.15em;
 }
 
-/* What a page says in place of its tool: see layouts/ToolPage.astro. */
-.tool-stage > .notice {
+/* Pressed again, it counts from then: the dialog for files opens only for so long after a press. */
+astro-island[ssr] .btn[aria-busy='true'] {
+  pointer-events: auto;
+}
+
+/* What a page says over its tool or, where the tool did not come, in its place: see layouts/ToolPage.astro. */
+.tool-stage > noscript > .notice,
+.tool-words > .notice {
   margin-block-end: var(--space-4);
+}
+
+.tool-words:empty {
+  position: absolute;
+}
+
+.tool-stage[data-missing] > astro-island {
+  display: none;
 }
 
 /* A lesser action on a panel filled with the accent colour, written as underlined text in the panel's own ink. */
@@ -324,7 +338,15 @@ astro-island[ssr] .on-accent-link[aria-busy='true']::before {
 
   .workspace-title {
     flex: none;
+    align-items: flex-start;
     max-inline-size: 100%;
+  }
+
+  /* Nothing else in the workspace gives the name, and a finger gets no tooltip: here it is whole. */
+  .workspace-title > h2:not(.sr-only) {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   .workspace-facts {
@@ -471,6 +493,10 @@ astro-island[ssr] .on-accent-link[aria-busy='true']::before {
   font-size: var(--text-sm);
 }
 
+.side-confirm > span {
+  white-space: nowrap;
+}
+
 /* On the smallest phone it does not fit beside the title, and goes under it. */
 @media (width < 23rem) {
   .side-head:has(> .side-confirm) {
@@ -499,6 +525,13 @@ astro-island[ssr] .on-accent-link[aria-busy='true']::before {
   padding: 0 var(--space-2);
 }
 
+/* Two lines, as the longest options take on the smallest phone, keep clear of the ring round the chosen one. */
+@media (width < 23rem) {
+  .workspace-side .segmented > button {
+    padding-block: var(--space-1);
+  }
+}
+
 /* The pinned action keeps its size; one too tall for the panel scrolls in itself and leaves the settings a few rows. */
 .side-actions {
   display: grid;
@@ -520,6 +553,17 @@ astro-island[ssr] .on-accent-link[aria-busy='true']::before {
   text-align: center;
   text-wrap: balance;
   white-space: normal;
+}
+
+/* On the smallest phone the longest of them take two lines, which an icon beside them would leave alone at the edge. */
+@media (width < 23rem) {
+  .side-actions {
+    padding-inline: var(--space-3);
+  }
+
+  .side-actions .btn > .icon {
+    display: none;
+  }
 }
 
 .side-note {

@@ -252,8 +252,10 @@
 }
 
 @media (width < 40rem) {
-  /* What has gone to a line of its own starts where the line starts. */
+  /* What has gone to a line of its own starts where the line starts, and on the smallest phone takes a second. */
   .replace-view {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
     margin-inline-start: 0;
   }
 

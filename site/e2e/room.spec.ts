@@ -59,6 +59,23 @@ function wrongWithRoom(page: Page): Promise<string[]> {
         wrong.push(`“${each.textContent.trim().slice(0, 50)}” does not fit in its ${each.className || each.tagName.toLowerCase()}`);
       }
     }
+    // A word of a button that could have had a line of its own is not broken in two.
+    for (const each of document.querySelectorAll('.segmented > button, .notice-actions > .btn')) {
+      if (!each.checkVisibility({ visibilityProperty: true })) continue;
+      for (const text of [...each.childNodes].filter((node) => node instanceof Text)) {
+        for (const { 0: word, index } of text.data.matchAll(/[^\s-]+/g)) {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + word.length);
+          if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) wrong.push(`“${word}” is broken in two`);
+        }
+      }
+    }
+    // The matches of Batch Replace fit the phone, and are not cut off at its edge.
+    const matches = document.querySelector('.replace-preview .grid');
+    if (matches !== null && innerWidth === 320 && matches.scrollWidth > matches.clientWidth) {
+      wrong.push(`the matches are ${matches.scrollWidth - matches.clientWidth} pixels wider than their box`);
+    }
     return wrong;
   });
 }

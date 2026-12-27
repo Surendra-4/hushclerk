@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { routes } from '../../src/config/routes';
 import { currencyWords } from '../../src/content/pricing';
+import { mintTestLicence } from '../helpers/licence';
 import { expect, test } from '../helpers/test';
 import { chooseButton, fixture, openTool, still, trySample, workspace } from '../helpers/tool-page';
 
@@ -54,6 +55,37 @@ test('the pointer is a finger, and what it has to hit is large enough for one', 
   );
   expect(letters.length).toBeGreaterThan(0);
   expect(Math.min(...letters)).toBeGreaterThanOrEqual(16);
+});
+
+test('the two buttons of the header are a finger wide each, and do not get in each other’s way', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem('odt.license', key), await mintTestLicence(['all']));
+  // The narrowest phone there is, with the longest words the button has.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/batch-replace/', { waitUntil: 'networkidle' });
+  const [licence, menu] = [button(page, 'Licence active'), button(page, 'Menu')];
+  await expect(licence).toBeVisible();
+  expect(await sideways(page)).toBe(0);
+
+  /** How far from its middle, up, down and to the sides, a press still lands on a button. */
+  const reach = (each: Locator): Promise<{ across: number; down: number }> =>
+    each.evaluate((target) => {
+      const { left, top, width, height } = target.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      const hit = (dx: number, dy: number): boolean => target.contains(document.elementFromPoint(x + dx, y + dy));
+      const far = (dx: number, dy: number): number => {
+        let steps = 0;
+        while (steps < 200 && hit(dx * (steps + 1), dy * (steps + 1))) steps++;
+        return steps;
+      };
+      return { across: far(-1, 0) + far(1, 0) + 1, down: far(0, -1) + far(0, 1) + 1 };
+    });
+  for (const each of [licence, menu]) {
+    const { across, down } = await reach(each);
+    expect(across).toBeGreaterThanOrEqual(44);
+    expect(down).toBeGreaterThanOrEqual(44);
+  }
+  // What is drawn has not grown.
+  expect((await menu.boundingBox())?.height).toBe(32);
 });
 
 test('the menu behind the button of the header opens, leads on and closes', async ({ page }) => {

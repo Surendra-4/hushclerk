@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { focusNext } from '../../ui/focus-next';
 import { counted } from '../../ui/format-count';
@@ -13,6 +14,8 @@ import { dismissReplaceFailure, lost, openPartOf, opened, replaceFailure } from 
  * the engine could not read as written.
  */
 export function FileNotes() {
+  // On a phone a list of them would come between the visitor and the schedule: there its first line has to do.
+  const [roomy] = useState(() => matchMedia('(min-width: 40rem)').matches);
   const current = opened.value;
   if (current === null) return null;
   const stopped = lost.value;
@@ -67,7 +70,7 @@ export function FileNotes() {
       {warnings.length > 0 && (
         <Notice tone="warning">
           {/* A file that was opened in part must say so without being asked. */}
-          <details class="fold xer-warnings" open={warnings.length === 1 || current.options.allowTruncated === true}>
+          <details class="fold xer-warnings" open={warnings.length === 1 || (roomy && current.options.allowTruncated === true)}>
             <summary>
               {counted(warnings.length, 'thing')} in this file could not be read as written
               <Icon name="chevron-down" />

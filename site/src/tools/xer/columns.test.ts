@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NARROWEST_PANE, arrowInset, clampTableWidth, idInset, startingTableWidth, tableColumns } from './columns';
+import { NARROWEST_PANE, arrowInset, clampTableWidth, idInset, nextTableWidth, startingTableWidth, tableColumns } from './columns';
 
 describe('the indent of a row', () => {
   it('begins each level of bands further in', () => {
@@ -84,6 +84,21 @@ describe('startingTableWidth', () => {
   it('follows the size of the text', () => {
     // At 20 pixels to the rem the columns up to Finish are 790 pixels wide, and no longer fit.
     expect(startingTableWidth(columns, 928, 20)).toBe(510);
+  });
+});
+
+describe('nextTableWidth', () => {
+  const widest = 900 - 7 - NARROWEST_PANE;
+
+  it('goes to the next of three places, and from the last to the first', () => {
+    expect(nextTableWidth(NARROWEST_PANE, 900, 7)).toBe(447);
+    expect(nextTableWidth(447, 900, 7)).toBe(widest);
+    expect(nextTableWidth(widest, 900, 7)).toBe(NARROWEST_PANE);
+  });
+
+  it('goes outwards from wherever the divider was dragged to', () => {
+    expect(nextTableWidth(300, 900, 7)).toBe(447);
+    expect(nextTableWidth(600, 900, 7)).toBe(widest);
   });
 });
 
