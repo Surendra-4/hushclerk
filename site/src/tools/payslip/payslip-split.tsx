@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
@@ -60,7 +60,8 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   const { unlocked } = useLicence('payslip');
   const working = pdfs.value.length > 0;
 
-  useEffect(() => mountStore(), []);
+  // As the panel is drawn and not after: it takes files from then on, and there has to be an engine to read them.
+  useLayoutEffect(() => mountStore(), []);
   useEffect(() => {
     licensed.value = unlocked;
   }, [unlocked]);
