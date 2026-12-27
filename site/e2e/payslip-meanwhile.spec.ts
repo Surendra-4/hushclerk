@@ -260,12 +260,15 @@ test('files that change before the split are all named, and give way to the new 
   await expect(pdfStep(page).getByText(said)).toBeVisible();
   await expect(page.getByText(STALE)).toBeVisible();
   await expect(pdfStep(page).getByText('Ramesh Kumar.pdf', { exact: true })).toBeVisible();
+  // The step that is to be put right has no tick while the files that changed wait there.
+  await expect(pdfStep(page)).toHaveAttribute('data-state', 'open');
 
   await writeFile(paths[0], LAKSHMI.buffer);
   await writeFile(paths[1], IYER.buffer);
   await addMore(page, paths.slice(0, 2));
   await expect(page.getByText(said)).toHaveCount(0);
   await expect(filesInJob(page)).toHaveCount(3);
+  await expect(pdfStep(page)).toHaveAttribute('data-state', 'done');
   await findButton(page).click();
   const downloading = page.waitForEvent('download');
   await splitButton(page).click();

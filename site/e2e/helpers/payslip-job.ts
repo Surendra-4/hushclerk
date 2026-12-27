@@ -50,17 +50,29 @@ export const listOf = (people: readonly string[][], headers = ['Emp Code', 'Empl
 export const staffOf = (count: number): string[][] =>
   Array.from({ length: count }, (_, index) => [`STF${1001 + index}`, `Worker ${String(index + 1).padStart(4, '0')}`, `pan-${1001 + index}`]);
 
-/** A payslip for each, one to a page, with more lines under it if any are given. A few hundred take the tool seconds to read and to write. */
-export async function payrollOf(people: readonly string[][], period = 'October 2026', more: readonly string[] = []): Promise<Buffer> {
+/** A PDF with these lines of text, page by page. */
+export async function pdfOf(pages: readonly (readonly string[])[]): Promise<Buffer> {
   const document = await PDFDocument.create();
   const font = await document.embedFont(StandardFonts.Helvetica);
-  for (const [id, name] of people) {
+  for (const lines of pages) {
     const page = document.addPage([595, 842]);
-    const lines = ['Acme Mills Private Limited', `Payslip for ${period}`, `Employee number: ${id}`, `Employee name: ${name}`, 'Net pay 38,400.00', ...more];
     lines.forEach((line, index) => page.drawText(line, { x: 50, y: 780 - index * 18, size: 11, font }));
   }
   return Buffer.from(await document.save());
 }
+
+/** The lines of somebody's payslip, with more under them if any are given. */
+export const payslipOf = ([id, name]: readonly string[], period = 'October 2026', more: readonly string[] = []): string[] => [
+  'Acme Mills Private Limited', `Payslip for ${period}`, `Employee number: ${id}`, `Employee name: ${name}`, 'Net pay 38,400.00', ...more,
+];
+
+/** A payslip for each, one to a page. A few hundred take the tool seconds to read and to write. */
+export const payrollOf = (people: readonly string[][], period?: string, more?: readonly string[]): Promise<Buffer> =>
+  pdfOf(people.map((person) => payslipOf(person, period, more)));
+
+/** A letter to somebody, which is no payslip. */
+export const letterTo = (name: string): Promise<Buffer> =>
+  pdfOf([['Acme Mills Private Limited', 'Notice', `Dear ${name},`, 'The office will remain closed on Friday.', 'Payroll department']]);
 
 /** Opens the tool and waits until its screen answers: a press that comes before that is lost. */
 export async function openTool(page: Page): Promise<void> {

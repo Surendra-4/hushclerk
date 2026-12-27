@@ -218,7 +218,7 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   ]) {
     await expect(page.getByLabel(label, { exact: true }).locator('option:checked')).toHaveText(heading);
   }
-  await expect(page.getByRole('switch', { name: 'The first row is a header' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'The first row holds the column titles' })).toBeChecked();
   await expect(page.getByRole('cell', { name: 'DX••••••••' })).toBeVisible();
   await expect(page.getByText(truth.rows[0][truth.panColumn])).toHaveCount(0);
   await expect(page.getByText('For example Ramesh_Kumar_Nov2026.pdf')).toBeVisible();
@@ -258,7 +258,7 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   // Nothing is written while a page belongs to no one. The page is on show, to decide by.
   const splitButton = page.getByRole('button', { name: 'Split and download' });
   await expect(splitButton).toBeDisabled();
-  await expect(page.getByText('1 page still belongs to no one. Decide it in step 3.')).toBeVisible();
+  await expect(page.getByText('1 page still belongs to no one. Decide who gets it in step 3.')).toBeVisible();
   const cover = page.getByRole('img', { name: 'Page 1 of the payroll PDF' });
   await expect(cover).toBeVisible();
   expect(await inkIn(cover)).toBeGreaterThan(50);
@@ -266,7 +266,17 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   await expect(page.getByLabel('This page belongs to')).toBeFocused();
   await expect(page.locator('select:focus-visible')).toHaveCount(1);
 
+  // The filter narrows the table to what needs a look: here that page. Decided, it needs none, and all rows are back.
+  const needsLook = page.getByRole('button', { name: 'Needs a look' });
+  await expect(needsLook).toHaveText(/1$/);
+  await needsLook.click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1)).toContainText('No one yet');
   await page.getByLabel('This page belongs to').selectOption({ label: LEFT_OUT });
+  await expect(rows).toHaveCount(expected.length + 1);
+  await expect(needsLook).toHaveText(/0$/);
+  await expect(needsLook).toBeDisabled();
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByText('12 payslips found for 12 employees.', { exact: true })).toBeVisible();
   await expect(page.getByText('12 payslips will be written, one PDF for each employee.')).toBeVisible();
 
@@ -281,13 +291,6 @@ test('a split goes from the PDF and the list to a checked download', async ({ pa
   const second = page.getByRole('img', { name: 'Page 6 of the payroll PDF' });
   await expect(second).toBeVisible();
   expect(await inkIn(second)).toBeGreaterThan(50);
-
-  // The filter narrows the table to what has something to say: here the page that was left out.
-  await page.getByRole('button', { name: 'Needs a look' }).click();
-  await expect(rows).toHaveCount(2);
-  await expect(rows.nth(1)).toContainText('Left out');
-  await page.getByRole('button', { name: 'Needs a look' }).click();
-  await expect(rows).toHaveCount(expected.length + 1);
 
   const download = await split(page);
   expect(download.suggestedFilename()).toBe('payslips_Nov2026.zip');
@@ -595,7 +598,7 @@ test('a file that cannot be used is turned down in plain words, and does not sta
     mimeType: 'text/csv',
     buffer: Buffer.from(truth.rows.map((row) => row.join(',')).join('\n'), 'utf8'),
   });
-  await expect(page.getByRole('switch', { name: 'The first row is a header' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'The first row holds the column titles' })).not.toBeChecked();
   await expect(page.getByText('Choose the column that holds the name or the employee ID.')).toBeVisible();
   await page.getByLabel('Employee ID', { exact: true }).selectOption({ label: 'Column A' });
   await expect(page.getByText('12 employees read from this list.')).toBeVisible();

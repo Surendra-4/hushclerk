@@ -57,7 +57,7 @@ test('a button that goes with what it was pressed for leaves the keys where the 
   const step = pdfStep(page);
 
   await step.getByRole('button', { name: 'Keep only October 2026' }).press('Enter');
-  await expect(step.getByText('1 file for another period was taken out.')).toBeVisible();
+  await expect(step.getByText('1 file for another pay period was taken out of this job.')).toBeVisible();
   await expect(step.getByRole('button', { name: 'Leave it out' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(step.getByText('letter.pdf is not a PDF.')).toHaveCount(0);

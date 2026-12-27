@@ -16,12 +16,15 @@ import {
   grid,
   IYER,
   LAKSHMI,
+  letterTo,
   listOf,
   lockWithLicence,
   NARAYANAN,
   openTool,
   payrollOf,
+  payslipOf,
   pdf,
+  pdfOf,
   pdfStep,
   PEOPLE,
   PRIYA,
@@ -30,6 +33,7 @@ import {
   staffOf,
 } from './helpers/payslip-job';
 import { expect, test } from './helpers/test';
+import { still } from './helpers/tool-page';
 
 /** PayslipSplit with several PDFs in one job. */
 
@@ -215,6 +219,56 @@ test('a payslip whose file is named after somebody missing from the list waits f
   await expect(page.getByText('2 payslips will be written, one PDF for each employee.')).toBeVisible();
 });
 
+test('a letter among the payslips decides nothing for them', async ({ page }) => {
+  const people = [['EMP001', 'Ramesh Kumar'], ['EMP002', 'Priya Nair'], ['EMP003', 'Anil Sharma'], ['EMP004', 'Meera Das'], ['EMP005', 'Kavita Rao'], ['EMP006', 'Sunil Iyer']];
+  // V. Das is not on the list. His payslip names his manager, who is.
+  const payroll = await pdfOf([
+    payslipOf(people[0]),
+    payslipOf(['EMP002', 'P. Nair']),
+    payslipOf(['EMP097', 'V. Das'], 'October 2026', ['Reporting to: Anil Sharma']),
+    payslipOf(people[3]),
+  ]);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [pdf('payroll.pdf', payroll), pdf('letter.pdf', await letterTo('Kavita Rao'))]);
+  await drop(page, [listOf(people, ['ID', 'Name'])]);
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+
+  await expect(page.getByText('4 payslips found for 6 employees. 1 page needs a look. 2 employees have no page.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Page 3 of 4 in payroll.pdf' })).toBeVisible();
+  const why =
+    'letter.pdf does not read like the payslips here, and without it this page would not go to Anil Sharma (EMP003). Choose who the page belongs to, or no one.';
+  await expect(page.locator('.payslip-page-title').getByText(why, { exact: true })).toBeVisible();
+  const rowOf = (name: string) => grid(page).getByRole('row', { name }).first().getByRole('gridcell');
+  await expect(rowOf('No one yet').nth(2)).toHaveText('payroll, page 3');
+  await expect(rowOf('No one yet').last()).toHaveText(why);
+  // The letter itself goes to whom it is to: it names her, and no one else.
+  await expect(rowOf('Kavita Rao')).toHaveText(['Kavita Rao', 'EMP005', 'letter', 'Name', 'Kavita_Rao_Oct2026.pdf', '']);
+  await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
+
+  await page.getByLabel('This page belongs to').selectOption({ label: 'Anil Sharma (EMP003)' });
+  await expect(rowOf('Anil Sharma').nth(3)).toHaveText('By you');
+  await expect(page.getByText('5 payslips will be written, one PDF for each employee.')).toBeVisible();
+});
+
+test('pages that are gone through twice are counted again under other words', async ({ page }) => {
+  await openTool(page);
+  await choose(page, chooseFiles(page), [pdf('payroll.pdf', await payrollOf(staffOf(400))), pdf('letter.pdf', await letterTo('Worker 0007'))]);
+  await drop(page, [listOf(staffOf(400), ['ID', 'Name'])]);
+  await expect(page.getByText('400 employees read from this list.')).toBeVisible();
+  await page.evaluate(() => {
+    const labels: string[] = [];
+    Reflect.set(window, 'labels', labels);
+    new MutationObserver(() => {
+      const label = document.querySelector('.side-actions .progress-text > span')?.textContent ?? '';
+      if (label !== '' && labels.at(-1) !== label) labels.push(label);
+    }).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+
+  await expect(page.getByText(/payslips found for 400 employees\./)).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(window, 'labels'))).toEqual(['Finding payslips', 'Checking what was found']);
+});
+
 test('files of two pay periods are split one period at a time, unless the visitor says otherwise', async ({ page }) => {
   await openTool(page);
   const november = pdf('November.pdf', readFileSync(NOVEMBER));
@@ -241,7 +295,7 @@ test('files of two pay periods are split one period at a time, unless the visito
   await expect(pdfs.getByText('November.pdf', { exact: true })).toBeVisible();
   await expect(pdfs.getByText(/, 14 pages$/)).toBeVisible();
   await expect(page.getByLabel('Pay period')).toHaveValue('Nov2026');
-  await expect(pdfs.getByText('2 files for other periods were taken out. Add them again to split those.')).toBeVisible();
+  await expect(pdfs.getByText('2 files for other pay periods were taken out of this job. Add them again when you split those periods.')).toBeVisible();
   await addMore(page, PRIYA);
   await expect(pdfs.getByText(/taken out/)).toHaveCount(0);
 });
@@ -259,7 +313,7 @@ test('any of many pay periods can be kept', async ({ page }) => {
   await expect(pdfs.getByRole('button', { name: /^Keep only/ })).toHaveCount(5);
   await pdfs.getByRole('button', { name: 'Keep only June 2026' }).click();
   await expect(pdfs.getByText('5.pdf', { exact: true })).toBeVisible();
-  await expect(pdfs.getByText('5 files for other periods were taken out. Add them again to split those.')).toBeVisible();
+  await expect(pdfs.getByText('5 files for other pay periods were taken out of this job. Add them again when you split those periods.')).toBeVisible();
 });
 
 test('a PDF of the visitor’s own takes the place of the sample’s', async ({ page }) => {
@@ -296,6 +350,41 @@ test('a choice to leave payslips unlocked goes with the list it was made for', a
   await expect(page.getByText('Ramesh Kumar (EMP001) has no password in the list.')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Leave this payslip unlocked' })).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
+});
+
+test.describe('the notice of a finished split', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  for (const what of ['plain', 'locked'] as const) {
+    test(`is wholly in view over the button after a ${what} download of ten files`, async ({ page }) => {
+      const staff = staffOf(10);
+      await openTool(page);
+      await choose(page, chooseFiles(page), await Promise.all(staff.map(async (person) => pdf(`${person[1]}.pdf`, await payrollOf([person])))));
+      await drop(page, [listOf(staff)]);
+      await page.getByRole('button', { name: 'Find payslips' }).click();
+      await expect(page.getByText('10 payslips found for 10 employees.', { exact: true })).toBeVisible();
+      // With a page on show, as a visitor checks one, the window is scrolled down to the table.
+      await grid(page).getByRole('row', { name: 'Worker 0001' }).click();
+      await expect(page.getByRole('img', { name: 'Page 1 of Worker 0001.pdf' })).toBeVisible();
+      if (what === 'locked') await lockWithLicence(page);
+      const downloading = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Split and download' }).click();
+      await downloading;
+      const again = page.getByRole('button', { name: 'Download again' });
+      await expect(page.locator('.side-outcome')).toBeInViewport({ ratio: 1 });
+      await expect(again).toBeInViewport({ ratio: 1 });
+
+      // The settings end with 20 pixels under it, however far they had to be scrolled.
+      const under = (): Promise<number> =>
+        again.evaluate((button) => {
+          const notice = button.closest('.side-outcome')?.getBoundingClientRect().bottom ?? Number.NaN;
+          return Math.round((button.closest('.side-scroll')?.getBoundingClientRect().bottom ?? Number.NaN) - notice);
+        });
+      await expect.poll(under).toBe(20);
+      await still(page);
+      expect(await under()).toBe(20);
+    });
+  }
 });
 
 test.describe('on a phone', () => {
