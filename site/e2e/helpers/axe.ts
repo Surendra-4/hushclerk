@@ -21,8 +21,8 @@ export async function brokenRules(page: Page): Promise<string[]> {
 /**
  * Text that is too faint for its ground: under 4.5 to 1, or 3 to 1 for large text. axe-core looks at
  * this too, but leaves out whatever is scrolled out of a box or lies behind something, which in a
- * workspace is most of it. This goes by the colours alone. What is switched off is let be, as it is
- * in WCAG.
+ * workspace is most of it. This goes by the colours alone, and into the frame that shows a message. What is
+ * switched off is let be, as it is in WCAG.
  */
 export function faintText(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -54,7 +54,9 @@ export function faintText(page: Page): Promise<string[]> {
     /** What an element is drawn on, without a picture: every ground up to one that covers what is behind it. */
     const groundOf = (element: Element): readonly number[] => {
       const grounds: (readonly number[])[] = [];
-      for (let at: Element | null = element; at !== null; at = at.parentElement) {
+      // Past the top of a frame's document comes the frame itself.
+      const above = (at: Element): Element | null => at.parentElement ?? at.ownerDocument.defaultView?.frameElement ?? null;
+      for (let at: Element | null = element; at !== null; at = above(at)) {
         const ground = rgba(getComputedStyle(at).backgroundColor);
         if (ground[3] === 0) continue;
         grounds.push(ground);
@@ -64,10 +66,15 @@ export function faintText(page: Page): Promise<string[]> {
     };
 
     const faint = new Set<string>();
-    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (texts.nextNode() !== null) {
-      const text = texts.currentNode.textContent?.trim() ?? '';
-      const element = texts.currentNode.parentElement;
+    const nodes: Node[] = [];
+    const inFrames = [...document.querySelectorAll('iframe')].flatMap(({ contentDocument }) => contentDocument?.body ?? []);
+    for (const body of [document.body, ...inFrames]) {
+      const texts = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode() !== null) nodes.push(texts.currentNode);
+    }
+    for (const node of nodes) {
+      const text = node.textContent?.trim() ?? '';
+      const element = node.parentElement;
       if (text === '' || element === null || !element.checkVisibility({ visibilityProperty: true })) continue;
       if (element.closest('script, style, noscript, .sr-only, .skip-link, option, :disabled, [aria-disabled="true"]') !== null) continue;
       const { color, fontSize, fontWeight } = getComputedStyle(element);

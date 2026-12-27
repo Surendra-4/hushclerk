@@ -25,7 +25,7 @@ export interface LinkBarProps {
  */
 export function LinkBar({ link, onClose }: LinkBarProps) {
   const { address } = link;
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'yes' | 'refused' | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const shown = useRef<HTMLSpanElement>(null);
   const since = useRef(0);
@@ -33,7 +33,7 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
   const web = /^https?:/i.test(address);
 
   useLayoutEffect(() => {
-    setCopied(false);
+    setCopied(null);
     since.current = performance.now();
     // The bar takes the focus and not a control in it, or a key held down would press that control.
     focusWithRing(bar.current);
@@ -46,9 +46,10 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(address);
-      setCopied(true);
+      setCopied('yes');
     } catch {
-      // The browser refused the clipboard. The address is selected, for the visitor to copy with the keys or a long press.
+      // The browser refused the clipboard. The address is selected, for the visitor to copy.
+      setCopied('refused');
       if (shown.current !== null) getSelection()?.selectAllChildren(shown.current);
     }
   };
@@ -89,11 +90,14 @@ export function LinkBar({ link, onClose }: LinkBarProps) {
             Open in a new tab
           </Button>
         )}
-        <Button size="sm" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy address'}
+        <Button size="sm" icon={copied === 'yes' ? 'check' : 'copy'} onClick={() => void copy()}>
+          {copied === 'yes' ? 'Copied' : 'Copy address'}
         </Button>
-        <LiveArea class="sr-only">{copied && 'The address was copied.'}</LiveArea>
+        <LiveArea class="sr-only">{copied === 'yes' && 'The address was copied.'}</LiveArea>
       </div>
+      <LiveArea class="mail-link-refused">
+        {copied === 'refused' && 'Your browser did not allow that. The address is selected now, so you can copy it yourself.'}
+      </LiveArea>
       <Button size="sm" variant="ghost" iconOnly icon="x" aria-label="Close" class="mail-link-close" onClick={onClose} />
     </div>
   );

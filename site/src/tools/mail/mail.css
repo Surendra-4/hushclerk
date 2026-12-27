@@ -301,8 +301,12 @@
   margin-inline-end: calc(-1 * var(--space-2));
 }
 
-.mail-link > .toolbar {
+.mail-link > :is(.toolbar, .mail-link-refused) {
   grid-column: 1 / -1;
+}
+
+.mail-link-refused:empty {
+  position: absolute;
 }
 
 /* An address can run to thousands of characters. Where it leads stands at its start. */

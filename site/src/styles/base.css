@@ -251,13 +251,18 @@ table {
   block-size: 2rem;
 }
 
+/*
+ * An animation still runs, for a thousandth of a second, so that what waits for its end hears of it. A
+ * transition must not: with a duration of any length every property of every element would have one, and a
+ * script that reads a colour as it changes would be given the old one.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }

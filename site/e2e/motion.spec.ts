@@ -56,7 +56,7 @@ test.describe('with less movement asked for', () => {
     const movement = await watchMovement(page);
     await goThroughTool(page);
     const { longest, smooth } = await movement();
-    // Every duration is a thousandth of a second, which is no movement and still tells the page that it has ended.
+    // An animation lasts a thousandth of a second, which is no movement and still tells the page that it has ended.
     expect(longest).toBeLessThanOrEqual(1);
     expect(smooth).toBe(0);
   });

@@ -1,6 +1,7 @@
 import { createZip } from '@odt/zip';
 import type { Locator, Page } from '@playwright/test';
 import { NOT_STARTED } from '../src/ui/problem';
+import { faintText } from './helpers/axe';
 import { manyMessagesOlm, sampleMbox } from './fixtures/mail/sample-mail';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
@@ -128,6 +129,63 @@ test.describe('an engine that could not be fetched', () => {
     await choose(page, chooseButton(page), fixture('payslip/payroll.pdf'));
     await expect(alert(page).first()).toContainText(NOT_STARTED.message);
   });
+});
+
+/** A message with a link in it, as a file. */
+const letter = madeUp(
+  'report.eml',
+  [
+    'From: Ada Osei <ada@northwind.example>',
+    'To: Jan Nowak <jan@contoso.example>',
+    'Subject: The report',
+    'Date: Tue, 19 Mar 2024 10:00:00 +0000',
+    'MIME-Version: 1.0',
+    'Content-Type: text/html; charset=utf-8',
+    '',
+    '<p>Here is <a href="https://northwind.example/report">the report</a>.</p>',
+  ].join('\r\n'),
+);
+
+/** Opens the message, and presses its link: in the text, or where the browser needs one on the cover over it. */
+async function pressLink(page: Page): Promise<Locator> {
+  await openTool(page, '/msg-to-pdf/');
+  await choose(page, chooseButton(page), letter);
+  await page.getByRole('grid', { name: 'Messages' }).locator('[data-row="0"]').click();
+  await expect(page.locator('.mail-frame-box')).toHaveAttribute('data-ready', '');
+  const cover = page.getByRole('group', { name: 'Links in this message' }).getByRole('link');
+  const inText = page.locator('.mail-frame').contentFrame().getByRole('link', { name: 'the report' });
+  await ((await cover.count()) > 0 ? cover : inText).click();
+  const bar = page.getByRole('group', { name: 'Link in this message' });
+  await expect(bar).toBeVisible();
+  return bar;
+}
+
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test.describe(reducedMotion === 'reduce' ? 'with less movement asked for' : 'with movement', () => {
+    test.use({ contextOptions: { reducedMotion } });
+
+    test('the words of a message can be read, and still once a link in it is pressed', async ({ page }) => {
+      await pressLink(page);
+      const words = page.locator('.mail-frame').contentFrame().locator('p');
+      await expect(words).toHaveText('Here is the report.');
+      const ink = await words.evaluate((each) => getComputedStyle(each).color);
+      expect(ink).toBe(await page.locator('.mail-subject').evaluate((each) => getComputedStyle(each).color));
+      expect(await faintText(page)).toEqual([]);
+    });
+  });
+}
+
+test('an address that the browser does not let be copied is selected, and that is said', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new DOMException('No', 'NotAllowedError')) } });
+  });
+  const bar = await pressLink(page);
+  const words = bar.getByRole('status').filter({ hasText: 'Your browser did not allow that.' });
+  await expect(words).toHaveCount(0);
+  await bar.getByRole('button', { name: 'Copy address' }).click();
+  await expect(words).toHaveText('Your browser did not allow that. The address is selected now, so you can copy it yourself.');
+  expect(await page.evaluate(() => String(getSelection()))).toBe('https://northwind.example/report');
+  await expect(bar.getByRole('button', { name: 'Copied' })).toHaveCount(0);
 });
 
 test('an export that is given up leaves everything as it was, and nothing is downloaded', async ({ page }) => {
