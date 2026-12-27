@@ -24,6 +24,8 @@ Ordinary office people with a one-off, tedious file job and no specialist softwa
 
 The site speaks to Indian and international visitors evenly (owner's decision): neutral international English, examples that work anywhere, and every price in the visitor's own currency: rupees in India, US dollars elsewhere.
 
+The markets the owner wants the site to win are the United States, the European Union, India and China (owner's decision, 2026-12-27).
+
 ## Product Purpose
 
 Hushclerk is one site of office-file tools that run entirely in the visitor's browser:
@@ -66,7 +68,13 @@ For Batch Replace specifically: Word, PowerPoint and Excel replace in one file a
 - Why this model (the research of 2026-12-25, in brief): all 13 comparable file-tool sites checked sell one plan for every tool; typical prices are $6-12 a month and $36-79 a year, with India at about half the dollar price where a site localises it (iLovePDF Rs 500 and Rs 2,900 against $9 and $60). Short passes are established for one-off jobs (Sejda sells 7 days for $5), and three of the five tools are bought for a single job. Automatic renewals fail often in India (press reports citing payments-network data put failed auto-debits at 55-90% across banks), and with no server each renewal would need a new key, so single payments suit both the buyers and the design.
 - Still open on the selling side: the payment provider (the research favours a merchant of record that takes UPI and rupees in India and cards in dollars abroad), and how a key with an end date is made at the moment of purchase: by a small function that signs and emails it, or by hand at first.
 - Known limits to state plainly wherever they apply: legacy .doc/.xls/.ppt files and password-protected documents are not processed; scanned payroll PDFs without a text layer cannot be split automatically.
-- Undecided: payment provider and checkout flow, final prices, whether the domain is registered, and how licence keys reach buyers.
+- Who answers for the site, and where, decided by the owner on 2026-12-27:
+  - It is run from India by Sai Surendra Patthigulla, and Indian law governs its terms. No city, state, postal address or court has been given, so none is named.
+  - It is for adults: people aged 18 or over. The terms say so, and nothing on the site checks it.
+  - The way to reach the owner is the email address on the page about the site (`/about/`), which the terms (`/terms/`) give too. `site/src/config/owner.ts` holds it, with the name, the country and the profiles.
+  - No page claims to comply with a named law. What the four markets ask of a site like this was looked into on 2026-12-27 (`docs/rules-by-region-2026-12-27.md`) and has not been checked with a lawyer.
+  - The terms and the page about the site speak as one person, “I”, never as “we”. A plan is paid for, and what it gives is a licence for its length: nobody is said to buy or own one.
+- Undecided: payment provider and checkout flow, final prices, whether the domain is registered, and how licence keys reach buyers. A refund and cancellation statement is still to be written before anything is sold.
 - To test before launch (owner's note): password-protected payslips must be checked on Android and iPhone PDF apps, some of which reject strongly encrypted files.
 
 ## Brand Commitments

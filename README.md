@@ -16,6 +16,10 @@ Three guides show how a tool does one job and lead into it: `/compare-xer-files/
 and `/replace-from-excel-list/` and `/change-company-name/` for Batch Replace. `site/src/config/guides.ts`
 lists them.
 
+Four pages are about the site as a whole: `/pricing/`, `/privacy/`, `/about/` (who runs it, from where, and
+how to reach them) and `/terms/`. The name, the country, the email address and the profiles are written once,
+in `site/src/config/owner.ts`.
+
 One paid plan covers all five tools. It is sold in three lengths, 7 days, one month and one year, each
 a single payment that does not renew. When a plan ends, the tools go back to their free part.
 
@@ -394,13 +398,25 @@ These need the owner, or software this repository's tests do not have.
   `site/src/content/pricing.ts`, tax included. Nothing checks that the two agree.
 - On the day the checkout addresses or the public key are set, give the tool pages and the pricing page
   that day's date in `site/src/content/updated.ts`, and run the unit tests for the new seals. Settings
-  change what these pages say, and no test notices that.
+  change what these pages say, and no test notices that. Checkout addresses change the terms too.
 - Move the site to a paid Vercel plan, or to another host, before the first sale. Vercel's terms allow the
-  Hobby plan for personal or non-commercial use only.
+  Hobby plan for personal or non-commercial use only. The paid plan is also what gives a written
+  data-processing agreement with the host.
 - Have the rupee checkout accept Indian payment methods only. Any visitor can switch the page to
   rupees, which are the lower prices.
-- Write a refund and cancellation statement and give a way to contact the seller. The site has
-  neither yet, and Indian payment gateways and the e-commerce rules expect both.
+- Publish a refund and cancellation statement (14 days for everyone is the simplest fit) and add it to the
+  terms. The way to contact the seller is there now, on `/about/`, but the statement is still owed: Indian
+  payment gateways and the e-commerce rules expect both.
+- Get the payment provider's written statement that it is the seller of record, and which taxes it collects.
+- Put "By paying you agree to the Terms" beside the pay button.
+- For buyers in India, publish a postal address, a phone number and the grievance officer's details, as the
+  e-commerce rules ask, and have a chartered accountant look at GST.
+- Have a lawyer read the terms, and say whether a time-limited licence is digital content or a digital
+  service under EU rules.
+- Check the pricing page's button words against California's rule on "buy" for licences.
+
+`docs/rules-by-region-2026-12-27.md` is the research behind the terms and several of these: what the US, the
+EU and the UK, India and China ask of the site. It is research and not legal advice.
 
 ## Known limits
 
