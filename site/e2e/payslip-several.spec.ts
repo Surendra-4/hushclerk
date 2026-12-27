@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
+import type { Page } from '@playwright/test';
 import { drop } from './helpers/drop';
 import {
   addMore,
@@ -31,6 +32,7 @@ import {
   RAMESH,
   shownRows,
   staffOf,
+  step,
 } from './helpers/payslip-job';
 import { expect, test } from './helpers/test';
 import { still } from './helpers/tool-page';
@@ -111,6 +113,58 @@ test('payslips that came one to a file are named and locked in one job', async (
     ...PEOPLE.map(([id, name], index) => [name, id, names[index], `${name}.pdf`, 'Yes']),
   ]);
   expect(errors).toEqual([]);
+});
+
+/** Adds a folder to a job by the menu of the first step. */
+async function addFolder(page: Page, folder: string): Promise<void> {
+  const item = page.getByRole('menuitem', { name: 'A folder' });
+  await expect(async () => {
+    if (!(await item.isVisible())) await page.getByRole('button', { name: 'Add more' }).click();
+    const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
+    chooser.catch(() => {});
+    await item.click({ timeout: 2000 });
+    await (await chooser).setFiles(folder);
+  }).toPass();
+}
+
+test('payslips added to a job beside other files leave its employee list as it was', async ({ page }, testInfo) => {
+  const folder = testInfo.outputPath('October');
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, LAKSHMI.name), LAKSHMI.buffer);
+  await writeFile(join(folder, PRIYA.name), PRIYA.buffer);
+  await writeFile(join(folder, 'export log.txt'), 'Exported 2 payslips on 31 October 2026\r\nNo errors\r\n');
+  await openTool(page);
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  // A column the visitor chose, which a list read anew would not have.
+  const id = page.getByLabel('Employee ID', { exact: true });
+  await id.selectOption({ label: 'Not in the list' });
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  await expect(page.getByText('2 payslips found for 5 employees. 3 employees have no page.', { exact: true })).toBeVisible();
+
+  const listStep = step(page, 'Employee list');
+  const named = listStep.locator('.payslip-file .file-name');
+  const note = page.locator('.workspace-note');
+  await addFolder(page, folder);
+  await expect(pdfStep(page).getByText('4 PDFs', { exact: true })).toBeVisible();
+  await expect(note).toContainText('export log.txt was not used: employees.csv is still the employee list.');
+  await expect(note).toContainText('To use another list, open it in step 2.');
+  await expect(named).toHaveText('employees.csv');
+  await expect(id.locator('option:checked')).toHaveText('Not in the list');
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  await expect(page.getByText('4 payslips found for 5 employees. 1 employee has no page.', { exact: true })).toBeVisible();
+
+  // Last month's list has the same headings, and only its name would show that it had taken this one's place.
+  await drop(page, [NARAYANAN, listOf([['EMP901', 'Zubin Mistry']], undefined, 'employees September.csv')]);
+  await expect(note).toContainText('employees September.csv was not used: employees.csv is still the employee list.');
+  await expect(named).toHaveText('employees.csv');
+  await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+
+  // A list that comes by itself takes the place of the one there is.
+  await drop(page, [listOf(PEOPLE.slice(0, 3), undefined, 'three.csv')]);
+  await expect(named).toHaveText('three.csv');
+  await expect(page.getByText('3 employees read from this list.')).toBeVisible();
+  await expect(note.getByText(/was not used/)).toHaveCount(0);
 });
 
 test('a folder is taken whole: the payslips in it and the list beside them', async ({ page }, testInfo) => {
@@ -213,13 +267,13 @@ test('a payslip whose file is named after somebody missing from the list waits f
   await expect(page.getByRole('heading', { name: 'Lakshmi.pdf' })).toBeVisible();
   await page.getByLabel('This page belongs to').selectOption({ label: 'Lakshmi' });
   await expect(page.getByRole('heading', { name: 'Lakshmi Narayanan.pdf' })).toBeVisible();
-  await expect(grid(page).getByText(/Lakshmi is matched, but the file is named after someone who is not on the list\./)).toBeVisible();
+  await expect(grid(page).getByText(/This page matches Lakshmi, but its file is named after someone who is not on the list\./)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
   await page.getByLabel('This page belongs to').selectOption({ label: 'No one: leave this page out' });
   await expect(page.getByText('2 payslips will be written, one PDF for each employee.')).toBeVisible();
 });
 
-test('a letter among the payslips decides nothing for them', async ({ page }) => {
+test('a letter among the payslips decides nothing for them, and is marked where it is filed as a payslip', async ({ page }, testInfo) => {
   const people = [['EMP001', 'Ramesh Kumar'], ['EMP002', 'Priya Nair'], ['EMP003', 'Anil Sharma'], ['EMP004', 'Meera Das'], ['EMP005', 'Kavita Rao'], ['EMP006', 'Sunil Iyer']];
   // V. Das is not on the list. His payslip names his manager, who is.
   const payroll = await pdfOf([
@@ -233,21 +287,43 @@ test('a letter among the payslips decides nothing for them', async ({ page }) =>
   await drop(page, [listOf(people, ['ID', 'Name'])]);
   await page.getByRole('button', { name: 'Find payslips' }).click();
 
-  await expect(page.getByText('4 payslips found for 6 employees. 1 page needs a look. 2 employees have no page.', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 payslips found for 6 employees. 2 pages need a look. 2 employees have no page.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Page 3 of 4 in payroll.pdf' })).toBeVisible();
   const why =
-    'letter.pdf does not read like the payslips here, and without it this page would not go to Anil Sharma (EMP003). Choose who the page belongs to, or no one.';
+    'Would go to Anil Sharma (EMP003) only because letter.pdf is in this job, and letter.pdf does not read like the payslips here. Choose who the page belongs to, or no one.';
   await expect(page.locator('.payslip-page-title').getByText(why, { exact: true })).toBeVisible();
   const rowOf = (name: string) => grid(page).getByRole('row', { name }).first().getByRole('gridcell');
   await expect(rowOf('No one yet').nth(2)).toHaveText('payroll, page 3');
   await expect(rowOf('No one yet').last()).toHaveText(why);
-  // The letter itself goes to whom it is to: it names her, and no one else.
-  await expect(rowOf('Kavita Rao')).toHaveText(['Kavita Rao', 'EMP005', 'letter', 'Name', 'Kavita_Rao_Oct2026.pdf', '']);
+  // The letter itself goes to whom it is to, since it names her and no one else, and it is marked for a look.
+  const unlike = 'letter.pdf does not read like the payslips here. Check that this is Kavita Rao’s payslip.';
+  await expect(rowOf('Kavita Rao')).toHaveText(['Kavita Rao', 'EMP005', 'letter', 'Name', 'Kavita_Rao_Oct2026.pdf', unlike]);
+  const needsLook = page.getByRole('button', { name: 'Needs a look' });
+  // The page that waits, the letter's row, and the two employees without a page.
+  await expect(needsLook).toHaveText(/4$/);
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
 
   await page.getByLabel('This page belongs to').selectOption({ label: 'Anil Sharma (EMP003)' });
   await expect(rowOf('Anil Sharma').nth(3)).toHaveText('By you');
+  // The mark holds nothing back: the letter would be written as her payslip.
   await expect(page.getByText('5 payslips will be written, one PDF for each employee.')).toBeVisible();
+
+  await grid(page).getByRole('row', { name: 'Kavita Rao' }).click();
+  await expect(page.locator('.payslip-page-title').getByText(unlike, { exact: true })).toBeVisible();
+  await page.getByLabel('This page belongs to').selectOption({ label: 'No one: leave this page out' });
+  await expect(grid(page).getByText(unlike)).toHaveCount(0);
+  await expect(page.getByText('4 payslips will be written, one PDF for each employee.')).toBeVisible();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Split and download' }).click();
+  const archive = await openZip(new Blob([await readFile(await (await downloading).path())]));
+  const entries = archive.entries.filter(({ name }) => name.endsWith('.pdf'));
+  expect(entries.map(({ name }) => name).filter((name) => name.startsWith('Kavita'))).toEqual([]);
+  expect(entries).toHaveLength(4);
+  for (const entry of entries) {
+    const path = testInfo.outputPath(entry.name);
+    await writeFile(path, await archive.read(entry));
+    expect(run('pdftotext', [path, '-'])).not.toContain('The office will remain closed');
+  }
 });
 
 test('pages that are gone through twice are counted again under other words', async ({ page }) => {

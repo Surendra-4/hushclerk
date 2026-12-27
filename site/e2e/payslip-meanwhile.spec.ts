@@ -1,8 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openZip } from '@odt/zip';
 import type { Download, Locator, Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
 import { drop } from './helpers/drop';
 import { holdEffects } from './helpers/hold-effects';
 import { patience } from './helpers/patience';
@@ -35,6 +38,36 @@ const STALE = 'The PDFs or the list have changed since the payslips were found. 
 const STAFF = staffOf(400);
 /** A PDF that takes a while to read, and to split. */
 const long = async (name = 'Staff.pdf'): Promise<Upload> => pdf(name, await payrollOf(STAFF));
+/** A PDF of pictures of pages, with no text in it. */
+const SCANNED = readFileSync(fileURLToPath(new URL('./fixtures/payslip/scanned.pdf', import.meta.url)));
+
+/** Answers the first split as if the engine had stopped at the second file of the job for no known reason. */
+async function stopFirstSplit(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    let answered = false;
+    const listen = Worker.prototype.addEventListener;
+    Worker.prototype.addEventListener = function (this: Worker, type: string, listener: EventListenerOrEventListenerObject) {
+      listen.call(this, type, (event) => {
+        const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+        if (!answered && data instanceof Object && 'value' in data && data.value instanceof Object && 'built' in data.value) {
+          answered = true;
+          data.value = { stoppedBy: { files: [1], code: 'not-split' } };
+        }
+        if (typeof listener === 'function') listener(event);
+      });
+    };
+  });
+}
+
+/** Makes the longest a press is waited for, and no other wait of the page, last an hour: a press that holds, holds. */
+async function neverGiveUpAPress(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const timer = window.setTimeout.bind(window);
+    Reflect.set(window, 'setTimeout', (callback: () => void, delay?: number, ...rest: unknown[]) =>
+      timer(callback, delay !== undefined && delay >= 3000 && delay <= 10_000 ? 3_600_000 : delay, ...rest),
+    );
+  });
+}
 
 const findButton = (page: Page): Locator => page.getByRole('button', { name: 'Find payslips' });
 const splitButton = (page: Page): Locator => page.getByRole('button', { name: 'Split and download' });
@@ -134,8 +167,8 @@ for (const [what, files] of [['a PDF', [LAKSHMI]], ['a list', [listOf(PEOPLE)]]]
     const letEffectsRun = await holdEffects(page);
     await openTool(page);
     await drop(page, files);
-    // Until the drop has been taken by the panel, which the page has no other sign for.
-    await page.waitForTimeout(500);
+    // Once the panel has taken the drop: PDFs open the workspace, and a list is read and said to be kept.
+    await expect(what === 'a PDF' ? page.locator('.workspace') : page.getByText('employees.csv is the employee list, which comes second.')).toBeVisible();
     await letEffectsRun();
 
     if (what === 'a list') await drop(page, [LAKSHMI]);
@@ -255,7 +288,7 @@ test('files that change before the split are all named, and give way to the new 
   await writeFile(paths[1], PRIYA.buffer);
   await splitButton(page).click();
 
-  const said = 'Lakshmi.pdf and S. K. Iyer.pdf have changed since they were added.';
+  const said = 'Lakshmi.pdf and S. K. Iyer.pdf were changed, moved or deleted after they were added.';
   await expect(page.getByRole('complementary').getByText(said)).toBeVisible();
   await expect(pdfStep(page).getByText(said)).toBeVisible();
   await expect(page.getByText(STALE)).toBeVisible();
@@ -280,21 +313,7 @@ test('files that change before the split are all named, and give way to the new 
 });
 
 test('a file that a split stopped at for no known reason gives way to a new one of its name', async ({ page }) => {
-  // The first split is answered as if the engine had stopped at the second file.
-  await page.addInitScript(() => {
-    let answered = false;
-    const listen = Worker.prototype.addEventListener;
-    Worker.prototype.addEventListener = function (this: Worker, type: string, listener: EventListenerOrEventListenerObject) {
-      listen.call(this, type, (event) => {
-        const data: unknown = event instanceof MessageEvent ? event.data : undefined;
-        if (!answered && data instanceof Object && 'value' in data && data.value instanceof Object && 'built' in data.value) {
-          answered = true;
-          data.value = { stoppedBy: { files: [1], code: 'not-split' } };
-        }
-        if (typeof listener === 'function') listener(event);
-      });
-    };
-  });
+  await stopFirstSplit(page);
   await openTool(page);
   await choose(page, chooseFiles(page), [LAKSHMI, IYER]);
   await drop(page, [listOf(PEOPLE)]);
@@ -330,11 +349,144 @@ test('a file that changes and has a copy in the job goes by one name', async ({ 
   await writeFile(path, PRIYA.buffer);
   await splitButton(page).click();
 
-  const said = /^(.+) has changed since it was added\.$/;
+  const said = /^(.+) was changed, moved or deleted after it was added\.$/;
   await expect(pdfStep(page).getByText(said)).toBeVisible();
   const [beside] = await page.getByRole('complementary').getByText(said).allTextContents();
   await expect(pdfStep(page).getByText(said)).toHaveText(beside);
   // The copy has the name in the job now, and the one that changed another.
   await expect(filesInJob(page)).toHaveText([/^Lakshmi\.pdf/, /^S\. K\. Iyer\.pdf/]);
   expect(beside).toMatch(/^Lakshmi \(2\)\.pdf /);
+});
+
+test('a split that goes through lets go of the file that one stopped at', async ({ page }) => {
+  await stopFirstSplit(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  await findButton(page).click();
+  await splitButton(page).click();
+  await expect(page.getByRole('complementary').getByText('Ramesh Kumar.pdf could not be split.')).toBeVisible();
+  const downloading = page.waitForEvent('download');
+  await splitButton(page).click();
+  await downloading;
+
+  // The same employee's payslip of the next month, under the same name: it joins the job and does not replace.
+  await addMore(page, pdf(RAMESH.name, await payrollOf([['EMP001', 'Ramesh Kumar']], 'November 2026')));
+  await allRead(page);
+  await expect(filesInJob(page)).toHaveCount(4);
+  await expect(pdfStep(page).getByText(/^These PDFs are for 2 pay periods/)).toBeVisible();
+});
+
+test('a scan, and a PDF with no pages, give way to other files of their names', async ({ page }) => {
+  const nothing = await PDFDocument.create();
+  const noPages = Buffer.from(await nothing.save({ addDefaultPage: false }));
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER, pdf('October.pdf', SCANNED), pdf('September.pdf', noPages)]);
+  await allRead(page);
+  await expect(pdfStep(page).getByText('October.pdf is a scan.')).toBeVisible();
+  await expect(pdfStep(page).getByText('September.pdf has no pages.')).toBeVisible();
+
+  await addMore(page, [pdf('October.pdf', RAMESH.buffer), pdf('September.pdf', NARAYANAN.buffer)]);
+  await allRead(page);
+  await expect(filesInJob(page)).toHaveCount(4);
+  await expect(pdfStep(page).getByText(/ is a scan\.| has no pages\./)).toHaveCount(0);
+  await expect(pdfStep(page).getByText(/not used/)).toHaveCount(0);
+});
+
+// The file is another payslip of the same size with the same time on it, so that nothing but what is in it tells
+// it from the one that was read: a browser that sees another size or time refuses such a file itself.
+for (const others of [[], [RAMESH]]) {
+  const size = others.length + 1;
+  test(`a file that another payslip of its size and time was written over is refused by name, in a job of ${size}`, async ({ page }, testInfo) => {
+    const folder = testInfo.outputPath('October');
+    await mkdir(folder, { recursive: true });
+    const path = join(folder, NARAYANAN.name);
+    const when = new Date(Math.floor(Date.now() / 1000) * 1000 - 60_000);
+    const write = async (buffer: Buffer): Promise<void> => {
+      await writeFile(path, buffer);
+      await utimes(path, when, when);
+    };
+    await write(NARAYANAN.buffer);
+    const paths = [path];
+    for (const other of others) {
+      paths.push(join(folder, other.name));
+      await writeFile(paths[paths.length - 1], other.buffer);
+    }
+    const downloads: Download[] = [];
+    page.on('download', (download) => downloads.push(download));
+
+    await openTool(page);
+    await choose(page, chooseFiles(page), paths);
+    await drop(page, [listOf(PEOPLE)]);
+    await findButton(page).click();
+    await expect(page.getByText(new RegExp(`^${size} payslips? found for 5 employees\\.`))).toBeVisible();
+    expect(IYER.buffer.length).toBe(NARAYANAN.buffer.length);
+    await write(IYER.buffer);
+    expect((await stat(path)).mtimeMs).toBe(when.getTime());
+    await splitButton(page).click();
+
+    const said = `${NARAYANAN.name} was changed, moved or deleted after it was added.`;
+    await expect(page.getByRole('complementary').getByText(said)).toBeVisible();
+    await expect(pdfStep(page).getByText(said)).toBeVisible();
+    expect(downloads).toEqual([]);
+  });
+}
+
+test('a file that was deleted after it was added is refused by name in the same words', async ({ page }, testInfo) => {
+  const path = testInfo.outputPath(NARAYANAN.name);
+  await writeFile(path, NARAYANAN.buffer);
+  await openTool(page);
+  await choose(page, chooseFiles(page), path);
+  await drop(page, [listOf(PEOPLE)]);
+  await findButton(page).click();
+  await expect(splitButton(page)).toBeEnabled();
+  await rm(path);
+  await splitButton(page).click();
+
+  const said = `${NARAYANAN.name} was changed, moved or deleted after it was added.`;
+  await expect(page.getByRole('complementary').getByText(said)).toBeVisible();
+  await expect(pdfStep(page).getByText(said)).toBeVisible();
+});
+
+test('a button of the mouse that opens a menu holds nothing back', async ({ page }) => {
+  await neverGiveUpAPress(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), LAKSHMI);
+  await allRead(page);
+  // Down, and up never heard of: a menu may keep that to itself.
+  await page.mouse.move(700, 12);
+  await page.mouse.down({ button: 'right' });
+  await drop(page, [IYER]);
+
+  await expect(filesInJob(page)).toHaveCount(2);
+});
+
+test('a press whose release never comes holds what was read back for a few seconds and no longer', async ({ page }) => {
+  await openTool(page);
+  await choose(page, chooseFiles(page), LAKSHMI);
+  await allRead(page);
+  await page.mouse.move(700, 12);
+  await page.mouse.down();
+  await drop(page, [IYER]);
+
+  // Held while it may be a press: what appears would move what is pressed from under it.
+  await page.waitForTimeout(2000);
+  await expect(readingBar(page)).toBeVisible();
+  await expect(filesInJob(page)).toHaveCount(0);
+  await expect(filesInJob(page)).toHaveCount(2);
+});
+
+test('a press that the browser takes for itself, as when a finger scrolls, lets go', async ({ page }) => {
+  await neverGiveUpAPress(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), LAKSHMI);
+  await allRead(page);
+  await page.mouse.move(700, 12);
+  await page.mouse.down();
+  await drop(page, [IYER]);
+  await page.waitForTimeout(1000);
+  await expect(filesInJob(page)).toHaveCount(0);
+  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, isPrimary: true })));
+
+  await expect(filesInJob(page)).toHaveCount(2);
 });

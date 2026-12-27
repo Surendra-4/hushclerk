@@ -1,5 +1,26 @@
+import { readFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import type { Locator, Page } from '@playwright/test';
 import { drop } from './helpers/drop';
-import { choose, chooseFiles, IYER, LAKSHMI, listOf, NARAYANAN, openTool, payrollOf, pdf, pdfStep, PEOPLE, PRIYA, staffOf } from './helpers/payslip-job';
+import {
+  addMore,
+  allRead,
+  choose,
+  chooseFiles,
+  IYER,
+  LAKSHMI,
+  listOf,
+  NARAYANAN,
+  openTool,
+  payrollOf,
+  pdf,
+  pdfStep,
+  PEOPLE,
+  PRIYA,
+  RAMESH,
+  staffOf,
+} from './helpers/payslip-job';
 import { listen } from './helpers/said';
 import type { Said } from './helpers/said';
 import { expect, test } from './helpers/test';
@@ -8,6 +29,11 @@ import { still } from './helpers/tool-page';
 /** What a visitor of PayslipSplit hears who does not see the page, and where the keys go on when a pressed button is gone. */
 
 const words = (said: readonly Said[]): string[] => said.map((each) => each.words);
+
+const findButton = (page: Page): Locator => page.getByRole('button', { name: 'Find payslips' });
+const splitButton = (page: Page): Locator => page.getByRole('button', { name: 'Split and download' });
+/** A PDF of pictures of pages, with no text in it. */
+const SCANNED = readFileSync(fileURLToPath(new URL('./fixtures/payslip/scanned.pdf', import.meta.url)));
 
 test('a job of several PDFs says what it reads, what it found and what it made, once each', async ({ page }) => {
   const news = await listen(page);
@@ -65,6 +91,136 @@ test('a button that goes with what it was pressed for leaves the keys where the 
 
   await page.getByRole('button', { name: 'Find payslips' }).press('Enter');
   await expect(page.getByLabel('This page belongs to')).toBeFocused();
+  await expect(page.getByText('Choose a row, read its page under the table, and decide.')).toBeVisible();
   await page.getByRole('button', { name: 'Leave all 2 out' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeFocused();
+});
+
+test('a notice of the first step is said when it comes, and not again with the next', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER, pdf('Cut short.pdf', Buffer.alloc(0))]);
+  await expect(pdfStep(page).getByText('Cut short.pdf is empty.')).toBeVisible();
+  await still(page);
+  await news();
+
+  await addMore(page, pdf('October.pdf', SCANNED));
+  await expect(pdfStep(page).getByText('October.pdf is a scan.')).toBeVisible();
+  await still(page);
+  const withScan = words(await news());
+  expect(withScan.filter((each) => each.includes('Cut short.pdf'))).toEqual([]);
+  expect(withScan.filter((each) => each.includes('October.pdf is a scan.'))).toHaveLength(1);
+
+  await addMore(page, LAKSHMI);
+  await expect(pdfStep(page).getByText('Lakshmi.pdf was added more than once.')).toBeVisible();
+  await still(page);
+  const withCopy = words(await news());
+  expect(withCopy.filter((each) => /Cut short\.pdf|is a scan/.test(each))).toEqual([]);
+  expect(withCopy.filter((each) => each.includes('was added more than once'))).toHaveLength(1);
+});
+
+for (const others of [[], [LAKSHMI, IYER]]) {
+  test(`that a file changed before the split is said once, in a job of ${others.length + 1}`, async ({ page }, testInfo) => {
+    const news = await listen(page);
+    const path = testInfo.outputPath(NARAYANAN.name);
+    await writeFile(path, NARAYANAN.buffer);
+    await openTool(page);
+    await choose(page, chooseFiles(page), path);
+    await allRead(page);
+    if (others.length > 0) await addMore(page, others);
+    await drop(page, [listOf(PEOPLE)]);
+    await findButton(page).click();
+    await expect(splitButton(page)).toBeEnabled();
+    await still(page);
+    await news();
+
+    await writeFile(path, PRIYA.buffer);
+    await splitButton(page).click();
+    await expect(page.getByRole('complementary').getByText(/was changed, moved or deleted/)).toBeVisible();
+    await expect(pdfStep(page).getByText(/was changed, moved or deleted/)).toBeVisible();
+    await still(page);
+    expect((await news()).filter((each) => each.words.includes('was changed, moved or deleted'))).toEqual([
+      { words: expect.stringContaining('Nothing was downloaded.'), how: 'alert' },
+    ]);
+  });
+}
+
+test('after a split refused for the only PDF the keys go to what is said of it, and a typed pay period stays', async ({ page }, testInfo) => {
+  const path = testInfo.outputPath(NARAYANAN.name);
+  await writeFile(path, NARAYANAN.buffer);
+  await openTool(page);
+  await choose(page, chooseFiles(page), path);
+  await drop(page, [listOf(PEOPLE)]);
+  await findButton(page).click();
+  await page.getByLabel('Pay period').fill('Bonus2026');
+  await expect(splitButton(page)).toBeEnabled();
+  await writeFile(path, PRIYA.buffer);
+  await splitButton(page).press('Enter');
+
+  await expect(pdfStep(page).locator('.notice', { hasText: 'was changed, moved or deleted after it was added.' })).toBeFocused();
+  await expect(page.getByLabel('Pay period')).toHaveValue('Bonus2026');
+  // From there the next stop of the keys is still in the tool.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.workspace :focus')).toHaveCount(1);
+
+  await writeFile(path, NARAYANAN.buffer);
+  await addMore(page, path);
+  await allRead(page);
+  await expect(page.getByLabel('Pay period')).toHaveValue('Bonus2026');
+});
+
+const TAKEN_OUT = ['Lakshmi.pdf', 'Lakshmi Narayanan.pdf', 'Priya Nair-Menon.pdf', 'Ramesh Kumar.pdf'];
+
+/** Takes the first files out of a job of five with a key, each once the payslips were found: the keys go on to the next cross. */
+async function crossByCross(page: Page, rounds: number): Promise<void> {
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, NARAYANAN, IYER, PRIYA, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  const cross = (name: string): Locator => page.getByRole('button', { name: `Take ${name} out` });
+  for (let round = 0; round < rounds; round++) {
+    await findButton(page).click();
+    await expect(splitButton(page)).toBeVisible();
+    await cross(TAKEN_OUT[round]).press('Enter');
+    await expect(findButton(page)).toBeVisible();
+    await expect(cross(TAKEN_OUT[round + 1])).toBeFocused();
+  }
+}
+
+test('a cross pressed with a key once the payslips were found leaves the keys with the next cross', async ({ page }) => {
+  await crossByCross(page, 3);
+});
+
+test('the keys stay with the next cross where a frame comes late, as it can in Safari', async ({ page }) => {
+  // What the side panel does once it is drawn then runs before the frame that moves the keys on.
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => window.setTimeout(() => frame(callback), 100);
+    // A frame given up is given up by the number it has here: by the browser's numbers it would be another one.
+    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
+  });
+  await crossByCross(page, 2);
+});
+
+test('a fault of the file names is said by its field with each change, and once by the line under the button', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER]);
+  await drop(page, [listOf(PEOPLE)]);
+  await findButton(page).click();
+  await expect(splitButton(page)).toBeEnabled();
+  await still(page);
+  await news();
+
+  const pattern = page.getByRole('textbox', { name: 'Pattern' });
+  const fault = (field: string): string => `{${field}} is not a column of the list. Use one of the fields below.`;
+  const under = 'Correct the file name pattern under File names.';
+  await pattern.fill('{nam}.pdf');
+  await expect(page.getByText(under, { exact: true })).toBeVisible();
+  const first = words(await news());
+  expect(first.filter((each) => each.includes('{nam}'))).toEqual([fault('nam')]);
+  expect(first.filter((each) => each.includes('File names'))).toEqual([under]);
+
+  await pattern.fill('{namx}.pdf');
+  await expect(page.getByRole('alert')).toHaveText(fault('namx'));
+  expect(await news()).toEqual([{ words: fault('namx'), how: 'alert' }]);
 });

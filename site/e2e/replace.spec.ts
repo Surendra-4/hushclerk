@@ -452,8 +452,8 @@ test('a file that arrives as the panel is drawn is looked into like any other', 
     { name: 'Offer letter.docx', mimeType: '', buffer: await readFile(fixture('Company files/Letters/Offer letter.docx')) },
     { name: 'Minutes.dat', mimeType: '', buffer: await readFile(fixture('Company files/Letters/Minutes.docx')) },
   ]);
-  // Until the drop has been taken by the panel, which the page has no other sign for.
-  await page.waitForTimeout(500);
+  // Once the panel has taken the drop, which opens the workspace.
+  await expect(page.locator('.workspace')).toBeVisible();
   await letEffectsRun();
 
   await expect(page.getByRole('heading', { name: '2 files' })).toBeVisible();
