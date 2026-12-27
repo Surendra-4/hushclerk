@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
 import { SIDE_BY_SIDE } from '../../ui/into-view';
@@ -40,7 +40,8 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
   const { unlocked } = useLicence('replace');
   const working = files.value.length > 0;
 
-  useEffect(() => mountStore(), []);
+  // As the panel is drawn and not after: it takes files from then on, and there have to be engines to look into them.
+  useLayoutEffect(() => mountStore(), []);
   useEffect(() => {
     licensed.value = unlocked;
   }, [unlocked]);

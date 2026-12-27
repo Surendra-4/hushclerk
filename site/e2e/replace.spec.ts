@@ -12,6 +12,8 @@ import { buyLabel, freeFileLimit, offers } from '../src/content/pricing';
 import { inNewTab, seePlans } from '../src/content/shared';
 import { foundSentence, replacedSentence } from '../src/tools/replace/words';
 import { plansNotOnSale } from '../src/ui/licence-words';
+import { drop } from './helpers/drop';
+import { holdEffects } from './helpers/hold-effects';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
 
@@ -440,6 +442,24 @@ test('a check that runs away is cancelled, and the tool carries on', async ({ pa
   await expect(page.getByText(foundSentence(matchCount, withMatches, total), { exact: true })).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+test('a file that arrives as the panel is drawn is looked into like any other', async ({ page }) => {
+  const letEffectsRun = await holdEffects(page);
+  await page.goto('/batch-replace/');
+  await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
+  await drop(page, [
+    { name: 'Offer letter.docx', mimeType: '', buffer: await readFile(fixture('Company files/Letters/Offer letter.docx')) },
+    { name: 'Minutes.dat', mimeType: '', buffer: await readFile(fixture('Company files/Letters/Minutes.docx')) },
+  ]);
+  // Until the drop has been taken by the panel, which the page has no other sign for.
+  await page.waitForTimeout(500);
+  await letEffectsRun();
+
+  await expect(page.getByRole('heading', { name: '2 files' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Things to check' })).toContainText(
+    'Inside, this is a Word file, but its name does not end in .docx; rename it and add it again.',
+  );
 });
 
 test('changes and options are remembered between visits, files are not', async ({ page }) => {

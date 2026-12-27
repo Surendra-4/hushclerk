@@ -3,15 +3,15 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { openZip } from '@odt/zip';
 import type { Download, Locator, Page } from '@playwright/test';
+import { drop } from './helpers/drop';
+import { holdEffects } from './helpers/hold-effects';
 import { patience } from './helpers/patience';
 import {
   addMore,
   allRead,
   choose,
   chooseFiles,
-  drop,
   filesInJob,
-  holdEffects,
   IYER,
   LAKSHMI,
   listOf,

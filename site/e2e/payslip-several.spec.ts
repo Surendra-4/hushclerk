@@ -5,12 +5,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
+import { drop } from './helpers/drop';
 import {
   addMore,
   allRead,
   choose,
   chooseFiles,
-  drop,
   filesInJob,
   FOUR,
   grid,

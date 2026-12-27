@@ -68,31 +68,6 @@ export async function openTool(page: Page): Promise<void> {
   await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
 }
 
-/**
- * Holds back everything the page puts off until after it has been drawn, from before it is loaded: the effects
- * that a screen runs only then. Between the drawing and those lies a moment in which files can arrive, too short
- * to meet by chance. The function it returns lets them run.
- */
-export async function holdEffects(page: Page): Promise<() => Promise<void>> {
-  await page.addInitScript(() => {
-    const held: (() => void)[] = [];
-    let isHolding = true;
-    const frame = requestAnimationFrame.bind(window);
-    const timer = setTimeout.bind(window);
-    window.requestAnimationFrame = (callback) => (isHolding ? held.push(() => frame(callback)) : frame(callback));
-    // Preact waits this long for a frame before it goes on without one.
-    const PREACT_WAITS = 35;
-    Reflect.set(window, 'setTimeout', (callback: () => void, delay?: number, ...rest: unknown[]) =>
-      isHolding && delay === PREACT_WAITS ? held.push(callback) : timer(callback, delay, ...rest),
-    );
-    Reflect.set(window, 'letEffectsRun', () => {
-      isHolding = false;
-      for (const run of held.splice(0)) run();
-    });
-  });
-  return () => page.evaluate(() => Reflect.get(window, 'letEffectsRun')());
-}
-
 /** Presses what opens the file dialog and picks files in it, or a folder. */
 export async function choose(page: Page, opener: Locator, files: Upload | Upload[] | string | string[]): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
@@ -113,20 +88,6 @@ export async function addMore(page: Page, files: Upload | Upload[] | string | st
     await item.click({ timeout: 2000 });
     await (await chooser).setFiles(files);
   }).toPass();
-}
-
-/** Drops files where a visitor drops them: on the panel that the tool opens with, and once the workspace is there, anywhere on the page. */
-export async function drop(page: Page, files: readonly Upload[]): Promise<void> {
-  const carried = files.map(({ name, mimeType, buffer }) => ({ name, mimeType, base64: buffer.toString('base64') }));
-  // In one go, since the panel gives way to the workspace a moment after the first PDFs were chosen.
-  await page.evaluate((carried) => {
-    const data = new DataTransfer();
-    for (const { name, mimeType, base64 } of carried) {
-      data.items.add(new File([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], name, { type: mimeType }));
-    }
-    const target = document.querySelector('.dropzone[data-layout="hero"]') ?? document.body;
-    target.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
-  }, carried);
 }
 
 export const step = (page: Page, name: string): Locator => page.getByRole('region', { name });
