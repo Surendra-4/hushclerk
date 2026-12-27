@@ -35,7 +35,7 @@ export const updated: readonly PageDate[] = [
   { path: '/compare-xer-files/', date: '2026-12-26', seal: 'ee3d7788c1eb' },
   { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '62b900cb316b' },
   { path: '/change-company-name/', date: '2026-12-26', seal: '997e69a8f62e' },
-  { path: '/pricing/', date: '2026-12-26', seal: 'c6bb6d4f6d24' },
+  { path: '/pricing/', date: '2026-12-27', seal: 'bc3342044e1e' },
   { path: '/privacy/', date: '2026-12-27', seal: '89c30684e485' },
   { path: '/about/', date: '2026-12-27', seal: '986eaa6cd839' },
   { path: '/terms/', date: '2026-12-27', seal: 'aab2c71fdb9a' },
