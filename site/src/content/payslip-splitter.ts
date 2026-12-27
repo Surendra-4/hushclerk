@@ -69,7 +69,7 @@ export const payslipSplitter: ToolPageCopy = {
     {
       question: 'Could someone be sent another person’s payslip?',
       answer:
-        'It can happen, so before you download, check the table of who gets which pages: choosing a row shows its page, and a page the tool doubts is left out until you choose. Look hardest at second pages and at short IDs: a page can be matched by a colleague’s ID or a manager’s name printed on it, or by an ID such as 26 that is also a number of days, and a page with no ID or name goes with the one before it, even in a PDF that holds second pages only. The risk is highest when someone who is paid is missing from your list, so list everyone, each with a name and an ID.',
+        'It can happen, so before you download, check the table of who gets which pages: choosing a row shows its page, and a page the tool doubts is left out until you choose. Look hardest at second pages and at short IDs: a page can be matched by a colleague’s ID or a manager’s name printed on it, or by an ID such as 26 that is also a number of days, and a page with no ID or name goes with the one before it, even in a PDF that holds second pages only. The risk is highest when someone who is paid is missing from your list, so list everyone, each with a name and an ID, and add only payslips: a letter or notice that prints someone’s ID or name can be taken for their payslip.',
     },
     {
       question: 'Can each payslip have a different password?',
@@ -115,7 +115,7 @@ export const payslipSplitter: ToolPageCopy = {
   },
   labels: {
     privacy: 'Your payroll files stay on this computer. Nothing is uploaded.',
-    emptyState: 'One payroll PDF or many first, then the employee list',
+    emptyState: 'The payroll PDFs first, one or many, then the employee list',
     unlockPrompt: 'Splitting is free. A password on each payslip needs a paid plan.',
   },
 };
