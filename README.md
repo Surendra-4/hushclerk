@@ -273,12 +273,13 @@ rounded up to a whole minute. At five pushes to `main` a day, every day:
 | Secrets | 150 | 10 s on the small machine | 50 |
 | Live site | 150 after a deployment, 120 on schedule | 15 s on the small machine | 90 |
 | Lighthouse | 150 after a deployment, 4 on schedule | 1 min, 2 min | 159 |
-| Nightly | 26 | 4 min 20 s and 4 min 40 s, side by side | 269 |
-| Weekly | 4 | 4 min 20 s and 14 min 20 s, side by side | 87 |
+| Nightly | 26 | 3 min 50 s and about 11 min 30 s, side by side | 416 |
+| Weekly | 4 | 3 min 50 s and 30 min 50 s, side by side | 140 |
 | Alert and Dependency audit | 465 | 15 s on the small machine | 155 |
-| **All** | | | **1,260** |
+| **All** | | | **1,460** |
 
-A push to `staging` first adds 3 to 4 minutes, so 500 a month if every change goes that way.
+A push to `staging` first adds 3 to 4 minutes, so 500 a month if every change goes that way, which would come
+close to the allowance.
 
 The allowance is for all private repositories of the account together. While the account has no payment
 method, nothing here can cost money: when the allowance is used up, the checks stop until the next month,
