@@ -57,35 +57,84 @@ test('the pointer is a finger, and what it has to hit is large enough for one', 
   expect(Math.min(...letters)).toBeGreaterThanOrEqual(16);
 });
 
+/** What answers a press on a button, which can be more than is drawn of it: its box and the one laid over it. */
+const target = (each: Locator): Promise<{ left: number; right: number; top: number; bottom: number }> =>
+  each.evaluate((element) => {
+    const [box, own, over] = [element.getBoundingClientRect(), getComputedStyle(element), getComputedStyle(element, '::after')];
+    const inside = (side: 'Left' | 'Right' | 'Top' | 'Bottom'): number => Number.parseFloat(own[`border${side}Width`]);
+    return {
+      left: Math.min(box.left, box.left + inside('Left') + Number.parseFloat(over.left)),
+      right: Math.max(box.right, box.right - inside('Right') - Number.parseFloat(over.right)),
+      top: Math.min(box.top, box.top + inside('Top') + Number.parseFloat(over.top)),
+      bottom: Math.max(box.bottom, box.bottom - inside('Bottom') - Number.parseFloat(over.bottom)),
+    };
+  });
+
 test('the two buttons of the header are a finger wide each, and do not get in each other’s way', async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem('odt.license', key), await mintTestLicence(['all']));
-  // The narrowest phone there is, with the longest words the button has.
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/batch-replace/', { waitUntil: 'networkidle' });
-  const [licence, menu] = [button(page, 'Licence active'), button(page, 'Menu')];
-  await expect(licence).toBeVisible();
-  expect(await sideways(page)).toBe(0);
+  const size = page.viewportSize();
+  if (size === null) throw new Error('The device has no size');
+  // As the device is, and as the narrowest phone there is, with the longest words the button has.
+  for (const width of [size.width, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto('/batch-replace/', { waitUntil: 'networkidle' });
+    const [licence, menu] = [button(page, 'Licence active'), button(page, 'Menu')];
+    await expect(licence).toBeVisible();
+    expect(await sideways(page)).toBe(0);
+    // A wide tablet has the links in the header, and no menu.
+    const shown = (await menu.isVisible()) ? [licence, menu] : [licence];
+    const reach = await Promise.all(shown.map(target));
+    for (const { left, right, top, bottom } of reach) {
+      expect(right - left).toBeGreaterThanOrEqual(44);
+      expect(bottom - top).toBeGreaterThanOrEqual(44);
+      expect(right).toBeLessThanOrEqual(width);
+    }
+    if (reach.length === 2) expect(reach[0].right).toBeLessThanOrEqual(reach[1].left);
 
-  /** How far from its middle, up, down and to the sides, a press still lands on a button. */
-  const reach = (each: Locator): Promise<{ across: number; down: number }> =>
-    each.evaluate((target) => {
-      const { left, top, width, height } = target.getBoundingClientRect();
-      const [x, y] = [left + width / 2, top + height / 2];
-      const hit = (dx: number, dy: number): boolean => target.contains(document.elementFromPoint(x + dx, y + dy));
-      const far = (dx: number, dy: number): number => {
-        let steps = 0;
-        while (steps < 200 && hit(dx * (steps + 1), dy * (steps + 1))) steps++;
-        return steps;
-      };
-      return { across: far(-1, 0) + far(1, 0) + 1, down: far(0, -1) + far(0, 1) + 1 };
+    // What is drawn has not grown, and ends where the page does.
+    const last = await shown[shown.length - 1].boundingBox();
+    if (last === null) throw new Error('The button is not drawn');
+    expect(last.height).toBe(32);
+    const edge = await page.locator('.site-header > .container').evaluate((container) => {
+      const { right } = container.getBoundingClientRect();
+      return right - Number.parseFloat(getComputedStyle(container).paddingRight);
     });
-  for (const each of [licence, menu]) {
-    const { across, down } = await reach(each);
-    expect(across).toBeGreaterThanOrEqual(44);
-    expect(down).toBeGreaterThanOrEqual(44);
+    expect(last.x + last.width).toBeCloseTo(edge, 0);
   }
-  // What is drawn has not grown.
-  expect((await menu.boundingBox())?.height).toBe(32);
+});
+
+test('the divider of a schedule answers a finger beside it, and leaves the cells and the bars their own', async ({ page }) => {
+  await sample(page, '/xer-viewer/');
+  const divider = page.getByRole('separator', { name: 'Width of the table' });
+  const width = async (): Promise<number> => Number(await divider.getAttribute('aria-valuenow'));
+  const selected = page.getByRole('treegrid', { name: 'Activities' }).locator('[data-row][aria-selected="true"]');
+  await divider.evaluate((line) => line.scrollIntoView({ block: 'center' }));
+  const row = async (index: number): Promise<{ line: number; y: number }> => {
+    const [line, box] = [await divider.boundingBox(), await page.locator(`.xer-table [data-row="${index}"]`).boundingBox()];
+    if (line === null || box === null) throw new Error('The schedule is not drawn');
+    return { line: line.x + line.width / 2, y: box.y + box.height / 2 };
+  };
+
+  // On either side of the line, 8 pixels from it.
+  for (const beside of [-8, 8]) {
+    const before = await width();
+    const { line, y } = await row(3);
+    await page.touchscreen.tap(line + beside, y);
+    await expect.poll(width).not.toBe(before);
+    await expect(selected).toHaveCount(0);
+  }
+
+  // A little further out is the last cell of the row on one side, and its first days on the other.
+  const now = await width();
+  for (const [index, beside] of [
+    [3, -14],
+    [5, 14],
+  ]) {
+    const { line, y } = await row(index);
+    await page.touchscreen.tap(line + beside, y);
+    await expect(selected).toHaveAttribute('data-row', String(index));
+  }
+  expect(await width()).toBe(now);
 });
 
 test('the menu behind the button of the header opens, leads on and closes', async ({ page }) => {

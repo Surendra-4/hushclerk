@@ -5,6 +5,32 @@
   background: var(--bg);
 }
 
+/*
+ * Said of a button outside a tool that was pressed, and whose part of the page has not come: config/early-press.ts.
+ * It stands under what holds the button, or hangs from the header, which has no line to spare.
+ */
+.not-arrived {
+  margin-block-start: var(--space-3);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: start;
+}
+
+.site-header-end > .not-arrived {
+  position: absolute;
+  inset: calc(100% + var(--space-3)) 0 auto auto;
+  z-index: 6;
+  inline-size: max-content;
+  max-inline-size: min(20rem, 100vw - 2 * var(--gutter));
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in oklab, var(--danger) 35%, white);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--shadow-3);
+}
+
 .site-header > .container {
   display: flex;
   align-items: center;
@@ -62,6 +88,7 @@
 }
 
 .site-header-end {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -101,12 +128,12 @@
   }
 }
 
-/* A finger gets a target of 44px on each. What is drawn keeps its size, and the two stand far enough apart for both. */
+/*
+ * A finger gets a target of 44px on each, and what is drawn keeps its size. The two stand far enough apart for
+ * both, but on a small phone, where the header has no room for that: there the first reaches up and down only,
+ * being wide enough, and the second into the margin of the page. Each is counted from inside a border of 1px.
+ */
 @media (pointer: coarse) {
-  .site-header-end {
-    gap: var(--space-3);
-  }
-
   /* Not every button in here: the licence dialog is in the header as well. */
   :is(.licence-button, .site-menu-button) {
     position: relative;
@@ -116,6 +143,22 @@
     content: '';
     position: absolute;
     inset: -7px;
+  }
+}
+
+@media (pointer: coarse) and (width >= 24rem) {
+  .site-header-end {
+    gap: var(--space-3);
+  }
+}
+
+@media (pointer: coarse) and (width < 24rem) {
+  .licence-button::after {
+    inset-inline: -1px;
+  }
+
+  .site-menu-button::after {
+    inset-inline: -5px -9px;
   }
 }
 

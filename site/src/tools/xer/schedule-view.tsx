@@ -74,7 +74,9 @@ export function ScheduleView() {
   const table = useRef<HTMLDivElement>(null);
   const divider = useRef<HTMLDivElement>(null);
   const chart = useRef<ChartApi | null>(null);
-  const dividerDrag = useRef<{ pointer: number; startX: number; startWidth: number; moved: boolean } | null>(null);
+  const dividerDrag = useRef<{ pointer: number; startX: number; startWidth: number } | null>(null);
+  /** True from a drag of the divider until the next press on it, so that the click which ends a drag moves it no further. */
+  const dividerDragged = useRef(false);
   const [measured, setMeasured] = useState<Measured | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   /** The table pane's width once the visitor has moved the divider; until then it follows the view. */
@@ -287,7 +289,8 @@ export function ScheduleView() {
               aria-valuenow={tableWidth === null ? undefined : Math.round(tableWidth)}
               onPointerDown={(event) => {
                 if (tableWidth === null) return;
-                dividerDrag.current = { pointer: event.pointerId, startX: event.clientX, startWidth: tableWidth, moved: false };
+                dividerDrag.current = { pointer: event.pointerId, startX: event.clientX, startWidth: tableWidth };
+                dividerDragged.current = false;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 event.currentTarget.dataset.dragging = '';
               }}
@@ -295,15 +298,17 @@ export function ScheduleView() {
                 const held = dividerDrag.current;
                 if (held === null || held.pointer !== event.pointerId) return;
                 const by = event.clientX - held.startX;
-                held.moved ||= Math.abs(by) >= DIVIDER_SLACK;
-                if (held.moved) moveDivider(held.startWidth + by);
+                dividerDragged.current ||= Math.abs(by) >= DIVIDER_SLACK;
+                if (dividerDragged.current) moveDivider(held.startWidth + by);
               }}
               onPointerUp={(event) => {
-                const held = dividerDrag.current;
                 dividerDrag.current = null;
                 delete event.currentTarget.dataset.dragging;
-                if (held === null || held.moved || measured === null) return;
-                setChosenWidth(nextTableWidth(held.startWidth, measured.width, measured.dividerWidth));
+              }}
+              // Not as the finger is lifted: the divider would be gone by the click, which would choose a row there.
+              onClick={() => {
+                if (dividerDragged.current || tableWidth === null || measured === null) return;
+                setChosenWidth(nextTableWidth(tableWidth, measured.width, measured.dividerWidth));
               }}
               onPointerCancel={(event) => {
                 dividerDrag.current = null;

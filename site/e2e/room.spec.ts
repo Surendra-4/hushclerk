@@ -76,6 +76,16 @@ function wrongWithRoom(page: Page): Promise<string[]> {
     if (matches !== null && innerWidth === 320 && matches.scrollWidth > matches.clientWidth) {
       wrong.push(`the matches are ${matches.scrollWidth - matches.clientWidth} pixels wider than their box`);
     }
+    // And what each of them becomes can be read to its end.
+    if (innerWidth === 320) {
+      for (const becomes of document.querySelectorAll('.replace-text > ins')) {
+        const box = becomes.parentElement?.getBoundingClientRect();
+        const end = [...becomes.getClientRects()].at(-1);
+        if (box !== undefined && end !== undefined && (end.bottom > box.bottom + 1 || end.right > box.right + 1)) {
+          wrong.push(`“${becomes.textContent}” is cut off`);
+        }
+      }
+    }
     return wrong;
   });
 }

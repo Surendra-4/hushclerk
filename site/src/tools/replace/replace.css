@@ -300,6 +300,25 @@
   }
 }
 
+/* On the smallest phones two lines can end before what the text becomes: there it has a third, and the rows with it. */
+@media (width < 23rem) {
+  .replace-preview .grid-row {
+    block-size: 6.75rem;
+  }
+
+  .replace-text {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+/* Where "Collapse all" has a line of its own, its words start in line with the chips over it. */
+@media (width < 21.5rem) {
+  .replace-view > .btn {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+}
+
 /* What was left out, could not be read, or was left unchanged on purpose. */
 .replace-checks {
   display: grid;

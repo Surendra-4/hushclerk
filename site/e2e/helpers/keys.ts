@@ -78,13 +78,15 @@ export function stopNow(page: Page): Promise<Stop | null> {
  * engine here. With Option held down it goes to them too, which is what its visitors do who want them.
  */
 export async function pressTab(page: Page, key: 'Tab' | 'Shift+Tab' = 'Tab'): Promise<void> {
-  const safari = page.context().browser()?.browserType().name() === 'webkit';
-  await page.keyboard.press(safari ? `Alt+${key}` : key);
+  await page.keyboard.press(inSafari(page) ? `Alt+${key}` : key);
 }
 
-/** What has the focus once the page stands still: Safari's engine scrolls to it a moment after it has it. */
+const inSafari = (page: Page): boolean => page.context().browser()?.browserType().name() === 'webkit';
+
+/** What has the focus. Safari's engine scrolls to it a moment after it has it, and is given half a second for that; the others none. */
 async function stopSettled(page: Page): Promise<Stop | null> {
   let stop = await stopNow(page);
+  if (!inSafari(page)) return stop;
   for (let tries = 0; tries < 10 && (stop?.wrong.length ?? 0) > 0; tries++) {
     await page.waitForTimeout(50);
     // Asked again of the same element, which is not above itself.

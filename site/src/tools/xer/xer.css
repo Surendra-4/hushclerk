@@ -235,18 +235,33 @@
 .xer-empty {
   position: absolute;
   inset: var(--xer-head) 0 0;
+  /* Over the divider too. */
+  z-index: 1;
   display: flex;
   background: var(--bg);
 }
 
 /* The handle between the two panes: a hair of a line with room on both sides to take hold of. */
 .xer-divider {
+  position: relative;
+  z-index: 1;
   inline-size: 7px;
   border-inline: 3px solid var(--bg);
   background: var(--line-strong);
   cursor: col-resize;
   touch-action: none;
   transition: background-color var(--fast) var(--ease);
+}
+
+/*
+ * What answers a press is 25px wide, laid over the edges of both panes: enough for a finger, and no more than
+ * that, since it takes the press from the last column and the first days. It is counted from inside the borders.
+ */
+.xer-divider::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -12px;
 }
 
 .xer-divider:hover,
