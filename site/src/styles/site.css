@@ -425,8 +425,8 @@
   text-align: center;
 }
 
-/* Tables set figures to one width, which in this typeface widens a hyphen too. These two hold phrases. */
-.fact-table:not([data-example]) {
+/* Tables set figures to one width, which in this typeface widens a hyphen too. These hold phrases and names. */
+.fact-table {
   font-variant-numeric: normal;
 }
 
