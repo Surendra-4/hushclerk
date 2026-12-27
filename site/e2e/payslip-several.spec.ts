@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
+import type { Locator, Page } from '@playwright/test';
 import { drop } from './helpers/drop';
 import {
   addFolder,
@@ -426,19 +427,38 @@ test('a payslip whose file is named after somebody missing from the list waits f
   await expect(page.getByText('2 payslips will be written, one PDF for each employee.')).toBeVisible();
 });
 
-test('a letter among the payslips decides nothing for them, and is marked where it is filed as a payslip', async ({ page }, testInfo) => {
-  const people = [['EMP001', 'Ramesh Kumar'], ['EMP002', 'Priya Nair'], ['EMP003', 'Anil Sharma'], ['EMP004', 'Meera Das'], ['EMP005', 'Kavita Rao'], ['EMP006', 'Sunil Iyer']];
+/** Six employees, four payslips and a letter: one page waits, the letter is marked, and two have no page. */
+async function payslipsAndALetter(page: Page): Promise<void> {
   // V. Das is not on the list. His payslip names his manager, who is.
   const payroll = await pdfOf([
-    payslipOf(people[0]),
+    payslipOf(SIX[0]),
     payslipOf(['EMP002', 'P. Nair']),
     payslipOf(['EMP097', 'V. Das'], 'October 2026', ['Reporting to: Anil Sharma']),
-    payslipOf(people[3]),
+    payslipOf(SIX[3]),
   ]);
   await openTool(page);
   await choose(page, chooseFiles(page), [pdf('payroll.pdf', payroll), pdf('letter.pdf', await letterTo('Kavita Rao'))]);
-  await drop(page, [listOf(people, ['ID', 'Name'])]);
+  await drop(page, [listOf(SIX, ['ID', 'Name'])]);
   await page.getByRole('button', { name: 'Find payslips' }).click();
+}
+
+const SIX = [['EMP001', 'Ramesh Kumar'], ['EMP002', 'Priya Nair'], ['EMP003', 'Anil Sharma'], ['EMP004', 'Meera Das'], ['EMP005', 'Kavita Rao'], ['EMP006', 'Sunil Iyer']];
+
+test('a marked letter and an employee without a page stay in view as the last waiting page is decided', async ({ page }) => {
+  await payslipsAndALetter(page);
+  const needsLook = page.getByRole('button', { name: 'Needs a look' });
+  // The page that waits, the letter’s row, and the two employees without a page.
+  await expect(needsLook).toHaveText(/4$/);
+  await needsLook.click();
+  await page.getByLabel('This page belongs to').selectOption({ label: 'Anil Sharma (EMP003)' });
+
+  await expect(needsLook).toHaveText(/2$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'true');
+  expect(await whose(page)).toEqual(['Kavita Rao', 'Sunil Iyer']);
+});
+
+test('a letter among the payslips decides nothing for them, and is marked where it is filed as a payslip', async ({ page }, testInfo) => {
+  await payslipsAndALetter(page);
 
   await expect(page.getByText('4 payslips found for 6 employees. 2 pages need a look. 2 employees have no page.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Page 3 of 4 in payroll.pdf' })).toBeVisible();
@@ -477,6 +497,104 @@ test('a letter among the payslips decides nothing for them, and is marked where 
     await writeFile(path, await archive.read(entry));
     expect(run('pdftotext', [path, '-'])).not.toContain('The office will remain closed');
   }
+});
+
+const NOBODY = 'No one: leave this page out';
+
+/**
+ * A payroll with payslips for Anil Sharma and Meera Das and two for people who are not on the list, which wait
+ * for a decision. `employees` are those of the list: a third, Kavita Rao, has no page.
+ */
+async function twoPagesWait(page: Page, employees: 2 | 3 = 3): Promise<void> {
+  const people = [['EMP001', 'Anil Sharma'], ['EMP002', 'Meera Das'], ['EMP003', 'Kavita Rao']].slice(0, employees);
+  const payroll = await payrollOf([['EMP001', 'Anil Sharma'], ['EMP002', 'Meera Das'], ['EMP091', 'Vikram Shetty'], ['EMP092', 'Farah Ali']]);
+  await openTool(page);
+  await choose(page, chooseFiles(page), pdf('payroll.pdf', payroll));
+  await drop(page, [listOf(people, ['ID', 'Name'])]);
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  await expect(page.getByRole('button', { name: 'Leave all 2 out' })).toBeVisible();
+}
+
+/** Who each row of the table is about, as its first cell says. */
+const whose = async (page: Page): Promise<string[]> => (await shownRows(page)).map(([who]) => who);
+
+test('the filter stays pressed while anything needs a look, and goes off with the last of it', async ({ page }) => {
+  await twoPagesWait(page);
+  const needsLook = page.getByRole('button', { name: 'Needs a look' });
+  const owner = page.getByLabel('This page belongs to');
+  const shownHeading = (number: number): Locator => page.getByRole('heading', { name: `Page ${number} of 4`, exact: true });
+  await needsLook.click();
+  await expect(needsLook).toHaveText(/3$/);
+  expect(await whose(page)).toEqual(['No one yet', 'No one yet', 'Kavita Rao']);
+
+  // The first of the two that wait: the other is next.
+  await owner.selectOption({ label: NOBODY });
+  await expect(shownHeading(4)).toBeVisible();
+  await expect(needsLook).toHaveText(/2$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'true');
+  expect(await whose(page)).toEqual(['No one yet', 'Kavita Rao']);
+
+  // The last that waits, given to one whose row needs no look: the employee without a page is still counted.
+  await owner.focus();
+  await owner.selectOption({ label: 'Anil Sharma (EMP001)' });
+  await expect(needsLook).toHaveText(/1$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'true');
+  expect(await whose(page)).toEqual(['Kavita Rao']);
+  // The page stays on show, with the keys on it, to be looked at again or given to someone else.
+  await expect(shownHeading(4)).toBeVisible();
+  await expect(owner.locator('option:checked')).toHaveText('Anil Sharma (EMP001)');
+  await expect(owner).toBeFocused();
+  await expect(grid(page).locator('[aria-selected="true"]')).toHaveCount(0);
+
+  // Given to the one who had none: nothing needs a look, and the whole table is back.
+  await owner.selectOption({ label: 'Kavita Rao (EMP003)' });
+  await expect(needsLook).toHaveText(/0$/);
+  await expect(needsLook).toBeDisabled();
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'false');
+  expect(await whose(page)).toEqual(['Anil Sharma', 'Meera Das', 'Left out', 'Kavita Rao']);
+  await expect(grid(page).getByRole('row', { name: 'Kavita Rao' })).toHaveAttribute('aria-selected', 'true');
+
+  // Taken from her again, she is counted again, and the filter does not come back by itself.
+  await owner.selectOption({ label: NOBODY });
+  await expect(needsLook).toHaveText(/1$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'false');
+  expect(await whose(page)).toEqual(['Anil Sharma', 'Meera Das', 'Left out', 'Left out', 'Kavita Rao']);
+});
+
+test('with every waiting page left out at once, the filter keeps to the rows it still counts', async ({ page }) => {
+  await twoPagesWait(page);
+  const needsLook = page.getByRole('button', { name: 'Needs a look' });
+  await needsLook.click();
+  await page.getByRole('button', { name: 'Leave all 2 out' }).click();
+
+  await expect(needsLook).toHaveText(/1$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'true');
+  expect(await whose(page)).toEqual(['Kavita Rao']);
+  // The page that was on show still is, left out.
+  await expect(page.getByLabel('This page belongs to').locator('option:checked')).toHaveText(NOBODY);
+  // A press lets go of the filter, and of a page whose row the table then lacks, and not otherwise.
+  await needsLook.click();
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'false');
+  expect(await whose(page)).toHaveLength(5);
+  await expect(page.getByRole('heading', { name: 'Page 3 of 4', exact: true })).toBeVisible();
+  await needsLook.click();
+  await expect(page.getByText('Choose a row of the table to see its page here, large enough to read.')).toBeVisible();
+});
+
+test('a filter that “Leave all” leaves with nothing goes off, and does not come back by itself', async ({ page }) => {
+  await twoPagesWait(page, 2);
+  const needsLook = page.getByRole('button', { name: 'Needs a look' });
+  await needsLook.click();
+  await page.getByRole('button', { name: 'Leave all 2 out' }).click();
+  await expect(needsLook).toHaveText(/0$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'false');
+  expect(await whose(page)).toHaveLength(4);
+
+  await grid(page).getByRole('row', { name: 'Meera Das' }).click();
+  await page.getByLabel('This page belongs to').selectOption({ label: NOBODY });
+  await expect(needsLook).toHaveText(/1$/);
+  await expect(needsLook).toHaveAttribute('aria-pressed', 'false');
+  expect(await whose(page)).toHaveLength(5);
 });
 
 test('pages that are gone through twice are counted again under other words', async ({ page }) => {

@@ -244,7 +244,11 @@ export const narrowed = computed(() => onlyFlagged.value && flaggedRows.value.le
 /** The rows of the table as it is shown. */
 export const rows = computed<ReviewRow[]>(() => (narrowed.value ? flaggedRows.value : (review.value?.rows ?? [])));
 
-export const selectedRow = computed(() => rows.value.find((row) => row.key === selectedKey.value) ?? null);
+/**
+ * The row whose page is under the table. It need not be one the narrowed table has: a page that was decided
+ * into a row that needs no look stays on show.
+ */
+export const selectedRow = computed(() => review.value?.rows.find((row) => row.key === selectedKey.value) ?? null);
 
 /** The page on show: one of the selected row's. Null when no row is selected or the row has no page. */
 export const shownPage = computed(() => {
@@ -742,8 +746,14 @@ export function showPage(index: number): void {
 export function setOnlyFlagged(on: boolean): void {
   batch(() => {
     onlyFlagged.value = on;
-    if (selectedRow.value === null) selectedKey.value = null;
+    // A press lets go of a row that the table then lacks.
+    if (!rows.value.some((row) => row.key === selectedKey.value)) selectedKey.value = null;
   });
+}
+
+/** With nothing left to look at the filter goes off, so that a row that is flagged later does not bring it back. */
+function dropSpentFilter(): void {
+  if (flaggedRows.value.length === 0) onlyFlagged.value = false;
 }
 
 /** Stops what is under way. */
@@ -793,7 +803,6 @@ function follow(page: number): void {
   const row = review.value?.rows.find(({ pages }) => pages.includes(page));
   if (row === undefined) return;
   batch(() => {
-    if (row.flag === null) onlyFlagged.value = false;
     selectedKey.value = row.key;
     shownIndex.value = row.pages.indexOf(page);
   });
@@ -813,6 +822,7 @@ export function choose(page: number, employee: number | null): void {
   else next.set(page, employee);
   batch(() => {
     choices.value = next;
+    dropSpentFilter();
     const waiting = review.value?.undecided ?? [];
     const onward = wasWaiting ? (waiting.find((other) => other > page) ?? waiting[0]) : undefined;
     follow(onward ?? page);
@@ -825,7 +835,10 @@ export function leaveOutUndecided(): void {
   if (waiting.length === 0) return;
   const next = new Map(choices.value);
   for (const page of waiting) next.set(page, null);
-  choices.value = next;
+  batch(() => {
+    choices.value = next;
+    dropSpentFilter();
+  });
 }
 
 /** Hands the finished ZIP to the browser as a download. */
