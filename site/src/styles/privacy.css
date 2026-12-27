@@ -78,6 +78,13 @@
   }
 }
 
+/* With five things to name, the question is taller than a small phone's window in Safari unless its parts close up. */
+@media (width < 22.5rem) {
+  .saved-foot .notice-body {
+    gap: var(--space-1);
+  }
+}
+
 /* Two answers that do opposite things, for a finger. */
 @media (pointer: coarse) {
   .saved-foot .notice-actions {
