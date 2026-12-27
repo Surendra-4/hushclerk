@@ -212,23 +212,29 @@ describe('a number alone on a page that is no payslip', () => {
     expect(only(analysis, 'stray-number')).toEqual([[1]]);
   });
 
-  it('is nobody’s ID either where there is one other payslip to compare with', async () => {
-    const analysis = await analyse(idsOnly(['1', '2']), ['1', '2'].flatMap((id) => [slip([id, '']), second]));
-
-    expect(owners(analysis)).toEqual([0, null, 1, 1]);
-    expect(only(analysis, 'stray-number')).toEqual([[1]]);
-  });
-
-  it('may be the ID of a very short payslip, which a person then has to say', async () => {
+  it('is an ID where there is only one other payslip, whose every word passes for the form’s', async () => {
     const terse = (id: string, name: string, department: string, pay: string): string[] => [`Emp No: ${id}`, `Name: ${name}`, `Dept: ${department}`, `Net pay: ${pay}`];
     const two = [terse('41', 'Ramesh Kumar', 'Weaving Shed', '18,400.00'), terse('42', 'Kavita Fernandes', 'Accounts Office', '22,150.00')];
 
-    // Of two, every word that one has passes for the form's, the name too. A third shows what the form is.
-    expect(owners(await analyse(idsOnly(['41', '42']), two))).toEqual([null, null]);
-    const three = [...two, terse('43', 'Anil Sharma', 'Stores', '19,900.00')];
-    expect(owners(await analyse(idsOnly(['41', '42', '43']), three))).toEqual([0, 1, 2]);
-    // With the name beside the number there is nothing to doubt.
-    expect(owners(await analyse(listOf([['41', 'Ramesh Kumar'], ['42', 'Kavita Fernandes']]), two))).toEqual([0, 1]);
+    expect(owners(await analyse(idsOnly(['41', '42']), two))).toEqual([0, 1]);
+    // With the names on the list, but written in another way.
+    expect(owners(await analyse(listOf([['41', 'Kumar R'], ['42', 'Fernandes K']]), two))).toEqual([0, 1]);
+  });
+
+  it('is not made an ID by the doubt that takes the page beside it out', async () => {
+    // 20 and 22 have wage slips of another form. The last payslip is of a man who is not on the list and worked 22 days.
+    const beside = (id: string, name: string, days: number): string[] => [`Employee number: ${id}`, `Employee name: ${name}`, `Present ${days} days`];
+    const wage = (...about: string[]): string[] => ['Beta Textiles Wage slip October 2026', ...about, 'Gross earnings Deductions Advance recovered Balance payable Signature Overtime Canteen'];
+    const payslip = (...about: string[]): string[] => ['Acme Mills Private Limited Payslip for October 2026', ...about, 'Basic House rent Conveyance Provident fund Professional tax Net pay'];
+    const pages = [
+      wage(...beside('20', 'Anil Joshi', 27)),
+      payslip(...beside('21', 'Priya Sharma', 26)),
+      wage(...beside('22', 'Sunil Pillai', 25)),
+      payslip(...beside('25', 'A. Das', 22)),
+    ];
+    const analysis = await analyse(listOf([['20', ''], ['21', 'Priya Sharma'], ['22', '']]), pages);
+
+    expect(owners(analysis)).toEqual([0, 1, null, null]);
   });
 
   it('is an ID on a payslip like the others, and where the pages have no form to go by', async () => {

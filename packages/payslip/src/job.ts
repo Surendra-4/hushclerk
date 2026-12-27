@@ -58,19 +58,28 @@ export function arrangeFiles<File extends AddedFile>(added: readonly File[]): Ar
   }
 
   const files = [...taken.values()];
-  const called = new Map<string, number>();
-  for (const { path } of files) called.set(baseName(path), (called.get(baseName(path)) ?? 0) + 1);
-  const wanted = files.map(({ path }) => (called.get(baseName(path)) === 1 ? baseName(path) : path));
-  const names = new Set<string>();
-  const nameOf = (index: number): string => {
-    let name = wanted[index];
-    for (let count = 2; names.has(name) || (count > 2 && wanted.includes(name)); count++) {
-      name = wanted[index].replace(/(\.pdf)?$/i, ` (${count})$1`);
+  const names = uniqueNames(files.map(({ path }) => path));
+  return { files: files.map((file, index) => ({ name: names[index], file })), copies };
+}
+
+/**
+ * A name for each file that no other has, and none of `given` is: its own, or with its folder in front,
+ * or numbered, where two files are called the same. `paths` are as in `AddedFile`.
+ */
+export function uniqueNames(paths: readonly string[], given: readonly string[] = []): string[] {
+  const names = new Set(given);
+  const called = new Map<string, number>(given.map((name) => [name, 1]));
+  for (const path of paths) called.set(baseName(path), (called.get(baseName(path)) ?? 0) + 1);
+  const wanted = paths.map((path) => (called.get(baseName(path)) === 1 ? baseName(path) : path));
+  const taken = new Set(wanted);
+  return wanted.map((own) => {
+    let name = own;
+    for (let count = 2; names.has(name) || (count > 2 && taken.has(name)); count++) {
+      name = own.replace(/(\.pdf)?$/i, ` (${count})$1`);
     }
     names.add(name);
     return name;
-  };
-  return { files: files.map((file, index) => ({ name: nameOf(index), file })), copies };
+  });
 }
 
 /** A period named by fewer files than this share of what the most widely named one has is some detail of theirs. */

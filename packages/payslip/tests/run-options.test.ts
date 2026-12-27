@@ -84,6 +84,17 @@ describe('cancelling', () => {
     expect(seen).toEqual([1, 2, 3]);
   });
 
+  it('stops as well after the last page, while whose each is gets decided', async () => {
+    const { pdf, list } = loadPayroll('two-page');
+    const files = [{ name: 'payroll.pdf', reading: await readPayrollPdf(pdf) }];
+    const controller = new AbortController();
+    const onProgress = (done: number, total: number): void => {
+      if (done === total) controller.abort();
+    };
+
+    await expect(analysePayslips({ files, list }, { signal: controller.signal, onProgress })).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('stops building at the next file', async () => {
     const controller = new AbortController();
     const seen: number[] = [];

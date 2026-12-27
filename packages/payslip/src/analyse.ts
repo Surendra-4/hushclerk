@@ -1,4 +1,4 @@
-import type { AnalyseRequest, JobFile, PayslipAnalysis, RunOptions } from './api';
+import type { AnalysedFile, AnalyseRequest, PayslipAnalysis, RunOptions } from './api';
 import { assignPages } from './assign';
 import type { PageEvidence } from './evidence';
 import { foldText } from './fold';
@@ -37,7 +37,12 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
   const matchIds = createIdMatcher(roster.ids);
   const matchNames = createNameMatcher(roster.names);
 
-  const files: JobFile[] = request.files.map(({ name, reading }) => ({ name, pageCount: reading.texts.length }));
+  const files: AnalysedFile[] = [];
+  let firstPage = 0;
+  for (const { name, reading } of request.files) {
+    files.push({ name, pageCount: reading.texts.length, firstPage, digest: reading.digest });
+    firstPage += reading.texts.length;
+  }
   const texts = request.files.flatMap(({ reading }) => reading.texts);
   const evidence: PageEvidence[] = [];
   for (const [index, text] of texts.entries()) {
@@ -52,5 +57,5 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
     options.onProgress?.(index + 1, texts.length);
   }
 
-  return { files, ...assignPages({ evidence, roster, files, texts, matchNames }) };
+  return { files, ...(await assignPages({ evidence, roster, files, texts, matchNames }, checkpoint)) };
 }

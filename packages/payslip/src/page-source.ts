@@ -1,7 +1,7 @@
 import { PDFDocument } from 'pdf-lib';
 import type { BuildRequest } from './api';
 import { PayslipError } from './payslip-error';
-import { readPdf } from './pdf-bytes';
+import { checkIsPdf, digestOf } from './pdf-bytes';
 import { openSplitSource } from './split';
 import type { SplitSource } from './split';
 
@@ -17,6 +17,10 @@ export interface PageSource {
  * Opens each PDF when the first page of it is wanted and lets go of it after the last: a job may be
  * hundreds of files of one payslip each, or one file that every payslip comes out of. `payslips` are the
  * pages of each file that will be extracted, once.
+ *
+ * Whose a page is was found in one file, and the page of another would be somebody else's payslip. So a
+ * file that is not to the byte the one that was read is refused, with 'changed-file'. Whatever goes wrong
+ * with a file, the error says which one it was.
  */
 export function createPageSource(files: BuildRequest['files'], payslips: readonly (readonly number[])[]): PageSource {
   const places = files.flatMap(({ pageCount }, file) => Array.from({ length: pageCount }, (_, page) => ({ file, page })));
@@ -28,17 +32,27 @@ export function createPageSource(files: BuildRequest['files'], payslips: readonl
   const sourceOf = async (index: number): Promise<SplitSource> => {
     let source = open.get(index);
     if (source !== undefined) return source;
-    const { name, pdf, pageCount } = files[index];
-    source = await openSplitSource(await readPdf(pdf));
+    const { name, pdf, pageCount, digest } = files[index];
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await pdf.arrayBuffer());
+    } catch (error) {
+      throw new PayslipError('changed-file', `${name} can no longer be read.`, { cause: error });
+    }
+    if (digestOf(bytes) !== digest) throw new PayslipError('changed-file', `${name} is not the file it was when it was read.`);
+    checkIsPdf(bytes);
+    source = await openSplitSource(bytes);
     if (source.pageRefs.length !== pageCount) {
-      throw new PayslipError(
-        'assignment-mismatch',
-        `${name} does not have the ${pageCount} pages it had when it was read. Read it again.`,
-      );
+      throw new PayslipError('assignment-mismatch', `${name} does not have the ${pageCount} pages it had when it was read.`);
     }
     open.set(index, source);
     return source;
   };
+
+  const failed = (file: number, error: unknown): PayslipError =>
+    error instanceof PayslipError
+      ? new PayslipError(error.code, error.message, { cause: error, file })
+      : new PayslipError('not-split', `${files[file].name} could not be split.`, { cause: error, file });
 
   let annotationsDropped = false;
   return {
@@ -48,10 +62,14 @@ export function createPageSource(files: BuildRequest['files'], payslips: readonl
       // The pages are ascending, so those of one file are neighbours, and are copied together: what
       // they share, such as a font, is then in the payslip once.
       for (const file of filesOf(pages)) {
-        const source = await sourceOf(file);
         const own = pages.filter((page) => places[page].file === file).map((page) => places[page].page);
-        await source.copyTo(output, own);
-        annotationsDropped ||= own.some(source.hasAnnotations);
+        try {
+          const source = await sourceOf(file);
+          await source.copyTo(output, own);
+          annotationsDropped ||= own.some(source.hasAnnotations);
+        } catch (error) {
+          throw failed(file, error);
+        }
         if (--usesLeft[file] === 0) open.delete(file);
       }
       // Classic cross-reference tables rather than object streams: a few hundred bytes more, read

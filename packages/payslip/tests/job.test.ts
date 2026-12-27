@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { arrangeFiles, listPages, namePages, payPeriods, placeOf } from '../src/index';
+import { arrangeFiles, listPages, namePages, payPeriods, placeOf, uniqueNames } from '../src/index';
 import type { AddedFile, PayPeriod, PdfReading } from '../src/index';
 
-const reading = (texts: string[], ...periods: PayPeriod[]): PdfReading => ({ texts, periods });
+const reading = (texts: string[], ...periods: PayPeriod[]): PdfReading => ({ digest: '', texts, periods });
 const added = (path: string, texts = [path], size = 1000): AddedFile => ({ path, size, reading: reading(texts) });
 const namesOf = (files: readonly AddedFile[]): string[] => arrangeFiles(files).files.map(({ name }) => name);
 
@@ -45,6 +45,12 @@ describe('the files of a job', () => {
     ];
 
     expect(namesOf(files)).toEqual(['Anil.pdf', 'Anil (3).pdf', 'Anil (2).pdf', 'November/Ramesh Kumar.pdf', 'October/Ramesh Kumar.pdf']);
+  });
+
+  it('leave those names to them, for files that stand beside the job', () => {
+    expect(uniqueNames(['October/Ramesh Kumar.pdf', 'Anil.pdf', 'Oct/Bina.pdf'], ['Ramesh Kumar.pdf', 'Anil.pdf'])).toEqual([
+      'October/Ramesh Kumar.pdf', 'Anil (2).pdf', 'Bina.pdf',
+    ]);
   });
 });
 

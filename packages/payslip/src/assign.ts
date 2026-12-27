@@ -1,8 +1,8 @@
 import type { AnalysisProblem, PageMatch } from './api';
 import { nameList, namePages } from './describe';
 import { createDoubtTest, findSurplus } from './doubt';
-import type { Doubt } from './doubt';
-import { judgePages } from './evidence';
+import type { Claim, Doubt } from './doubt';
+import { judgePages, matchedTo } from './evidence';
 import type { Job, Match } from './evidence';
 import { createFormTest } from './form-test';
 
@@ -11,18 +11,18 @@ type Owner = number | 'undecided' | 'stranger' | 'nobody';
 
 const one = (items: readonly unknown[]): boolean => items.length === 1;
 
-/** Gives every page of the job its employee and lists what a person must look at. */
-export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisProblem[] } {
+/** Gives every page of the job its employee and lists what a person must look at. `checkpoint` is called for each page. */
+export async function assignPages(
+  job: Job,
+  checkpoint: () => Promise<void>,
+): Promise<{ pages: PageMatch[]; problems: AnalysisProblem[] }> {
   const { evidence, roster, files } = job;
   const several = files.length > 1;
   const fileOf = files.flatMap(({ pageCount }, file) => Array.from({ length: pageCount }, () => file));
   const verdicts = judgePages(evidence);
-  const likePayslips = createFormTest(
-    evidence,
-    verdicts.flatMap((verdict, page) => (verdict.kind === 'match' ? [page] : [])),
-    fileOf,
-  );
-  const { doubtOf, compared } = createDoubtTest(job, verdicts, fileOf);
+  const matched = verdicts.flatMap((verdict, page) => (verdict.kind === 'match' ? [page] : []));
+  const likePayslips = createFormTest(evidence, matched, fileOf, (page) => matchedTo(verdicts[page]));
+  const { doubtOf, compared, namedAfter, isOwnFile } = createDoubtTest(job, verdicts, fileOf);
   const people = (employees: readonly number[]): string => nameList(employees.map(roster.label));
   const subject = (about: readonly number[]): string => namePages(about, files, true);
 
@@ -31,6 +31,7 @@ export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisP
   const unmatched: number[] = [];
   const unlisted: number[] = [];
   const perPage: AnalysisProblem[] = [];
+  const claims: Claim[] = [];
   let owner: Owner = 'nobody';
   const leaveOut = (next: Owner): void => {
     owner = next;
@@ -38,6 +39,7 @@ export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisP
   };
 
   for (const [page, verdict] of verdicts.entries()) {
+    await checkpoint();
     // The payslip before is another file's: no page of this one continues it.
     if (fileOf[page] !== fileOf[page - 1]) owner = 'nobody';
     if (verdict.kind === 'match') {
@@ -48,11 +50,14 @@ export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisP
         continue;
       }
       leaveOut('undecided');
+      if (several) claims.push({ page, match: verdict, doubt });
+      const others = namedAfter(fileOf[page]).filter((employee) => employee !== verdict.employee);
       perPage.push({
         kind: doubt,
-        message: `${subject([page])} ${whyDoubted(doubt, verdict, compared, several, people)}. It is left out until you choose.`,
+        message: `${subject([page])} ${whyDoubted(doubt, verdict, { compared, several, others, people })}. It is left out until you choose.`,
         pages: [page],
         employees: [verdict.employee, ...verdict.otherNames],
+        ...(doubt === 'other-file-name' && { namedAfter: others }),
       });
       continue;
     }
@@ -86,17 +91,18 @@ export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisP
     leaveOut(owner);
   }
 
-  const surplus = findSurplus(evidence, pages, fileOf);
+  const surplus = await findSurplus({ evidence, pages, fileOf, claims, likePayslips, isOwnFile }, checkpoint);
   for (const { employee, payslips, usual } of surplus) {
     const own = pages.flatMap((page, index) => (page.employee === employee ? [index] : []));
     for (const page of own) pages[page] = { employee: null, reason: null };
-    const others = own.length > payslips.length ? ', with the pages that go with them,' : '';
+    const others = own.some((page) => !payslips.includes(page)) ? ', with the pages that go with them,' : '';
     const which = several
       ? nameList(payslips.map((page) => namePages([page], files)))
       : `pages ${nameList(payslips.map((page) => String(page + 1)))}`;
+    const from = new Set(payslips.map((page) => fileOf[page])).size;
     const what =
       usual === null
-        ? `pages from ${new Set(payslips.map((page) => fileOf[page])).size} files here, ${which}`
+        ? `pages from ${from} ${from === 1 ? 'file' : 'files'} here, ${which}`
         : `${payslips.length} payslips here, ${which}, where others get ${usual}`;
     perPage.push({
       kind: 'surplus-payslips',
@@ -178,9 +184,13 @@ export function assignPages(job: Job): { pages: PageMatch[]; problems: AnalysisP
 function whyDoubted(
   doubt: Doubt,
   { employee, otherNames }: Match,
-  compared: boolean,
-  several: boolean,
-  people: (employees: readonly number[]) => string,
+  { compared, several, others, people }: {
+    compared: boolean;
+    several: boolean;
+    /** Whom else on the list the page's file is named after. */
+    others: readonly number[];
+    people: (employees: readonly number[]) => string;
+  },
 ): string {
   const who = people([employee]);
   const unlike = compared ? ', unlike other payslips here' : '';
@@ -192,8 +202,8 @@ function whyDoubted(
     case 'unconfirmed-name':
       return `has the name of ${who} but not the ID${unlike}`;
     case 'stray-number':
-      return `matches ${who} by a number alone, and ${several ? 'no other payslip here reads like it' : 'does not read like the payslips here'}`;
+      return `matches ${who} by a number alone, and ${several ? 'too few of the other payslips here read like it' : 'does not read like the payslips here'}`;
     case 'other-file-name':
-      return `matches ${who}, but the file is named after someone else`;
+      return `matches ${who}, but the file is named after ${others.length > 0 ? people(others) : 'somebody who is not on the list'}`;
   }
 }

@@ -1,8 +1,8 @@
 import type { PageEvidence } from './evidence';
 
-/** How many payslips on each side a page is compared with. */
+/** How many payslips on each side a page is compared with in its file. */
 const NEIGHBOURS = 4;
-/** The share of a neighbour's form wording a page must repeat to count as the same kind of page. */
+/** The share of a payslip's form wording a page must repeat to count as the same kind of page. */
 const SAME_FORM = 2 / 3;
 /** Words the payslips must have in common to have a form at all: "Emp No" alone is on any kind of page. */
 const FORM_WORDS = 3;
@@ -12,26 +12,45 @@ export interface FormLikeness {
   same: boolean;
   /** The payslips have enough wording in common for that to say something. */
   known: boolean;
+  /**
+   * How many payslips there were to tell the form from. With one, every word on it passes for the
+   * form's, the name too, so that a page may be like it but cannot be said to be unlike the form.
+   */
+  others: number;
+  /**
+   * How many payslips could vouch that this is one, and how many of them it reads like. Those near it in
+   * its file can, and those that open another file; one further down another file may itself be a later
+   * page that a stray number matched, like this one.
+   */
+  vouching: number;
+  alike: number;
+}
+
+/** A word count over some pages, and which pages they were. */
+interface Counted {
+  pages: ReadonlySet<number>;
+  pagesWith: ReadonlyMap<string, number>;
 }
 
 const NONE: readonly number[] = [];
 
 /**
- * Compares a page with the payslips around it in its file, and with the first page of every other file
- * that begins with a payslip. Where a file comes in the job is an accident of its name, so no other file
- * is nearer than the rest. One page of each is enough, since a file is most often one program's work; and
- * a later page is not taken, because it may be anything that goes with a payslip.
+ * Compares a page with the payslips around it in its file, and with the payslips of every other file:
+ * where a file comes in the job is an accident of its name, so none of them is nearer than the rest. Of
+ * those only the page that opens somebody's payslip counts, wherever in the file it stands. The pages
+ * after it may be anything that goes with a payslip, and so may a page of this file that is like them.
  *
  * Payslips are one form filled in many times, so a page that repeats the form's wording is a
  * payslip. The wording of the form is what the `payslips`, page indexes that are ascending, share: a
  * word on two or more of them is a label, a word on one is somebody's detail. A page is never held
  * against itself, nor against the pages in `except`, which are counted once for each array given.
- * `fileOf` is the file of every page of the job.
+ * `fileOf` is the file of every page of the job, and `employeeOf` whose payslip a page matches.
  */
 export function createFormTest(
   evidence: readonly PageEvidence[],
   payslips: readonly number[],
   fileOf: readonly number[],
+  employeeOf: (page: number) => number | null,
 ): (page: number, except?: readonly number[]) => FormLikeness {
   const isPayslip = new Set(payslips);
   const inFiles = new Map<number, number[]>();
@@ -40,65 +59,121 @@ export function createFormTest(
     if (own === undefined) inFiles.set(fileOf[page], [page]);
     else own.push(page);
   }
-  const countWords = (pages: Iterable<number>): Map<string, number> => {
-    const counts = new Map<string, number>();
+  const count = (pages: Iterable<number>): Counted => {
+    const pagesWith = new Map<string, number>();
     for (const page of pages) {
-      for (const word of evidence[page].wording ?? []) counts.set(word, (counts.get(word) ?? 0) + 1);
+      for (const word of evidence[page].wording ?? []) pagesWith.set(word, (pagesWith.get(word) ?? 0) + 1);
     }
-    return counts;
+    return { pages: new Set(pages), pagesWith };
   };
-  const pagesWith = countWords(payslips);
-  const left = new WeakMap<readonly number[], { pages: Set<number>; pagesWith: Map<string, number> }>();
-  const leaveOut = (except: readonly number[]): { pages: Set<number>; pagesWith: Map<string, number> } => {
+  const { pagesWith } = count(payslips);
+  const left = new WeakMap<readonly number[], Counted>();
+  const leaveOut = (except: readonly number[]): Counted => {
     let known = left.get(except);
-    if (known === undefined) {
-      const pages = new Set(except.filter((page) => isPayslip.has(page)));
-      left.set(except, (known = { pages, pagesWith: countWords(pages) }));
-    }
+    if (known === undefined) left.set(except, (known = count(except.filter((page) => isPayslip.has(page)))));
     return known;
   };
-
-  const firstPages = payslips.filter((page) => fileOf[page] !== fileOf[page - 1]);
-  function* neighbours(page: number, except: ReadonlySet<number>): Generator<number> {
-    yield* nearest(inFiles.get(fileOf[page]) ?? NONE, page, except);
-    for (const first of firstPages) if (fileOf[first] !== fileOf[page] && !except.has(first)) yield first;
-  }
-
-  /** The words of a payslip, and how many of the payslips have each. Kept, since a page may be compared with hundreds. */
-  const formWords = new Map<number, [word: string, count: number][]>();
-  const formWordsOf = (page: number): [word: string, count: number][] => {
-    let known = formWords.get(page);
-    if (known === undefined) {
-      known = Array.from(evidence[page].wording ?? [], (word) => [word, pagesWith.get(word) ?? 0]);
-      formWords.set(page, known);
-    }
-    return known;
-  };
+  const opens = (page: number): boolean => opensFile(page, fileOf) || employeeOf(page - 1) !== employeeOf(page);
+  let otherFiles: OtherFiles | undefined;
 
   return (page, except = NONE) => {
     const { wording } = evidence[page];
     const without = leaveOut(except);
     const itself = isPayslip.has(page) && !without.pages.has(page) ? 1 : 0;
     const others = payslips.length - without.pages.size - itself;
-    const likeness: FormLikeness = { same: false, known: false };
+    const likeness: FormLikeness = { same: false, known: false, others, vouching: 0, alike: 0 };
     if (wording === null) return likeness;
     const labelFloor = Math.min(2, others);
+    const see = (labels: number, repeated: number, vouches: boolean): void => {
+      if (labels === 0) return;
+      const same = repeated >= SAME_FORM * labels;
+      if (same) likeness.same = true;
+      if (labels < FORM_WORDS) return;
+      likeness.known = true;
+      if (!vouches) return;
+      likeness.vouching++;
+      if (same) likeness.alike++;
+    };
 
-    for (const neighbour of neighbours(page, without.pages)) {
+    for (const neighbour of nearest(inFiles.get(fileOf[page]) ?? NONE, page, without.pages)) {
       let labels = 0;
       let repeated = 0;
-      for (const [word, count] of formWordsOf(neighbour)) {
+      for (const word of evidence[neighbour].wording ?? []) {
         const isHere = wording.has(word);
-        if (count - (without.pagesWith.get(word) ?? 0) - (isHere ? itself : 0) < labelFloor) continue;
+        const has = (pagesWith.get(word) ?? 0) - (without.pagesWith.get(word) ?? 0) - (isHere ? itself : 0);
+        if (has < labelFloor) continue;
         labels++;
         if (isHere) repeated++;
       }
-      if (labels === 0) continue;
-      if (repeated >= SAME_FORM * labels) likeness.same = true;
-      if (labels >= FORM_WORDS) likeness.known = true;
-      if (likeness.same && likeness.known) break;
+      see(labels, repeated, true);
+    }
+    if (inFiles.size > (inFiles.has(fileOf[page]) ? 1 : 0)) {
+      otherFiles ??= createOtherFiles(evidence, payslips.filter(opens), fileOf, pagesWith);
+      otherFiles({ wording, file: fileOf[page], without, itself, labelFloor }, see);
     }
     return likeness;
+  };
+}
+
+interface Asked {
+  wording: ReadonlySet<string>;
+  file: number;
+  without: Counted;
+  itself: number;
+  labelFloor: number;
+}
+
+const opensFile = (page: number, fileOf: readonly number[]): boolean => fileOf[page - 1] !== fileOf[page];
+
+/** Tells `see` of every opening page in another file than the asked one: its labels, how many of them the page repeats, and whether it opens the file too. */
+type OtherFiles = (asked: Asked, see: (labels: number, repeated: number, vouches: boolean) => void) => void;
+
+/**
+ * Holds a page against the opening pages of all payslips at once. A job may be thousands of files, so it
+ * goes by the words of the page to the payslips that have them, and not from payslip to payslip.
+ */
+function createOtherFiles(
+  evidence: readonly PageEvidence[],
+  openings: readonly number[],
+  fileOf: readonly number[],
+  pagesWith: ReadonlyMap<string, number>,
+): OtherFiles {
+  /** For each word the openings that have it, as positions in `openings`. */
+  const holders = new Map<string, number[]>();
+  /** How many words of each opening are on as many payslips as the index says, or more. */
+  const wordsOn = [0, 1, 2].map(() => new Int32Array(openings.length));
+  openings.forEach((page, at) => {
+    for (const word of evidence[page].wording ?? []) {
+      const holding = holders.get(word);
+      if (holding === undefined) holders.set(word, [at]);
+      else holding.push(at);
+      const pages = pagesWith.get(word) ?? 0;
+      wordsOn.forEach((counts, floor) => {
+        if (pages >= floor) counts[at]++;
+      });
+    }
+  });
+  const labels = new Int32Array(openings.length);
+  const repeated = new Int32Array(openings.length);
+
+  return ({ wording, file, without, itself, labelFloor }, see) => {
+    labels.set(wordsOn[labelFloor]);
+    repeated.fill(0);
+    /** A word that the payslips have often enough only with the ones that do not count here. */
+    const isNoLabel = (word: string): void => {
+      if ((pagesWith.get(word) ?? 0) >= labelFloor) for (const at of holders.get(word) ?? NONE) labels[at]--;
+    };
+    for (const word of wording) {
+      const pages = (pagesWith.get(word) ?? 0) - (without.pagesWith.get(word) ?? 0) - itself;
+      if (pages < labelFloor) isNoLabel(word);
+      else for (const at of holders.get(word) ?? NONE) repeated[at]++;
+    }
+    for (const [word, gone] of without.pagesWith) {
+      if (!wording.has(word) && (pagesWith.get(word) ?? 0) - gone < labelFloor) isNoLabel(word);
+    }
+    openings.forEach((page, at) => {
+      if (fileOf[page] !== file && !without.pages.has(page)) see(labels[at], repeated[at], opensFile(page, fileOf));
+    });
   };
 }
 

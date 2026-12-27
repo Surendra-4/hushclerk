@@ -17,6 +17,15 @@ const JOINED = /(?<=\p{Ll})(?=\p{Lu})|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/gu
  */
 const NAMED_AFTER_EMPLOYEES = 1 / 2;
 
+export interface FileNameTest {
+  /** Whether the page matches one employee while its file is named after somebody else. */
+  isNamedAfterAnother(page: number, match: Match): boolean;
+  /** The employees whose listed name is in the name of a file. */
+  namedAfter(file: number): readonly number[];
+  /** Whether a file is named after an employee and has no page that matches anybody else. */
+  isOwnFile(file: number, employee: number): boolean;
+}
+
 interface PdfName {
   words: string[];
   /** The employees whose listed name is in it. */
@@ -70,10 +79,10 @@ const hasName = (words: readonly string[], name: readonly string[]): boolean =>
  * A file with the pages of several people is a bundle, whose name says nothing of any one page.
  */
 export function createFileNameTest(
-  { texts, roster, files, matchNames }: Job,
+  { evidence, texts, roster, files, matchNames }: Job,
   verdicts: readonly Verdict[],
   fileOf: readonly number[],
-): (page: number, match: Match) => boolean {
+): FileNameTest {
   const names: PdfName[] = files.map(({ name }) => {
     const { words } = foldText(stemOf(name).normalize('NFC').replace(JOINED, ' '));
     return { words: words.map(({ text }) => text), employees: matchNames(words) };
@@ -94,15 +103,20 @@ export function createFileNameTest(
     return words;
   };
   const prints = (page: number, phrase: readonly string[]): boolean => findPhrase(wordsOf(page), phrase).length > 0;
-  /** Whether a page prints a name, whole or with initials. */
-  const printsName = (page: number, name: readonly string[]): boolean => hasName(wordsOf(page), name);
+  /** Whether a page prints a name, whole or with initials. The set of its words answers for most pages. */
+  const printsName = (page: number, name: readonly string[]): boolean =>
+    name.some((word) => evidence[page].wording?.has(word)) && hasName(wordsOf(page), name);
 
-  const pagesIn = files.map((): number[] => []);
-  for (const [page, file] of fileOf.entries()) pagesIn[file].push(page);
+  const filesWith = new Map<string, Set<number>>();
   /** Whether most other files print the phrase too, as they do the name of the company. */
   const isCommon = (phrase: readonly string[], file: number): boolean => {
-    const others = pagesIn.filter((_, other) => other !== file);
-    return 2 * others.filter((pages) => pages.some((page) => printsName(page, phrase))).length >= others.length;
+    const key = phrase.join(' ');
+    let printing = filesWith.get(key);
+    if (printing === undefined) {
+      printing = new Set(fileOf.filter((_, page) => printsName(page, phrase)));
+      filesWith.set(key, printing);
+    }
+    return 2 * (printing.size - (printing.has(file) ? 1 : 0)) >= files.length - 1;
   };
 
   let listedWords: Set<string> | undefined;
@@ -153,7 +167,7 @@ export function createFileNameTest(
     });
   };
 
-  return (page, { employee, reason }) => {
+  const isNamedAfterAnother = (page: number, { employee, reason }: Match): boolean => {
     const file = fileOf[page];
     const people = peopleIn[file];
     const { employees } = names[file];
@@ -166,5 +180,10 @@ export function createFileNameTest(
     const isAnothers = employees.length > 0;
     if (namesExpected && mayBeOnes && (isAnothers || isStrangersName(page, employee))) return true;
     return reason === 'name' && isAnothers && isOnes;
+  };
+  return {
+    isNamedAfterAnother,
+    namedAfter: (file) => names[file].employees,
+    isOwnFile: (file, employee) => names[file].employees.includes(employee) && peopleIn[file].size === 1 && peopleIn[file].has(employee),
   };
 }

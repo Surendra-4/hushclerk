@@ -1,7 +1,7 @@
 import type { PdfReading, RunOptions } from './api';
 import { createCheckpoint } from './pace';
 import { PayslipError } from './payslip-error';
-import { readPdf } from './pdf-bytes';
+import { digestOf, readPdf } from './pdf-bytes';
 import { openTextSource } from './pdf-text';
 import { namedPeriods } from './period';
 import { openSplitSource } from './split';
@@ -23,7 +23,9 @@ export async function readPayrollPdf(pdf: Blob, options: RunOptions = {}): Promi
   // The files will be cut with a different library than the one that reads the text. Opening the
   // PDF with it first refuses a file that cannot be split before anyone reviews its pages, and
   // comparing the two page lists means a page is never filed under the text of another.
-  const { pageRefs } = await openSplitSource(await readPdf(pdf));
+  const bytes = await readPdf(pdf);
+  const digest = digestOf(bytes);
+  const { pageRefs } = await openSplitSource(bytes);
   const disagree = (): PayslipError =>
     new PayslipError('damaged', 'The page list of this PDF is damaged, so its pages cannot be told apart.');
 
@@ -43,5 +45,5 @@ export async function readPayrollPdf(pdf: Blob, options: RunOptions = {}): Promi
   }
 
   const firstPages = texts.filter((text) => text.trim() !== '').slice(0, PERIOD_PAGES);
-  return { texts, periods: namedPeriods(firstPages) };
+  return { digest, texts, periods: namedPeriods(firstPages) };
 }

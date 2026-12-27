@@ -62,6 +62,7 @@
  */
 
 export type {
+  AnalysedFile,
   AnalyseRequest,
   AnalysisProblem,
   BuildRequest,
@@ -89,7 +90,7 @@ export { buildPayslips } from './build';
 export { listPages, namePages, placeOf } from './describe';
 export type { PagePlace } from './describe';
 export { previewFileNames } from './file-names';
-export { arrangeFiles, payPeriods } from './job';
+export { arrangeFiles, payPeriods, uniqueNames } from './job';
 export type { AddedFile, ArrangedFiles } from './job';
 export { checkPasswords } from './passwords';
 export { PayslipError } from './payslip-error';

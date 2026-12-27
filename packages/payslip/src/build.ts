@@ -34,7 +34,17 @@ export async function buildPayslips(request: BuildRequest, options: RunOptions =
   const pattern = readPattern(request.fileName, list, protection?.passwordColumn);
   if (pattern.fault !== null) throw new PayslipError('invalid-template', pattern.fault.message);
 
-  const pageCount = sources.reduce((sum, file) => sum + file.pageCount, 0);
+  // The assignment goes by the place of a page in the job, so every file has to be where it was.
+  let pageCount = 0;
+  for (const file of sources) {
+    if (file.firstPage !== pageCount) {
+      throw new PayslipError(
+        'assignment-mismatch',
+        `${file.name} is not in the place it had among the files when they were analysed. Analyse them again.`,
+      );
+    }
+    pageCount += file.pageCount;
+  }
   if (assignment.length !== pageCount) {
     throw new PayslipError(
       'assignment-mismatch',

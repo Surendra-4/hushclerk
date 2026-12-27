@@ -6,6 +6,7 @@ import { openZip } from '@odt/zip';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { analysePayslips, buildPayslips, readPayrollPdf } from '../src/index';
 import type { AnalysisProblem, BuildRequest, BuildResult, EmployeeList, PageMatch, PayPeriod, PayslipAnalysis, RunOptions } from '../src/index';
+import { digestOf } from '../src/pdf-bytes';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -76,8 +77,10 @@ export async function analysePdf({ pdf, list }: { pdf: Blob; list: EmployeeList 
 /** A build of a job of one PDF, which has as many pages as it was analysed to have. */
 export type PdfOrder = Omit<BuildRequest, 'files'> & { pdf: Blob };
 
-export function buildFromPdf({ pdf, ...order }: PdfOrder, options?: RunOptions): Promise<BuildResult> {
-  return buildPayslips({ files: [{ name: 'payroll.pdf', pageCount: order.assignment.length, pdf }], ...order }, options);
+export async function buildFromPdf({ pdf, ...order }: PdfOrder, options?: RunOptions): Promise<BuildResult> {
+  const digest = digestOf(new Uint8Array(await pdf.arrayBuffer()));
+  const file = { name: 'payroll.pdf', pageCount: order.assignment.length, firstPage: 0, digest, pdf };
+  return buildPayslips({ files: [file], ...order }, options);
 }
 
 /** A PDF of a job of several, by its name. */

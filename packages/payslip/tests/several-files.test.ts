@@ -38,7 +38,15 @@ describe('a payroll in a file for each payslip', () => {
 
     expect(analysis.pages).toEqual([0, 1, 2, 3].map((employee) => ({ employee, reason: 'id-and-name' })));
     expect(analysis.problems).toEqual([]);
-    expect(analysis.files).toEqual([1, 2, 3, 4].map((number) => ({ name: `scan-${number}.pdf`, pageCount: 1 })));
+    expect(analysis.files).toEqual(
+      [1, 2, 3, 4].map((number) => ({
+        name: `scan-${number}.pdf`,
+        pageCount: 1,
+        firstPage: number - 1,
+        digest: expect.stringMatching(/^[0-9a-f]{64}$/),
+      })),
+    );
+    expect(new Set(analysis.files.map(({ digest }) => digest)).size).toBe(4);
   });
 
   it('mixes with a PDF that holds several payslips', async () => {
@@ -83,7 +91,7 @@ describe('the first page of a file', () => {
     expect(owners(analysis)).toEqual([0, 1, null, 2, 2]);
     expect(aboutPages(analysis)).toEqual([['stray-number', [2]]]);
     expect(analysis.problems[0].message).toBe(
-      'c.pdf matches 2 by a number alone, and no other payslip here reads like it. It is left out until you choose.',
+      'c.pdf matches 2 by a number alone, and too few of the other payslips here read like it. It is left out until you choose.',
     );
   });
 
@@ -176,6 +184,41 @@ describe('an employee who would get pages out of several files', () => {
     expect(owners(analysis)).toEqual([null, null, 1]);
   });
 
+  it('still would where one of the pages was left out as a stray number, if it reads like a payslip', async () => {
+    const wage = (id: string): string[] => ['Beta Textiles Wage Slip', `Token ${id}`, 'Gross earnings Deductions Advance recovered', 'Balance payable Signature Overtime Bonus Canteen'];
+    // 3's own payslip is one of three in another form. Number 88 is not on the list, and worked 3 days.
+    const analysis = await job(idsOnly(['1', '2', '3', '4', '5', '6']), {
+      ...singly(slips([['1', ''], ['2', ''], ['5', ''], ['6', '']])),
+      'stranger.pdf': [slip(['88', ''], { days: 3 })],
+      'wage-3.pdf': [wage('3')],
+      'wage-4.pdf': [wage('4')],
+      'wage-4 again.pdf': [wage('4')],
+    });
+
+    expect(owners(analysis)).toEqual([0, 1, 4, 5, null, null, null, null]);
+    expect(analysis.problems.find(({ kind }) => kind === 'surplus-payslips')).toMatchObject({
+      message: '3 would get 2 payslips here, stranger.pdf and wage-3.pdf, where others get 1. They are left out until you choose.',
+      pages: [4],
+      payslips: [4, 5],
+    });
+  });
+
+  it('still would where the other page was left out for having the number and not the name, if no page has both', async () => {
+    const numbered = listOf([['20', 'Deepa Rao'], ['23', 'Zubin Joshi'], ['24', 'Ramesh Sharma'], ['30', 'Anil Das']]);
+    const days20 = slip(['', 'Arun Singh'], { days: 20 });
+    const both = singly(slips([['23', 'Zubin Joshi'], ['30', 'Anil Das']]));
+    // The payslip of somebody whose name the list has in another way, and who reports to Deepa Rao.
+    const names = slip(['', 'R. Sharma'], { extra: ['Reporting to: Deepa Rao'], days: 26 });
+    const deepa = slip(['20', 'Deepa Rao']);
+
+    expect(aboutPages(await job(numbered, { ...both, 'x.pdf': [days20], 'y.pdf': [deepa] }))).toEqual([['unconfirmed-number', [2]]]);
+    // Where most payslips print no ID, a name alone is enough, and here it is not hers.
+    const unnumbered = singly([slip(['23', 'Zubin Joshi']), slip(['', 'Anil Das'])]);
+    const analysis = await job(numbered, { ...unnumbered, 'x.pdf': [days20], 'y.pdf': [names] });
+    expect(owners(analysis)).toEqual([1, 3, null, null]);
+    expect(aboutPages(analysis)).toEqual([['unconfirmed-number', [2]], ['surplus-payslips', [3]]]);
+  });
+
   it('is told apart from one with more payslips than others in one of the files', async () => {
     const analysis = await job(STAFF, { 'a.pdf': slips([RAMESH, PRIYA, PRIYA]), 'b.pdf': [slip(ANIL)], 'c.pdf': [slip(KAVITA)] });
 
@@ -207,7 +250,7 @@ describe('the pages a page is compared with', () => {
     expect(analysis.problems[0].message).toMatch(/^Page 2 of a\.pdf looks like the payslip of someone/);
   });
 
-  it('are its first, and not a later one that a stray number has matched to somebody', async () => {
+  it('vouch for a number alone if they open their file, and not where a stray number has matched a later page', async () => {
     // The payslips print no ID, and the number of days off on the second pages is somebody's.
     const numbered = idsOnly(['1', '2', '3', '4', '5', '6']);
     const pages = (days: number): string[][] => [slip(['', 'Somebody']), leave(`Casual ${days}`)];
@@ -216,7 +259,32 @@ describe('the pages a page is compared with', () => {
     expect(owners(analysis)).toEqual([null, null, null, null, null, null, 3, 4]);
   });
 
-  it('are none where a file begins with something else than a payslip', async () => {
+  it('are its first payslip, wherever in the file that stands', async () => {
+    const [ramesh, anil, priya] = slips([RAMESH, ANIL, PRIYA]);
+    const list = listOf([RAMESH, ANIL, PRIYA, KAVITA, ['EMP005', 'Sunil Das']]);
+    const workers = { 'Workers.pdf': [other(KAVITA), other(['EMP005', 'Sunil Das']), slip(['EMP077', 'Zubin Mistry'])] };
+    const cover = ['Acme Mills Private Limited', 'Payroll of the staff'];
+    for (const staff of [[ramesh, anil, priya], [cover, ramesh, anil, priya], [cover, leave('For all'), ramesh, anil, priya]]) {
+      const analysis = await job(list, { 'Staff.pdf': staff, ...workers });
+
+      // Zubin Mistry is on no list, and his payslip is no second page of Sunil's.
+      expect(owners(analysis).slice(-3)).toEqual([3, 4, null]);
+      expect(aboutPages(analysis).at(-1)?.[0]).toBe('unlisted-payslip');
+    }
+  });
+
+  it('are of every form there is in the other files, and not only of the first', async () => {
+    // The second payslip of b.pdf is in the form of the later ones of a.pdf, and its employee is not on the list.
+    const analysis = await job(STAFF, {
+      'a.pdf': [other(RAMESH), slip(ANIL), slip(PRIYA)],
+      'b.pdf': [other(KAVITA), slip(['EMP099', 'Zubin Mistry'])],
+    });
+
+    expect(owners(analysis)).toEqual([0, 1, 2, 3, null]);
+    expect(aboutPages(analysis)).toEqual([['unlisted-payslip', [4]]]);
+  });
+
+  it('are none where a file has no payslip in it', async () => {
     // Every leave statement has the company's name on it, and so do the payslips.
     const analysis = await job(STAFF, {
       'a.pdf': [slip(RAMESH), leave('EMP001', 'Ramesh Kumar', 'Casual 4')],
@@ -243,6 +311,40 @@ describe('the pages a page is compared with', () => {
 
     // One PDF with one payslip in it has always gone by the number, and still does.
     expect(owners(await job(idsOnly(['21']), { 'a.pdf': [slip(['21', ''])] }))).toEqual([0]);
+  });
+
+  it('must for a number alone be more than half of them like the page, or strays vouch for each other', async () => {
+    const ids = ['1001', '1002', '1003', '1004', '1005', '1006', '1007', '1008', '1011'];
+    // Eight payslips of two pages, scanned to a file for each page. 1011 has no payslip here. 1002 has, and it might be either page.
+    const notes = ids.slice(0, 8).map((_, index) => (index === 0 ? 'Guarantor for the loan of 1011' : index === 7 ? 'Guarantor for the loan of 1002' : 'No loan'));
+    const pages = ids.slice(0, 8).flatMap((id, index) => [slip([id, '']), leave(notes[index])]);
+    const analysis = await job(idsOnly(ids), Object.fromEntries(pages.map((page, index) => [`page-${index + 1}.pdf`, [page]])));
+
+    expect(owners(analysis)).toEqual([0, null, null, null, 2, null, 3, null, 4, null, 5, null, 6, null, 7, null]);
+    expect(aboutPages(analysis).filter(([kind]) => kind === 'stray-number')).toEqual([['stray-number', [1]], ['stray-number', [15]]]);
+    expect(analysis.problems.find(({ kind }) => kind === 'stray-number')?.message).toBe(
+      'page-2.pdf matches 1011 by a number alone, and too few of the other payslips here read like it. It is left out until you choose.',
+    );
+  });
+
+  it('are enough for a number alone where two programs wrote the payslips, in a file each', async () => {
+    const analysis = await job(idsOnly(['71', '72', '73', '81', '82', '83']), {
+      'staff.pdf': slips([['71', ''], ['72', ''], ['73', '']]),
+      'workers.pdf': [other(['81', 'Somebody']), other(['82', 'Somebody Else']), other(['83', 'Another'])],
+    });
+
+    expect(owners(analysis)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('leave two very short payslips to a person, since of two every word of one passes for the form’s', async () => {
+    const terse = (id: string, name: string, department: string, pay: string): string[] => [`Emp No: ${id}`, `Name: ${name}`, `Dept: ${department}`, `Net pay: ${pay}`];
+    const two = [terse('41', 'Ramesh Kumar', 'Weaving Shed', '18,400.00'), terse('42', 'Kavita Fernandes', 'Accounts Office', '22,150.00')];
+
+    expect(owners(await job(idsOnly(['41', '42']), singly(two)))).toEqual([null, null]);
+    // A third shows what the form is, and with the name beside the number there is nothing to doubt.
+    const three = [...two, terse('43', 'Anil Sharma', 'Stores', '19,900.00')];
+    expect(owners(await job(idsOnly(['41', '42', '43']), singly(three)))).toEqual([0, 1, 2]);
+    expect(owners(await job(listOf([['41', 'Ramesh Kumar'], ['42', 'Kavita Fernandes']]), singly(two)))).toEqual([0, 1]);
   });
 
   it('give the same answer whatever order the files are in', async () => {

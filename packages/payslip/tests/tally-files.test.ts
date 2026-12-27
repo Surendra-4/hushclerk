@@ -4,7 +4,7 @@ import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { analysePayslips, arrangeFiles, buildPayslips, payPeriods, readPayrollPdf } from '../src/index';
-import type { EmployeeList, PayslipAnalysis, PdfReading } from '../src/index';
+import type { BuildRequest, EmployeeList, PayslipAnalysis, PdfReading } from '../src/index';
 import { analyseJob, analysePdf, buildFromPdf, FIXTURES, listOf } from './support';
 import type { NamedPdf } from './support';
 
@@ -174,13 +174,11 @@ describe('building from several files', () => {
   });
 
   it('puts pages from two files into one payslip, in the order of the job', async () => {
+    const { files: sources } = await analyseJob([files[2], ['payroll.pdf', joined], files[5]], PEOPLE);
+    const pdfs = [files[2][1], joined, files[5][1]];
     const opened = vi.spyOn(joined, 'arrayBuffer');
     const built = await buildPayslips({
-      files: [
-        { name: 'Lakshmi.pdf', pageCount: 1, pdf: files[2][1] },
-        { name: 'payroll.pdf', pageCount: 4, pdf: joined },
-        { name: 'S. K. Iyer.pdf', pageCount: 1, pdf: files[5][1] },
-      ],
+      files: sources.map((file, index) => ({ ...file, pdf: pdfs[index] })),
       list: PEOPLE,
       assignment: [1, null, 0, 1, null, 1],
       fileName: '{id}',
@@ -197,19 +195,58 @@ describe('building from several files', () => {
     expect(summary.rows[2][3]).toBe('Lakshmi.pdf; payroll.pdf, page 3; S. K. Iyer.pdf');
   });
 
-  it('refuses an assignment that was made for other files', async () => {
-    const request = (counts: number[], assignment: (number | null)[]): Parameters<typeof buildPayslips>[0] => ({
-      files: counts.map((pageCount, index) => ({ name: files[index][0], pageCount, pdf: files[index][1] })),
-      list: PEOPLE,
-      assignment,
-      fileName: '{id}',
-      period: '',
+  describe('from the files that were analysed', () => {
+    /** An order for the files as they were analysed, for `change` to give other files to. */
+    const order = async (
+      change: (sources: BuildRequest['files']) => BuildRequest['files'],
+    ): Promise<ReturnType<typeof buildPayslips>> => {
+      const { files: analysed, pages } = await analyseJob(files, PEOPLE);
+      return buildPayslips({
+        files: change(analysed.map((file, index) => ({ ...file, pdf: files[index][1] }))),
+        list: PEOPLE,
+        assignment: pages.map(({ employee }) => employee),
+        fileName: '{id}',
+        period: '',
+      });
+    };
+    const withPdf = (sources: BuildRequest['files'], at: number, pdf: Blob): BuildRequest['files'] =>
+      sources.map((file, index) => (index === at ? { ...file, pdf } : file));
+
+    it('takes them as they were', async () => {
+      expect((await order((sources) => sources)).files).toHaveLength(files.length);
     });
 
-    await expect(buildPayslips(request([1, 1], [0]))).rejects.toMatchObject({ code: 'assignment-mismatch' });
-    await expect(buildPayslips(request([1, 2], [0, 1, 1]))).rejects.toMatchObject({
-      code: 'assignment-mismatch',
-      message: 'Ramesh Kumar Singh.pdf does not have the 2 pages it had when it was read. Read it again.',
+    it.each<[string, (sources: BuildRequest['files']) => BuildRequest['files'], string]>([
+      ['in another order', (sources) => [...sources].reverse(), 'assignment-mismatch'],
+      ['with two of them swapped', ([first, second, ...rest]) => [second, first, ...rest], 'assignment-mismatch'],
+      // Each has one page, so nothing but what is in them tells them apart.
+      ['with two under each other’s names', (sources) => withPdf(withPdf(sources, 0, files[1][1]), 1, files[0][1]), 'changed-file'],
+      ['with the last one missing', (sources) => sources.slice(0, -1), 'assignment-mismatch'],
+      ['with the first one missing', (sources) => sources.slice(1), 'assignment-mismatch'],
+    ])('refuses them %s', async (_what, change, code) => {
+      await expect(order(change)).rejects.toMatchObject({ name: 'PayslipError', code });
+    });
+
+    it('refuses one with a byte changed since', async () => {
+      const bytes = new Uint8Array(await files[3][1].arrayBuffer());
+      bytes[bytes.length - 1] ^= 1;
+
+      await expect(order((sources) => withPdf(sources, 3, new Blob([bytes])))).rejects.toMatchObject({
+        code: 'changed-file',
+        file: 3,
+        message: `${files[3][0]} is not the file it was when it was read.`,
+      });
+    });
+
+    it('says which one is no longer there', async () => {
+      const gone = new Blob([await files[3][1].arrayBuffer()]);
+      vi.spyOn(gone, 'arrayBuffer').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+
+      await expect(order((sources) => withPdf(sources, 3, gone))).rejects.toMatchObject({
+        code: 'changed-file',
+        file: 3,
+        message: `${files[3][0]} can no longer be read.`,
+      });
     });
   });
 });

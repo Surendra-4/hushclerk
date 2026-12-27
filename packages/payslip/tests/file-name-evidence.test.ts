@@ -54,11 +54,11 @@ describe('a longer name than the employee’s', () => {
   it('says so in a sentence', async () => {
     const one = await job(NAMES, { 'Ramesh Kumar Singh.pdf': [singh] });
     expect(one.problems[0].message).toBe(
-      'Page 1 matches Ramesh Kumar, but the file is named after someone else. It is left out until you choose.',
+      'Page 1 matches Ramesh Kumar, but the file is named after somebody who is not on the list. It is left out until you choose.',
     );
     const several = await job(NAMES, { 'Ramesh Kumar Singh.pdf': [singh], 'Anil Sharma.pdf': [slip(['', 'Anil Sharma'])] });
     expect(several.problems[0].message).toBe(
-      'Ramesh Kumar Singh.pdf matches Ramesh Kumar, but the file is named after someone else. It is left out until you choose.',
+      'Ramesh Kumar Singh.pdf matches Ramesh Kumar, but the file is named after somebody who is not on the list. It is left out until you choose.',
     );
   });
 
@@ -187,6 +187,37 @@ describe('files that are named after the employees', () => {
     const analysis = await job(STAFF, { ...file(RAMESH), ...file(PRIYA), 'Anil Sharma.pdf': [slip(IYER)] });
 
     expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Priya Nair.pdf': [2], 'Anil Sharma.pdf': [null] });
+  });
+
+  describe('and one is saved under the name of a colleague', () => {
+    const misnamed = { ...file(RAMESH), ...file(ANIL), 'Anil Sharma (2).pdf': [slip(PRIYA)] };
+
+    it('do not make the only one of hers of a stranger’s who names her with ID and name', async () => {
+      const analysis = await job(STAFF, { ...misnamed, 'New joiner.pdf': [zubin] });
+
+      expect(ownersByFile(analysis)).toEqual({
+        'Ramesh Kumar.pdf': [0],
+        'Anil Sharma.pdf': [1],
+        'Anil Sharma (2).pdf': [null],
+        'New joiner.pdf': [null],
+      });
+      expect(doubted(analysis)).toEqual(['Anil Sharma (2).pdf']);
+      expect(analysis.problems.find(({ kind }) => kind === 'surplus-payslips')).toEqual({
+        kind: 'surplus-payslips',
+        message:
+          'Priya Nair (EMP003) would get pages from 2 files here, Anil Sharma (2).pdf and New joiner.pdf. They are left out until you choose.',
+        pages: [3],
+        payslips: [2, 3],
+        employees: [2],
+      });
+    });
+
+    it('do not take hers out as well where a file of her name has it', async () => {
+      const analysis = await job(STAFF, { ...misnamed, ...file(PRIYA) });
+
+      expect(ownersByFile(analysis)).toMatchObject({ 'Anil Sharma (2).pdf': [null], 'Priya Nair.pdf': [2] });
+      expect(analysis.problems.map(({ kind }) => kind)).toEqual(['other-file-name', 'missing-employee']);
+    });
   });
 
   it('show it where a stranger’s is the only one that has the ID and name of somebody', async () => {

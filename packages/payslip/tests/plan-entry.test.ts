@@ -17,6 +17,7 @@ describe('the entry a page can import, @odt/payslip/plan', () => {
       'payPeriods',
       'placeOf',
       'previewFileNames',
+      'uniqueNames',
     ]);
     for (const [name, value] of Object.entries(plan)) expect(Reflect.get(whole, name)).toBe(value);
   });

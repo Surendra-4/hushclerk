@@ -36,6 +36,10 @@ export interface Match {
 
 export type Verdict = Match | { kind: 'ambiguous'; candidates: number[] } | { kind: 'none' };
 
+/** The one employee a page points at. Null where it points at none or at several, and for no page. */
+export const matchedTo = (verdict: Verdict | undefined): number | null =>
+  verdict?.kind === 'match' ? verdict.employee : null;
+
 /** How many people of the list a page must name to be a summary of them and nobody's payslip. */
 const SUMMARY_NAMES = 3;
 /** How many people's payslips must name as many before that says nothing. */

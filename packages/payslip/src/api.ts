@@ -25,6 +25,8 @@ export interface EmployeeList {
 
 /** What reading one PDF found: all that finding its payslips asks of it. Plain data. */
 export interface PdfReading {
+  /** SHA-256 of the file. A build refuses a file that is not the one that was read, by this. */
+  digest: string;
   /** The text of every page, in page order. Blank for a page that has none, as a scanned page has. */
   texts: string[];
   /** The pay periods its first pages name ("November 2026", "Nov-26", "11/2026"), the likeliest first. */
@@ -36,6 +38,17 @@ export interface JobFile {
   /** Its file name, with the folders above it in front where they are needed to tell two files apart. */
   name: string;
   pageCount: number;
+}
+
+/**
+ * A PDF that was analysed. Whose a page is was found in this file at this place of the job, so a build is
+ * given both back and refuses any other file, and any other order.
+ */
+export interface AnalysedFile extends JobFile {
+  /** The page of the job that is the file's first. */
+  firstPage: number;
+  /** `PdfReading.digest`. */
+  digest: string;
 }
 
 /**
@@ -107,8 +120,13 @@ export interface AnalysisProblem {
   message: string;
   /** The pages concerned, ascending. */
   pages: number[];
-  /** With 'surplus-payslips': those of `pages` that may each be another payslip. The others go with them. */
+  /**
+   * With 'surplus-payslips': the pages that may each be another payslip. The others of `pages` go with
+   * them. One that was left out before, for a doubt of its own, is among these and not among `pages`.
+   */
   payslips?: number[];
+  /** With 'other-file-name': the employees whose listed name the file has. None where it is somebody not on the list. */
+  namedAfter?: number[];
   /** The employees concerned. */
   employees: number[];
 }
@@ -128,8 +146,8 @@ export interface AnalyseRequest {
 }
 
 export interface PayslipAnalysis {
-  /** The files of the request: what `placeOf` tells a page's place by. */
-  files: JobFile[];
+  /** The files of the request: what `placeOf` tells a page's place by, and what a build is given back. */
+  files: AnalysedFile[];
   /** One entry per page of the job: the pages of the first file, then those of the next. */
   pages: PageMatch[];
   problems: AnalysisProblem[];
@@ -176,8 +194,8 @@ export interface PasswordCheck {
 }
 
 export interface BuildRequest {
-  /** The files that were analysed, in the same order. Each is opened when its first page is wanted. */
-  files: (JobFile & { pdf: Blob })[];
+  /** `PayslipAnalysis.files`, each with its PDF. Each is opened when its first page is wanted. */
+  files: (AnalysedFile & { pdf: Blob })[];
   list: EmployeeList;
   /**
    * The employee of every page, or null to leave the page out: `PageMatch.employee` of each
@@ -295,7 +313,10 @@ export interface RunOptions {
  * - 'invalid-list': no ID or name column, or a column that is not a column index.
  * - 'invalid-template': the file-name template has an unknown or unclosed field, or would put
  *   the password into the file name.
- * - 'assignment-mismatch': the assignment does not fit these PDFs and this list (others were analysed).
+ * - 'assignment-mismatch': the assignment does not fit these PDFs and this list: others were analysed, or
+ *   these in another order.
+ * - 'changed-file': a PDF of the job is not the one that was read, or can be read no more.
+ * - 'not-split': the pages of a PDF could not be copied, for a reason that was not foreseen.
  */
 export type PayslipErrorCode =
   | 'not-pdf'
@@ -304,4 +325,6 @@ export type PayslipErrorCode =
   | 'unsupported'
   | 'invalid-list'
   | 'invalid-template'
-  | 'assignment-mismatch';
+  | 'assignment-mismatch'
+  | 'changed-file'
+  | 'not-split';
