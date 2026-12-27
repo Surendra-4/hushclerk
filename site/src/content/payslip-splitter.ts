@@ -69,7 +69,7 @@ export const payslipSplitter: ToolPageCopy = {
     {
       question: 'Could someone be sent another person’s payslip?',
       answer:
-        'It can happen, so before you download, check the table of who gets which pages: choosing a row shows its page. A page the tool doubts is left out until you choose, such as one with the ID of one employee and the name of another, or a second payslip for someone where the others get one. The risk is highest when someone who is paid is missing from your list, so list everyone, each with a name and an ID.',
+        'It can happen, so before you download, check the table of who gets which pages: choosing a row shows its page, and a page the tool doubts is left out until you choose. Look hardest at second pages and at short IDs: a page can be matched by a colleague’s ID or a manager’s name printed on it, or by an ID such as 26 that is also a number of days, and a page with no ID or name goes with the one before it, even in a PDF that holds second pages only. The risk is highest when someone who is paid is missing from your list, so list everyone, each with a name and an ID.',
     },
     {
       question: 'Can each payslip have a different password?',
