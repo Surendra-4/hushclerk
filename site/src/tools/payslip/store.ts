@@ -28,7 +28,7 @@ import { listAndLock, planSplit } from './plan';
 import type { Locking, SplitPlan } from './plan';
 import { reviewSplit } from './review';
 import type { Review, ReviewRow } from './review';
-import { listFailure, notAList, notSplit, pdfFault, pdfProblem, STOPPED, zipName } from './words';
+import { listFailure, listKept, notAList, notSplit, pdfFault, pdfProblem, STOPPED, zipName } from './words';
 import type { PdfFault } from './words';
 
 /** The file types of the two things the tool takes. */
@@ -127,8 +127,9 @@ export const licensed = signal(false);
 export const activity = signal<Activity | null>(null);
 /** What went wrong with the last thing the visitor asked for. */
 export const problem = signal<Problem | null>(null);
-/** What was wrong with the files last added. */
-export const intakeNotes = signal<readonly Problem[]>([]);
+/** What is said of the files last added: what was wrong with them, or with 'neutral' what of them was not used. */
+export type IntakeNote = Problem & { tone?: 'neutral' };
+export const intakeNotes = signal<readonly IntakeNote[]>([]);
 /** How many files the visitor took out by keeping one pay period. Null once files are added again. */
 export const otherPeriods = signal<number | null>(null);
 
@@ -143,6 +144,8 @@ const onlyFlagged = signal(false);
 
 const typedPattern = signal<string | null>(null);
 const typedPeriod = signal<string | null>(null);
+/** The month the PDFs named last, if they ever named one: what a typed pay period was typed over. */
+let lastNamed: string | undefined;
 /** The months that the visitor said are one pay period all the same, as the text the question about them is known by. */
 const onePeriod = signal<string | null>(null);
 /** What the engine found, with what it was found in. */
@@ -215,8 +218,12 @@ export function label(employee: number): string {
   return table.value === null ? '' : employeeLabel(table.value, columns.value, employee);
 }
 
+/** An employee by the name alone, or by whatever else the list calls them. */
+const nameAlone = (employee: number): string =>
+  table.value === null ? '' : cellText(table.value, employee, columns.value.name) || label(employee);
+
 export const review = computed<Review | null>(() =>
-  analysis.value === null ? null : reviewSplit(analysis.value, choices.value, employees.value, label),
+  analysis.value === null ? null : reviewSplit(analysis.value, choices.value, employees.value, label, nameAlone),
 );
 
 /** The rows that need a look. What the visitor has decided needs none. */
@@ -358,13 +365,16 @@ const outcomes = new Map<number, Pick<AddedPdf, 'reading' | 'fault'>>();
 /** The PDF that a split stopped at though nothing is known to be wrong with it. A new one of its name takes its place. */
 let stuck: File | null = null;
 
-/** Whether a button of the mouse or a finger is down, and who waits for it to come up. */
+/** Whether the first button of the mouse or a finger is down, and who waits for it to come up. */
 let isPressed = false;
 let waitingForRelease: (() => void)[] = [];
-const press = (): void => {
-  isPressed = true;
+/** Only such a press is one that makes a click. Another button opens a menu, which may keep the release to itself. */
+const press = ({ isPrimary, button }: PointerEvent): void => {
+  if (isPrimary && button === 0) isPressed = true;
 };
-const release = (): void => {
+/** A second finger that comes up leaves the first one down. */
+const release = (event?: PointerEvent): void => {
+  if (event?.isPrimary === false) return;
   isPressed = false;
   // After the click that the release makes.
   const waiting = waitingForRelease;
@@ -419,12 +429,17 @@ export function mountStore(): () => void {
   };
 }
 
-/** Changes the PDFs of the job. A pay period that was typed over another goes with the files it was typed for. */
+/**
+ * Changes the PDFs of the job. A pay period that was typed over another goes with the files it was typed for: with
+ * PDFs for another month. It stays while there is none that says a month, as after a split that was refused.
+ */
 function setPdfs(next: readonly AddedPdf[]): void {
   batch(() => {
-    const before = suggestedPeriod.value?.label;
     pdfs.value = next;
-    if (before !== undefined && suggestedPeriod.value?.label !== before) typedPeriod.value = null;
+    const now = suggestedPeriod.value?.label;
+    if (now === undefined) return;
+    if (lastNamed !== undefined && now !== lastNamed) typedPeriod.value = null;
+    lastNamed = now;
   });
 }
 
@@ -484,12 +499,14 @@ function addPdfs(added: readonly IntakeFile[]): void {
   const paths = new Set(added.map(({ path }) => path));
   const own = added.some(({ file }) => !sample.includes(file));
   const isBack = stuck !== null && added.some(({ file }) => file.name === stuck?.name);
+  // By what the job makes of them: a scan, or a PDF with no pages, was read, and is of no use all the same.
+  const unusable = new Set(job.value.faults.flatMap(({ files }) => files.map(({ id }) => id)));
   otherPeriods.value = null;
   setPdfs([
     // A file that could not be used gives way to another of the same name: most likely it was put right.
     ...pdfs.value.filter(
-      ({ file, path, fault }) =>
-        (fault === null || !paths.has(path)) && !(own && sample.includes(file)) && !(isBack && file === stuck),
+      ({ id, file, path }) =>
+        (!unusable.has(id) || !paths.has(path)) && !(own && sample.includes(file)) && !(isBack && file === stuck),
     ),
     ...added.map(({ file, path }) => ({ id: ++lastPdf, file, path, reading: null, fault: null })),
   ]);
@@ -576,7 +593,7 @@ export function addFiles(added: readonly IntakeFile[], unread: readonly string[]
   const lists = added.filter(isList);
   const others = added.filter((file) => !isPdf(file) && !isList(file));
   const employees = likeliestList(lists);
-  const notes: Problem[] = [];
+  const notes: IntakeNote[] = [];
   if (unread.length > 0) notes.push(unreadable(unread));
   if (newPdfs.length === 0 && pdfs.value.length === 0) {
     // The list is kept until there is a PDF. It may also be here first though the PDFs were chosen first.
@@ -587,11 +604,17 @@ export function addFiles(added: readonly IntakeFile[], unread: readonly string[]
     intakeNotes.value = notes.slice(-1);
     return;
   }
-  if (lists.length > 1 && employees !== undefined) notes.push(oneList(employees.file.name));
+  // A list that comes in beside payslips does not take the place of the one the job has: a folder holds files
+  // that are no list, and last month's list looks like this month's. A list that is chosen by itself does.
+  const current = list.value;
+  const keeps = newPdfs.length > 0 && current !== null && current.failure === null;
+  if (keeps && lists.length > 0) {
+    notes.push({ ...listKept(lists.map(({ file }) => file.name), current.file.name), tone: 'neutral' });
+  } else if (lists.length > 1 && employees !== undefined) notes.push(oneList(employees.file.name));
   if (others.length > 0) notes.push(neither(others.map(({ file }) => file.name)));
   intakeNotes.value = notes;
   if (newPdfs.length > 0) addPdfs(newPdfs);
-  if (employees !== undefined) readList(employees.file);
+  if (employees !== undefined && !keeps) readList(employees.file);
 }
 
 /** Takes what the visitor added to the list's drop zone. A file that is no list is shown there with the reason. */
@@ -628,6 +651,8 @@ export function setPattern(text: string): void {
 }
 
 export function setPeriod(text: string): void {
+  // Typed for PDFs that are all read and name no month: it was typed over none.
+  if (!readingPdfs.value && suggestedPeriod.value === null) lastNamed = undefined;
   typedPeriod.value = text;
 }
 
@@ -784,6 +809,8 @@ export async function split(): Promise<void> {
       return;
     }
     const { built } = outcome;
+    // What stopped a split once did not stop this one: a file of that name is a file like any other again.
+    stuck = null;
     batch(() => {
       activity.value = null;
       finished.value = { plan: current, built, lockingAsked: wantsPasswords.value, zipName: zipName(order.period) };
@@ -814,6 +841,7 @@ export function startOver(): void {
   lastList++;
   outcomes.clear();
   stuck = null;
+  lastNamed = undefined;
   batch(() => {
     pdfs.value = [];
     onePeriod.value = null;

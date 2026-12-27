@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { firstControl } from '../../ui/first-control';
+import { focusPending } from '../../ui/focus-next';
 import { counted, formatCount } from '../../ui/format-count';
 import { MainAction, RunningAction } from '../../ui/main-action';
 import { DownloadedNotice, Outcome } from '../../ui/outcome';
 import { ProblemNotice } from '../../ui/problem-notice';
+import { PDF_STEP } from './pdf-step';
 import type { Blocker, SplitPlan } from './plan';
 import {
   activity,
@@ -27,7 +29,7 @@ import {
   wantsPasswords,
 } from './store';
 import type { Activity } from './store';
-import { leftOutSentence, patternFaultSentence, progressCount, writtenSentence } from './words';
+import { leftOutSentence, progressCount, writtenSentence } from './words';
 
 /** Why "Find payslips" cannot be pressed yet, or undefined when it can. */
 function notReadyToFind(): string | undefined {
@@ -52,9 +54,8 @@ function blockerSentence(blocker: Blocker, current: SplitPlan): string {
     case 'no-payslips':
       return 'No payslip was found, so there is nothing to split.';
     case 'file-name':
-      return current.naming.fault === null
-        ? 'Correct the pattern under File names.'
-        : `${patternFaultSentence(current.naming.fault)} Correct it under File names.`;
+      // The field says what is wrong, and says it anew with each letter. This line is read out when it changes, so it does not.
+      return 'Correct the file name pattern under File names.';
     case 'password-column':
       return 'Choose the column that holds the passwords.';
     case 'missing-passwords':
@@ -91,18 +92,24 @@ function Running({ running }: { running: Activity }) {
   );
 }
 
-/** How the last piece of work ended, at the end of the settings: the ZIP and what it holds, or what went wrong. */
+/**
+ * What went wrong with the last piece of work, at the end of the settings. It is an alert, and stands by itself:
+ * in a place that is read out as well it would be said twice.
+ */
+export function SplitFailure() {
+  const failure = problem.value;
+  if (failure === null) return null;
+  return (
+    <Outcome key="failure">
+      <ProblemNotice problem={failure} />
+    </Outcome>
+  );
+}
+
+/** How the last split ended, at the end of the settings: the ZIP and what it holds. */
 export function SplitOutcome() {
   const done = result.value;
-  const failure = problem.value;
-  if (failure !== null) {
-    return (
-      <Outcome key="failure">
-        <ProblemNotice problem={failure} />
-      </Outcome>
-    );
-  }
-  if (done === null) return null;
+  if (problem.value !== null || done === null) return null;
   const { files, missingPassword, unusablePassword, annotationsDropped } = done.built;
   const leftOut = [...missingPassword, ...unusablePassword].sort((a, b) => a - b);
   const sentences = [
@@ -151,6 +158,21 @@ function ToFind() {
 }
 
 /**
+ * After a split that left no PDF to go on with, the button here cannot be pressed: the keys go to what the first
+ * step says of the file, or where that says nothing, to what adds one.
+ */
+function goToRefused(): void {
+  const step = document.getElementById(PDF_STEP);
+  const notice = step?.querySelector<HTMLElement>('[data-fault] .notice');
+  if (notice === null || notice === undefined) {
+    firstControl(step?.querySelector('.workspace-actions') ?? null)?.focus();
+    return;
+  }
+  notice.tabIndex = -1;
+  notice.focus();
+}
+
+/**
  * The one action that is due, pinned under the settings: find the payslips, then split and
  * download, with the progress of whatever is running in between.
  */
@@ -162,15 +184,39 @@ export function ActionPanel() {
   const current = plan.value;
   const step = running?.name ?? (current !== null ? 'split' : 'find');
 
-  // A step takes the button that was pressed away with it. The focus then goes to the next
-  // step's first button, unless the visitor has meanwhile put it somewhere else on the page.
+  // A step takes the button that was pressed away with it. The keys then go on with the next step's first button,
+  // if it was a button here that they were on. A cross in the first step takes a step back as well, and whoever
+  // pressed that goes on there.
+  const drawn = useRef(step);
+  const hadKeys = useRef(false);
+  if (drawn.current !== step) {
+    drawn.current = step;
+    // Asked here, while the buttons of the step before still stand.
+    hadKeys.current ||= panel.current?.contains(document.activeElement) === true;
+  }
+  const pressedHere = useRef(false);
+  useEffect(() => {
+    const note = ({ target }: Event): void => {
+      pressedHere.current = target instanceof Node && panel.current?.contains(target) === true;
+    };
+    document.addEventListener('click', note, true);
+    return () => document.removeEventListener('click', note, true);
+  }, []);
   const lastStep = useRef(step);
   useEffect(() => {
+    const had = hadKeys.current;
+    hadKeys.current = false;
     if (lastStep.current === step) return;
     lastStep.current = step;
     const focused = document.activeElement;
-    if (focused !== null && focused !== document.body && panel.current?.contains(focused) !== true) return;
-    firstControl(panel.current)?.focus({ preventScroll: true });
+    const nowhere = focused === null || focused === document.body;
+    // Safari gives a button no focus for a click, so what was pressed last counts as well.
+    const ours = had || (nowhere && pressedHere.current);
+    // Unless the visitor has meanwhile put the focus somewhere else on the page.
+    if (!ours || focusPending() || (!nowhere && panel.current?.contains(focused) !== true)) return;
+    const next = firstControl(panel.current);
+    if (next !== undefined) next.focus({ preventScroll: true });
+    else if (problem.value !== null && !pdfReady.value) goToRefused();
   }, [step]);
 
   return (

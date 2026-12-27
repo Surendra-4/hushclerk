@@ -6,6 +6,7 @@ import {
   leftOutSentence,
   listFailure,
   listFailureFirst,
+  listKept,
   listSentence,
   notSplit,
   otherPeriodsGone,
@@ -110,11 +111,11 @@ describe('what went wrong, in words', () => {
 
   it('says which PDF stopped a split', () => {
     expect(pdfProblem(pdfFault('changed-file'), ['Anil.pdf'])).toEqual({
-      message: 'Anil.pdf has changed since it was added.',
+      message: 'Anil.pdf was changed, moved or deleted after it was added.',
       advice: 'Add it again, then find the payslips again.',
     });
     expect(pdfProblem('changed-file', ['Anil.pdf', 'Bina.pdf'])).toEqual({
-      message: 'Anil.pdf and Bina.pdf have changed since they were added.',
+      message: 'Anil.pdf and Bina.pdf were changed, moved or deleted after they were added.',
       advice: 'Add them again, then find the payslips again.',
     });
     expect(notSplit('Anil.pdf').message).toBe('Anil.pdf could not be split.');
@@ -174,6 +175,21 @@ describe('what went wrong, in words', () => {
     expect(otherPeriodsGone(5)).toBe(
       '5 files for other pay periods were taken out of this job. Add them again when you split those periods.',
     );
+  });
+
+  it('says which list was not used beside payslips, and how to use it instead', () => {
+    expect(listKept(['export log.txt'], 'employees.csv')).toEqual({
+      message: 'export log.txt was not used: employees.csv is still the employee list.',
+      advice: 'To use another list, open it in step 2.',
+    });
+    expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv').message).toBe(
+      'totals.csv and export log.txt were not used: employees.csv is still the employee list.',
+    );
+    // A folder that holds the list itself, as it may be anew: a name said twice would tell nothing.
+    expect(listKept(['employees.csv'], 'employees.csv')).toEqual({
+      message: 'The new employees.csv was not used: the one added before is still the employee list.',
+      advice: 'To use the new one, open it in step 2.',
+    });
   });
 
   it('counts the PDFs of each pay period, and names them where they are few', () => {

@@ -33,6 +33,7 @@ const analysisOf = (pages: (number | null)[]): PayslipAnalysis => ({
   pages: pages.map((employee) => ({ employee, reason: employee === null ? null : 'id' })),
   problems: [],
   files: [{ name: 'payroll.pdf', pageCount: pages.length, firstPage: 0, digest: '' }],
+  otherKindFiles: [],
 });
 
 /** Four payslips, one page each. The fifth employee has no page. */

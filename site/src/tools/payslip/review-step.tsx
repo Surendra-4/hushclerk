@@ -129,7 +129,8 @@ function ToDecide({ waitingPages, idsUnseen }: { waitingPages: number; idsUnseen
         <Notice tone="warning" title={`${counted(waitingPages, 'page belongs', 'pages belong')} to no one yet`}>
           <p>
             Nothing is written until {waitingPages === 1 ? 'it is' : 'each of them is'} given to an employee or left
-            out. Choose its row, read the page under the table, and decide.
+            out. {waitingPages === 1 ? 'Choose its row, read the page' : 'Choose a row, read its page'} under the table,
+            and decide.
           </p>
           <div class="notice-actions">
             <Button size="sm" onClick={leaveAllOut}>

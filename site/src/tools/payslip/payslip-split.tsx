@@ -12,7 +12,7 @@ import { ProblemNotice } from '../../ui/problem-notice';
 import { setToolStage } from '../../ui/tool-stage';
 import { ToolStart } from '../../ui/tool-start';
 import { WorkspaceBar } from '../../ui/workspace-bar';
-import { ActionPanel, SplitOutcome } from './action-panel';
+import { ActionPanel, SplitFailure, SplitOutcome } from './action-panel';
 import { FileNamesPanel } from './file-names-panel';
 import { ListStep } from './list-step';
 import { PasswordsPanel } from './passwords-panel';
@@ -159,9 +159,15 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
           </Button>
         </WorkspaceBar>
         <LiveArea class={intakeNotes.value.length > 0 ? 'workspace-note' : undefined}>
-          {intakeNotes.value.map((problem) => (
-            <ProblemNotice key={problem.message} tone="warning" problem={problem} />
-          ))}
+          {intakeNotes.value.map((problem) =>
+            problem.tone === 'neutral' ? (
+              <Notice key={problem.message} title={problem.message}>
+                <p>{problem.advice}</p>
+              </Notice>
+            ) : (
+              <ProblemNotice key={problem.message} tone="warning" problem={problem} />
+            ),
+          )}
         </LiveArea>
         <fieldset class="payslip-steps" disabled={busy}>
           <PdfStep />
@@ -175,6 +181,7 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
             <FileNamesPanel />
             <PasswordsPanel unlockPrompt={unlockPrompt} />
           </fieldset>
+          <SplitFailure />
           <OutcomeArea>
             <SplitOutcome />
           </OutcomeArea>

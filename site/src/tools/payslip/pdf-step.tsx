@@ -1,4 +1,5 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
+import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
@@ -41,6 +42,24 @@ import {
   readSentence,
   scannedPages,
 } from './words';
+import type { PdfFault } from './words';
+
+/** The first step in the page, for who sends the keys there. */
+export const PDF_STEP = 'payslip-pdfs';
+
+/** Every way a PDF can be of no use, in the order their notices stand: each has a place of its own. */
+const FAULTS = Object.keys({
+  'changed-file': null,
+  'not-pdf': null,
+  damaged: null,
+  'password-protected': null,
+  unsupported: null,
+  scan: null,
+  empty: null,
+  'no-pages': null,
+  'not-started': null,
+  unreadable: null,
+} satisfies Record<PdfFault, null>) as PdfFault[];
 
 /** A job of up to this many PDFs shows their names at once. A longer list is folded away under its count. */
 const FEW = 6;
@@ -203,31 +222,43 @@ export function PdfStep() {
     if (picked.length > 0) addFiles(picked);
   };
 
-  const unusable = faults.map(({ fault, files: same }) => (
-    <ProblemNotice
-      key={fault}
-      tone={files.length > 0 ? 'warning' : 'danger'}
-      problem={faultyPdfs(fault, same.map(({ name }) => name), files.length)}
-    >
-      <AllOfThem summary={`All ${same.length} files`} items={same.map(({ name }) => name)} />
-      {same.length < added.length && (
-        <div class="notice-actions">
-          <Button
-            size="sm"
-            onClick={(event) => {
-              goOnInStep(event);
-              takeOut(same.map(({ id }) => id));
-            }}
-          >
-            {same.length === 1 ? 'Leave it out' : 'Leave them out'}
-          </Button>
-        </div>
-      )}
-    </ProblemNotice>
-  ));
+  /** What is said of the PDFs that have this fault. That a file changed is said where the split was asked for. */
+  const unusable = (fault: PdfFault) => {
+    const same = faults.find((group) => group.fault === fault)?.files;
+    if (same === undefined) return null;
+    return (
+      <div data-fault={fault}>
+        <ProblemNotice
+          tone={files.length > 0 ? 'warning' : 'danger'}
+          quiet={fault === 'changed-file'}
+          problem={faultyPdfs(fault, same.map(({ name }) => name), files.length)}
+        >
+          <AllOfThem summary={`All ${same.length} files`} items={same.map(({ name }) => name)} />
+          {same.length < added.length && (
+            <div class="notice-actions">
+              <Button
+                size="sm"
+                onClick={(event) => {
+                  goOnInStep(event);
+                  takeOut(same.map(({ id }) => id));
+                }}
+              >
+                {same.length === 1 ? 'Leave it out' : 'Leave them out'}
+              </Button>
+            </div>
+          )}
+        </ProblemNotice>
+      </div>
+    );
+  };
 
   return (
-    <Step number={1} title="Payroll PDFs" state={pdfReady.value && !waiting && !periodsOpen.value && !isChanged ? 'done' : 'open'}>
+    <Step
+      number={1}
+      title="Payroll PDFs"
+      anchor={PDF_STEP}
+      state={pdfReady.value && !waiting && !periodsOpen.value && !isChanged ? 'done' : 'open'}
+    >
       <StepFile
         title={title}
         fileName={shown[0].file.name}
@@ -259,17 +290,28 @@ export function PdfStep() {
       </StepFile>
       {files.length > 1 && <FileList files={files} />}
       {/* With no PDF to go on with, each of these is an alert of its own. */}
-      {files.length === 0 && unusable}
-      <LiveArea class="payslip-told">
-        {periodsOpen.value && <Periods />}
+      {files.length === 0 && FAULTS.map((fault) => <Fragment key={fault}>{unusable(fault)}</Fragment>)}
+      {/* Each message has a place of its own that is read out: in one place for all, those that stand would be read with each new one. */}
+      <LiveArea>{periodsOpen.value && <Periods />}</LiveArea>
+      <LiveArea>
         {otherPeriods.value !== null && <p class="payslip-count">{otherPeriodsGone(otherPeriods.value)}</p>}
-        {files.length > 0 && unusable}
+      </LiveArea>
+      {FAULTS.map((fault) =>
+        fault === 'changed-file' ? (
+          <Fragment key={fault}>{files.length > 0 && unusable(fault)}</Fragment>
+        ) : (
+          <LiveArea key={fault}>{files.length > 0 && unusable(fault)}</LiveArea>
+        ),
+      )}
+      <LiveArea>
         {copies.length > 0 && (
           <Notice title={copiesProblem(copies).message}>
             <p>{copiesProblem(copies).advice}</p>
             <AllOfThem summary={`All ${copies.length} copies`} items={copies.map(copySentence)} />
           </Notice>
         )}
+      </LiveArea>
+      <LiveArea>
         {textless.length > 0 && (
           <ProblemNotice tone="warning" problem={scannedPages(textless, jobFiles)}>
             <AllOfThem summary={`All ${formatCount(textless.length)} pages`} items={pagesByFile(textless, jobFiles)} />

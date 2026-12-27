@@ -103,7 +103,7 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
       };
     case 'changed-file':
       return {
-        message: `${listed(names)} ${one ? 'has changed since it was' : 'have changed since they were'} added.`,
+        message: `${listed(names)} ${one ? 'was changed, moved or deleted after it was' : 'were changed, moved or deleted after they were'} added.`,
         advice: `Add ${one ? 'it' : 'them'} again, then find the payslips again.`,
       };
     case 'not-started':
@@ -211,6 +211,20 @@ export const otherPeriodsGone = (count: number): string =>
   count === 1
     ? '1 file for another pay period was taken out of this job. Add it again when you split that period.'
     : `${formatCount(count)} files for other pay periods were taken out of this job. Add them again when you split those periods.`;
+
+/** Said where a list came in beside payslips and the job had one already, which stays. */
+export function listKept(unused: readonly string[], current: string): Problem {
+  if (unused.length === 1 && unused[0] === current) {
+    return {
+      message: `The new ${current} was not used: the one added before is still the employee list.`,
+      advice: 'To use the new one, open it in step 2.',
+    };
+  }
+  return {
+    message: `${listed(unused)} ${unused.length === 1 ? 'was' : 'were'} not used: ${current} is still the employee list.`,
+    advice: 'To use another list, open it in step 2.',
+  };
+}
 
 /** For a file of a kind that no list of employees comes in. */
 export function notAList(name: string): Problem {

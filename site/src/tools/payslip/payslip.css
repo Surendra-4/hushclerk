@@ -154,6 +154,8 @@
 
 .payslip-from-pages {
   flex: none;
+  /* Every page number as wide as any other, so that the names before them are cut alike. */
+  font-variant-numeric: tabular-nums;
   white-space: pre;
 }
 

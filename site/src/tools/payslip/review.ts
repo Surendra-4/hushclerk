@@ -135,20 +135,21 @@ function unassignedNote(
     case 'other-file-name': {
       const named = (problem.namedAfter ?? []).map(label);
       return named.length > 0
-        ? `${first} is matched, but the file is named after ${listed(named)}. It may have been saved under the wrong name, or it may mention ${first} for another reason.`
-        : `${first} is matched, but the file is named after someone who is not on the list. That person may be missing from it, or the file saved under the wrong name.`;
+        ? `This page matches ${first}, but its file is named after ${listed(named)}. The file may have been saved under the wrong name, or the page may mention ${first} for another reason.`
+        : `This page matches ${first}, but its file is named after someone who is not on the list. That person may be missing from the list, or the file saved under the wrong name.`;
     }
     case 'surplus-payslips': {
       if (problem.payslips?.includes(page) === false) return `Goes with a payslip that may be for ${first}, which is left out.`;
       const from = new Set(problem.payslips?.map((payslip) => placeOf(payslip, files).file)).size;
-      return from > 1
-        ? `${first} is matched in ${from === 2 ? 'another file' : `${formatCount(from - 1)} other files`} as well. Give them the page that is theirs and choose no one for the other${from === 2 ? '' : 's'}.`
-        : `${first} would get more payslips than others do with this page.`;
+      if (from < 2) return `${first} would get more payslips than others do with this page.`;
+      const where = from === 2 ? 'Two files each have a page that matches' : 'More than one file has a page that matches';
+      const theOthers = from === 2 && problem.payslips?.length === 2 ? 'the other' : 'the others';
+      return `${where} ${first}. Give ${first} the right page and choose no one for ${theOthers}.`;
     }
     case 'other-kind-of-file': {
       const named = (problem.otherFiles ?? []).map((file) => files[file].name);
       const one = named.length === 1;
-      return `${listed(named)} ${one ? 'does' : 'do'} not read like the payslips here, and without ${one ? 'it' : 'them'} this page would not go to ${first}. Choose who the page belongs to, or no one.`;
+      return `Would go to ${first} only because ${listed(named)} ${one ? 'is' : 'are'} in this job, and ${one ? `${named[0]} does` : 'they do'} not read like the payslips here. Choose who the page belongs to, or no one.`;
     }
     case 'no-text':
       return 'Is blank or a picture of text, as a scanned page is, so it could not be read.';
@@ -170,13 +171,15 @@ function absentNote(pages: readonly number[], choices: Choices, files: readonly 
 
 /**
  * Lays the split out for checking. `employees` are the rows of the list that are employees, in
- * list order, and `label` says what to call one in a sentence.
+ * list order, `label` says what to call one in a sentence, and `name` by the name alone, where the
+ * row already says the rest.
  */
 export function reviewSplit(
   analysis: PayslipAnalysis,
   choices: Choices,
   employees: readonly number[],
   label: (employee: number) => string,
+  name: (employee: number) => string = label,
 ): Review {
   const { files } = analysis;
   const assignment = assignmentOf(analysis, choices);
@@ -226,6 +229,15 @@ export function reviewSplit(
       notes.push(`These pages are in separate places in ${inFile}.`);
       for (const page of found) toLook.add(page);
     }
+    // A file that does not read like the payslips may still give its pages to someone: a letter is filed as a payslip.
+    const unlike = found.filter((page) => analysis.otherKindFiles.includes(placeOf(page, files).file));
+    if (unlike.length > 0) {
+      const named = [...new Set(unlike.map((page) => files[placeOf(page, files).file].name))];
+      notes.push(
+        `${listed(named)} ${named.length === 1 ? 'does' : 'do'} not read like the payslips here. Check that this is ${name(employee)}’s payslip.`,
+      );
+      for (const page of unlike) toLook.add(page);
+    }
     if (byHand.length > 0) {
       notes.push(`${namePages(byHand, files, true)} assigned by you.`);
     }
@@ -235,7 +247,7 @@ export function reviewSplit(
       employee,
       pages,
       matched: BY_STRENGTH.find((reason) => reasons.has(reason)) ?? 'by-hand',
-      flag: scattered ? 'look' : null,
+      flag: scattered || unlike.length > 0 ? 'look' : null,
       leftOut: false,
       notes,
     };
