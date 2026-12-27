@@ -70,8 +70,11 @@ describe('cancelling', () => {
     expect(seen).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it('takes a stop while a file is read whole, before any of its pages', async () => {
-    const { pdf } = loadPayroll('plain');
+  it.each([
+    ['before any of its pages', () => loadPayroll('plain').pdf],
+    ['before it is opened, which would find it damaged', () => new Blob(['%PDF-1.7 cut short'])],
+  ])('takes a stop while a file is read whole, %s', async (_when, file) => {
+    const pdf = file();
     const controller = new AbortController();
     const digest = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async () => {
       controller.abort();

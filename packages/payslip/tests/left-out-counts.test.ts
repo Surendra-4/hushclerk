@@ -118,6 +118,21 @@ describe('a page that was left out for a doubt', () => {
     expect(analysis.problems.map(({ kind, employees }) => [kind, employees])).toEqual([['other-file-name', [3]], ['surplus-payslips', [3]]]);
   });
 
+  it('counts beside the only page that somebody has, whatever that page reads like', async () => {
+    const list = listOf([['EMP001', 'Ramesh Kumar'], ['EMP002', 'Anil Sharma'], ['EMP003', 'Meera Das'], ['EMP004', 'Kavita Rao'], ['26', 'Priya Nair']]);
+    const byName = (name: string): string => page('acme', '', name, 24).replace('Employee number: \n', '');
+    const analysis = await analyse(list, {
+      'a.pdf': [page('acme', 'EMP001', 'Ramesh Kumar', 24), page('acme', 'EMP002', 'Anil Sharma', 24)],
+      'b.pdf': [byName('Meera Das'), byName('Kavita Rao')],
+      'c.pdf': [balance('Priya Nair')],
+      // Zubin Mistry is not on the list, and worked as many days as Priya Nair has for a number.
+      'd.pdf': [page('acme', 'EMP099', 'Zubin Mistry', 26)],
+    });
+
+    expect(namesByFile(list, analysis)).toEqual({ 'a.pdf': ['Ramesh Kumar', 'Anil Sharma'], 'b.pdf': ['Meera Das', 'Kavita Rao'], 'c.pdf': [null], 'd.pdf': [null] });
+    expect(analysis.problems.filter(({ kind }) => kind === 'surplus-payslips')).toMatchObject([{ payslips: [4, 5], employees: [4] }]);
+  });
+
   it('tells what payslips read like, where the others of its form were left out too', async () => {
     const list = listOf([['20', 'Kavita Rao'], ['21', 'Sunil Singh'], ['22', 'Arun Menon'], ['23', 'Kiran Nair Pillai'], ['24', 'Maria Joshi Pillai']]);
     const analysis = await analyse(list, {
@@ -140,16 +155,19 @@ describe('a page that was left out for a doubt', () => {
 
   it('tells nothing where it stands behind a page that is filed, as a second page does', async () => {
     // The leave statements have a number that is somebody's, and that of the third its owner's. 3 and 4 have to wait: two pages have their number.
-    const list: EmployeeList = { headers: ['ID'], rows: [['1'], ['2'], ['3'], ['4'], ['5']], idColumn: 0 };
+    const list: EmployeeList = { headers: ['ID'], rows: [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7']], idColumn: 0 };
     const analysis = await analyse(list, {
       'a.pdf': [page('acme', '1', 'Somebody', 40), balance('Page 3')],
       'b.pdf': [page('acme', '2', 'Somebody', 40), balance('Page 4')],
       'c.pdf': [page('acme', '5', 'Somebody', 40), balance('Page 5')],
       'd.pdf': [page('acme', '3', 'Somebody', 40)],
       'e.pdf': [page('acme', '4', 'Somebody', 40)],
+      // Most have one payslip, or two would be the usual.
+      'f.pdf': [page('acme', '6', 'Somebody', 40)],
+      'g.pdf': [page('acme', '7', 'Somebody', 40)],
     });
 
-    expect(analysis.pages.map(({ employee }) => employee)).toEqual([0, null, 1, null, 4, 4, null, null]);
+    expect(analysis.pages.map(({ employee }) => employee)).toEqual([0, null, 1, null, 4, 4, null, null, 5, 6]);
   });
 });
 
@@ -208,6 +226,16 @@ describe('a file in which nothing matches anybody', () => {
 
     expect((await analyse(list, { 'payroll.pdf': [one, other], 'z.pdf': [''] })).pages.map(({ employee }) => employee)).toEqual([0, 1, null]);
     expect((await analyse(list, { 'a.pdf': [one], 'b.pdf': [other], 'z.pdf': [''] })).pages.map(({ employee }) => employee)).toEqual([null, null, null]);
+  });
+
+  it('does not have the names of the files say whose a page is, as two files with payslips do', async () => {
+    const list = listOf([['EMP001', 'Ramesh Kumar'], ['EMP002', 'Anil Sharma'], ['EMP003', 'Priya Nair']]);
+    const misnamed = { 'Priya Nair.pdf': [page('acme', 'EMP001', 'Ramesh Kumar', 24)] };
+    const besideLetter = await analyse(list, { ...misnamed, 'letter.pdf': ['To whom it may concern\nThe office is closed on Friday'] });
+    const besidePayslip = await analyse(list, { ...misnamed, 'Anil Sharma.pdf': [page('acme', 'EMP002', 'Anil Sharma', 24)] });
+
+    expect(namesByFile(list, besideLetter)['Priya Nair.pdf']).toEqual(['Ramesh Kumar']);
+    expect(namesByFile(list, besidePayslip)['Priya Nair.pdf']).toEqual([null]);
   });
 
   it('is still a file of its own: what is in it continues nobody’s payslip', async () => {

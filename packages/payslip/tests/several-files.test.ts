@@ -302,6 +302,22 @@ describe('the pages a page is compared with', () => {
     expect(aboutPages(analysis)).toEqual([['unlisted-payslip', [4]]]);
   });
 
+  it('are those of the one other file that has any, where its own has none', async () => {
+    const analysis = await job(STAFF, { 'a.pdf': slips([RAMESH, ANIL, PRIYA]), 'b.pdf': [slip(['EMP099', 'Zubin Mistry'])] });
+
+    expect(owners(analysis)).toEqual([0, 1, 2, null]);
+    expect(aboutPages(analysis)).toEqual([['unlisted-payslip', [3]]]);
+  });
+
+  it('are never the page itself, though the payslip before it reads like it', async () => {
+    // What the statement shares with the payslips is all on Ramesh's too. It has a third of what makes a payslip.
+    const statement = leave('November 2026', 'EMP003 Priya Nair', 'Casual 4');
+    const analysis = await job(STAFF, { 'a.pdf': [slip(RAMESH)], 'b.pdf': [statement, slip(PRIYA)], 'c.pdf': [slip(ANIL)], 'd.pdf': [slip(KAVITA)] });
+
+    expect(owners(analysis)).toEqual([0, 2, 2, 1, 3]);
+    expect(aboutPages(analysis)).toEqual([]);
+  });
+
   it('are none where a file has no payslip in it', async () => {
     // Every leave statement has the company's name on it, and so do the payslips.
     const analysis = await job(STAFF, {
