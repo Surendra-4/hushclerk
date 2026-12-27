@@ -73,6 +73,26 @@ export function stopNow(page: Page): Promise<Stop | null> {
   });
 }
 
+/**
+ * Presses Tab, or Shift and Tab. Safari passes links by unless its settings say otherwise, and so does its
+ * engine here. With Option held down it goes to them too, which is what its visitors do who want them.
+ */
+export async function pressTab(page: Page, key: 'Tab' | 'Shift+Tab' = 'Tab'): Promise<void> {
+  const safari = page.context().browser()?.browserType().name() === 'webkit';
+  await page.keyboard.press(safari ? `Alt+${key}` : key);
+}
+
+/** What has the focus once the page stands still: Safari's engine scrolls to it a moment after it has it. */
+async function stopSettled(page: Page): Promise<Stop | null> {
+  let stop = await stopNow(page);
+  for (let tries = 0; tries < 10 && (stop?.wrong.length ?? 0) > 0; tries++) {
+    await page.waitForTimeout(50);
+    // Asked again of the same element, which is not above itself.
+    stop = { ...((await stopNow(page)) ?? { what: '', wrong: [] }), upwards: stop?.upwards ?? false };
+  }
+  return stop;
+}
+
 /** Marks what the Tab key has been to, so that what it never came to can be told. */
 async function markStop(page: Page): Promise<boolean> {
   return page.evaluate(() => {
@@ -113,8 +133,8 @@ export async function wrongWithTabbing(page: Page): Promise<string[]> {
   await page.keyboard.press('Shift');
   await page.locator('.skip-link').evaluate((link: HTMLElement) => link.focus({ focusVisible: true } as FocusOptions));
   for (; stops < TOO_MANY; stops++) {
-    if (stops > 0) await page.keyboard.press('Tab');
-    const stop = await stopNow(page);
+    if (stops > 0) await pressTab(page);
+    const stop = await stopSettled(page);
     // Past the end the focus leaves the page, or comes round to its top.
     if (stop === null || !(await markStop(page))) break;
     wrong.push(...stop.wrong.map((what) => `${stop.what} ${what}`));
@@ -134,7 +154,7 @@ export async function tabTo(page: Page, wanted: Locator, key: 'Tab' | 'Shift+Tab
   const been: string[] = [];
   for (let presses = 0; presses < 150; presses++) {
     if (await wanted.evaluateAll((all) => all.some((each) => each === document.activeElement))) return;
-    await page.keyboard.press(key);
+    await pressTab(page, key);
     been.push((await stopNow(page))?.what ?? 'nothing');
   }
   throw new Error(`${wanted} was not reached with ${key}, which went to ${been.slice(0, 40).join(', ')}`);

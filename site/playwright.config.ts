@@ -17,8 +17,6 @@ const onDevices = '**/devices/**';
  * processor be slowed down.
  */
 const inChromiumOnly = ['**/accessibility.spec.ts', '**/room.spec.ts', '**/slow-network.spec.ts'];
-/** Safari leaves links out of the Tab key's way unless its settings say otherwise, and so does its engine here. */
-const notInSafari = '**/keyboard.spec.ts';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -33,7 +31,7 @@ export default defineConfig({
     { name: 'chromium', use: devices['Desktop Chrome'], testIgnore: onDevices },
     { name: 'firefox', use: devices['Desktop Firefox'], testIgnore: [onDevices, ...inChromiumOnly] },
     // WebKit is Safari's engine. It is the nearest thing to Safari that runs off a Mac.
-    { name: 'webkit', use: devices['Desktop Safari'], testIgnore: [onDevices, ...inChromiumOnly, notInSafari] },
+    { name: 'webkit', use: devices['Desktop Safari'], testIgnore: [onDevices, ...inChromiumOnly] },
     // The same engines with the size, the touch and the name of a phone and a tablet, and the tests for what
     // is different there. By themselves: `npm run e2e:devices -w site`. The keyboard on the screen, the bars
     // that come and go, the file dialog and what becomes of a download are the device's own, and only a real

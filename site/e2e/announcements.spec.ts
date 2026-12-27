@@ -115,6 +115,14 @@ test('the Schedule Viewer says how many activities a search leaves, and that ano
   await choose(page, page.getByRole('button', { name: 'Open another file' }), fixture('xer/synthetic.xer'));
   await expect(page.locator('.workspace-title select')).toBeVisible();
   await expect.poll(async () => words(await news())).toContain('synthetic.xer is open.');
+
+  // A newer copy of it has the same name, and is another file all the same.
+  await choose(page, page.getByRole('button', { name: 'Open another file' }), fixture('xer/synthetic.xer'));
+  await expect.poll(async () => words(await news())).toContain('synthetic.xer is open.');
+  // One that does not open is said to be the trouble, and the open one is not announced again.
+  await choose(page, page.getByRole('button', { name: 'Open another file' }), madeUp('plan.zip', 'PK'));
+  await expect(page.getByRole('alert')).toContainText('plan.zip is a ZIP file.');
+  expect(words(await news()).filter((each) => each.endsWith('is open.'))).toEqual([]);
 });
 
 test('PayslipSplit says what it made, and reads out no count of pages', async ({ page }) => {

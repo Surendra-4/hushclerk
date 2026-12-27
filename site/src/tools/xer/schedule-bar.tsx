@@ -1,5 +1,5 @@
 import { pickFiles } from '@odt/app-kit';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Select } from '../../ui/field';
 import { markAccepted } from '../../ui/intake';
@@ -22,8 +22,20 @@ function pickerLabel({ projectId, name }: ProjectSummary): string {
 export function ScheduleBar() {
   const current = opened.value;
   const shown = project.value;
-  /** The file the workspace opened with, which has the focus and is heard for that. */
-  const first = useRef(current?.file);
+  const reading = replacing.value !== null;
+  const file = current?.file;
+  /** The file that was said to be open last. The one the workspace opened with is heard as the focus comes to its table. */
+  const known = useRef(file);
+  const [said, setSaid] = useState('');
+  // Taken back while the next file is read: two files of one name are two announcements.
+  useEffect(() => {
+    if (reading) setSaid('');
+  }, [reading]);
+  useEffect(() => {
+    if (file === undefined || file === known.current) return;
+    known.current = file;
+    setSaid(`${file.name} is open.`);
+  }, [file]);
   if (current === null || shown === null) return null;
   const { projects } = current.schedule;
 
@@ -57,10 +69,10 @@ export function ScheduleBar() {
       facts={<DatedText text={facts} />}
       moreFacts={dates === undefined ? undefined : <DatedText text={dates} />}
     >
-      <Button size="sm" icon="folder" busy={replacing.value !== null} onClick={() => void openAnother()}>
+      <Button size="sm" icon="folder" busy={reading} onClick={() => void openAnother()}>
         Open another file
       </Button>
-      <LiveArea class="sr-only">{current.file !== first.current && `${current.file.name} is open.`}</LiveArea>
+      <LiveArea class="sr-only">{said}</LiveArea>
     </WorkspaceBar>
   );
 }

@@ -3,12 +3,18 @@ import { useEffect, useState } from 'preact/hooks';
 /** From this width up the settings stand beside the work; below it they come under or over it. */
 export const SIDE_BY_SIDE = '(min-width: 62rem)';
 
-/** Whether the settings stand beside the work now. For a workspace, which is drawn in the browser only. */
-export function useSideBySide(): boolean {
+/**
+ * Whether the settings stand beside the work now. For a workspace, which is drawn in the browser only.
+ * `before` is called when that changes, while everything is still in its old place.
+ */
+export function useSideBySide(before?: () => void): boolean {
   const [beside, setBeside] = useState(() => matchMedia(SIDE_BY_SIDE).matches);
   useEffect(() => {
     const query = matchMedia(SIDE_BY_SIDE);
-    const follow = (): void => setBeside(query.matches);
+    const follow = (): void => {
+      before?.();
+      setBeside(query.matches);
+    };
     query.addEventListener('change', follow);
     return () => query.removeEventListener('change', follow);
   }, []);

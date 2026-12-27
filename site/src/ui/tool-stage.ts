@@ -65,9 +65,20 @@ const notePointer = (): void => {
  * under the action, where nobody sees that it has the focus. This scrolls on by as much as is hidden, and
  * by no more than leaves the top of the control in view. Under a mouse nothing may move: the button that
  * was pressed would be gone from under it before it is let go, and the press would count for nothing.
+ *
+ * Safari brings the control into view a moment after it has the focus, so it is looked at once more then.
  */
 function keepClearOfAction({ target }: FocusEvent): void {
   if (!withKeys || !(target instanceof Element)) return;
+  scrollClearOfAction(target);
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      if (withKeys && target === document.activeElement) scrollClearOfAction(target);
+    }),
+  );
+}
+
+function scrollClearOfAction(target: Element): void {
   const action = target.closest('.workspace')?.querySelector('.side-actions') ?? null;
   if (action === null || action.contains(target) || getComputedStyle(action).position !== 'sticky') return;
   const [control, bar] = [target.getBoundingClientRect(), action.getBoundingClientRect()];

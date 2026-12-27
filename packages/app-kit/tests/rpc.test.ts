@@ -212,6 +212,16 @@ describe('worker RPC', () => {
     expect(neverStarted(new Error('something else'))).toBe(false);
   });
 
+  it('knows a worker that has answered once as started, whatever it says at its end', async () => {
+    const { remote, failToLoad } = start({ ping: () => 'pong', forever });
+    expect(await remote.ping()).toBe('pong');
+    const waiting = remote.forever();
+    failToLoad();
+    const died: unknown = await waiting.catch((reason: unknown) => reason);
+    expect(died).toMatchObject({ code: 'worker-crashed' });
+    expect(neverStarted(died)).toBe(false);
+  });
+
   it('can be returned from an async function without being taken for a promise', async () => {
     const { remote } = start({ ping: () => 'pong' });
 

@@ -2,7 +2,7 @@ import type { FileChooser, Locator, Page } from '@playwright/test';
 import { routes } from '../src/config/routes';
 import { toolPages } from '../src/config/tools';
 import { sampleOlm } from './fixtures/mail/sample-mail';
-import { expectFocusKept, stopNow, tabTo, wrongWithTabbing } from './helpers/keys';
+import { expectFocusKept, pressTab, stopNow, tabTo, wrongWithTabbing } from './helpers/keys';
 import { mintTestLicence } from './helpers/licence';
 import { expect, test } from './helpers/test';
 import { choose, chooseButton, fixture, madeUp, openSample, openTool, still, trySample, workspace } from './helpers/tool-page';
@@ -43,11 +43,11 @@ for (const [device, viewport] of [
 
 test('the first press of the Tab key offers the way past the header, and it leads there', async ({ page }) => {
   await openTool(page, '/batch-replace/');
-  await page.keyboard.press('Tab');
+  await pressTab(page);
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab');
+  await pressTab(page);
   await expect(button(page, 'Choose files')).toBeFocused();
 });
 
@@ -241,7 +241,7 @@ test.describe('the menu “Add more”', () => {
     // The Tab key leaves the menu for what comes after its button, and the menu does not stay behind.
     await page.keyboard.press('Enter');
     await expect(files).toBeFocused();
-    await page.keyboard.press('Tab');
+    await pressTab(page);
     await expect(files).toBeHidden();
     await expect(button(page, 'Start over')).toBeFocused();
   });
@@ -258,10 +258,10 @@ test.describe('the menu of the header, on a phone', () => {
     await page.keyboard.press('Enter');
     await expect(menu).toBeVisible();
     await expect(opener).toHaveAttribute('aria-label', 'Menu');
-    await page.keyboard.press('Tab');
+    await pressTab(page);
     await expect(menu.getByRole('link').first()).toBeFocused();
     await expect(menu.getByRole('link', { name: 'Batch Replace' })).toHaveAttribute('aria-current', 'page');
-    for (let press = 0; press < 20 && (await menu.isVisible()); press++) await page.keyboard.press('Tab');
+    for (let press = 0; press < 20 && (await menu.isVisible()); press++) await pressTab(page);
     await expect(menu).toBeHidden();
     await expect(page.getByRole('main').locator(':focus')).toHaveCount(1);
   });
@@ -276,7 +276,7 @@ test('the licence dialog keeps the focus inside it, and gives it back', async ({
   await expect(dialog.getByRole('textbox')).toBeFocused();
   for (const key of ['Tab', 'Shift+Tab'] as const) {
     for (let press = 0; press < 8; press++) {
-      await page.keyboard.press(key);
+      await pressTab(page, key);
       // Past its last control the focus may go to the browser's own, and never to the page behind.
       const outside = await page.evaluate(() => {
         const at = document.activeElement;
@@ -416,7 +416,7 @@ test.describe('on a phone', () => {
 
     await button(page, 'Whole word').first().focus();
     await setAside();
-    await page.keyboard.press('Tab');
+    await pressTab(page);
     await expect(chip).toBeFocused();
     expect((await top(action)) - (await bottom(chip))).toBeGreaterThanOrEqual(8);
   });

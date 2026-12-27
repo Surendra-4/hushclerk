@@ -1,8 +1,7 @@
-import type { VNode } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
-import { SIDE_BY_SIDE, useSideBySide } from '../../ui/into-view';
+import { SIDE_BY_SIDE } from '../../ui/into-view';
 import { useLicence } from '../../ui/licence-store';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { unreadable } from '../../ui/problem';
@@ -10,6 +9,7 @@ import { ProblemNotice } from '../../ui/problem-notice';
 import { setToolStage } from '../../ui/tool-stage';
 import { ToolStart } from '../../ui/tool-start';
 import { ActionPanel } from './action-panel';
+import { Arranged } from './arranged';
 import { DownloadPanel } from './download-panel';
 import { FileList } from './file-list';
 import { ACCEPT } from './files';
@@ -22,20 +22,6 @@ import { activity, addFiles, files, licensed, mountStore, preview, startOver, ta
 import { ThingsToCheck } from './things-to-check';
 import { SAMPLE } from './words';
 import './replace.css';
-
-interface ArrangedProps {
-  work: VNode;
-  settings: VNode;
-}
-
-/**
- * The files and matches with the settings beside them. On a narrow screen the settings stand over the
- * files, and so they do for the Tab key and for a screen reader.
- */
-function Arranged({ work, settings }: ArrangedProps) {
-  const beside = useSideBySide();
-  return <>{beside ? [work, settings] : [settings, work]}</>;
-}
 
 export interface BatchReplaceProps {
   /** What to add, said on the drop panel. */
@@ -125,7 +111,7 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
   return (
     <div ref={workspace} class="workspace" data-narrow="side-first">
       <PageDropTarget accept={ACCEPT} label="Drop files to add them" onFiles={take} />
-      <Arranged work={work} settings={settings} />
+      <Arranged within={workspace} work={work} settings={settings} />
     </div>
   );
 }

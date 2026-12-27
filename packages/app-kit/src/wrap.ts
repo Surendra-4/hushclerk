@@ -49,8 +49,11 @@ export function wrap<T extends object>(worker: Worker): Remote<T> {
   const methods = new Map<string, (...args: unknown[]) => Promise<unknown>>();
   let lastId = 0;
   let stopped: AppKitError | undefined;
+  /** Whether the worker has answered anything, and so is known to have run. */
+  let answered = false;
 
   const onMessage = ({ data: reply }: MessageEvent<ReplyMessage>): void => {
+    answered = true;
     const call = pending.get(reply.id);
     if (call === undefined) return;
     if (reply.type === 'callback') {
@@ -63,12 +66,13 @@ export function wrap<T extends object>(worker: Worker): Remote<T> {
   };
 
   const onError = (event: Event): void => {
-    // A script that failed to load raises a plain Event, which has no message to pass on.
+    // A script that failed to load raises a plain Event, which has no message to pass on. Nor has the end of
+    // a worker that ran out of memory at its work, so only one that has never answered counts as not started.
     const detail = 'message' in event && typeof event.message === 'string' ? event.message : '';
     stop(
-      detail === ''
+      detail === '' && !answered
         ? new AppKitError('worker-crashed', 'The worker could not be started', { cause: NEVER_STARTED })
-        : new AppKitError('worker-crashed', detail),
+        : new AppKitError('worker-crashed', detail || 'The worker stopped at its work'),
     );
   };
 
