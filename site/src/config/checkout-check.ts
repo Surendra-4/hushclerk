@@ -75,7 +75,7 @@ function publicKeyFault(value: unknown, selling: boolean): string | undefined {
  * that leads nowhere or to another plan, a key the site cannot check, a price that nobody has
  * confirmed, or a sale whose terms say nothing of refunds. It stops one that would publish the seller's private key, too, whether or not anything
  * is on sale. `settings` are the build's environment variables by name. An empty one counts as not
- * set, because a build system passes a variable nobody set that way.
+ * set, because a build system passes a variable nobody set that way. Vercel sets VERCEL in its builds.
  */
 export function checkCheckout(
   settings: Readonly<Record<string, unknown>>,
@@ -117,8 +117,12 @@ export function checkCheckout(
   const keyFault = publicKeyFault(settings.PUBLIC_LICENSE_PUBLIC_KEY, selling);
   if (keyFault !== undefined) faults.push(keyFault);
   const standIn = isSet(settings[testRefundsSetting]);
-  if (standIn && real) {
-    faults.push(`${testRefundsSetting} is for the browser tests, whose checkout addresses end in .example. Take it out of the settings.`);
+  // Never in what a host builds, and never beside an address that could take money.
+  if (standIn && (real || isSet(settings.VERCEL))) {
+    faults.push(
+      `${testRefundsSetting} is for the browser tests: it is refused on Vercel and beside a checkout address that does not end in .example. ` +
+        'Take it out of the settings.',
+    );
   }
   if (selling && !(standIn && !real) && refunds.every((paragraph) => paragraph.trim() === '')) {
     faults.push(

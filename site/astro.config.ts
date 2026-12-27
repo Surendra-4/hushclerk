@@ -33,7 +33,7 @@ const settingsCheck: AstroIntegration = {
               configResolved: ({ env }) => {
                 checkPageViews(env);
                 checkSiteVerification(env);
-                checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers, refunds);
+                checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE, VERCEL }, offers, refunds);
               },
             },
           ],

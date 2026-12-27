@@ -135,6 +135,18 @@ describe('checkCheckout', () => {
     expect(check({ ...tests, PUBLIC_CHECKOUT_WEEK_USD: 'https://checkout.example.com/week' }, [])).toThrow('is for the browser tests');
   });
 
+  it('takes no stand-in in what Vercel builds, whatever is or is not on sale', () => {
+    const example = { ...key, PUBLIC_CHECKOUT_WEEK_USD: 'https://checkout.example/week' };
+    for (const settings of [{}, example]) {
+      expect(check({ ...settings, [testRefundsSetting]: 'TEST ONLY', VERCEL: '1' })).toThrow(
+        `${testRefundsSetting} is for the browser tests: it is refused on Vercel`,
+      );
+    }
+    // Vercel's own builds are otherwise built as any are.
+    expect(check({ ...example, VERCEL: '1' })).not.toThrow();
+    expect(check({ VERCEL: '1' }, [])).not.toThrow();
+  });
+
   it('names every fault at once', () => {
     const settings = { PUBLIC_CHECKOUT_WEEK_USD: 'checkout.example', PUBLIC_CHECKOUT_YEAR_INR: 'http://checkout.example' };
     expect(check(settings)).toThrow(

@@ -423,6 +423,11 @@ describe('the terms', () => {
       expect(JSON.stringify(termsCopy(true, statement))).toContain(paragraph);
       expect(JSON.stringify(termsCopy(false, statement))).not.toContain(paragraph);
     }
+    // Under a heading of its own, which is not there without something to stand under it.
+    const headings = (onSale: boolean, said: readonly string[]): string[] => termsCopy(onSale, said).sections.map(({ heading }) => heading);
+    expect(headings(true, statement)).toContain('Refunds');
+    expect(headings(false, statement)).not.toContain('Refunds');
+    expect(headings(true, [])).not.toContain('Refunds');
   });
 
   it('give the free part of each tool and what a plan adds as the pricing page does', () => {

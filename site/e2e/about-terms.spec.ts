@@ -96,6 +96,7 @@ test('the terms say who runs the site, whose law applies and who it is for, and 
 
 test('the terms of a build that sells print what is written of refunds', async ({ page }) => {
   await page.goto('/terms/', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'Refunds', level: 2, exact: true })).toBeVisible();
   // The test build sells, so it prints the statement, or its stand-in while none is written.
   for (const paragraph of refunds.length > 0 ? refunds : [TEST_ONLY_REFUNDS]) {
     await expect(page.locator('main')).toContainText(paragraph);

@@ -18,7 +18,7 @@ const toolParts: readonly Paragraph[] = tools.map(({ id, name }) => {
 
 /**
  * Copy for /terms/. `onSale` is whether any plan can be bought, and what is said of buying goes by it: where
- * one can, `statement`, the word on refunds, is printed after it.
+ * one can, `statement`, the word on refunds, is printed under its own heading.
  * One person runs the site and says so as “I”. A statement of what is so, and no more: a clause for
  * something the site does not have is left out. What the four markets the owner wants ask of such terms is in
  * docs/rules-by-region-2026-12-27.md, which is research and not a lawyer’s word.
@@ -73,7 +73,6 @@ export const termsCopy = (onSale: boolean, statement: readonly string[] = refund
           onSale
             ? 'The price and how long the plan lasts are shown before you pay.'
             : `${plansNotOnSale} Before they are, this page will state the refund terms. The price and how long a plan lasts are shown before you pay.`,
-          ...(onSale ? statement : []),
           ['The ', { text: 'pricing page', href: '/pricing/' }, ' shows the plans and their prices.'],
         ],
       },
@@ -86,6 +85,8 @@ export const termsCopy = (onSale: boolean, statement: readonly string[] = refund
           'When a plan ends, the tools go back to their free part.',
         ],
       },
+      // Under a heading of its own, so that it can be found. A build that sells has one (config/checkout-check.ts).
+      ...(onSale && statement.length > 0 ? [{ heading: 'Refunds', items: statement }] : []),
       // In this order: the last paragraph is “subject to” the two above it.
       {
         heading: 'Warranty and liability',
