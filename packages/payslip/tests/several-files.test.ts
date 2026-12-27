@@ -203,6 +203,18 @@ describe('an employee who would get pages out of several files', () => {
     });
   });
 
+  it('is not one for a page of another kind that has the number, where only one more of its kind is there', async () => {
+    const voucher = (number: string): string[] => ['Canteen voucher', `Token ${number}`];
+    const analysis = await job(idsOnly(['1', '2', '3', '4', '5', '6']), {
+      ...singly(slips([['1', ''], ['2', ''], ['3', ''], ['5', ''], ['6', '']])),
+      'v3.pdf': [voucher('3')],
+      'v4.pdf': [voucher('4')],
+    });
+
+    expect(owners(analysis)).toEqual([0, 1, 2, 4, 5, null, null]);
+    expect(aboutPages(analysis)).toEqual([['stray-number', [5]], ['stray-number', [6]]]);
+  });
+
   it('still would where the other page was left out for having the number and not the name, if no page has both', async () => {
     const numbered = listOf([['20', 'Deepa Rao'], ['23', 'Zubin Joshi'], ['24', 'Ramesh Sharma'], ['30', 'Anil Das']]);
     const days20 = slip(['', 'Arun Singh'], { days: 20 });
