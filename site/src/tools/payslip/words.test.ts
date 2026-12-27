@@ -7,6 +7,7 @@ import {
   listFailure,
   listFailureFirst,
   listKept,
+  listNotRead,
   listSentence,
   notSplit,
   otherPeriodsGone,
@@ -194,6 +195,17 @@ describe('what went wrong, in words', () => {
       message: 'The new employees.csv was not used: the one added before is still the employee list.',
       action: 'Use the new employees.csv',
     });
+  });
+
+  it('says that the offered list could not be read, why, and which list is still used', () => {
+    const failure = listFailure(new Error('gone'), 'two.csv');
+    expect(listNotRead('two.csv', 'employees.csv', failure)).toEqual({
+      message: 'two.csv could not be read: employees.csv is still the employee list.',
+      advice: 'Check that it has finished downloading or copying and has not been moved, then choose it again.',
+    });
+    expect(listNotRead('employees.csv', 'employees.csv', failure).message).toBe(
+      'The new employees.csv could not be read: the one added before is still the employee list.',
+    );
   });
 
   it('counts the PDFs of each pay period, and names them where they are few', () => {

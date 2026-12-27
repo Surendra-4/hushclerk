@@ -1,9 +1,33 @@
 import type { IntakeFile } from '@odt/app-kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addFiles, addList, expectSample, list, pdfs, startOver, unusedList } from './store';
+import type { SheetData } from '@odt/sheets';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addFiles,
+  addList,
+  dismissUnusedList,
+  expectSample,
+  list,
+  mountStore,
+  pdfs,
+  startOver,
+  takeUnusedList,
+  unusedList,
+} from './store';
 
-// The store starts its worker only when the screen is mounted, which here it never is: nothing is read.
+// The store starts its worker only when the screen is mounted. Where a test mounts it, the engine is this one,
+// which reads a list only when the test hands over what is in it.
+const reads = vi.hoisted(() => [] as { give: (sheets: SheetData[]) => void; refuse: (error: Error) => void }[]);
 vi.mock('./payslip.worker?worker&url', () => ({ default: 'payslip.worker.js' }));
+vi.mock('../../ui/start-worker', () => ({ startWorker: () => ({}) }));
+vi.mock('@odt/app-kit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@odt/app-kit')>()),
+  wrap: () => ({
+    readList: () => new Promise<SheetData[]>((give, refuse) => reads.push({ give, refuse })),
+    cancel: () => Promise.resolve(),
+    closePdf: () => Promise.resolve(),
+    terminate: () => {},
+  }),
+}));
 
 const made = (name: string): File => new File([name], name);
 const intake = (file: File): IntakeFile => ({ file, path: file.name });
@@ -86,4 +110,81 @@ describe('the sample and the visitor’s own files', () => {
       }
     },
   );
+});
+
+describe('taking the list that was not used', () => {
+  const sheetOf = (...names: string[]): SheetData[] => [{ name: 'Staff', rows: [['Name'], ...names.map((name) => [name])] }];
+  /** Once what the engine gave has arrived. */
+  const arrived = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+  const held = (): string | undefined => list.value?.file.name;
+  let unmount: () => void;
+
+  beforeEach(() => {
+    reads.length = 0;
+    vi.stubGlobal('addEventListener', () => {});
+    vi.stubGlobal('removeEventListener', () => {});
+    unmount = mountStore();
+  });
+  afterEach(() => {
+    unmount();
+    vi.unstubAllGlobals();
+  });
+
+  /** A job with the list employees.csv, and two.csv on offer beside it. */
+  async function offer(): Promise<void> {
+    addList([intake(made('employees.csv'))]);
+    reads[0].give(sheetOf('Asha', 'Ravi'));
+    await arrived();
+    addFiles([intake(made('two.csv'))]);
+  }
+
+  it('leaves the job’s list in place until the offered one is read, and then puts it there', async () => {
+    await offer();
+    const taken = takeUnusedList();
+    expect(held()).toBe('employees.csv');
+    reads[1].give(sheetOf('Meena'));
+    await taken;
+
+    expect(held()).toBe('two.csv');
+    expect(unusedList.value).toBeNull();
+  });
+
+  it('keeps the job’s list where the offered one cannot be read, and says why in the note', async () => {
+    await offer();
+    const before = list.value;
+    const taken = takeUnusedList();
+    reads[1].refuse(new Error('changed'));
+    await taken;
+
+    expect(list.value).toBe(before);
+    expect(unusedList.value?.failure?.message).toBe('two.csv could not be read from your computer.');
+  });
+
+  it.each([
+    ['“Dismiss” was pressed', () => dismissUnusedList(), 'employees.csv'],
+    ['another list was opened', () => addList([intake(made('staff.csv'))]), 'staff.csv'],
+    ['the job was started over', () => startOver(), undefined],
+  ] as const)('drops what is read after %s', async (_when, answer, left) => {
+    await offer();
+    const taken = takeUnusedList();
+    answer();
+    reads[1].give(sheetOf('Meena'));
+    await taken;
+
+    expect(held()).toBe(left);
+    expect(unusedList.value).toBeNull();
+  });
+
+  it('is not undone by a list of the job that is read after it', async () => {
+    addList([intake(made('employees.csv'))]);
+    addFiles([intake(made('two.csv'))]);
+    const taken = takeUnusedList();
+    reads[1].give(sheetOf('Meena'));
+    await taken;
+    reads[0].give(sheetOf('Asha', 'Ravi'));
+    await arrived();
+
+    expect(held()).toBe('two.csv');
+    expect(list.value?.sheets).toEqual(sheetOf('Meena'));
+  });
 });

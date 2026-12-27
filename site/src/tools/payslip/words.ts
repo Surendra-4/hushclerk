@@ -215,7 +215,7 @@ export const otherPeriodsGone = (count: number): string =>
 /** What is said where list files were added to a job that had a list already, which stays. */
 export interface ListKept {
   message: string;
-  /** What to do, where there is no one file to offer. */
+  /** What to do, where there is no file to offer. */
   advice?: string;
   /** What the button that takes the one file after all says. */
   action?: string;
@@ -237,6 +237,17 @@ export function listKept(unused: readonly string[], current: string, canOpen: bo
     };
   }
   return { message: `${only} was not used: ${current} is still the employee list.`, action: `Use ${only} instead` };
+}
+
+/** What takes that note's place where the file that was offered could not be read, and the job's list stays. */
+export function listNotRead(offered: string, current: string, failure: Problem): ListKept {
+  return {
+    message:
+      offered === current
+        ? `The new ${current} could not be read: the one added before is still the employee list.`
+        : `${offered} could not be read: ${current} is still the employee list.`,
+    advice: failure.advice,
+  };
 }
 
 /** For a file of a kind that no list of employees comes in. */

@@ -130,8 +130,11 @@ export const activity = signal<Activity | null>(null);
 export const problem = signal<Problem | null>(null);
 /** What was wrong with the files last added. */
 export const intakeNotes = signal<readonly Problem[]>([]);
-/** List files that came in beside payslips and were not taken, and the name of the list the job had. */
-export const unusedList = signal<{ files: readonly File[]; current: string } | null>(null);
+/**
+ * List files that came in beside payslips and were not taken, and the name of the list the job had. `failure` says why
+ * the one that was offered could not be taken after all.
+ */
+export const unusedList = signal<{ files: readonly File[]; current: string; failure?: Problem } | null>(null);
 /** How many files the visitor took out by keeping one pay period. Null once files are added again. */
 export const otherPeriods = signal<number | null>(null);
 
@@ -566,21 +569,33 @@ function readList(file: File): void {
     failed(emptyFile(file.name));
     return;
   }
-  engine?.readList(file, file.name).then(
-    (sheets) => {
-      if (token !== lastList) return;
+  void readRows(file)?.then((read) => {
+    if (token !== lastList) return;
+    if ('failure' in read) failed(read.failure);
+    else takeList(file, read, headersBefore);
+  });
+}
+
+/** What a list file holds: its sheets, and which is the first with rows in it. Or why it cannot be used. */
+type ListRead = { sheets: SheetData[]; filled: number } | { failure: Problem };
+
+/** Has the engine read a list file that is not empty. Undefined where there is no engine. */
+function readRows(file: File): Promise<ListRead> | undefined {
+  return engine?.readList(file, file.name).then(
+    (sheets): ListRead => {
       const filled = sheets.findIndex((sheet) => sheet.rows.some((row) => row.length > 0));
-      if (filled === -1) {
-        failed(emptyList(file.name));
-        return;
-      }
-      batch(() => {
-        list.value = { file, sheets, failure: null };
-        takeSheet(filled, sheets[filled].rows, headersBefore);
-      });
+      return filled === -1 ? { failure: emptyList(file.name) } : { sheets, filled };
     },
-    (error: unknown) => failed(listFailure(error, file.name)),
+    (error: unknown): ListRead => ({ failure: listFailure(error, file.name) }),
   );
+}
+
+/** Puts what was read in the place of the job's list. `headersBefore` are those of the list that was there. */
+function takeList(file: File, { sheets, filled }: { sheets: SheetData[]; filled: number }, headersBefore: readonly string[] | undefined): void {
+  batch(() => {
+    list.value = { file, sheets, failure: null };
+    takeSheet(filled, sheets[filled].rows, headersBefore);
+  });
 }
 
 /** The list among files that may each be one: a workbook or a CSV file before a text file, which may be anything. */
@@ -640,10 +655,29 @@ export function addList(added: readonly IntakeFile[]): void {
   });
 }
 
-/** Takes the list that was not used after all. */
-export function takeUnusedList(): void {
-  const [file, ...others] = unusedList.value?.files ?? [];
-  if (file !== undefined && others.length === 0) readList(file);
+/**
+ * Takes the list that was not used after all. It is read before it takes the place of the job's list: a file that was
+ * saved again since it was added cannot be read in every browser, and the job must not lose its list to that.
+ * Resolves once the list is taken, or once the note says that it could not be.
+ */
+export async function takeUnusedList(): Promise<void> {
+  const offered = unusedList.value;
+  const [file, ...others] = offered?.files ?? [];
+  if (offered === null || file === undefined || others.length > 0) return;
+  const headersBefore = table.value?.headers;
+  const read = file.size === 0 ? { failure: emptyFile(file.name) } : await readRows(file);
+  // Answered in another way while it was read: another list, other files offered, "Dismiss" or "Start over".
+  if (read === undefined || unusedList.value !== offered) return;
+  if ('failure' in read) {
+    unusedList.value = { ...offered, failure: read.failure };
+    return;
+  }
+  // The job's own list may still be being read: it must not land on this one.
+  lastList++;
+  batch(() => {
+    unusedList.value = null;
+    takeList(file, read, headersBefore);
+  });
 }
 
 /** Lets the list that was not used be. */

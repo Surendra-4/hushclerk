@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSpreadsheet } from '@odt/sheets';
@@ -248,6 +248,76 @@ test('of two lists that were not used, the note names no button that is not ther
   await addMore(page, LAKSHMI);
   await expect(carried).toContainText('To use one of them, open it with “Open another list”.');
   await expect(listStep.getByRole('button', { name: 'Open another list' })).toBeVisible();
+});
+
+test('an offered list that holds nothing leaves the list there is in its place, on the opening panel and in the second step', async ({ page }) => {
+  const empty = { name: 'empty.csv', mimeType: 'text/csv', buffer: Buffer.alloc(0) };
+  const refused = 'empty.csv could not be read: employees.csv is still the employee list.';
+  const note = page.locator('.payslip-unused');
+  await openTool(page);
+  await drop(page, [listOf(PEOPLE)]);
+  await drop(page, [empty]);
+  await note.getByRole('button', { name: 'Use empty.csv instead' }).press('Enter');
+  await expect(note).toContainText(refused);
+  await expect(note).toContainText('There is nothing in it to read.');
+  await expect(note.getByRole('button')).toHaveText(['Dismiss']);
+  await expect(page.getByText('employees.csv is the employee list, which comes second.')).toBeVisible();
+  await expect(chooseFiles(page)).toBeFocused();
+
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  const listStep = step(page, 'Employee list');
+  const named = listStep.locator('.payslip-file .file-name');
+  await expect(named).toHaveText('employees.csv');
+  await drop(page, [empty]);
+  await listStep.getByRole('button', { name: 'Use empty.csv instead' }).press('Enter');
+  await expect(note).toContainText(refused);
+  await expect(named).toHaveText('employees.csv');
+  await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  await expect(listStep.getByRole('button', { name: 'Open another list' })).toBeFocused();
+  await note.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(note).toHaveCount(0);
+});
+
+test('an offered list that was saved again is not put in the place of the one there is unless it can be read', async ({ page, browserName }, testInfo) => {
+  const path = testInfo.outputPath('two.csv');
+  await writeFile(path, listOf(PEOPLE.slice(0, 2)).buffer);
+  // Saved a minute before it is added, so that the next save has another time on it.
+  const before = new Date(Date.now() - 60_000);
+  await utimes(path, before, before);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  // A column the visitor chose, which a list read anew would not have.
+  const id = page.getByLabel('Employee ID', { exact: true });
+  await id.selectOption({ label: 'Not in the list' });
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  const found = page.getByText('2 payslips found for 5 employees. 3 employees have no page.', { exact: true });
+  await expect(found).toBeVisible();
+  const rows = await shownRows(page);
+
+  const listStep = step(page, 'Employee list');
+  const named = listStep.locator('.payslip-file .file-name');
+  const note = listStep.locator('.payslip-unused');
+  await addMore(page, path);
+  await expect(note).toContainText('two.csv was not used: employees.csv is still the employee list.');
+  await writeFile(path, listOf(PEOPLE.slice(0, 3)).buffer);
+  await note.getByRole('button', { name: 'Use two.csv instead' }).press('Enter');
+
+  // Firefox reads what was saved last, and so takes it.
+  if (browserName === 'firefox') {
+    await expect(named).toHaveText('two.csv');
+    await expect(page.getByText('3 employees read from this list.')).toBeVisible();
+    await expect(note).toHaveCount(0);
+    return;
+  }
+  await expect(note).toContainText('two.csv could not be read: employees.csv is still the employee list.');
+  await expect(note).toContainText('Check that it has finished downloading or copying and has not been moved, then choose it again.');
+  await expect(note.getByRole('button')).toHaveText(['Dismiss']);
+  await expect(named).toHaveText('employees.csv');
+  await expect(id.locator('option:checked')).toHaveText('Not in the list');
+  await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  await expect(found).toBeVisible();
+  expect(await shownRows(page)).toEqual(rows);
 });
 
 test('a folder is taken whole: the payslips in it and the list beside them', async ({ page }, testInfo) => {

@@ -37,7 +37,7 @@ import {
   unusedList,
   takeUnusedList,
 } from './store';
-import { listKept, listSentence } from './words';
+import { listKept, listNotRead, listSentence } from './words';
 
 /** How many rows of the list are shown for the visitor to recognise it by. */
 const SAMPLE_ROWS = 6;
@@ -177,13 +177,19 @@ export function UnusedList() {
     // Once more when the PDFs that came with it are read: the step above has grown by then.
     if (!reading) shown.current = unused;
   }, [unused, reading, drawn]);
-  const words = unused === null ? null : listKept(unused.files.map(({ name }) => name), unused.current, pdfReady.value);
+  const failure = unused?.failure;
+  const words =
+    unused === null
+      ? null
+      : failure === undefined
+        ? listKept(unused.files.map(({ name }) => name), unused.current, pdfReady.value)
+        : listNotRead(unused.files[0].name, unused.current, failure);
 
-  /** Does what a button of the note says. The note goes with it, and the keys go on to the button that adds a list or a file. */
-  const answer = (button: Element, act: () => void): void => {
+  /** Does what a button of the note says. The button goes with that, and the keys go on to the one that adds a list or a file. */
+  const answer = async (button: Element, act: () => void | Promise<void>): Promise<void> => {
     const step = button.closest('section');
     const start = button.closest('.tool-start');
-    act();
+    await act();
     focusNext(() => firstControl(step?.querySelector('.workspace-actions') ?? start?.querySelector('.dropzone') ?? null));
   };
 
@@ -191,15 +197,15 @@ export function UnusedList() {
     <LiveArea>
       {drawn && words !== null && (
         <div ref={note} class="payslip-unused">
-          <Notice title={words.message}>
+          <Notice tone={failure === undefined ? undefined : 'warning'} title={words.message}>
             {words.advice !== undefined && <p>{words.advice}</p>}
             <div class="notice-actions">
               {words.action !== undefined && (
-                <Button size="sm" onClick={(event) => answer(event.currentTarget, takeUnusedList)}>
+                <Button size="sm" onClick={(event) => void answer(event.currentTarget, takeUnusedList)}>
                   {words.action}
                 </Button>
               )}
-              <Button size="sm" variant="ghost" onClick={(event) => answer(event.currentTarget, dismissUnusedList)}>
+              <Button size="sm" variant="ghost" onClick={(event) => void answer(event.currentTarget, dismissUnusedList)}>
                 Dismiss
               </Button>
             </div>
