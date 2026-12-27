@@ -1,10 +1,10 @@
-import { checkoutUrl } from '../config/checkout';
+import { checkoutUrl, refundStatement } from '../config/checkout';
 import { owner } from '../config/owner';
 import { site } from '../config/site';
 import { tools } from '../config/tools';
 import { plansNotOnSale } from '../ui/licence-words';
 import { plansOnSale } from '../ui/plans-on-sale';
-import { currencies, offers, planLengths } from './pricing';
+import { currencies, offers, planLengths, refunds } from './pricing';
 import { pricingPage } from './pricing-page';
 import { planFacts } from './shared';
 import type { Paragraph, ReadingCopy } from './types';
@@ -17,12 +17,13 @@ const toolParts: readonly Paragraph[] = tools.map(({ id, name }) => {
 });
 
 /**
- * Copy for /terms/. `onSale` is whether any plan can be bought, and what is said of buying goes by it.
+ * Copy for /terms/. `onSale` is whether any plan can be bought, and what is said of buying goes by it: where
+ * one can, `statement`, the word on refunds, is printed after it.
  * One person runs the site and says so as “I”. A statement of what is so, and no more: a clause for
  * something the site does not have is left out. What the four markets the owner wants ask of such terms is in
  * docs/rules-by-region-2026-12-27.md, which is research and not a lawyer’s word.
  */
-export const termsCopy = (onSale: boolean): ReadingCopy => {
+export const termsCopy = (onSale: boolean, statement: readonly string[] = refunds): ReadingCopy => {
   const mail = { text: owner.email, href: `mailto:${owner.email}` };
   return {
     meta: {
@@ -72,6 +73,7 @@ export const termsCopy = (onSale: boolean): ReadingCopy => {
           onSale
             ? 'The price and how long the plan lasts are shown before you pay.'
             : `${plansNotOnSale} When they are, the price, how long the plan lasts and the refund terms will be shown before you pay, and this page will state them too.`,
+          ...(onSale ? statement : []),
           ['The ', { text: 'pricing page', href: '/pricing/' }, ' shows the plans and their prices.'],
         ],
       },
@@ -133,4 +135,7 @@ export const termsCopy = (onSale: boolean): ReadingCopy => {
   };
 };
 
-export const terms = termsCopy(currencies.some((currency) => plansOnSale(offers, checkoutUrl)[currency]));
+export const terms = termsCopy(
+  currencies.some((currency) => plansOnSale(offers, checkoutUrl)[currency]),
+  refundStatement(refunds),
+);

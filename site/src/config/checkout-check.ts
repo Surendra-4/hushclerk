@@ -1,6 +1,6 @@
 import { createPrivateKey, createPublicKey } from 'node:crypto';
 import type { Offer } from '../content/types';
-import { checkoutSetting } from './checkout';
+import { checkoutSetting, testRefundsSetting } from './checkout';
 
 /**
  * An address on another site, whole and encrypted: `https://`, the name of a host, and plain
@@ -16,6 +16,9 @@ const quoted = (text: string): string =>
   JSON.stringify(text).replace(/[^\x20-\x7e]/g, (unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`);
 
 const isSet = (value: unknown): value is string => typeof value === 'string' && value !== '';
+
+/** A host that ends in ".example" is kept for examples: a checkout address on one takes nobody's money. */
+const isExample = (address: string): boolean => URL.canParse(address) && new URL(address).hostname.endsWith('.example');
 
 /** The bytes of a key, read as the site reads them, or undefined where the text is not base64. */
 function keyBytes(value: string): Buffer | undefined {
@@ -69,17 +72,20 @@ function publicKeyFault(value: unknown, selling: boolean): string | undefined {
 
 /**
  * Stops the build when its settings would sell something the site cannot stand behind: a buy button
- * that leads nowhere or to another plan, a key the site cannot check, or a price that nobody has
- * confirmed. It stops one that would publish the seller's private key, too, whether or not anything
+ * that leads nowhere or to another plan, a key the site cannot check, a price that nobody has
+ * confirmed, or a sale whose terms say nothing of refunds. It stops one that would publish the seller's private key, too, whether or not anything
  * is on sale. `settings` are the build's environment variables by name. An empty one counts as not
  * set, because a build system passes a variable nobody set that way.
  */
 export function checkCheckout(
   settings: Readonly<Record<string, unknown>>,
   offers: readonly Pick<Offer, 'plan' | 'name' | 'prices'>[],
+  refunds: readonly string[],
 ): void {
   const faults: string[] = [];
   let selling = false;
+  /** Whether any address could be one that takes money. */
+  let real = false;
   /** The setting that each address was found under first. */
   const settingOf = new Map<string, string>();
   for (const { plan, name, prices } of offers) {
@@ -88,6 +94,7 @@ export function checkCheckout(
       const address = settings[setting];
       if (!isSet(address)) continue;
       selling = true;
+      if (!isExample(address)) real = true;
       if (isCheckoutAddress(address)) {
         const { href } = new URL(address);
         const first = settingOf.get(href);
@@ -109,5 +116,15 @@ export function checkCheckout(
   }
   const keyFault = publicKeyFault(settings.PUBLIC_LICENSE_PUBLIC_KEY, selling);
   if (keyFault !== undefined) faults.push(keyFault);
+  const standIn = isSet(settings[testRefundsSetting]);
+  if (standIn && real) {
+    faults.push(`${testRefundsSetting} is for the browser tests, whose checkout addresses end in .example. Take it out of the settings.`);
+  }
+  if (selling && !(standIn && !real) && refunds.every((paragraph) => paragraph.trim() === '')) {
+    faults.push(
+      'There is a checkout address and no refund statement, which the terms have to print. ' +
+        'Write it in "refunds" in site/src/content/pricing.ts.',
+    );
+  }
   if (faults.length > 0) throw new Error(`The site cannot be built with these settings.\n- ${faults.join('\n- ')}`);
 }

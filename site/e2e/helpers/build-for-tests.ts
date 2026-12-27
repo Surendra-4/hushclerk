@@ -13,6 +13,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { generateKeyPair } from '@odt/license/mint';
 import { testKeyFile } from './licence';
+import { TEST_ONLY_REFUNDS } from './test-refunds';
 
 const checkout = {
   PUBLIC_CHECKOUT_WEEK_USD: 'https://checkout.example/week-usd',
@@ -23,6 +24,8 @@ const checkout = {
   PUBLIC_CHECKOUT_YEAR_INR: '',
   // The tests need buy buttons whether or not the owner has confirmed the prices.
   ALLOW_PROVISIONAL_PRICES_ON_SALE: '1',
+  // Nor can a build sell without a word on refunds. This is for these made-up addresses and no others.
+  PUBLIC_TEST_ONLY_REFUND_STATEMENT: TEST_ONLY_REFUNDS,
 };
 
 const keys = await generateKeyPair();

@@ -404,6 +404,14 @@ describe('the terms', () => {
     expect(said(true)).not.toMatch(/not on sale/i);
   });
 
+  it('print the refund statement wherever plans are on sale, and nowhere else', () => {
+    const statement = ['Money back within 14 days.', 'Ask by email.'];
+    for (const paragraph of statement) {
+      expect(JSON.stringify(termsCopy(true, statement))).toContain(paragraph);
+      expect(JSON.stringify(termsCopy(false, statement))).not.toContain(paragraph);
+    }
+  });
+
   it('give the free part of each tool and what a plan adds as the pricing page does', () => {
     for (const { free, paid } of Object.values(pricingPage.tools)) {
       expect(said(false)).toContain(free.summary);

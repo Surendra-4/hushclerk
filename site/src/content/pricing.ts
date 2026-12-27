@@ -42,6 +42,13 @@ const year: Offer = {
  */
 export const offers: readonly Offer[] = [week, month, year];
 
+/**
+ * The refund and cancellation statement, a paragraph to a string, which the terms print wherever plans are on
+ * sale. Empty until the owner writes it: a build with a checkout address stops while it is
+ * (config/checkout-check.ts).
+ */
+export const refunds: readonly string[] = [];
+
 /** The lengths in a sentence: "7 days, one month or one year". */
 export const planLengths = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(
   offers.map(({ length }) => length),

@@ -1,7 +1,9 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { generateKeyPair } from '@odt/license/mint';
 import { describe, expect, it } from 'vitest';
+import { currencies, offers as sold, refunds as written } from '../content/pricing';
 import type { Currency, Offer, Price } from '../content/types';
+import { checkoutUrl, testRefundsSetting } from './checkout';
 import { checkCheckout } from './checkout-check';
 
 const price = (currency: Currency, provisional: boolean): Price => ({ amount: 1, currency, provisional });
@@ -14,7 +16,11 @@ const offers: Pick<Offer, 'plan' | 'name' | 'prices'>[] = [
 
 const { publicKey, privateKey } = await generateKeyPair();
 const key = { PUBLIC_LICENSE_PUBLIC_KEY: publicKey };
-const check = (settings: Record<string, unknown>) => (): void => checkCheckout(settings, offers);
+const statement = ['Money back within 14 days, asked for by email.'];
+const check =
+  (settings: Record<string, unknown>, refunds: readonly string[] = statement) =>
+  (): void =>
+    checkCheckout(settings, offers, refunds);
 
 describe('checkCheckout', () => {
   it('lets a site build that sells nothing, with a public key or without', () => {
@@ -104,10 +110,46 @@ describe('checkCheckout', () => {
     expect(check({ ...settings, ALLOW_PROVISIONAL_PRICES_ON_SALE: '0' })).toThrow('still provisional');
   });
 
+  it.each([[[]], [['']], [['  ', '']]])('sells nothing while the refund statement is %j', (unwritten) => {
+    const settings = { ...key, PUBLIC_CHECKOUT_WEEK_USD: 'https://pay.hushclerk.test/week' };
+    expect(check(settings, unwritten)).toThrow(
+      'There is a checkout address and no refund statement, which the terms have to print. Write it in "refunds" in site/src/content/pricing.ts.',
+    );
+    expect(check(settings)).not.toThrow();
+  });
+
+  it('asks for no refund statement while nothing is sold', () => {
+    expect(check({}, [])).not.toThrow();
+    expect(check({ ...key, PUBLIC_CHECKOUT_WEEK_USD: '' }, [])).not.toThrow();
+  });
+
+  it('takes the stand-in of the browser tests beside addresses that lead nowhere, and beside no other', () => {
+    const tests = { ...key, [testRefundsSetting]: 'TEST ONLY', PUBLIC_CHECKOUT_WEEK_USD: 'https://checkout.example/week' };
+    expect(check(tests, [])).not.toThrow();
+    const real = check({ ...tests, PUBLIC_CHECKOUT_YEAR_USD: 'https://pay.hushclerk.test/year' }, []);
+    expect(real).toThrow(`${testRefundsSetting} is for the browser tests`);
+    expect(real).toThrow('no refund statement');
+    // Nor beside a written statement, which is the one the terms would print.
+    expect(check({ ...tests, PUBLIC_CHECKOUT_YEAR_USD: 'https://pay.hushclerk.test/year' })).toThrow('is for the browser tests');
+    // A name that only begins like an example's is somebody's own.
+    expect(check({ ...tests, PUBLIC_CHECKOUT_WEEK_USD: 'https://checkout.example.com/week' }, [])).toThrow('is for the browser tests');
+  });
+
   it('names every fault at once', () => {
     const settings = { PUBLIC_CHECKOUT_WEEK_USD: 'checkout.example', PUBLIC_CHECKOUT_YEAR_INR: 'http://checkout.example' };
     expect(check(settings)).toThrow(
       /WEEK_USD is .*\n- PUBLIC_CHECKOUT_YEAR_INR is .*\n- PUBLIC_CHECKOUT_YEAR_INR puts .*\n- PUBLIC_LICENSE_PUBLIC_KEY is not set/,
     );
+  });
+});
+
+describe('the refund statement', () => {
+  // Whatever settings this run was given: a build with them would stop for the same reason.
+  it('is written wherever there is a checkout address', () => {
+    const selling = sold.some(({ plan }) => currencies.some((currency) => checkoutUrl(plan, currency) !== undefined));
+    expect(
+      selling && written.every((paragraph) => paragraph.trim() === ''),
+      'There is a checkout address and no refund statement: write it in "refunds", in src/content/pricing.ts.',
+    ).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { checkCheckout } from './src/config/checkout-check';
 import { checkPageViews } from './src/config/page-views-check';
 import { preloadScripts } from './src/config/preload-scripts';
 import { checkSiteVerification } from './src/config/site-verification';
-import { offers } from './src/content/pricing';
+import { offers, refunds } from './src/content/pricing';
 import { updatedOn } from './src/content/updated';
 
 /**
@@ -33,7 +33,7 @@ const settingsCheck: AstroIntegration = {
               configResolved: ({ env }) => {
                 checkPageViews(env);
                 checkSiteVerification(env);
-                checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers);
+                checkCheckout({ ...env, ALLOW_PROVISIONAL_PRICES_ON_SALE }, offers, refunds);
               },
             },
           ],
