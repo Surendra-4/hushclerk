@@ -238,6 +238,33 @@ describe('what makes a file one of another kind', () => {
   });
 });
 
+describe('the files that are said to be of another kind', () => {
+  const said = async (files: Texts): Promise<number[]> => (await analyse(STAFF, files)).otherKindFiles;
+  const each = Object.fromEntries(own(10).map((text, index) => [`${PEOPLE[index][1]}.pdf`, [text]]));
+
+  it('are a letter among the payslips, whether or not it takes a page from anybody', async () => {
+    expect(await said({ 'payroll.pdf': PAYROLL, 'zz notice.pdf': [notice('Kavita Rao')] })).toEqual([1]);
+    expect(await said({ 'payroll.pdf': PAYROLL, 'zz notice 1.pdf': [notice('Kavita Rao')], 'zz notice 2.pdf': [notice('Sunil Iyer')] })).toEqual([1, 2]);
+    // To one of the ten, and to somebody who has no payslip here: nobody else's page is touched.
+    for (const to of ['Meera Das', 'Imran Bose']) expect(await said({ ...each, 'zz notice.pdf': [notice(to)] })).toEqual([10]);
+  });
+
+  it('are a payslip in the form of another employer, which stays with its owner', async () => {
+    const analysis = await analyse(STAFF, { 'payroll.pdf': own(4), 'Kavita Rao.pdf': [wage('EMP005', 'Kavita Rao')] });
+
+    expect(analysis.otherKindFiles).toEqual([1]);
+    expect(owners(analysis)).toEqual([0, 1, 2, 3, 4]);
+    expect(kinds(analysis)).toEqual(['missing-employee']);
+  });
+
+  it('are none among payslips of one form, in one PDF alone, and in the payrolls of two months', async () => {
+    expect(await said(each)).toEqual([]);
+    expect(await said({ 'payroll.pdf': [...PAYROLL, notice('Kavita Rao')] })).toEqual([]);
+    expect(await said({ 'October.pdf': own(3), 'November.pdf': own(3) })).toEqual([]);
+    expect(await said({ 'October.pdf': own(3), 'November.pdf': PEOPLE.slice(0, 3).map(([id, name]) => wage(id, name)) })).toEqual([]);
+  });
+});
+
 /** What the rule does not see. Each files a page wrongly: if one of these fails, that is good news, and the page about the tool has to say so. */
 describe('known limits', () => {
   it('two notices in a file each, among payslips in a file each, pass for a kind of their own', async () => {

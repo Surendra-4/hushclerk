@@ -9,7 +9,7 @@ import type { SplitSource } from './split';
 /** The PDFs of a job, for cutting pages out of whichever they are in. */
 export interface PageSource {
   /** Looks at every file that is wanted before any is cut, and names all that have changed in one error. */
-  checkFiles(checkpoint: () => Promise<void>): Promise<void>;
+  checkFiles(): Promise<void>;
   /** A new PDF of the given pages of the job, in the given order. */
   extract(pages: readonly number[]): Promise<Uint8Array>;
   /** Whether a page extracted so far had links, comments or form fields, which are not copied. */
@@ -23,9 +23,13 @@ export interface PageSource {
  *
  * Whose a page is was found in one file, and the page of another would be somebody else's payslip. So a
  * file that is not to the byte the one that was read is refused, with 'changed-file'. Whatever goes wrong
- * with a file, the error says which one it was.
+ * with a file, the error says which one it was. A stop that `checkpoint` hears of is no fault of a file.
  */
-export function createPageSource(files: BuildRequest['files'], payslips: readonly (readonly number[])[]): PageSource {
+export function createPageSource(
+  files: BuildRequest['files'],
+  payslips: readonly (readonly number[])[],
+  checkpoint: () => Promise<void>,
+): PageSource {
   const places = files.flatMap(({ pageCount }, file) => Array.from({ length: pageCount }, (_, page) => ({ file, page })));
   const filesOf = (pages: readonly number[]): Set<number> => new Set(pages.map((page) => places[page].file));
   const usesLeft = files.map(() => 0);
@@ -57,6 +61,8 @@ export function createPageSource(files: BuildRequest['files'], payslips: readonl
     if (source !== undefined) return source;
     const { name, pageCount } = files[index];
     const bytes = await bytesOf(index);
+    // Looking at a big file takes long enough for a stop to be asked for, and opening it takes as long again.
+    await checkpoint();
     checkIsPdf(bytes);
     source = await openSplitSource(bytes);
     if (source.pageRefs.length !== pageCount) {
@@ -74,7 +80,7 @@ export function createPageSource(files: BuildRequest['files'], payslips: readonl
   let annotationsDropped = false;
   return {
     annotationsDropped: () => annotationsDropped,
-    async checkFiles(checkpoint) {
+    async checkFiles() {
       const wanted = [...files.keys()].filter((file) => usesLeft[file] > 0);
       // One file by itself is looked at as it is opened. Of several, none may change unsaid because another did.
       if (wanted.length < 2) return;
@@ -96,6 +102,7 @@ export function createPageSource(files: BuildRequest['files'], payslips: readonl
           await source.copyTo(output, own);
           annotationsDropped ||= own.some(source.hasAnnotations);
         } catch (error) {
+          await checkpoint();
           throw failed(file, error);
         }
         if (--usesLeft[file] === 0) open.delete(file);

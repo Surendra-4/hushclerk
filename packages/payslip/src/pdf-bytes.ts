@@ -1,3 +1,4 @@
+import { sha256 } from '@odt/pdf-protect';
 import { PayslipError } from './payslip-error';
 
 const MARKER = [0x25, 0x50, 0x44, 0x46, 0x2d];
@@ -13,10 +14,14 @@ export interface PageRef {
 export const PROTECTED_MESSAGE =
   'This PDF is password-protected or restricted. Save a copy without protection and use that.';
 
-/** SHA-256 of a file, in hexadecimal digits. The browser works it out beside this thread, which goes on meanwhile. */
+/**
+ * SHA-256 of a file, in hexadecimal digits. The browser works it out beside this thread, which goes on meanwhile.
+ * It has its own only for a page that came over https or from this computer: elsewhere the same is worked out here,
+ * slowly for a big file.
+ */
 export async function digestOf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const digest = crypto.subtle === undefined ? sha256(bytes) : new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** Throws 'not-pdf' for a file that does not start as a PDF does. */

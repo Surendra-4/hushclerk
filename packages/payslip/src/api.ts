@@ -158,6 +158,12 @@ export interface PayslipAnalysis {
   /** One entry per page of the job: the pages of the first file, then those of the next. */
   pages: PageMatch[];
   problems: AnalysisProblem[];
+  /**
+   * The files that do not read like the payslips, as positions in `files`, ascending: a letter beside the
+   * payslips, or a payslip of another employer. Their pages may well be given to someone. Empty when there
+   * are none, and where all would be such files, since then nothing tells them apart.
+   */
+  otherKindFiles: number[];
 }
 
 export interface Protection {

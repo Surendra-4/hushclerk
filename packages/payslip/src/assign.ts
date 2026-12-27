@@ -35,7 +35,7 @@ export async function assignPages(
   job: Job,
   checkpoint: () => Promise<void>,
   turn: () => Promise<void> = checkpoint,
-): Promise<{ pages: PageMatch[]; problems: AnalysisProblem[] }> {
+): Promise<{ pages: PageMatch[]; problems: AnalysisProblem[]; otherKindFiles: number[] }> {
   const { evidence, roster, files } = job;
   const several = files.length > 1;
   const fileOf = files.flatMap(({ pageCount }, file) => Array.from({ length: pageCount }, () => file));
@@ -46,6 +46,8 @@ export async function assignPages(
   const { pages, noText, unmatched, unlisted, perPage, leftOut } = await readJob(job, verdicts, fileOf, checkpoint);
 
   const others = findOtherKinds(evidence, verdicts, fileOf);
+  // Said whether or not they took a page from anybody: what such a file gets is for a person to look at as well.
+  const otherKindFiles = [...others].sort((a, b) => a - b);
   if (others.size > 0) {
     const without = verdicts.map(
       (verdict, page): Verdict => (verdict.kind === 'match' && others.has(fileOf[page]) ? { kind: 'none' } : verdict),
@@ -58,8 +60,7 @@ export async function assignPages(
       if (own === undefined) swayed.set(employee, [page]);
       else own.push(page);
     }
-    const otherFiles = [...others].sort((a, b) => a - b);
-    const names = nameList(otherFiles.map((file) => files[file].name));
+    const names = nameList(otherKindFiles.map((file) => files[file].name));
     const counted =
       others.size === 1
         ? `${names} is counted among the payslips, which it does not read like`
@@ -71,7 +72,7 @@ export async function assignPages(
         message: `${subject(own)} ${one(own) ? 'is' : 'are'} for ${people([employee])} only while ${counted}. ${one(own) ? 'It is' : 'They are'} left out until you choose.`,
         pages: own,
         employees: [employee],
-        otherFiles,
+        otherFiles: otherKindFiles,
       });
       leftOut.add(employee);
     }
@@ -140,7 +141,7 @@ export async function assignPages(
       employees: missing,
     });
   }
-  return { pages, problems };
+  return { pages, problems, otherKindFiles };
 }
 
 /** One reading of the job: the walk through its pages, and who would get too many. `verdicts` say whom each page points at. */

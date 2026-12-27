@@ -81,8 +81,8 @@ export async function buildPayslips(request: BuildRequest, options: RunOptions =
     outcomes.set(employee, { pages, file, fault, onPurpose });
   });
 
-  const source = createPageSource(sources, files.map((file) => file.pages));
-  await source.checkFiles(checkpoint);
+  const source = createPageSource(sources, files.map((file) => file.pages), checkpoint);
+  await source.checkFiles();
   async function* entries(): AsyncGenerator<ZipInput> {
     yield { name: SUMMARY_NAME, data: await writeSummary(list, roster, outcomes, sources) };
     for (const [index, file] of files.entries()) {
