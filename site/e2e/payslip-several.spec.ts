@@ -5,87 +5,37 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
-import type { Locator, Page } from '@playwright/test';
-import { mintTestLicence } from './helpers/licence';
+import {
+  addMore,
+  allRead,
+  choose,
+  chooseFiles,
+  drop,
+  filesInJob,
+  FOUR,
+  grid,
+  IYER,
+  LAKSHMI,
+  listOf,
+  lockWithLicence,
+  NARAYANAN,
+  openTool,
+  payrollOf,
+  pdf,
+  pdfStep,
+  PEOPLE,
+  PRIYA,
+  RAMESH,
+  shownRows,
+  staffOf,
+} from './helpers/payslip-job';
 import { expect, test } from './helpers/test';
 
-/**
- * PayslipSplit with several PDFs in one job. The payslips are the files that TallyPrime's Export wrote,
- * one for each employee, for an invented company: see packages/payslip/tests/tally-files.test.ts.
- */
-const engineFixture = (name: string): Buffer =>
-  readFileSync(fileURLToPath(new URL(`../../packages/payslip/tests/fixtures/${name}`, import.meta.url)));
+/** PayslipSplit with several PDFs in one job. */
 
 const fixture = (name: string): string => fileURLToPath(new URL(`./fixtures/payslip/${name}`, import.meta.url));
 /** One PDF with the payslips of another company for November: 14 pages. */
 const NOVEMBER = fixture('payroll.pdf');
-
-interface Upload {
-  name: string;
-  mimeType: string;
-  buffer: Buffer;
-}
-
-const pdf = (name: string, buffer: Buffer): Upload => ({ name, mimeType: 'application/pdf', buffer });
-const RAMESH = pdf('Ramesh Kumar.pdf', engineFixture('from-tally.pdf'));
-const [LAKSHMI, NARAYANAN, PRIYA, IYER] = ['Lakshmi', 'Lakshmi Narayanan', 'Priya Nair-Menon', 'S. K. Iyer'].map((name) =>
-  pdf(`${name}.pdf`, engineFixture(`tally/${name}.pdf`)),
-);
-/** The payslips of Maria D'Souza, Ramesh Kumar, Ramesh Kumar Singh and Venkata ... Rao, in this order. */
-const FOUR = engineFixture('from-tally-joined.pdf');
-
-const PEOPLE = [
-  ['EMP001', 'Ramesh Kumar', 'RK-pan-1'],
-  ['EMP003', 'Lakshmi', 'LL-pan-3'],
-  ['EMP004', 'Lakshmi Narayanan', 'LN-pan-4'],
-  ['EMP006', 'Priya Nair-Menon', 'PN-pan-6'],
-  ['EMP007', 'S. K. Iyer', 'SI-pan-7'],
-];
-const listOf = (people: readonly string[][], headers = ['Emp Code', 'Employee Name', 'PAN']): Upload => ({
-  name: 'employees.csv',
-  mimeType: 'text/csv',
-  buffer: Buffer.from([headers, ...people].map((row) => row.join(',')).join('\r\n'), 'utf8'),
-});
-
-async function openTool(page: Page): Promise<void> {
-  await page.goto('/payslip-splitter/');
-  await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
-}
-
-async function choose(page: Page, opener: Locator, files: Upload | Upload[] | string): Promise<void> {
-  const chooser = page.waitForEvent('filechooser');
-  await opener.click();
-  await (await chooser).setFiles(files);
-}
-
-async function addMore(page: Page, files: Upload | Upload[]): Promise<void> {
-  await page.getByRole('button', { name: 'Add more' }).click();
-  await choose(page, page.getByRole('menuitem', { name: 'Files' }), files);
-}
-
-/** Drops files anywhere on the page, as a visitor drops them on the workspace. */
-async function drop(page: Page, files: readonly Upload[]): Promise<void> {
-  const carried = files.map(({ name, mimeType, buffer }) => ({ name, mimeType, base64: buffer.toString('base64') }));
-  const dataTransfer = await page.evaluateHandle((carried) => {
-    const data = new DataTransfer();
-    for (const { name, mimeType, base64 } of carried) {
-      data.items.add(new File([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], name, { type: mimeType }));
-    }
-    return data;
-  }, carried);
-  await page.dispatchEvent('body', 'drop', { dataTransfer });
-}
-
-const step = (page: Page, name: string): Locator => page.getByRole('region', { name });
-const filesInJob = (page: Page): Locator => page.getByRole('list', { name: 'The PDFs of this job' }).getByRole('listitem');
-const grid = (page: Page): Locator => page.getByRole('grid', { name: 'Who gets which pages' });
-/** What the table says, row by row, without its heading. */
-async function shownRows(page: Page): Promise<string[][]> {
-  const rows = await grid(page).getByRole('row').evaluateAll((drawn) =>
-    drawn.map((row) => Array.from(row.querySelectorAll('[role=gridcell]'), (cell) => cell.textContent?.trim() ?? '')),
-  );
-  return rows.slice(1);
-}
 
 const run = (tool: string, args: readonly string[]): string => execFileSync(tool, args, { encoding: 'utf8' });
 const opensWith = (path: string, password: string): boolean => spawnSync('qpdf', [`--password=${password}`, '--check', path]).status === 0;
@@ -96,8 +46,8 @@ test('payslips that came one to a file are named and locked in one job', async (
   await openTool(page);
 
   // Some by the file dialog, the others and the list dropped on the workspace.
-  await choose(page, page.getByRole('button', { name: 'Choose files' }), [RAMESH, NARAYANAN, LAKSHMI]);
-  const pdfs = step(page, 'Payroll PDFs');
+  await choose(page, chooseFiles(page), [RAMESH, NARAYANAN, LAKSHMI]);
+  const pdfs = pdfStep(page);
   await expect(pdfs.getByText('3 PDFs', { exact: true })).toBeVisible();
   await expect(pdfs.getByText(/, 3 pages$/)).toBeVisible();
   await expect(filesInJob(page)).toHaveText([/^Lakshmi\.pdf1 page/, /^Lakshmi Narayanan\.pdf1 page/, /^Ramesh Kumar\.pdf1 page/]);
@@ -117,7 +67,7 @@ test('payslips that came one to a file are named and locked in one job', async (
   await expect(grid(page).getByRole('columnheader')).toHaveText(['Employee', 'ID', 'From', 'Matched by', 'File name', 'To check']);
   const order = [1, 2, 3, 0, 4].map((row) => PEOPLE[row]);
   expect(await shownRows(page)).toEqual(
-    order.map(([id, name]) => [name, id, `${name}.pdf`, 'ID and name', `${name.replaceAll(' ', '_')}_Oct2026.pdf`, '']),
+    order.map(([id, name]) => [name, id, name, 'ID and name', `${name.replaceAll(' ', '_')}_Oct2026.pdf`, '']),
   );
 
   // The page on show says which file it is from.
@@ -127,13 +77,7 @@ test('payslips that came one to a file are named and locked in one job', async (
   await grid(page).getByRole('row', { name: 'S. K. Iyer' }).click();
   await expect(page.getByRole('img', { name: 'Page 1 of S. K. Iyer.pdf' })).toBeVisible();
 
-  await page.getByRole('switch', { name: 'Lock each payslip with the employee’s own password' }).check();
-  await page.getByRole('button', { name: 'Enter a licence key' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Licence key' });
-  await dialog.getByRole('textbox', { name: 'Licence key' }).fill(await mintTestLicence(['all'], 'month'));
-  await dialog.getByRole('button', { name: 'Use this key' }).click();
-  await expect(dialog.getByText('Key accepted')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await lockWithLicence(page);
   await expect(page.getByText('5 payslips will be written, each locked with its employee’s password.')).toBeVisible();
 
   const downloading = page.waitForEvent('download');
@@ -175,7 +119,7 @@ test('a folder is taken whole: the payslips in it and the list beside them', asy
 
   await openTool(page);
   await choose(page, page.getByRole('button', { name: 'Choose a folder' }), folder);
-  await expect(step(page, 'Payroll PDFs').getByText('3 PDFs', { exact: true })).toBeVisible();
+  await expect(pdfStep(page).getByText('3 PDFs', { exact: true })).toBeVisible();
   await expect(page.getByText('5 employees read from this list.')).toBeVisible();
   // Two files of one name are told apart by the folders they came in.
   await expect(filesInJob(page)).toHaveText([
@@ -190,7 +134,7 @@ test('files that cannot be used, and a copy, are named and do not stop the rest'
   const locked = testInfo.outputPath('locked.pdf');
   run('qpdf', ['--encrypt', 'open-me', 'owner', '256', '--', NOVEMBER, locked]);
 
-  await choose(page, page.getByRole('button', { name: 'Choose files' }), [
+  await choose(page, chooseFiles(page), [
     LAKSHMI,
     pdf('Lakshmi (1).pdf', LAKSHMI.buffer),
     pdf('Damaged one.pdf', RAMESH.buffer.subarray(0, 9000)),
@@ -200,9 +144,10 @@ test('files that cannot be used, and a copy, are named and do not stop the rest'
     pdf('scan.pdf', readFileSync(fixture('scanned.pdf'))),
     pdf('payroll.pdf', FOUR),
   ]);
-  const pdfs = step(page, 'Payroll PDFs');
+  const pdfs = pdfStep(page);
   await expect(pdfs.getByText('2 PDFs', { exact: true })).toBeVisible();
-  await expect(pdfs.getByText(/, 5 pages$/)).toBeVisible();
+  await expect(pdfs.getByText(/, 5 pages,$/)).toBeVisible();
+  await expect(pdfs.getByText('6 added files not used', { exact: true })).toBeVisible();
   for (const said of [
     'Damaged one.pdf and Damaged two.pdf are damaged and cannot be read.',
     'locked.pdf is protected with a password.',
@@ -212,8 +157,19 @@ test('files that cannot be used, and a copy, are named and do not stop the rest'
   ]) {
     await expect(pdfs.getByText(said, { exact: true })).toBeVisible();
   }
-  await pdfs.getByRole('button', { name: 'Take them out' }).click();
+  await expect(pdfs.getByText(/ The job goes on with the 2 PDFs that can be used\.$/)).toHaveCount(4);
+  await pdfs.getByRole('button', { name: 'Leave them out' }).click();
   await expect(pdfs.getByText(/^Damaged one/)).toHaveCount(0);
+  await expect(pdfs.getByText('4 added files not used', { exact: true })).toBeVisible();
+
+  // Of more than three with the same fault the title names the first, and all are listed under it, by folder where two are called the same.
+  const cut = (name: string) => pdf(name, IYER.buffer.subarray(0, 9000));
+  await addMore(page, ['one', 'two', 'three', 'four', 'four'].map((name) => cut(`Cut ${name}.pdf`)));
+  await expect(pdfs.getByText('Cut four.pdf, Cut four (2).pdf, Cut one.pdf and 2 more are damaged and cannot be read.', { exact: true })).toBeVisible();
+  await pdfs.getByText('All 5 files', { exact: true }).click();
+  await expect(pdfs.getByRole('list', { name: 'All 5 files' }).getByRole('listitem')).toHaveText([
+    'Cut four.pdf', 'Cut four (2).pdf', 'Cut one.pdf', 'Cut three.pdf', 'Cut two.pdf',
+  ]);
 
   // Two lists and something else among the files that are dropped: one list is taken, and it is said which.
   const people = [...PEOPLE.slice(0, 2), ['EMP008', "Maria D'Souza", 'x'], ['EMP002', 'Ramesh Kumar Singh', 'x'], ['EMP009', 'Venkata Satyanarayana Subrahmanyam Chandrasekhara Rao', 'x']];
@@ -229,11 +185,11 @@ test('files that cannot be used, and a copy, are named and do not stop the rest'
   await page.getByRole('button', { name: 'Find payslips' }).click();
   await expect(page.getByText('5 payslips found for 5 employees.', { exact: true })).toBeVisible();
   expect((await shownRows(page)).map((cells) => [cells[1], cells[2]])).toEqual([
-    ['EMP003', 'Lakshmi.pdf'],
-    ['EMP008', 'payroll.pdf, page 1'],
-    ['EMP001', 'payroll.pdf, page 2'],
-    ['EMP002', 'payroll.pdf, page 3'],
-    ['EMP009', 'payroll.pdf, page 4'],
+    ['EMP003', 'Lakshmi'],
+    ['EMP008', 'payroll, page 1'],
+    ['EMP001', 'payroll, page 2'],
+    ['EMP002', 'payroll, page 3'],
+    ['EMP009', 'payroll, page 4'],
   ]);
   await grid(page).getByRole('row', { name: 'Ramesh Kumar Singh' }).click();
   await expect(page.getByRole('heading', { name: 'Page 3 of 4 in payroll.pdf' })).toBeVisible();
@@ -242,8 +198,7 @@ test('files that cannot be used, and a copy, are named and do not stop the rest'
 
 test('a payslip whose file is named after somebody missing from the list waits for a decision', async ({ page }) => {
   await openTool(page);
-  await choose(page, page.getByRole('button', { name: 'Choose files' }), [LAKSHMI, NARAYANAN, IYER]);
-  await expect(page.getByText('3 PDFs', { exact: true })).toBeVisible();
+  await choose(page, chooseFiles(page), [LAKSHMI, NARAYANAN, IYER]);
   // The list has names and no IDs, and Lakshmi Narayanan is not on it.
   await drop(page, [listOf([['Lakshmi'], ['S. K. Iyer']], ['Name'])]);
   await expect(page.getByText('2 employees read from this list.')).toBeVisible();
@@ -251,7 +206,7 @@ test('a payslip whose file is named after somebody missing from the list waits f
 
   await expect(page.getByText('2 payslips found for 2 employees. 1 page needs a look.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Lakshmi Narayanan.pdf' })).toBeVisible();
-  await expect(grid(page).getByText('Matches Lakshmi, but the file is named after someone else.')).toBeVisible();
+  await expect(grid(page).getByText(/Lakshmi is matched, but the file is named after someone who is not on the list\./)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
   await page.getByLabel('This page belongs to').selectOption({ label: 'No one: leave this page out' });
   await expect(page.getByText('2 payslips will be written, one PDF for each employee.')).toBeVisible();
@@ -260,13 +215,12 @@ test('a payslip whose file is named after somebody missing from the list waits f
 test('files of two pay periods are split one period at a time, unless the visitor says otherwise', async ({ page }) => {
   await openTool(page);
   const november = pdf('November.pdf', readFileSync(NOVEMBER));
-  await choose(page, page.getByRole('button', { name: 'Choose files' }), [LAKSHMI, IYER, november]);
-  await expect(page.getByText('3 PDFs', { exact: true })).toBeVisible();
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER, november]);
   await drop(page, [listOf(PEOPLE)]);
   await expect(page.getByText('5 employees read from this list.')).toBeVisible();
 
-  const pdfs = step(page, 'Payroll PDFs');
-  await expect(pdfs.getByText('These PDFs are for 2 pay periods: October 2026 (2 files) and November 2026 (1 file).')).toBeVisible();
+  const pdfs = pdfStep(page);
+  await expect(pdfs.getByText('These PDFs are for 2 pay periods: October 2026 (2 files: Lakshmi.pdf and S. K. Iyer.pdf) and November 2026 (1 file: November.pdf).')).toBeVisible();
   const find = page.getByRole('button', { name: 'Find payslips' });
   await expect(find).toBeDisabled();
   await expect(page.getByText('The PDFs are for different pay periods. Choose one in step 1 first.')).toBeVisible();
@@ -278,7 +232,7 @@ test('files of two pay periods are split one period at a time, unless the visito
 
   // Another month asks again, and a period typed for one month goes with its files.
   await page.getByRole('button', { name: 'Start over' }).click();
-  await choose(page, page.getByRole('button', { name: 'Choose files' }), [LAKSHMI, IYER, november]);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER, november]);
   await page.getByLabel('Pay period').fill('October');
   await pdfs.getByRole('button', { name: 'Keep only November 2026' }).click();
   await expect(pdfs.getByText('November.pdf', { exact: true })).toBeVisible();
@@ -291,7 +245,7 @@ test('a PDF of the visitor’s own takes the place of the sample’s', async ({ 
   await page.getByRole('button', { name: 'Try a sample payroll' }).click();
   await expect(page.getByText('6 payslips found for 6 employees.')).toBeVisible();
 
-  const pdfs = step(page, 'Payroll PDFs');
+  const pdfs = pdfStep(page);
   await addMore(page, [LAKSHMI, IYER]);
   await expect(pdfs.getByText('2 PDFs', { exact: true })).toBeVisible();
   await expect(pdfs.getByText('Sample payroll.pdf')).toHaveCount(0);
@@ -300,19 +254,80 @@ test('a PDF of the visitor’s own takes the place of the sample’s', async ({ 
   await expect(pdfs.getByText('3 PDFs', { exact: true })).toBeVisible();
 });
 
+test('a choice to leave payslips unlocked goes with the list it was made for', async ({ page }) => {
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER, RAMESH]);
+  // Lakshmi has no password in the first list. In the second Ramesh Kumar has none, and stands in the same row.
+  const without = (gap: string): string[][] => {
+    const others = [PEOPLE[0], PEOPLE[1], PEOPLE[4]].filter(([, name]) => name !== gap);
+    const [id, name] = PEOPLE.find((person) => person[1] === gap) ?? [];
+    return [[id, name, ''], ...others];
+  };
+  await drop(page, [listOf(without('Lakshmi'))]);
+  await lockWithLicence(page);
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  await page.getByRole('checkbox', { name: 'Leave this payslip unlocked' }).check();
+  await expect(page.getByText('3 payslips will be written: 2 locked, 1 unlocked on purpose.')).toBeVisible();
+
+  await choose(page, page.getByRole('button', { name: 'Open another list' }), listOf(without('Ramesh Kumar'), undefined, 'corrected.csv'));
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  await expect(page.getByText('Ramesh Kumar (EMP001) has no password in the list.')).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Leave this payslip unlocked' })).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
+});
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 780 } });
+
+  test('what takes files out is for a finger, and a long list shows that it goes on', async ({ page }) => {
+    await openTool(page);
+    const single = async (person: string[]) => pdf(`${person[1]}.pdf`, await payrollOf([person]));
+    const cut = (name: string) => pdf(name, IYER.buffer.subarray(0, 9000));
+    await choose(page, chooseFiles(page), [
+      ...(await Promise.all(staffOf(12).map(single))),
+      pdf('November.pdf', readFileSync(NOVEMBER)),
+      ...['a', 'b', 'c', 'd'].map((name) => cut(`Cut ${name}.pdf`)),
+    ]);
+    await allRead(page);
+    const pdfs = pdfStep(page);
+    await pdfs.getByText('Files in this job', { exact: true }).click();
+
+    // The last row in view is cut, which says that there are more.
+    const shown = await page.getByRole('list', { name: 'The PDFs of this job' }).evaluate((list) => {
+      const { bottom } = list.getBoundingClientRect();
+      const rows = [...list.children].map((row) => row.getBoundingClientRect());
+      return { whole: rows.filter((row) => row.bottom <= bottom).length, cut: rows.filter((row) => row.top < bottom - 8 && row.bottom > bottom + 8).length };
+    });
+    expect(shown).toEqual({ whole: 9, cut: 1 });
+
+    // Not every engine takes a browser with a touch screen for one that is worked with a finger.
+    if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) return;
+    const measure = (found: string) => pdfs.locator(found).evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
+    for (const target of ['.payslip-files li', '.payslip-files li > button', 'summary', '.notice-actions > button']) {
+      const heights = await measure(target);
+      expect(heights.length, target).toBeGreaterThan(1);
+      expect(Math.round(Math.min(...heights)), target).toBeGreaterThanOrEqual(44);
+    }
+    const cross = await pdfs.locator('.payslip-files li > button').first().boundingBox();
+    expect(Math.round(cross?.width ?? 0)).toBeGreaterThanOrEqual(44);
+    const answers = pdfs.locator('.notice-actions').filter({ hasText: 'They are all for one period' });
+    expect(await answers.evaluate((row) => getComputedStyle(row).columnGap)).toBe('12px');
+  });
+});
+
 test.describe('on the narrowest phone', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test('a long file name leaves room for the button that takes the file out', async ({ page }) => {
     await openTool(page);
     const long = `${'Venkata Satyanarayana Subrahmanyam Chandrasekhara '.repeat(2)}Rao.pdf`;
-    await choose(page, page.getByRole('button', { name: 'Choose files' }), [pdf(long, IYER.buffer), LAKSHMI]);
+    await choose(page, chooseFiles(page), [pdf(long, IYER.buffer), LAKSHMI]);
     const takeOut = page.getByRole('button', { name: `Take ${long} out` });
     await takeOut.scrollIntoViewIfNeeded();
     await expect(takeOut).toBeInViewport({ ratio: 1 });
     await takeOut.click();
     // One file is left, which has no such button, and the focus goes to the one that adds more.
-    await expect(step(page, 'Payroll PDFs').getByText('Lakshmi.pdf', { exact: true })).toBeVisible();
+    await expect(pdfStep(page).getByText('Lakshmi.pdf', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add more' })).toBeFocused();
   });
 });
