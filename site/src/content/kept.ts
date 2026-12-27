@@ -39,6 +39,6 @@ export const kept: readonly Kept[] = [
   {
     key: NOT_COUNTED_KEY,
     name: 'your choice not to be counted',
-    why: 'Kept while “Do not count this browser” is switched on, so that no page you open is counted. Removing it turns counting back on.',
+    why: 'Kept while “Do not count this browser” is switched on, so that no page you open is counted. Once it is removed, this browser is counted again, unless it sends Global Privacy Control or Do Not Track.',
   },
 ];

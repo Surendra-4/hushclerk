@@ -25,7 +25,8 @@ const counting: Section<string> & { choice: CountingChoiceWords } = {
     reach:
       'It holds for this browser only, and works from the next page you open. This page was counted as it opened, unless counting was already off for you.',
     browserAsks: 'Your browser already sends Global Privacy Control or Do Not Track, so nothing is counted.',
-    notKept: 'This browser keeps no site data, so it cannot keep this choice.',
+    notKept:
+      'This browser keeps no site data, so it cannot keep this choice. Global Privacy Control, Do Not Track or a content blocker still keep it out of the count.',
     noScripts: 'Scripts are switched off in your browser, so no page view is counted and there is nothing to switch off.',
   },
 };
@@ -84,7 +85,7 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
     items: [
       'Opening a page is a request to a web server, as it is on any website. The server that answers for this site belongs to Vercel Inc., a company in the United States that hosts it. It can see which page was asked for, your IP address and what your browser says about itself. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
       // vercel.com/docs/logs/runtime for the hour and what is in it, and the notice itself, both read on 2026-12-27.
-      'Vercel keeps records of requests. On the plan this site uses, the site can look back over one hour of them, and sees which page was asked for, when, and by what kind of browser. Vercel’s privacy notice, at vercel.com/legal/privacy-policy, says that it collects the IP address of whoever visits a site it hosts and the place worked out from it. It names no number of days for keeping them.',
+      'Vercel keeps records of requests. On the plan this site uses, the site can look back over one hour of them, and sees which page was asked for, when, and by what kind of browser. Vercel’s privacy notice, at vercel.com/legal/privacy-notice, says that it collects the IP address of whoever visits a site it hosts and the place worked out from it. It names no number of days for keeping them.',
       'Pressing the sample button is a request of the same kind: the server can see that the sample files were asked for. Nothing about your own files is in it.',
     ],
   },
@@ -104,18 +105,19 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
         counted
           ? 'The person who runs the site uses what the host receives, and what is counted, to deliver the pages, to show prices in a suitable currency and to know how many people use the site and which pages.'
           : 'The person who runs the site uses what the host receives to deliver the pages and to show prices in a suitable currency.'
-      } Vercel’s privacy notice says what Vercel itself does with what it receives. For visitors in the European Economic Area and the United Kingdom, the legal ground for this is the legitimate interest of the person who runs the site in doing those things.`,
+      } For visitors in the European Economic Area and the United Kingdom, the legal ground for this is the legitimate interest of the person who runs the site in doing those things.`,
       'The site does not sell personal information, does not share it for advertising and does not use it for targeted advertising.',
+      'Vercel’s privacy notice says what Vercel itself does with what it receives.',
     ],
   },
-  // vercel.com/legal/privacy-policy, which now leads to /legal/privacy-notice, read on 2026-12-27 and last updated
-  // 1 June 2026: "Vercel complies with the EU-U.S. Data Privacy Framework (EU-U.S. DPF), the UK Extension to the
+  // vercel.com/legal/privacy-notice, read on 2026-12-27 and last updated 1 June 2026:
+  // "Vercel complies with the EU-U.S. Data Privacy Framework (EU-U.S. DPF), the UK Extension to the
   // EU-U.S. DPF, and the Swiss-U.S. Data Privacy Framework (Swiss-U.S. DPF) [...] Vercel has certified to the U.S.
   // Department of Commerce that it adheres to the EU-U.S. Data Privacy Framework Principles". Say no more than that.
   transfers: {
     heading: 'Where it is handled',
     items: [
-      'Vercel handles this information in the United States and in other countries where it operates. Vercel states that it complies with the EU-U.S. Data Privacy Framework and its UK Extension, and has certified this to the U.S. Department of Commerce.',
+      'Vercel handles this information in the United States and in other countries where it operates. Vercel states that it complies with the EU-U.S. Data Privacy Framework and its UK Extension, and that it has certified this to the U.S. Department of Commerce.',
     ],
   },
   rights: {

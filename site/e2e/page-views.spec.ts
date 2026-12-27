@@ -264,7 +264,9 @@ counted.describe('the site built with PUBLIC_ANALYTICS=vercel', () => {
     await openPrivacy(page);
     await expect(notCounted(page)).toBeDisabled();
     await expect(notCounted(page)).not.toBeChecked();
-    await expect(notCounted(page)).toHaveAccessibleDescription('This browser keeps no site data, so it cannot keep this choice.');
+    await expect(notCounted(page)).toHaveAccessibleDescription(
+      'This browser keeps no site data, so it cannot keep this choice. Global Privacy Control, Do Not Track or a content blocker still keep it out of the count.',
+    );
     // Nothing has been chosen, so the page is counted as for anyone.
     await expect.poll(() => server.notes.length).toBe(1);
   });
