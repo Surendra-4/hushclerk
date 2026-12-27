@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { guides } from '../src/config/guides';
 import { toolPages } from '../src/config/tools';
-import { NO_SCRIPTS, NOT_STARTED } from '../src/ui/problem';
 import { SAMPLE_NOT_FETCHED } from '../src/ui/sample';
 import { expect, test } from './helpers/host';
 import type { Asked, Host } from './helpers/host';
@@ -11,7 +10,8 @@ import { choose, chooseButton, fixture, trySample, workspace } from './helpers/t
 /**
  * The site over a poor connection and on a slow computer: what a page weighs, how soon it can be read and
  * worked with, and what is said when the connection goes. The site is handed out compressed, as its host
- * on the web does it (helpers/host.ts).
+ * on the web does it (helpers/host.ts). What does not take a slow network is in early-visitor.spec.ts, for
+ * every browser.
  */
 
 /** Chrome’s own settings of these names, which its developer tools also apply: bytes a second, and milliseconds. */
@@ -165,11 +165,13 @@ for (const path of ['/', '/batch-replace/', guides[0].path, '/pricing/', '/priva
 
 /**
  * Seconds a visitor may wait for the first words, and for a tool that answers, counted from the press on the
- * link. On a quiet machine it is about 6 and 9 over slow 3G, and 2 and 5 over fast: a busy one is let off some.
+ * link. On a quiet machine it is about 6 and 8 over slow 3G, and 2 and 4 over fast: a busy one is let off some.
+ * Over slow 3G it is not let off so much that a tool could go back to asking for its scripts one after another,
+ * which takes it more than 12. Over fast 3G that costs it one second, too little to tell from a busy machine.
  */
 const PATIENT: Readonly<Record<Network, { words: number; tool: number }>> = {
-  'slow 3G': { words: 10, tool: 15 },
-  'fast 3G': { words: 5, tool: 9 },
+  'slow 3G': { words: 10, tool: 11.5 },
+  'fast 3G': { words: 5, tool: 6 },
 };
 
 for (const network of Object.keys(NETWORKS) as Network[]) {
@@ -212,53 +214,6 @@ for (const network of Object.keys(NETWORKS) as Network[]) {
     }
   });
 }
-
-/** Every script of the site but the ones written into its pages. */
-const SCRIPTS = /^\/_astro\/.*\.js$/;
-
-test('a button that is pressed before the tool has come is pressed for the visitor when it has', async ({ page, host }) => {
-  const release = host.hold(SCRIPTS);
-  await page.goto('/batch-replace/', { waitUntil: 'commit' });
-  await chooseButton(page).click();
-  await expect(chooseButton(page)).toHaveAttribute('aria-busy', 'true');
-  const chooser = page.waitForEvent('filechooser');
-  release();
-  await (await chooser).setFiles(fixture('replace/Company files/Letters/Offer letter.docx'));
-  await expect(workspace(page)).toBeVisible();
-});
-
-test('a file that is dropped before the tool has come is not opened in place of the page', async ({ page, host }) => {
-  const release = host.hold(SCRIPTS);
-  await page.goto('/batch-replace/', { waitUntil: 'commit' });
-  await expect(chooseButton(page)).toBeVisible();
-  const refused = await page.evaluate(() => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File(['a letter'], 'letter.docx'));
-    return ['dragover', 'drop'].map((type) => !document.body.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true })));
-  });
-  expect(refused).toEqual([true, true]);
-  release();
-});
-
-test('a tool that cannot be fetched says so in its place', async ({ page, host }) => {
-  host.breakOff(/^\/_astro\/xer-viewer\..*\.js$/);
-  await page.goto('/xer-viewer/');
-  await expect(page.locator('.tool-stage').getByRole('alert')).toContainText(NOT_STARTED.message);
-  await expect(page.locator('.tool-stage').getByRole('alert')).toContainText(NOT_STARTED.advice);
-});
-
-test.describe('without scripts', () => {
-  test.use({ javaScriptEnabled: false });
-
-  test('a tool says what it needs', async ({ page }) => {
-    await page.goto('/access-to-excel/');
-    // A search by text passes over whatever is there for want of scripts.
-    const notice = page.locator('.tool-stage > noscript > .notice');
-    await expect(notice).toBeVisible();
-    expect(await notice.innerText()).toContain(NO_SCRIPTS.message);
-    await expect(page.locator('.tool-stage .notice')).toHaveCount(1);
-  });
-});
 
 /** Loads the page at full speed and waits until the engine of its tool is here too. */
 async function openQuickly(page: Page, path: string): Promise<void> {

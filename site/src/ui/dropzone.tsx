@@ -119,7 +119,14 @@ export function Dropzone({
   const variant = hero ? 'inverse' : 'secondary';
   const size = hero ? 'xl' : 'md';
   const chooseFiles = (
-    <Button variant={variant} size={size} busy={occupied} onClick={() => void choose(multiple ? 'multiple' : 'single')}>
+    <Button
+      variant={variant}
+      size={size}
+      busy={occupied}
+      // For a press that is made before the tool has come: config/early-press.ts.
+      data-opens-files=""
+      onClick={() => void choose(multiple ? 'multiple' : 'single')}
+    >
       {buttonLabel ?? (multiple ? 'Choose files' : 'Choose a file')}
     </Button>
   );
@@ -143,6 +150,7 @@ export function Dropzone({
             variant={hero ? 'inverse-outline' : variant}
             size={size}
             disabled={occupied}
+            data-opens-files=""
             onClick={() => void choose('folder')}
           >
             Choose a folder

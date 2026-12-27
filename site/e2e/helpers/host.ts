@@ -88,6 +88,17 @@ async function fileAt(path: string) {
   return answer;
 }
 
+try {
+  execFileSync('openssl', ['version'], { stdio: 'ignore' });
+} catch {
+  // Said once, as the file is read, and not by each of the tests that would fail for want of it.
+  throw new Error(
+    'The tests of the site over a slow network need the program “openssl”, which this machine does not have. ' +
+      'Their server speaks HTTP/2, as the real host does, browsers speak that over a secured connection only, and openssl makes the certificate for it. ' +
+      'Install it, or leave out slow-network.spec.ts and early-visitor.spec.ts.',
+  );
+}
+
 let certificate: { key: Buffer; cert: Buffer } | undefined;
 
 /** Browsers speak HTTP/2 over a secured connection only. This secures it for the run, and is trusted by nobody else. */

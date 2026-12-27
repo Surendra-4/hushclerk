@@ -15,7 +15,7 @@ import { toolData } from '../content/structured-data';
 import type { ToolPageCopy } from '../content/types';
 import { plansNotOnSale } from '../ui/licence-words';
 import { perCurrency, plansOnSale } from '../ui/plans-on-sale';
-import { NO_SCRIPTS, NOT_STARTED } from '../ui/problem';
+import { NO_SCRIPTS, NOT_ARRIVED, NOT_STARTED, TOOL_READY } from '../ui/problem';
 import { ProblemNotice } from '../ui/problem-notice';
 import { StartingPrice } from '../ui/starting-price';
 import BaseLayout from './BaseLayout.astro';
@@ -49,10 +49,21 @@ const linkSections = copy.related === undefined ? [otherTools] : [copy.related, 
       <p class="lead">{copy.support}</p>
       <div class="tool-stage" id="tool">
         <noscript><ProblemNotice problem={NO_SCRIPTS} /></noscript>
+        {/* Where config/early-press.ts puts one of the notices below. It is there before them, so that they are read out. */}
+        <div class="tool-words" data-tool-words role="status" tabindex="-1"></div>
         <slot />
       </div>
-      {/* Put over the panel by config/early-press.ts when the tool itself does not arrive. */}
-      <template data-tool-missing><ProblemNotice problem={NOT_STARTED} /></template>
+      <template data-tool-failed><ProblemNotice problem={NOT_STARTED} /></template>
+      <template data-tool-overdue><ProblemNotice problem={NOT_ARRIVED} /></template>
+      <template data-tool-ready>
+        <div class="notice" data-tone="info">
+          <Icon name="info" />
+          <div class="notice-body">
+            <p class="notice-title">{TOOL_READY.message}</p>
+            <p>{TOOL_READY.advice} “<span data-pressed></span>”.</p>
+          </div>
+        </div>
+      </template>
       <p class="privacy-line">
         {/* The link opens in a new tab for the reason given at the link to the prices. */}
         <Icon name="laptop-check" />{copy.labels.privacy} {offlineCheck}{' '}

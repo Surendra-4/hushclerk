@@ -35,6 +35,21 @@ export const NO_SCRIPTS: Problem = {
   advice: 'Switch it on for this site and reload the page. The tool works on your computer, and your files stay on it.',
 };
 
+/** For a tool that is still on its way long after it should have been here. */
+export const NOT_ARRIVED: Problem = {
+  message: 'The tool has not arrived yet.',
+  advice: 'Check your internet connection and reload this page. If the tool still comes, it opens here by itself.',
+};
+
+/**
+ * For a press on a button that opens the file dialog, made so long before the tool came that the browser no
+ * longer opens one for it. The name of the button follows the advice.
+ */
+export const TOOL_READY: Problem = {
+  message: 'The tool is ready now.',
+  advice: 'It took so long to arrive that your browser wants a new press before it lets you choose a file. Press',
+};
+
 /** For a tool that did not load, or whose worker did not. */
 export const NOT_STARTED: Problem = {
   message: 'The tool could not start.',
