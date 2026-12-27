@@ -1,5 +1,17 @@
 /* PayslipSplit: what its screen needs beyond the shared controls, built from the same tokens. */
 
+/* What the opening panel and a step have to say of the files. */
+.payslip-told {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* What is there before it has words, so that they are read out when they come, takes up no room until then. */
+:is(.tool-start, .payslip-step-body, .workspace-main) > [role='status']:empty {
+  position: absolute;
+}
+
 /* Groups of controls that need no box of their own. */
 .payslip-steps,
 .payslip-choice {
@@ -383,6 +395,13 @@
     flex: 0 0 100%;
   }
 
+  /* The name of one file is whole here too, as in the bar over a workspace. */
+  .payslip-file .file-name {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   .payslip-file[data-reads] > .workspace-facts {
     align-content: center;
     min-block-size: 2.25rem;
@@ -406,8 +425,6 @@
     --row: 2.75rem;
   }
 
-  .payslip-files > summary,
-  .payslip-all > summary,
   .payslip-step .notice .btn {
     min-block-size: 2.75rem;
   }

@@ -5,12 +5,14 @@ import {
   faultyPdfs,
   leftOutSentence,
   listFailure,
+  listSentence,
   notSplit,
   otherPeriodsGone,
   pdfFault,
   pdfProblem,
   periodsProblem,
   progressCount,
+  readSentence,
   scannedPages,
   unusablePasswordSentence,
   writtenSentence,
@@ -26,6 +28,18 @@ const files = (locked: number, open: number): PayslipFile[] =>
   }));
 
 describe('counts in sentences', () => {
+  it('say what was read, for who does not see it', () => {
+    expect(readSentence('payroll.pdf', 1, 1)).toBe('payroll.pdf was read: 1 page.');
+    expect(readSentence('4 PDFs', 4, 1207)).toBe('4 PDFs were read: 1,207 pages.');
+  });
+
+  it('say who was read from the list, and which rows are nobody', () => {
+    expect(listSentence(1, 0)).toBe('1 employee read from this list.');
+    expect(listSentence(50, 1)).toBe('50 employees read from this list. 1 row has neither a name nor an ID and is left out.');
+    expect(listSentence(50, 2)).toBe('50 employees read from this list. 2 rows have neither a name nor an ID and are left out.');
+    expect(listSentence(0, 0)).toBe('No employee was read: the chosen columns are empty in every row.');
+  });
+
   it('say how far a count has got', () => {
     expect(progressCount(120, 300, 'payslip')).toBe('120 of 300 payslips');
   });
@@ -80,7 +94,12 @@ describe('what went wrong, in words', () => {
     expect(said(new Error('gone'), 'pay.pdf')).toBe('pay.pdf could not be read from your computer.');
     expect(said(failure('worker-crashed'), 'pay.pdf')).toBe('The tool could not start.');
     expect(pdfProblem('scan', ['scan.pdf']).message).toBe('scan.pdf is a scan.');
-    expect(pdfProblem('empty', ['none.pdf']).message).toBe('none.pdf has no pages.');
+    expect(pdfProblem('no-pages', ['none.pdf']).message).toBe('none.pdf has no pages.');
+    expect(pdfProblem('empty', ['none.pdf']).message).toBe('none.pdf is empty.');
+    expect(pdfProblem('empty', ['a.pdf', 'b.pdf'])).toEqual({
+      message: 'a.pdf and b.pdf are empty.',
+      advice: 'There is nothing in them to read. If they were downloaded or copied, check that the copies finished.',
+    });
   });
 
   it('says which PDF stopped a split', () => {

@@ -271,7 +271,7 @@ test.describe('the file dialog', () => {
     ['/access-to-excel/', 'access/every-type.accdb', false, '.accdb,.mdb'],
     ['/olm-converter/', '', false, '.olm'],
     ['/xer-viewer/', 'xer/synthetic.xer', false, '.xer'],
-    ['/payslip-splitter/', 'payslip/payroll.pdf', false, '.pdf'],
+    ['/payslip-splitter/', 'payslip/payroll.pdf', true, '.pdf'],
   ] as const) {
     test(`of ${path} opens at a tap, asks for the right files, and what is chosen opens`, async ({ page }) => {
       await openTool(page, path);

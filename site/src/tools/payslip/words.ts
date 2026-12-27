@@ -3,7 +3,7 @@ import { errorCode } from '@odt/app-kit';
 import type { MatchReason, PayslipErrorCode, PayslipFile } from '@odt/payslip';
 import type { FileNameFault, PayPeriod } from '@odt/payslip/plan';
 import { counted, formatCount, listed } from '../../ui/format-count';
-import { NOT_STARTED, unreadable } from '../../ui/problem';
+import { emptyFile, NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import type { Sample } from '../../ui/sample';
 import type { PasswordProblem } from './passwords';
@@ -23,7 +23,8 @@ export const STOPPED: Problem = {
 /**
  * Why a PDF cannot be used: what the engine says of it, or one of these.
  * - 'scan': every page is a picture.
- * - 'empty': it has no pages.
+ * - 'empty': there is nothing in the file.
+ * - 'no-pages': it is a PDF, with no pages in it.
  * - 'not-started': the tool itself did not load.
  * - 'unreadable': the browser could not read the file.
  */
@@ -31,6 +32,7 @@ export type PdfFault =
   | Extract<PayslipErrorCode, 'not-pdf' | 'damaged' | 'password-protected' | 'unsupported' | 'changed-file'>
   | 'scan'
   | 'empty'
+  | 'no-pages'
   | 'not-started'
   | 'unreadable';
 
@@ -87,6 +89,13 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
           : 'Their pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDFs as your payroll software saves them, not scans of the printouts.',
       };
     case 'empty':
+      return one
+        ? emptyFile(names[0])
+        : {
+            message: `${these} empty.`,
+            advice: 'There is nothing in them to read. If they were downloaded or copied, check that the copies finished.',
+          };
+    case 'no-pages':
       return {
         message: `${listed(names)} ${one ? 'has' : 'have'} no pages.`,
         advice: `Export ${one ? 'it' : 'them'} from your payroll software again and add the new ${one ? 'file' : 'files'}.`,
@@ -169,6 +178,23 @@ export const listFirst = (name: string): Problem => ({
   message: `${name} is the employee list, which comes second.`,
   advice: 'It is kept for step 2. Now add the payslips: one PDF that holds them all, or a PDF for each employee.',
 });
+
+/** What is under way while `count` PDFs are read. */
+export const readingLabel = (count: number): string => (count === 1 ? 'Reading the PDF' : 'Reading the PDFs');
+
+/** What is said aloud once the PDFs have been read, for the facts in their bar: "4 PDFs were read: 7 pages." */
+export const readSentence = (title: string, files: number, pages: number): string =>
+  `${title} ${files === 1 ? 'was' : 'were'} read: ${counted(pages, 'page')}.`;
+
+/** What the list step says of the list: how many employees it holds, and how many of its rows are no employee. */
+export function listSentence(count: number, leftOut: number): string {
+  const read =
+    count === 0
+      ? 'No employee was read: the chosen columns are empty in every row.'
+      : `${counted(count, 'employee')} read from this list.`;
+  if (leftOut === 0) return read;
+  return `${read} ${counted(leftOut, 'row has', 'rows have')} neither a name nor an ID and ${leftOut === 1 ? 'is' : 'are'} left out.`;
+}
 
 /** Said once the visitor kept the files of one pay period, of the `count` others. */
 export const otherPeriodsGone = (count: number): string =>

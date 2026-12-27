@@ -1,10 +1,12 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
 import type { ComponentChildren } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { firstControl } from '../../ui/first-control';
+import { focusNext } from '../../ui/focus-next';
 import { counted } from '../../ui/format-count';
 import { Icon } from '../../ui/icon';
+import { LiveArea } from '../../ui/live-area';
 import { MenuButton } from '../../ui/menu-button';
 import { Notice } from '../../ui/notice';
 import { ProblemNotice } from '../../ui/problem-notice';
@@ -34,6 +36,8 @@ import {
   periodName,
   periodsProblem,
   progressCount,
+  readingLabel,
+  readSentence,
   scannedPages,
 } from './words';
 
@@ -54,9 +58,9 @@ function FileList({ files }: { files: readonly UsedPdf[] }) {
     const step = list.current?.closest('section');
     takeOut([id]);
     // The button that was pressed is gone with its file. The next file's is where to go on, or the one that adds more.
-    setTimeout(() => {
+    focusNext(() => {
       const buttons = list.current?.querySelectorAll<HTMLElement>('button') ?? [];
-      (buttons[Math.min(index, buttons.length - 1)] ?? firstControl(step?.querySelector('.workspace-actions') ?? null))?.focus();
+      return buttons[Math.min(index, buttons.length - 1)] ?? firstControl(step?.querySelector('.workspace-actions') ?? null);
     });
   };
 
@@ -107,10 +111,26 @@ function AllOfThem({ summary, items }: { summary: string; items: readonly Compon
   );
 }
 
+/** For a button in a notice that goes with the notice: the next notice's button is where to go on, or the one that adds more. */
+function goOnInStep({ currentTarget }: { currentTarget: Element }): void {
+  const step = currentTarget.closest('section');
+  focusNext(
+    () =>
+      step?.querySelector<HTMLElement>('.notice-actions button') ??
+      firstControl(step?.querySelector('.workspace-actions') ?? null),
+  );
+}
+
 /** One of the answers to that: keeps the files of the period at `index`. */
 function KeepPeriod({ index }: { index: number }) {
   return (
-    <Button size="sm" onClick={() => keepPeriod(index)}>
+    <Button
+      size="sm"
+      onClick={(event) => {
+        goOnInStep(event);
+        keepPeriod(index);
+      }}
+    >
       Keep only {periodName(job.value.periods[index].period)}
     </Button>
   );
@@ -136,12 +156,28 @@ function Periods() {
         {periods.slice(0, PERIODS_OFFERED).map(({ period }, index) => (
           <KeepPeriod key={period.label} index={index} />
         ))}
-        <Button size="sm" onClick={acceptPeriods}>
+        <Button
+          size="sm"
+          onClick={(event) => {
+            goOnInStep(event);
+            acceptPeriods();
+          }}
+        >
           They are all for one period
         </Button>
       </div>
     </Notice>
   );
+}
+
+/**
+ * Has it read out that PDFs are being read, and what was read. The place comes with the workspace while that is under
+ * way already, so it is drawn empty first: a screen reader may pass over one that arrives with its words.
+ */
+function Spoken({ words }: { words: string }) {
+  const [said, say] = useState('');
+  useEffect(() => say(words), [words]);
+  return <LiveArea class="sr-only">{said}</LiveArea>;
 }
 
 /** Step one: the payroll PDFs, what was found in them, and the ways to add more and to take one out. */
@@ -154,6 +190,7 @@ export function PdfStep() {
   // What is used, once that is known; until then, and where none can be, what was added.
   const shown = waiting || files.length === 0 ? added : files;
   const size = formatBytes(sizeOf(shown));
+  const title = shown.length === 1 ? shown[0].file.name : counted(shown.length, 'PDF');
   const unused = copies.length + faults.reduce((sum, { files: same }) => sum + same.length, 0);
 
   const addMore = async (mode: 'multiple' | 'folder'): Promise<void> => {
@@ -161,17 +198,40 @@ export function PdfStep() {
     if (picked.length > 0) addFiles(picked);
   };
 
+  const unusable = faults.map(({ fault, files: same }) => (
+    <ProblemNotice
+      key={fault}
+      tone={files.length > 0 ? 'warning' : 'danger'}
+      problem={faultyPdfs(fault, same.map(({ name }) => name), files.length)}
+    >
+      <AllOfThem summary={`All ${same.length} files`} items={same.map(({ name }) => name)} />
+      {same.length < added.length && (
+        <div class="notice-actions">
+          <Button
+            size="sm"
+            onClick={(event) => {
+              goOnInStep(event);
+              takeOut(same.map(({ id }) => id));
+            }}
+          >
+            {same.length === 1 ? 'Leave it out' : 'Leave them out'}
+          </Button>
+        </div>
+      )}
+    </ProblemNotice>
+  ));
+
   return (
     <Step number={1} title="Payroll PDFs" state={pdfReady.value && !waiting && !periodsOpen.value ? 'done' : 'open'}>
       <StepFile
-        title={shown.length === 1 ? shown[0].file.name : counted(shown.length, 'PDF')}
+        title={title}
         fileName={shown[0].file.name}
         facts={shown === files ? `${size}, ${counted(pageCount, 'page')}` : size}
         moreFacts={shown === files && unused > 0 ? `${counted(unused, 'added file')} not used` : undefined}
         reading={
           waiting
             ? {
-                label: added.length === 1 ? 'Reading the PDF' : 'Reading the PDFs',
+                label: readingLabel(added.length),
                 value: reading?.done ?? 0,
                 max: Math.max(reading?.total ?? 0, 1),
                 count:
@@ -193,35 +253,23 @@ export function PdfStep() {
         />
       </StepFile>
       {files.length > 1 && <FileList files={files} />}
-      {periodsOpen.value && <Periods />}
-      {otherPeriods.value !== null && (
-        <p class="payslip-count" role="status">
-          {otherPeriodsGone(otherPeriods.value)}
-        </p>
-      )}
-      {faults.map(({ fault, files: same }) => (
-        <ProblemNotice
-          key={fault}
-          tone={files.length > 0 ? 'warning' : 'danger'}
-          problem={faultyPdfs(fault, same.map(({ name }) => name), files.length)}
-        >
-          <AllOfThem summary={`All ${same.length} files`} items={same.map(({ name }) => name)} />
-          {same.length < added.length && (
-            <div class="notice-actions">
-              <Button size="sm" onClick={() => takeOut(same.map(({ id }) => id))}>
-                {same.length === 1 ? 'Leave it out' : 'Leave them out'}
-              </Button>
-            </div>
-          )}
-        </ProblemNotice>
-      ))}
-      {copies.length > 0 && (
-        <Notice title={copiesProblem(copies).message}>
-          <p>{copiesProblem(copies).advice}</p>
-          <AllOfThem summary={`All ${copies.length} copies`} items={copies.map(copySentence)} />
-        </Notice>
-      )}
-      {textless > 0 && <ProblemNotice tone="warning" problem={scannedPages(textless, pageCount)} />}
+      {/* With no PDF to go on with, each of these is an alert of its own. */}
+      {files.length === 0 && unusable}
+      <LiveArea class="payslip-told">
+        {periodsOpen.value && <Periods />}
+        {otherPeriods.value !== null && <p class="payslip-count">{otherPeriodsGone(otherPeriods.value)}</p>}
+        {files.length > 0 && unusable}
+        {copies.length > 0 && (
+          <Notice title={copiesProblem(copies).message}>
+            <p>{copiesProblem(copies).advice}</p>
+            <AllOfThem summary={`All ${copies.length} copies`} items={copies.map(copySentence)} />
+          </Notice>
+        )}
+        {textless > 0 && <ProblemNotice tone="warning" problem={scannedPages(textless, pageCount)} />}
+      </LiveArea>
+      <Spoken
+        words={waiting ? readingLabel(added.length) : files.length === 0 ? '' : readSentence(title, files.length, pageCount)}
+      />
     </Step>
   );
 }

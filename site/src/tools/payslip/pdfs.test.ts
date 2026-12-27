@@ -52,7 +52,7 @@ describe('the job that the added PDFs make', () => {
     const { files, faults } = pdfJob([read('none.pdf', []), read('scan.pdf', [''])]);
 
     expect(files).toEqual([]);
-    expect(faults.map(({ fault, files: same }) => [fault, same.map(({ name }) => name)])).toEqual([['empty', ['none.pdf']], ['scan', ['scan.pdf']]]);
+    expect(faults.map(({ fault, files: same }) => [fault, same.map(({ name }) => name)])).toEqual([['no-pages', ['none.pdf']], ['scan', ['scan.pdf']]]);
   });
 
   it('names a file that cannot be used by its folder too, where another is called the same', () => {

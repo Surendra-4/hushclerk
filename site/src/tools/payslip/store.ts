@@ -12,7 +12,7 @@ import type { SheetData } from '@odt/sheets';
 import { batch, computed, signal } from '@preact/signals';
 import { hasAcceptedType } from '../../ui/intake';
 import { listed } from '../../ui/format-count';
-import { NOT_STARTED, unreadable } from '../../ui/problem';
+import { emptyFile, NOT_STARTED, unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import { startWorker } from '../../ui/start-worker';
 import { cellText, employeeLabel, employeeRows, guessColumns, listTable, looksLikeHeader } from './columns';
@@ -433,12 +433,14 @@ function tellOutcomes(): void {
 /** Reads one PDF and keeps what came of it. Does nothing more when the reading was stopped for something else. */
 async function readPdf({ id, file }: AddedPdf, onProgress: (done: number, total: number) => void): Promise<void> {
   if (engine === undefined) return;
-  let outcome: { reading: PdfReading | null; fault: PdfFault | null };
-  try {
-    outcome = { reading: await engine.readPdf(file, onProgress), fault: null };
-  } catch (error) {
-    if (isAbort(error)) return;
-    outcome = { reading: null, fault: pdfFault(error) };
+  let outcome: { reading: PdfReading | null; fault: PdfFault | null } = { reading: null, fault: 'empty' };
+  if (file.size > 0) {
+    try {
+      outcome = { reading: await engine.readPdf(file, onProgress), fault: null };
+    } catch (error) {
+      if (isAbort(error)) return;
+      outcome = { reading: null, fault: pdfFault(error) };
+    }
   }
   if (pdfs.value.some((entry) => entry.id === id)) outcomes.set(id, outcome);
 }
@@ -531,6 +533,10 @@ function readList(file: File): void {
   list.value = { file, sheets: null, failure: null };
   if (!hasAcceptedType(file.name, LIST_TYPES)) {
     failed(hasAcceptedType(file.name, PDF_TYPES) ? pdfAsList(file.name) : notAList(file.name));
+    return;
+  }
+  if (file.size === 0) {
+    failed(emptyFile(file.name));
     return;
   }
   engine?.readList(file, file.name).then(

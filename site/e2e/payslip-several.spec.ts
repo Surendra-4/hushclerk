@@ -55,8 +55,8 @@ test('payslips that came one to a file are named and locked in one job', async (
   await expect(pdfs.getByText('5 PDFs', { exact: true })).toBeVisible();
   await expect(page.getByText('5 employees read from this list.')).toBeVisible();
 
-  // One is taken out, which leaves the focus with the next, and is then added again.
-  await page.getByRole('button', { name: 'Take Priya Nair-Menon.pdf out' }).click();
+  // One is taken out, which after a key leaves the focus with the next, and is then added again.
+  await page.getByRole('button', { name: 'Take Priya Nair-Menon.pdf out' }).press('Enter');
   await expect(pdfs.getByText('4 PDFs', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Take Ramesh Kumar.pdf out' })).toBeFocused();
   await addMore(page, PRIYA);
@@ -347,7 +347,7 @@ test.describe('on the narrowest phone', () => {
     const takeOut = page.getByRole('button', { name: `Take ${long} out` });
     await takeOut.scrollIntoViewIfNeeded();
     await expect(takeOut).toBeInViewport({ ratio: 1 });
-    await takeOut.click();
+    await takeOut.press('Enter');
     // One file is left, which has no such button, and the focus goes to the one that adds more.
     await expect(pdfStep(page).getByText('Lakshmi.pdf', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add more' })).toBeFocused();

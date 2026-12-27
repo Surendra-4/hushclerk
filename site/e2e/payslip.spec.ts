@@ -329,7 +329,10 @@ test('the names follow the pattern, and a page placed by hand goes into that emp
   // A pattern the engine would refuse is turned down before anything is written.
   const pattern = page.getByRole('textbox', { name: 'Pattern' });
   await pattern.fill('{surname}_{period}');
-  await expect(page.getByText('{surname} is not a column of the list. Use one of the fields below.')).toBeVisible();
+  const fault = '{surname} is not a column of the list. Use one of the fields below.';
+  await expect(page.getByRole('alert').getByText(fault, { exact: true })).toBeVisible();
+  // The button that waits for it says the same, and where to put it right.
+  await expect(page.getByText(`${fault} Correct it under File names.`, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();
 
   // Fields go in where the cursor was, and the example follows.

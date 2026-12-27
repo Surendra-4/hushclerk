@@ -27,7 +27,7 @@ import {
   wantsPasswords,
 } from './store';
 import type { Activity } from './store';
-import { leftOutSentence, progressCount, writtenSentence } from './words';
+import { leftOutSentence, patternFaultSentence, progressCount, writtenSentence } from './words';
 
 /** Why "Find payslips" cannot be pressed yet, or undefined when it can. */
 function notReadyToFind(): string | undefined {
@@ -52,7 +52,9 @@ function blockerSentence(blocker: Blocker, current: SplitPlan): string {
     case 'no-payslips':
       return 'No payslip was found, so there is nothing to split.';
     case 'file-name':
-      return 'The pattern for the file names needs putting right.';
+      return current.naming.fault === null
+        ? 'Correct the pattern under File names.'
+        : `${patternFaultSentence(current.naming.fault)} Correct it under File names.`;
     case 'password-column':
       return 'Choose the column that holds the passwords.';
     case 'missing-passwords':

@@ -48,7 +48,7 @@ const isScan = ({ texts }: PdfReading): boolean => texts.length > 0 && texts.eve
 /** What keeps a PDF out of the job, if anything does. */
 function faultOf({ reading, fault }: AddedPdf): PdfFault | null {
   if (reading === null) return fault;
-  if (reading.texts.length === 0) return 'empty';
+  if (reading.texts.length === 0) return 'no-pages';
   return isScan(reading) ? 'scan' : null;
 }
 

@@ -4,6 +4,7 @@ import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
 import { hasAcceptedType } from '../../ui/intake';
 import { useLicence } from '../../ui/licence-store';
+import { LiveArea } from '../../ui/live-area';
 import { Notice } from '../../ui/notice';
 import { OutcomeArea } from '../../ui/outcome';
 import { PageDropTarget } from '../../ui/page-drop-target';
@@ -35,7 +36,6 @@ import {
   readingPdfs,
   startOver,
 } from './store';
-import type { ListState } from './store';
 import { listFirst, SAMPLE } from './words';
 import './payslip.css';
 
@@ -49,14 +49,20 @@ export interface PayslipSplitProps {
 const BOTH_TYPES = [...PDF_TYPES, ...LIST_TYPES];
 
 /** Over the opening panel, an employee list that came before the PDFs: that it is kept, or why it cannot be used. */
-function ListFirst({ list: { file, sheets, failure } }: { list: ListState }) {
-  if (failure !== null) return <ProblemNotice problem={failure} />;
-  if (sheets === null) return null;
-  const { message, advice } = listFirst(file.name);
+function ListFirst() {
+  const added = list.value;
+  const kept = added !== null && added.sheets !== null ? listFirst(added.file.name) : null;
   return (
-    <Notice title={message}>
-      <p>{advice}</p>
-    </Notice>
+    <>
+      <LiveArea class="payslip-told">
+        {kept !== null && (
+          <Notice title={kept.message}>
+            <p>{kept.advice}</p>
+          </Notice>
+        )}
+      </LiveArea>
+      {added !== null && added.failure !== null && <ProblemNotice problem={added.failure} />}
+    </>
   );
 }
 
@@ -117,7 +123,7 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
             {intakeNotes.value.map((problem) => (
               <ProblemNotice key={problem.message} problem={problem} />
             ))}
-            {list.value !== null && <ListFirst list={list.value} />}
+            <ListFirst />
           </>
         }
       >
@@ -152,13 +158,11 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
             Start over
           </Button>
         </WorkspaceBar>
-        {intakeNotes.value.length > 0 && (
-          <div class="workspace-note">
-            {intakeNotes.value.map((problem) => (
-              <ProblemNotice key={problem.message} tone="warning" problem={problem} />
-            ))}
-          </div>
-        )}
+        <LiveArea class={intakeNotes.value.length > 0 ? 'workspace-note' : undefined}>
+          {intakeNotes.value.map((problem) => (
+            <ProblemNotice key={problem.message} tone="warning" problem={problem} />
+          ))}
+        </LiveArea>
         <fieldset class="payslip-steps" disabled={busy}>
           <PdfStep />
           <ListStep />

@@ -28,7 +28,7 @@ export function StepFile({ title, fileName, facts, moreFacts, reading, children 
           {title}
         </span>
       </div>
-      <div class="workspace-facts" aria-live="polite">
+      <div class="workspace-facts">
         {reading === undefined || reading === null ? (
           <>
             <div>

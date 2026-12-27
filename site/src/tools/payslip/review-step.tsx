@@ -6,15 +6,18 @@ import { Button } from '../../ui/button';
 import { Chip } from '../../ui/chip';
 import { DataGrid } from '../../ui/data-grid';
 import type { GridColumn } from '../../ui/data-grid';
+import { firstControl } from '../../ui/first-control';
+import { focusNext } from '../../ui/focus-next';
 import { focusWithRing } from '../../ui/focus-with-ring';
 import { counted, formatCount } from '../../ui/format-count';
 import { Icon } from '../../ui/icon';
 import { SIDE_BY_SIDE } from '../../ui/into-view';
+import { LiveArea } from '../../ui/live-area';
 import { Notice } from '../../ui/notice';
 import { cellText } from './columns';
 import { PagePanel } from './page-panel';
 import { noIdFound, reviewSentence } from './review';
-import type { ReviewRow } from './review';
+import type { Review, ReviewRow } from './review';
 import { Step } from './step';
 import {
   activity,
@@ -93,6 +96,75 @@ function gridColumns(files: readonly JobFile[]): GridColumn<ReviewRow>[] {
   ];
 }
 
+/** What has to be decided or looked into before the split can be trusted. */
+function ToDecide({ waitingPages, idsUnseen }: { waitingPages: number; idsUnseen: boolean }) {
+  const leaveAllOut = (): void => {
+    leaveOutUndecided();
+    // With that decided the action in the side panel is next, or the table where that still waits for something.
+    focusNext(
+      () =>
+        firstControl(document.querySelector('.side-actions')) ??
+        document.querySelector<HTMLElement>('.payslip-table [role="grid"]'),
+    );
+  };
+
+  return (
+    <>
+      {waitingPages > 0 && (
+        <Notice tone="warning" title={`${counted(waitingPages, 'page belongs', 'pages belong')} to no one yet`}>
+          <p>
+            Nothing is written until {waitingPages === 1 ? 'it is' : 'each of them is'} given to an employee or left
+            out. Choose its row, read the page under the table, and decide.
+          </p>
+          <div class="notice-actions">
+            <Button size="sm" onClick={leaveAllOut}>
+              {waitingPages === 1 ? 'Leave it out' : `Leave all ${formatCount(waitingPages)} out`}
+            </Button>
+          </div>
+        </Notice>
+      )}
+      {idsUnseen && (
+        <Notice tone="warning" title="No ID from the list was found on any page">
+          <p>Check in step 2 that the right column is chosen as the employee ID, then find the payslips again.</p>
+        </Notice>
+      )}
+    </>
+  );
+}
+
+/** The table of who gets which pages, and under it the page that is looked at. */
+function Split({ current, files }: { current: Review; files: readonly JobFile[] }) {
+  const flagged = current.rows.filter((row) => row.notes.length > 0).length;
+  const shown = rows.value;
+  const selected = shown.findIndex((row) => row.key === selectedKey.value);
+
+  return (
+    <>
+      <div class="payslip-review-tools">
+        <Chip
+          pressed={onlyFlagged.value}
+          count={flagged}
+          disabled={flagged === 0}
+          onClick={() => setOnlyFlagged(!onlyFlagged.value)}
+        >
+          Needs a look
+        </Chip>
+      </div>
+      <div class="fitted-table payslip-table">
+        <DataGrid
+          label="Who gets which pages"
+          columns={gridColumns(files)}
+          rows={shown}
+          rowsInView={ROWS_IN_VIEW}
+          selected={selected === -1 ? null : selected}
+          onSelect={(index) => selectRow(shown[index].key)}
+        />
+      </div>
+      <PagePanel />
+    </>
+  );
+}
+
 /** Step three: who gets which pages, shown before anything is written, with the pages to check. */
 export function ReviewStep() {
   const current = review.value;
@@ -112,67 +184,25 @@ export function ReviewStep() {
     focusWithRing(step?.querySelector('.payslip-page select'));
   }, [found]);
 
-  if (current === null || found === null) {
-    const waiting =
-      activity.value?.name === 'finding'
-        ? 'Reading the pages and matching them to the list.'
-        : analysisStale.value
-          ? 'The PDFs or the list have changed since the payslips were found. Find them again.'
-          : 'Press “Find payslips” to see who gets which pages. Nothing is written before you have checked.';
-    return <Step number={3} title="Check the split" state="waiting" waiting={waiting} anchor={ANCHOR} />;
-  }
-
-  const waitingPages = current.undecided.length;
-  const flagged = current.rows.filter((row) => row.notes.length > 0).length;
-  const shown = rows.value;
-  const selected = shown.findIndex((row) => row.key === selectedKey.value);
+  const waiting =
+    activity.value?.name === 'finding'
+      ? 'Reading the pages and matching them to the list.'
+      : analysisStale.value
+        ? 'The PDFs or the list have changed since the payslips were found. Find them again.'
+        : 'Press “Find payslips” to see who gets which pages. Nothing is written before you have checked.';
+  const state = current === null ? 'waiting' : current.undecided.length === 0 ? 'done' : 'open';
   const { name, id } = columns.value;
-  const idsUnseen = id !== undefined && noIdFound(found, name !== undefined);
 
   return (
-    <Step number={3} title="Check the split" state={waitingPages === 0 ? 'done' : 'open'} anchor={ANCHOR}>
-      <p class="workspace-found" role="status">
-        {reviewSentence(current, employees.value.length)}
-      </p>
-      {waitingPages > 0 && (
-        <Notice tone="warning" title={`${counted(waitingPages, 'page belongs', 'pages belong')} to no one yet`}>
-          <p>
-            Nothing is written until {waitingPages === 1 ? 'it is' : 'each of them is'} given to an employee or left
-            out. Choose its row, read the page under the table, and decide.
-          </p>
-          <div class="notice-actions">
-            <Button size="sm" onClick={leaveOutUndecided}>
-              {waitingPages === 1 ? 'Leave it out' : `Leave all ${formatCount(waitingPages)} out`}
-            </Button>
-          </div>
-        </Notice>
-      )}
-      {idsUnseen && (
-        <Notice tone="warning" title="No ID from the list was found on any page">
-          <p>Check in step 2 that the right column is chosen as the employee ID, then find the payslips again.</p>
-        </Notice>
-      )}
-      <div class="payslip-review-tools">
-        <Chip
-          pressed={onlyFlagged.value}
-          count={flagged}
-          disabled={flagged === 0}
-          onClick={() => setOnlyFlagged(!onlyFlagged.value)}
-        >
-          Needs a look
-        </Chip>
-      </div>
-      <div class="fitted-table payslip-table">
-        <DataGrid
-          label="Who gets which pages"
-          columns={gridColumns(found.files)}
-          rows={shown}
-          rowsInView={ROWS_IN_VIEW}
-          selected={selected === -1 ? null : selected}
-          onSelect={(index) => selectRow(shown[index].key)}
-        />
-      </div>
-      <PagePanel />
+    <Step number={3} title="Check the split" state={state} waiting={waiting} anchor={ANCHOR}>
+      {/* These two are here from the start and empty, so that what comes in them is read out. */}
+      <LiveArea class="workspace-found">{current !== null && reviewSentence(current, employees.value.length)}</LiveArea>
+      <LiveArea class="payslip-told">
+        {current !== null && found !== null && (
+          <ToDecide waitingPages={current.undecided.length} idsUnseen={id !== undefined && noIdFound(found, name !== undefined)} />
+        )}
+      </LiveArea>
+      {current !== null && found !== null && <Split current={current} files={found.files} />}
     </Step>
   );
 }
