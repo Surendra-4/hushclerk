@@ -66,6 +66,58 @@ describe('a page that was left out for a doubt', () => {
     expect(analysis.problems.find(({ employees }) => employees[0] === 1)).toMatchObject({ kind: 'surplus-payslips', payslips: [0, 2] });
   });
 
+  it('does not make two the usual where it is a second page, as at the start of a part of a payroll cut in three', async () => {
+    const list = listOf([['EMP001', 'Ramesh Kumar'], ['EMP002', 'Priya Nair'], ['EMP003', 'Anil Sharma'], ['EMP004', 'Meera Das'], ['EMP005', 'Kavita Rao'], ['EMP006', 'Sunil Iyer']]);
+    const own = (id: number, name: string): string => page('acme', `EMP00${id}`, name, 24);
+    // Zubin Mistry is not on the list. His payslip has the ID of his manager, or the ID and the name.
+    for (const manager of ['EMP001', 'Ramesh Kumar (EMP001)']) {
+      const pages = [own(1, 'Ramesh Kumar'), page('acme', 'EMP099', 'Zubin Mistry', 24, `Reporting to: ${manager}`)];
+      for (const [index, [, name]] of list.rows.entries()) if (index > 0) pages.push(own(index + 1, name), balance(name));
+      for (const cuts of [[3, 7], [5, 9]]) {
+        const [first, second] = cuts;
+        const files = { 'part 1.pdf': pages.slice(0, first), 'part 2.pdf': pages.slice(first, second), 'part 3.pdf': pages.slice(second) };
+        const analysis = await analyse(list, files);
+
+        expect(namesByFile(list, analysis)['part 1.pdf'].slice(0, 3)).toEqual([null, null, 'Priya Nair']);
+        expect(analysis.problems.find(({ kind }) => kind === 'surplus-payslips')).toMatchObject({ pages: [0, 1], employees: [0] });
+      }
+    }
+  });
+
+  it('nor a cover letter before every payslip, by which everybody would get two', async () => {
+    const list = listOf([['1001', 'Arun Menon'], ['1002', 'Maria Kumar'], ['1003', 'Maria Rao'], ['1004', 'Ramesh Das Singh']]);
+    const letter = (name: string): string => `Acme Mills Private Limited\nDear ${name},\nyour payslip for October 2026 is attached. Keep it for your records.\nPayroll department`;
+    const analysis = await analyse(list, {
+      'October A.pdf': [
+        ...[letter('Arun Menon'), page('acme', '1001', 'Arun Menon', 26), balance()],
+        ...[letter('Maria Kumar'), page('acme', '1002', 'M. Kumar', 24), balance()],
+        ...[letter('Maria Rao'), page('acme', '1003', 'Maria Rao', 23), balance('Carried forward 1007')],
+      ],
+      'October B.pdf': [
+        ...[letter('Ramesh Das Singh'), page('acme', '1004', 'Ramesh Das Singh', 26), balance('Ramesh Das Singh', 'Page 2 of 2')],
+        // Lakshmi Pillai is not on the list.
+        ...[letter('Lakshmi Pillai'), page('acme', '1005', 'Lakshmi Pillai', 26, 'Reporting to: Ramesh Das Singh (1004)'), balance('Lakshmi Pillai')],
+      ],
+    });
+
+    expect(namesByFile(list, analysis)['October B.pdf'].slice(4)).toEqual([null, null]);
+  });
+
+  it('counts though the page and its file have a longer name: the list may only write it shorter', async () => {
+    const list: EmployeeList = { headers: ['Name'], rows: [['Anil Sharma'], ['Meera Das'], ['Priya Nair'], ['Ramesh Kumar']], nameColumn: 0 };
+    const own = (name: string, ...more: string[]): string[] => [page('acme', '', name, 24, ...more).replace('Employee number: \n', '')];
+    const others = { 'Anil Sharma.pdf': own('Anil Sharma'), 'Meera Das.pdf': own('Meera Das'), 'Priya Nair.pdf': own('Priya Nair') };
+    // Ramesh Kumar's own payslip has his full name. The scan is of somebody who is not on the list and reports to him.
+    const analysis = await analyse(list, {
+      ...others,
+      'Ramesh Kumar Singh.pdf': own('Ramesh Kumar Singh'),
+      'scan0005.pdf': own('Zubin Mistry', 'Reporting to: Ramesh Kumar'),
+    });
+
+    expect(analysis.pages.map(({ employee }) => employee)).toEqual([0, 1, 2, null, null]);
+    expect(analysis.problems.map(({ kind, employees }) => [kind, employees])).toEqual([['other-file-name', [3]], ['surplus-payslips', [3]]]);
+  });
+
   it('tells what payslips read like, where the others of its form were left out too', async () => {
     const list = listOf([['20', 'Kavita Rao'], ['21', 'Sunil Singh'], ['22', 'Arun Menon'], ['23', 'Kiran Nair Pillai'], ['24', 'Maria Joshi Pillai']]);
     const analysis = await analyse(list, {

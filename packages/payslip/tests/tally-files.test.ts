@@ -70,11 +70,20 @@ describe('the files Tally exports, as one job', () => {
   });
 
   it.each(NAMES)('leave the payslip of %s out when that is missing from the list, and nobody else’s', async (name) => {
-    for (const list of [without(name), byNameOnly(without(name))]) {
-      const analysis = await analyseJob(files, list);
+    const list = without(name);
+    const analysis = await analyseJob(files, list);
 
-      expect(found(analysis, list)).toEqual({ ...everyone(), [`${name}.pdf`]: null });
-    }
+    expect(found(analysis, list)).toEqual({ ...everyone(), [`${name}.pdf`]: null });
+  });
+
+  it.each(NAMES)('leave it out as well where the list has names alone, with that of somebody whose name is in it: %s', async (name) => {
+    const list = byNameOnly(without(name));
+    const analysis = await analyseJob(files, list);
+
+    // Without IDs either file may be Ramesh Kumar's, whom a list may write shorter than his payslip does.
+    const shorter = NAMES.filter((other) => name.startsWith(`${other} `)).map((other) => [`${other}.pdf`, null]);
+    expect(shorter).toHaveLength(['Ramesh Kumar Singh', 'Lakshmi Narayanan'].includes(name) ? 1 : 0);
+    expect(found(analysis, list)).toEqual({ ...everyone(), [`${name}.pdf`]: null, ...Object.fromEntries(shorter) });
   });
 
   it('do not pass off Ramesh Kumar Singh as Ramesh Kumar, whatever the list has to go by, and be it the only file', async () => {

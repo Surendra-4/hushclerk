@@ -259,16 +259,6 @@ describe('files that are named after the employees', () => {
         expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [null], 'Priya Nair.pdf': [null] });
       }
     });
-
-    it('takes nothing from her where the name on the page and on its file goes on after hers', async () => {
-      const analysis = await job(NAMES, {
-        'Ramesh Kumar.pdf': [slip(['', 'Ramesh Kumar'])],
-        'Ramesh Kumar Singh.pdf': [slip(['', 'Ramesh Kumar Singh'])],
-        'Priya Nair.pdf': [slip(['', 'Priya Nair'])],
-      });
-
-      expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Ramesh Kumar Singh.pdf': [null], 'Priya Nair.pdf': [2] });
-    });
   });
 
   it('show it where a stranger’s is the only one that has the ID and name of somebody', async () => {

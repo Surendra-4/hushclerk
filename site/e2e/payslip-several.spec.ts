@@ -204,7 +204,10 @@ test('a payslip whose file is named after somebody missing from the list waits f
   await expect(page.getByText('2 employees read from this list.')).toBeVisible();
   await page.getByRole('button', { name: 'Find payslips' }).click();
 
-  await expect(page.getByText('2 payslips found for 2 employees. 1 page needs a look.', { exact: true })).toBeVisible();
+  // Without IDs Lakshmi's own payslip waits as well: which of the two is hers, only a person can say.
+  await expect(page.getByText('1 payslip found for 2 employees. 2 pages need a look. 1 employee has no page.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lakshmi.pdf' })).toBeVisible();
+  await page.getByLabel('This page belongs to').selectOption({ label: 'Lakshmi' });
   await expect(page.getByRole('heading', { name: 'Lakshmi Narayanan.pdf' })).toBeVisible();
   await expect(grid(page).getByText(/Lakshmi is matched, but the file is named after someone who is not on the list\./)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Split and download' })).toBeDisabled();

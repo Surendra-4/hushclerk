@@ -50,13 +50,8 @@ export async function assignPages(
         continue;
       }
       leaveOut('undecided');
-      const named = namedAfter(fileOf[page]);
-      const others = named.filter((employee) => employee !== verdict.employee);
-      // "Ramesh Kumar Singh" on the page and on its file is another person than Ramesh Kumar, and takes nothing from him.
-      const isLongerName = doubt === 'other-file-name' && named.includes(verdict.employee);
-      if (inSeveral && !isLongerName) {
-        claims.push({ page, match: verdict, doubt, isPayslip: isPayslip(likePayslips.reads(page)) });
-      }
+      if (inSeveral) claims.push({ page, match: verdict, doubt, isPayslip: isPayslip(likePayslips.reads(page)) });
+      const others = namedAfter(fileOf[page]).filter((employee) => employee !== verdict.employee);
       perPage.push({
         kind: doubt,
         message: `${subject([page])} ${whyDoubted(doubt, verdict, { compared, inSeveral, others, people })}. It is left out until you choose.`,

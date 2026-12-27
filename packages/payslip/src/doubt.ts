@@ -158,50 +158,56 @@ export interface Filed {
  * the reasons above, October's file next to November's would make one payslip of two months.
  *
  * In a job of several files a page that was left out for a doubt still counts for the employee it matched,
- * or taking one of two out would make the other look like the only one. It counts in what others get as
- * well: with many left out, the few that are left with two would pass for the usual. A page left out as a
- * stray number counts if it reads like a payslip, and so does one with the ID or the name missing, which
- * counts against nobody who has a page with both. One left out for the name of its file always counts, even
- * against a page in a file with the employee's own name: that may be a colleague's who only mentions them.
- * A page before somebody's payslip that has only their ID or name, and does not read like a payslip, counts
- * as well, because it may be the last page of the payslip before it.
+ * or taking one of two out would make the other look like the only one. A page left out as a stray number
+ * counts if it reads like a payslip, and so does one with the ID or the name missing, which counts against
+ * nobody who has a page with both. One left out for the name of its file always counts, even against a page
+ * in a file with the employee's own name: that may be a colleague's who only mentions them. A page before
+ * somebody's payslip that has only their ID or name, and does not read like a payslip, counts as well,
+ * because it may be the last page of the payslip before it.
+ *
+ * There what others get is counted in two ways, and one of them is enough to say that somebody gets too many.
+ * With the pages that were left out: where many are, the few that are left with two would pass for the usual,
+ * and nothing would say what the payslips of a form read like whose own are all doubted. And without them:
+ * they may be second pages, which then make two the usual.
  */
 export async function findSurplus(
   { evidence, pages, fileOf, inSeveral, claims }: Filed,
   checkpoint: () => Promise<void>,
 ): Promise<Surplus[]> {
   const employeeOf = (page: number): number | null => pages[page]?.employee ?? null;
-
-  const firstPages = pages.flatMap(({ employee }, page) =>
-    employee !== null && (employee !== employeeOf(page - 1) || fileOf[page] !== fileOf[page - 1]) ? [page] : [],
-  );
   const claimedOn = new Map(claims.map(({ page, match }) => [page, match.employee]));
   const claimedFor = (page: number): number | null => claimedOn.get(page) ?? null;
   const inOrder = (own: readonly number[]): number[] => [...own].sort((a, b) => a - b);
 
-  // What payslips read like a page that was left out says too, or a form would be unknown once its payslips are
-  // doubted. But not one right behind a page that is filed: it may be anything that goes with that.
+  const firstPages = pages.flatMap(({ employee }, page) =>
+    employee !== null && (employee !== employeeOf(page - 1) || fileOf[page] !== fileOf[page - 1]) ? [page] : [],
+  );
+  const likeFiled = createFormTest(evidence, firstPages, fileOf, employeeOf);
+  // Not a page right behind one that is filed: it may be anything that goes with that.
   const leftOutFirst = claims.filter(({ page }) => fileOf[page] !== fileOf[page - 1] || employeeOf(page - 1) === null);
   const openings = inOrder([...firstPages, ...leftOutFirst.map(({ page }) => page)]);
-  const likeOpenings = createFormTest(evidence, openings, fileOf, (page) => employeeOf(page) ?? claimedFor(page));
-  const allPayslips = new Set<number>();
+  const likeAll =
+    claims.length === 0 ? likeFiled : createFormTest(evidence, openings, fileOf, (page) => employeeOf(page) ?? claimedFor(page));
+
+  const likeThoseFiled = new Set<number>();
+  const likeThemAll = new Set<number>();
   for (const page of pages.keys()) {
     await checkpoint();
-    if (employeeOf(page) !== null && isPayslip(likeOpenings.reads(page))) allPayslips.add(page);
+    if (employeeOf(page) === null) continue;
+    if (isPayslip(likeFiled.reads(page))) likeThoseFiled.add(page);
+    if (isPayslip(likeAll.reads(page))) likeThemAll.add(page);
   }
-  const payslipsOf = byEmployee([...allPayslips], employeeOf);
+
   const leftOutFor = (counts: (claim: Claim) => boolean): Map<number, number[]> =>
     byEmployee(claims.filter(counts).map(({ page }) => page), claimedFor);
   const straysOf = leftOutFor(({ doubt, isPayslip: is }) => doubt === 'stray-number' && is);
   const unconfirmedOf = leftOutFor(({ doubt, isPayslip: is }) => (doubt === 'unconfirmed-number' || doubt === 'unconfirmed-name') && is);
   const misnamedOf = leftOutFor(({ doubt }) => doubt === 'other-file-name');
 
-  const tally = new Map<number, number>();
-  for (const each of [payslipsOf, straysOf, unconfirmedOf, misnamedOf]) {
-    for (const [employee, own] of each) tally.set(employee, (tally.get(employee) ?? 0) + own.length);
-  }
-  const counts = [...tally.values()].sort((a, b) => a - b);
-  const usual = counts[Math.ceil(counts.length / 2) - 1] ?? 0;
+  const filedOf = byEmployee([...likeThoseFiled], employeeOf);
+  const usualFiled = usualCount([filedOf]);
+  const payslipsOf = byEmployee([...likeThemAll], employeeOf);
+  const usual = usualCount([payslipsOf, straysOf, unconfirmedOf, misnamedOf]);
 
   const isBeforePayslip = (page: number): boolean =>
     fileOf[page - 1] === fileOf[page] &&
@@ -209,8 +215,8 @@ export async function findSurplus(
     pages[page].reason !== 'id-and-name' &&
     pages[page + 1].reason === 'id-and-name' &&
     employeeOf(page + 1) === employeeOf(page) &&
-    !allPayslips.has(page) &&
-    allPayslips.has(page + 1);
+    !likeThemAll.has(page) &&
+    likeThemAll.has(page + 1);
 
   const firstPagesOf = byEmployee(firstPages, employeeOf);
   return [...new Set([...payslipsOf.keys(), ...firstPagesOf.keys()])].flatMap((employee): Surplus[] => {
@@ -225,11 +231,20 @@ export async function findSurplus(
     const payslips = [
       ...(payslipsOf.get(employee) ?? (rivals.length > 0 ? own : [])),
       ...(inSeveral ? own.filter(isBeforePayslip) : []),
+      ...rivals,
     ];
-    return payslips.length + rivals.length > usual
-      ? [{ employee, payslips: inOrder([...payslips, ...rivals]), usual: Math.max(usual, 1) }]
-      : [];
+    if (payslips.length > usual) return [{ employee, payslips: inOrder(payslips), usual: Math.max(usual, 1) }];
+    const filed = [...(filedOf.get(employee) ?? []), ...rivals];
+    return filedOf.size > 0 && filed.length > usualFiled ? [{ employee, payslips: inOrder(filed), usual: usualFiled }] : [];
   });
+}
+
+/** How many payslips at least half of the employees get at most, of the pages in all the maps together. None have none. */
+function usualCount(maps: readonly ReadonlyMap<number, readonly number[]>[]): number {
+  const counts = new Map<number, number>();
+  for (const each of maps) for (const [employee, own] of each) counts.set(employee, (counts.get(employee) ?? 0) + own.length);
+  const sorted = [...counts.values()].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length / 2) - 1] ?? 0;
 }
 
 /** Pages, in the order given, by the employee each is for. A page that is for nobody is in none. */
