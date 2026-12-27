@@ -69,7 +69,7 @@ export interface PageMatch {
 }
 
 /**
- * What a person has to look at before building. The pages of every kind down to 'surplus-payslips'
+ * What a person has to look at before building. The pages of every kind down to 'other-kind-of-file'
  * are left unassigned.
  * - 'no-text': the pages hold no text at all, as scanned pages do. Scans cannot be read here (there
  *   is no text recognition), and such a page may as well be the next person's as the one's before it.
@@ -94,8 +94,12 @@ export interface PageMatch {
  * - 'surplus-payslips': the pages would give the employee more payslips than others get, or are out of
  *   several files. One of them is probably somebody else's, or of another month; `pages` are all that
  *   the employee would have got.
+ * - 'other-kind-of-file': the pages go to the employee only while a file that does not read like the payslips
+ *   is counted among them: a letter beside a payroll that names somebody on the list. `pages` are the ones
+ *   that the employee gets with that file and not without it; `employees` is that employee.
  * - 'split-employee': the employee's pages are not next to each other in their file.
- * - 'missing-employee': the employees have no page. Not said of those with 'surplus-payslips'.
+ * - 'missing-employee': the employees have no page. Not said of those with 'surplus-payslips' or
+ *   'other-kind-of-file'.
  */
 export type ProblemKind =
   | 'no-text'
@@ -108,6 +112,7 @@ export type ProblemKind =
   | 'stray-number'
   | 'other-file-name'
   | 'surplus-payslips'
+  | 'other-kind-of-file'
   | 'split-employee'
   | 'missing-employee';
 
@@ -127,6 +132,8 @@ export interface AnalysisProblem {
   payslips?: number[];
   /** With 'other-file-name': the employees whose listed name the file has. None where it is somebody not on the list. */
   namedAfter?: number[];
+  /** With 'other-kind-of-file': the files that do not read like the payslips, as positions in the files of the job. */
+  otherFiles?: number[];
   /** The employees concerned. */
   employees: number[];
 }
@@ -299,7 +306,7 @@ export interface BuildResult {
 }
 
 export interface RunOptions {
-  /** Called as work advances: with the pages of the PDF read, the pages of the job matched, or the files written. */
+  /** Called as work advances: with the pages of the PDF read, the pages of the job matched, which may come round a second time, or the files written. */
   onProgress?(done: number, total: number): void;
   /** Aborting rejects the call with the signal's reason. */
   signal?: AbortSignal;

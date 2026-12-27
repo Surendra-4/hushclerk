@@ -8,8 +8,10 @@ import { createCheckpoint } from './pace';
 import { readRoster } from './roster';
 
 const LETTERS_ONLY = /^[\p{L}\p{M}]+$/u;
-/** How many times the analysis comes to each page, for its progress. */
+/** How many times the analysis comes to each page: it is matched, given to somebody, and counted among their payslips. */
 const STEPS = 3;
+/** The same where the job is read a second time, with the matches there are. */
+const STEPS_AGAIN = 2;
 
 /**
  * Says which employee each page of the job belongs to, why, and what a person should check before
@@ -29,7 +31,8 @@ const STEPS = 3;
  * person's word, and a file named after somebody else than its page matches is a doubt. The name of a
  * file never gives a page to anyone.
  *
- * Rejects with PayslipError, or with the signal's reason when aborted.
+ * Where a file among them is of another kind, such as a letter, the job is read twice, and the progress
+ * counts the pages from the start again. Rejects with PayslipError, or with the signal's reason when aborted.
  */
 export async function analysePayslips(request: AnalyseRequest, options: RunOptions = {}): Promise<PayslipAnalysis> {
   const checkpoint = createCheckpoint(options.signal);
@@ -46,12 +49,14 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
     firstPage += reading.texts.length;
   }
   const texts = request.files.flatMap(({ reading }) => reading.texts);
-  // Every page is come to three times: it is matched, given to somebody, and counted among their payslips.
-  let steps = 0;
-  const step = async (): Promise<void> => {
-    await checkpoint();
-    if (++steps % STEPS === 0) options.onProgress?.(steps / STEPS, texts.length);
+  const countedIn = (stepsPerPage: number): (() => Promise<void>) => {
+    let steps = 0;
+    return async () => {
+      await checkpoint();
+      if (++steps % stepsPerPage === 0) options.onProgress?.(steps / stepsPerPage, texts.length);
+    };
   };
+  const step = countedIn(STEPS);
   const evidence: PageEvidence[] = [];
   for (const text of texts) {
     await step();
@@ -64,5 +69,5 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
     });
   }
 
-  return { files, ...(await assignPages({ evidence, roster, files, texts, matchNames }, step)) };
+  return { files, ...(await assignPages({ evidence, roster, files, texts, matchNames }, step, countedIn(STEPS_AGAIN))) };
 }
