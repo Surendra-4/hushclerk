@@ -301,14 +301,15 @@ function screenCode(tool: ProductId): string {
 const wholeTexts = (code: string): Set<string> =>
   new Set([...code.matchAll(/['"`>]([^'"`<>{}]+)(?=['"`<])/g)].map(([, text = '']) => text.trim().replace(/\s+/g, ' ')));
 
-/** What a guide puts in quotation marks: the labels it tells the reader to look for on the screen of its tool. */
+/** What a guide puts in quotation marks: the labels it tells the reader to look for in its tool. */
 const labelsIn = (path: string): string[] =>
   linesIn(guidePages[path], path).flatMap(({ text }) => [...text.matchAll(/“([^”]+)”/g)].map(([, label = '']) => label));
 
+/** That a tool shows them, and where, is for a browser to say: e2e/tally-guide.spec.ts does for PayslipSplit. */
 describe('the labels that a guide quotes', () => {
-  it.each(guideLinks.map(({ path, tool }) => [path, tool] as const))('%s: are on the screen of its tool, word for word', (path, tool) => {
-    const onScreen = wholeTexts(screenCode(tool));
-    expect(labelsIn(path).filter((label) => !onScreen.has(label))).toEqual([]);
+  it.each(guideLinks.map(({ path, tool }) => [path, tool] as const))('%s: stand whole in the code of its tool, or of the parts all tools share', (path, tool) => {
+    const inCode = wholeTexts(screenCode(tool));
+    expect(labelsIn(path).filter((label) => !inCode.has(label))).toEqual([]);
   });
 
   it('are found by this test, and only where they are a label of their own', () => {
