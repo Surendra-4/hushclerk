@@ -74,9 +74,8 @@ For Batch Replace specifically: Word, PowerPoint and Excel replace in one file a
   - The markets the owner wants to win are the United States, the European Union, India and China.
   - The contact address is the email address on the page about the site (`/about/`), which the terms (`/terms/`) give too.
   - The profile links are GitHub, LinkedIn and X. `site/src/config/owner.ts` holds them, with the name, the country and the address.
-  - Every visitor can turn the counting of page views off.
-- Working rules for the pages, from the research (`docs/rules-by-region-2026-12-27.md`) and the fact review, not from the owner: no page claims to comply with a named law, since what the four markets ask has not been checked with a lawyer; the terms and the page about the site speak as one person, “I”, never as “we”; and on those two pages a plan is paid for and gives a licence for its length, with nobody said to buy or own one (the pricing page does say “Buy the 7-day pass”).
-- Undecided: payment provider and checkout flow, final prices, whether the domain is registered, how licence keys reach buyers, and who may use one licence key. A refund and cancellation statement is still to be written before anything is sold.
+- Working rules for the pages, from the research (`docs/rules-by-region-2026-12-27.md`) and the fact review, not from the owner: no page claims to comply with a named law, since what the four markets ask has not been checked with a lawyer; the terms and the page about the site speak as one person, “I”, never as “we”; and on those two pages a plan is paid for and gives a licence for its length, with nobody said to buy or own one (the pricing page does say “Buy the 7-day pass”). And every visitor can turn the counting of page views off, with a switch on the privacy page.
+- Undecided: payment provider and checkout flow, final prices, whether the domain is registered, how licence keys reach buyers, who may use one licence key, and whether the privacy page’s promise to answer a complaint within one month stands (the owner has been asked). A refund and cancellation statement is still to be written before anything is sold.
 - To test before launch (owner's note): password-protected payslips must be checked on Android and iPhone PDF apps, some of which reject strongly encrypted files.
 
 ## Brand Commitments

@@ -110,7 +110,7 @@ All are read when the site is built.
 | `PUBLIC_CHECKOUT_YEAR_USD`, `PUBLIC_CHECKOUT_YEAR_INR` | The same for the one-year plan. |
 | `PUBLIC_ANALYTICS` | Set to `vercel`, it has Vercel Web Analytics count the page views, and the privacy page says how. Without it no page has the script and the privacy page says nothing of counting. See "Counting page views" below before you set it. |
 | `ALLOW_PROVISIONAL_PRICES_ON_SALE` | For tests and previews only, never for the real site. Set to `1`, it lets a plan have a buy button while its price is still provisional. Set it in the environment: unlike the `PUBLIC_` settings, it is not read from a `.env` file. |
-| `PUBLIC_TEST_ONLY_REFUND_STATEMENT` | For the browser tests only, which set it: it stands in for the refund statement beside checkout addresses that end in `.example`. A build with it and any other checkout address stops. |
+| `PUBLIC_TEST_ONLY_REFUND_STATEMENT` | For the browser tests only, which set it: it stands in for the refund statement beside checkout addresses that end in `.example`. A build with it and any other checkout address stops, and so does one on Vercel. |
 
 Prices are written in one place, `site/src/content/pricing.ts`, and are marked provisional until the
 owner confirms them.
@@ -124,7 +124,7 @@ are checkout addresses but no `PUBLIC_LICENSE_PUBLIC_KEY`; that key is not the p
 pair, which matters most when it is the private half, because every `PUBLIC_` setting is published with
 the site; a plan has an address in a currency in which its price is still provisional; there is a checkout
 address and no refund statement is written (`refunds` in `site/src/content/pricing.ts`); or the browser tests’
-stand-in for one is set beside an address that does not end in `.example`.
+stand-in for one is set on Vercel, or beside an address that does not end in `.example`.
 
 A visitor sees rupees in India and US dollars everywhere else, and a button on the pricing page changes
 it. Every price is in the page in both currencies, and a script in the head marks the page with one of
@@ -243,6 +243,7 @@ and the seal the tests print, and push. The privacy page then says nothing of co
 Every visitor can turn counting off for their browser with “Do not count this browser” on the privacy page.
 The choice is kept in local storage as `odt.nocount`, and `site/src/scripts/page-views.ts` goes by it as it
 goes by Global Privacy Control and Do Not Track.
+The browser keeps it for one address of the site, so it does not carry over to a custom domain or a preview.
 
 ## Operating it
 
@@ -415,6 +416,7 @@ These need the owner, or software this repository's tests do not have.
 - Publish a refund and cancellation statement (14 days for everyone is the simplest fit): write it in `refunds`
   in `site/src/content/pricing.ts`, which the terms print. A build with a checkout address stops without it. The
   way to contact the seller is there, on `/about/`. Indian payment gateways and the e-commerce rules expect both.
+- Publish the refund statement before selling a key by hand too: no build check sees that sale.
 - Read the paragraph the terms add once plans are on sale, on the rights of consumers in the EU, the EEA and
   the UK (`onSale` in `site/src/content/terms.ts`).
 - Keep each published version of the terms with its date: they promise that a change does not apply to a
