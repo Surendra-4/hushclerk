@@ -90,6 +90,8 @@ const BUDGETS: readonly { path: string; first: number; later: number }[] = [
   { path: '/compare-xer-files/', first: 125, later: 5 },
   { path: '/pricing/', first: 130, later: 5 },
   { path: '/privacy/', first: 125, later: 5 },
+  { path: '/about/', first: 125, later: 5 },
+  { path: '/terms/', first: 125, later: 5 },
   { path: '/no-such-page/', first: 125, later: 5 },
 ];
 

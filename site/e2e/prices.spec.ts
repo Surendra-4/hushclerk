@@ -613,7 +613,8 @@ test('the word provisional stands once beside the prices of a page, and nowhere 
     await page.goto(route);
     const prices = route === '/pricing/' ? page.locator('.currency-line') : priceBox(page);
     const isGuide = guides.some(({ path }) => path === route);
-    const expected = route === '/' || route === '/privacy/' || isGuide ? 0 : 1;
+    const unpriced = ['/', '/privacy/', '/about/', '/terms/'].includes(route);
+    const expected = unpriced || isGuide ? 0 : 1;
     await expect(saying(main(page)), route).toHaveCount(expected);
     await expect(saying(prices), route).toHaveCount(expected);
     // A guide says what needs a plan, and shows no price. While none can be bought it says that too, which it
