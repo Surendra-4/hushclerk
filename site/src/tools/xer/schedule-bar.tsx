@@ -13,6 +13,9 @@ import { projectFacts } from './words';
 /** The one kind of file the tool takes, as the file dialog and the drop targets name it. */
 export const ACCEPT: readonly string[] = ['.xer'];
 
+/** How long the place for announcements stays empty between two of them, in milliseconds. */
+const SILENCE = 100;
+
 /** A project as the picker lists it: by its Project ID, and its name where that says more. */
 function pickerLabel({ projectId, name }: ProjectSummary): string {
   return name === projectId ? projectId : `${projectId}: ${name}`;
@@ -22,19 +25,17 @@ function pickerLabel({ projectId, name }: ProjectSummary): string {
 export function ScheduleBar() {
   const current = opened.value;
   const shown = project.value;
-  const reading = replacing.value !== null;
   const file = current?.file;
   /** The file that was said to be open last. The one the workspace opened with is heard as the focus comes to its table. */
   const known = useRef(file);
   const [said, setSaid] = useState('');
-  // Taken back while the next file is read: two files of one name are two announcements.
-  useEffect(() => {
-    if (reading) setSaid('');
-  }, [reading]);
+  // Taken back first, for long enough to be a change: two files of one name are two announcements.
   useEffect(() => {
     if (file === undefined || file === known.current) return;
     known.current = file;
-    setSaid(`${file.name} is open.`);
+    setSaid('');
+    const saying = setTimeout(() => setSaid(`${file.name} is open.`), SILENCE);
+    return () => clearTimeout(saying);
   }, [file]);
   if (current === null || shown === null) return null;
   const { projects } = current.schedule;
@@ -69,7 +70,7 @@ export function ScheduleBar() {
       facts={<DatedText text={facts} />}
       moreFacts={dates === undefined ? undefined : <DatedText text={dates} />}
     >
-      <Button size="sm" icon="folder" busy={reading} onClick={() => void openAnother()}>
+      <Button size="sm" icon="folder" busy={replacing.value !== null} onClick={() => void openAnother()}>
         Open another file
       </Button>
       <LiveArea class="sr-only">{said}</LiveArea>

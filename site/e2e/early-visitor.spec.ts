@@ -20,7 +20,10 @@ const stage = (page: Page) => page.locator('.tool-stage');
 const licenceButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Licence key' });
 const here = (page: Page): Promise<void> => expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
 
-/** Counts the file dialogs the page asks for from now on. */
+/**
+ * Counts the file dialogs the page asks for from now on. Each test that waits for one calls this before it goes
+ * to the page: the browser is told by it to hand the dialogs over, and one that comes sooner is never heard of.
+ */
 function countDialogs(page: Page): () => number {
   let dialogs = 0;
   page.on('filechooser', () => dialogs++);
@@ -28,6 +31,7 @@ function countDialogs(page: Page): () => number {
 }
 
 test('a button that is pressed before the tool has come is pressed for the visitor when it has', async ({ page, host }) => {
+  countDialogs(page);
   const release = host.hold(SCRIPTS);
   await page.goto('/batch-replace/', { waitUntil: 'commit' });
   await chooseButton(page).click();
@@ -119,15 +123,15 @@ test('a press is taken back by whatever the visitor does next', async ({ page, h
 });
 
 test('a second press on the same button counts from then', async ({ page, host }) => {
+  const dialogs = countDialogs(page);
   const release = host.hold(SCRIPTS);
   await page.goto('/batch-replace/', { waitUntil: 'commit' });
   await chooseButton(page).click();
   await page.waitForTimeout(5000);
   await chooseButton(page).click();
   await expect(chooseButton(page)).toHaveAttribute('aria-busy', 'true');
-  const chooser = page.waitForEvent('filechooser');
   release();
-  await chooser;
+  await expect.poll(dialogs).toBe(1);
 });
 
 test('a file that is dropped before the tool has come is not opened in place of the page', async ({ page, host }) => {
