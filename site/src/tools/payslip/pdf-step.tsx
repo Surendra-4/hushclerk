@@ -1,4 +1,5 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
+import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { firstControl } from '../../ui/first-control';
@@ -16,6 +17,7 @@ import {
   addFiles,
   job,
   keepPeriod,
+  otherPeriods,
   pdfReady,
   PDF_TYPES,
   pdfs,
@@ -27,6 +29,7 @@ import {
   copiesProblem,
   copySentence,
   faultyPdfs,
+  otherPeriodsGone,
   periodGroup,
   periodName,
   periodsProblem,
@@ -36,7 +39,7 @@ import {
 
 /** A job of up to this many PDFs shows their names at once. A longer list is folded away under its count. */
 const FEW = 6;
-/** Of so many different months a button is offered for the first few, which are those of most files. */
+/** Of so many different months a button is offered for the first few, which are those of most files. The others have theirs in the fold. */
 const PERIODS_OFFERED = 3;
 /** A sentence names this many at the most. */
 const NAMED_AT_MOST = 3;
@@ -87,7 +90,7 @@ function FileList({ files }: { files: readonly UsedPdf[] }) {
 }
 
 /** All of what a notice is about, folded away, where there is more of it than its title names. */
-function AllOfThem({ summary, items }: { summary: string; items: readonly string[] }) {
+function AllOfThem({ summary, items }: { summary: string; items: readonly ComponentChildren[] }) {
   if (items.length <= NAMED_AT_MOST) return null;
   return (
     <details class="fold payslip-all">
@@ -104,6 +107,15 @@ function AllOfThem({ summary, items }: { summary: string; items: readonly string
   );
 }
 
+/** One of the answers to that: keeps the files of the period at `index`. */
+function KeepPeriod({ index }: { index: number }) {
+  return (
+    <Button size="sm" onClick={() => keepPeriod(index)}>
+      Keep only {periodName(job.value.periods[index].period)}
+    </Button>
+  );
+}
+
 /** Asks which pay period to go on with, where the PDFs are for several. */
 function Periods() {
   const { periods } = job.value;
@@ -111,14 +123,20 @@ function Periods() {
   return (
     <Notice tone="warning" title={message}>
       <p>{advice}</p>
-      <AllOfThem summary={`All ${periods.length} pay periods`} items={periods.map(periodGroup)} />
+      <AllOfThem
+        summary={`All ${periods.length} pay periods`}
+        items={periods.map((group, index) => (
+          <>
+            <span>{periodGroup(group)}</span>
+            {index >= PERIODS_OFFERED && <KeepPeriod index={index} />}
+          </>
+        ))}
+      />
       <div class="notice-actions">
         {periods.slice(0, PERIODS_OFFERED).map(({ period }, index) => (
-          <Button key={period.label} size="sm" onClick={() => keepPeriod(index)}>
-            Keep only {periodName(period)}
-          </Button>
+          <KeepPeriod key={period.label} index={index} />
         ))}
-        <Button variant="ghost" size="sm" onClick={acceptPeriods}>
+        <Button size="sm" onClick={acceptPeriods}>
           They are all for one period
         </Button>
       </div>
@@ -161,7 +179,7 @@ export function PdfStep() {
                     ? undefined
                     : progressCount(reading.done, reading.total, reading.unit),
               }
-            : undefined
+            : null
         }
       >
         <MenuButton
@@ -176,6 +194,11 @@ export function PdfStep() {
       </StepFile>
       {files.length > 1 && <FileList files={files} />}
       {periodsOpen.value && <Periods />}
+      {otherPeriods.value !== null && (
+        <p class="payslip-count" role="status">
+          {otherPeriodsGone(otherPeriods.value)}
+        </p>
+      )}
       {faults.map(({ fault, files: same }) => (
         <ProblemNotice
           key={fault}

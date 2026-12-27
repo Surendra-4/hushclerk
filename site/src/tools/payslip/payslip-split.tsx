@@ -35,6 +35,7 @@ import {
   readingPdfs,
   startOver,
 } from './store';
+import type { ListState } from './store';
 import { listFirst, SAMPLE } from './words';
 import './payslip.css';
 
@@ -46,6 +47,18 @@ export interface PayslipSplitProps {
 }
 
 const BOTH_TYPES = [...PDF_TYPES, ...LIST_TYPES];
+
+/** Over the opening panel, an employee list that came before the PDFs: that it is kept, or why it cannot be used. */
+function ListFirst({ list: { file, sheets, failure } }: { list: ListState }) {
+  if (failure !== null) return <ProblemNotice problem={failure} />;
+  if (sheets === null) return null;
+  const { message, advice } = listFirst(file.name);
+  return (
+    <Notice title={message}>
+      <p>{advice}</p>
+    </Notice>
+  );
+}
 
 /**
  * The PayslipSplit screen. It opens as a drop panel for the payroll PDFs; with one in, it is a
@@ -104,11 +117,7 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
             {intakeNotes.value.map((problem) => (
               <ProblemNotice key={problem.message} problem={problem} />
             ))}
-            {list.value !== null && (
-              <Notice title={listFirst(list.value.file.name).message}>
-                <p>{listFirst(list.value.file.name).advice}</p>
-              </Notice>
-            )}
+            {list.value !== null && <ListFirst list={list.value} />}
           </>
         }
       >

@@ -127,6 +127,8 @@ export const activity = signal<Activity | null>(null);
 export const problem = signal<Problem | null>(null);
 /** What was wrong with the files last added. */
 export const intakeNotes = signal<readonly Problem[]>([]);
+/** How many files the visitor took out by keeping one pay period. Null once files are added again. */
+export const otherPeriods = signal<number | null>(null);
 
 /** What the visitor decided for a page: an employee's row, or null to leave the page out. */
 export const choices = signal<ReadonlyMap<number, number | null>>(new Map());
@@ -348,6 +350,32 @@ let lastRun = 0;
 let sample: readonly File[] = [];
 /** What came of PDFs that were read, until the screen is told of all of them at once. */
 const outcomes = new Map<number, Pick<AddedPdf, 'reading' | 'fault'>>();
+/** The PDF that a split stopped at though nothing is known to be wrong with it. A new one of its name takes its place. */
+let stuck: File | null = null;
+
+/** Whether a button of the mouse or a finger is down, and who waits for it to come up. */
+let isPressed = false;
+let waitingForRelease: (() => void)[] = [];
+const press = (): void => {
+  isPressed = true;
+};
+const release = (): void => {
+  isPressed = false;
+  // After the click that the release makes.
+  const waiting = waitingForRelease;
+  waitingForRelease = [];
+  for (const go of waiting) setTimeout(go);
+};
+/** No press takes longer, in milliseconds. A release that never comes, as over the menu of a right click, holds nothing up. */
+const LONGEST_PRESS = 5000;
+/** Resolves once nothing is held down. What appears during a press moves what is pressed from under it, and the press is lost. */
+const whenReleased = (): Promise<void> =>
+  isPressed
+    ? new Promise((resolve) => {
+        waitingForRelease.push(resolve);
+        setTimeout(resolve, LONGEST_PRESS);
+      })
+    : Promise.resolve();
 
 const isAbort = (error: unknown): boolean => error instanceof Error && error.name === 'AbortError';
 
@@ -373,7 +401,14 @@ function begin(first: Activity): number {
 export function mountStore(): () => void {
   const started = wrap<PayslipApi>(startWorker(workerUrl));
   engine = started;
+  addEventListener('pointerdown', press, true);
+  addEventListener('pointerup', release, true);
+  addEventListener('pointercancel', release, true);
   return () => {
+    removeEventListener('pointerdown', press, true);
+    removeEventListener('pointerup', release, true);
+    removeEventListener('pointercancel', release, true);
+    release();
     started.terminate();
     if (engine === started) engine = undefined;
   };
@@ -425,6 +460,8 @@ async function readPdfs(): Promise<void> {
     if (run !== lastRun) return;
     if (several) tell(index + 1, waiting.length);
   }
+  await whenReleased();
+  if (run !== lastRun) return;
   batch(() => {
     tellOutcomes();
     activity.value = null;
@@ -439,9 +476,14 @@ export function expectSample(files: readonly File[]): void {
 function addPdfs(added: readonly IntakeFile[]): void {
   const paths = new Set(added.map(({ path }) => path));
   const own = added.some(({ file }) => !sample.includes(file));
+  const isBack = stuck !== null && added.some(({ file }) => file.name === stuck?.name);
+  otherPeriods.value = null;
   setPdfs([
     // A file that could not be used gives way to another of the same name: most likely it was put right.
-    ...pdfs.value.filter(({ file, path, fault }) => (fault === null || !paths.has(path)) && !(own && sample.includes(file))),
+    ...pdfs.value.filter(
+      ({ file, path, fault }) =>
+        (fault === null || !paths.has(path)) && !(own && sample.includes(file)) && !(isBack && file === stuck),
+    ),
     ...added.map(({ file, path }) => ({ id: ++lastPdf, file, path, reading: null, fault: null })),
   ]);
   void readPdfs();
@@ -455,7 +497,9 @@ export function takeOut(ids: readonly number[]): void {
 
 /** Keeps the PDFs of one pay period, which is at `index` among those of the job, and takes those of the others out. */
 export function keepPeriod(index: number): void {
-  takeOut(job.value.periods.flatMap(({ files }, other) => (other === index ? [] : files.map(({ id }) => id))));
+  const others = job.value.periods.flatMap(({ files }, other) => (other === index ? [] : files.map(({ id }) => id)));
+  takeOut(others);
+  otherPeriods.value = others.length;
 }
 
 /** Goes on with PDFs that name different months: the visitor says they are for one pay period. */
@@ -684,12 +728,15 @@ export function download(): void {
 }
 
 /**
- * Takes a PDF that stopped a split out of the job, with the reason in step 1. There it can be added again, or the
- * split made without it. What was found is found anew then: the file may have changed.
+ * Takes the PDFs that stopped a split out of the job, with the reason in step 1. There they can be added again, or the
+ * split made without them. What was found is found anew then: the files may have changed.
  */
-function stopBy({ id, name }: UsedPdf, fault: PdfFault): void {
-  setPdfs(pdfs.value.map((entry) => (entry.id === id ? { ...entry, reading: null, fault } : entry)));
-  const { message } = pdfProblem(fault, [name]);
+function stopBy(stopping: readonly UsedPdf[], fault: PdfFault): void {
+  const ids = new Set(stopping.map(({ id }) => id));
+  setPdfs(pdfs.value.map((entry) => (ids.has(entry.id) ? { ...entry, reading: null, fault } : entry)));
+  // By the names they have in step 1 from now on: where one had a copy in the job, that has taken over its name.
+  const names = job.value.faults.flatMap(({ files }) => files.filter(({ id }) => ids.has(id)).map(({ name }) => name));
+  const { message } = pdfProblem(fault, names);
   problem.value = { message, advice: 'Nothing was downloaded. Put this right in step 1, then find the payslips again.' };
 }
 
@@ -709,11 +756,16 @@ export async function split(): Promise<void> {
     });
     if (run !== lastRun) return;
     if ('stoppedBy' in outcome) {
-      const { file, code } = outcome.stoppedBy;
+      const { files: stopping, code } = outcome.stoppedBy;
+      const those = stopping.map((file) => files[file]);
       batch(() => {
         activity.value = null;
-        if (code === 'not-split') problem.value = notSplit(files[file].name);
-        else stopBy(files[file], pdfFault(code));
+        if (code !== 'not-split') {
+          stopBy(those, pdfFault(code));
+          return;
+        }
+        stuck = those[0].file;
+        problem.value = notSplit(those[0].name);
       });
       return;
     }
@@ -747,9 +799,11 @@ export function startOver(): void {
   quietly(engine?.closePdf());
   lastList++;
   outcomes.clear();
+  stuck = null;
   batch(() => {
     pdfs.value = [];
     onePeriod.value = null;
+    otherPeriods.value = null;
     list.value = null;
     sheetIndex.value = 0;
     headerRow.value = true;

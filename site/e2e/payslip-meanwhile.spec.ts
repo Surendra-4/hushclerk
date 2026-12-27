@@ -11,6 +11,7 @@ import {
   chooseFiles,
   drop,
   filesInJob,
+  holdEffects,
   IYER,
   LAKSHMI,
   listOf,
@@ -81,12 +82,14 @@ for (const [device, viewport] of [['a wide window', { width: 1440, height: 900 }
       await addMore(page, await long());
       await expect(readingBar(page)).toBeVisible();
       expect(await places()).toEqual(idle);
-      // Pressed while the bar is there, and let go of when it is not.
+      // Pressed while the PDF is read, and let go of once it has been: what was read waits for that.
       await pressed[2].hover();
       await page.mouse.down();
-      await allRead(page);
+      await expect(pdfStep(page).getByText('400 of 400 pages')).toBeVisible({ timeout: 120_000 * patience });
       await page.mouse.up();
-      expect((await places())[0]).toEqual(idle[0]);
+      await allRead(page);
+      await expect(filesInJob(page)).toHaveCount(3);
+      await expect(page.getByText('letter.pdf is not a PDF.')).toHaveCount(0);
     });
   });
 }
@@ -115,6 +118,32 @@ test('a list that comes before the first PDFs waits for them', async ({ page }) 
   await expect(chooseFiles(page)).toBeVisible();
   await expect(page.getByText(/which comes second/)).toHaveCount(0);
 });
+
+test('a list that cannot be read says so on the opening panel, and a better one takes its place', async ({ page }) => {
+  await openTool(page);
+  await drop(page, [{ name: 'staff.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('PK\u0003\u0004 cut short') }]);
+  await expect(page.getByText('staff.xlsx is damaged and cannot be read.')).toBeVisible();
+  await expect(page.getByText(/which comes second/)).toHaveCount(0);
+  await drop(page, [listOf(PEOPLE)]);
+  await expect(page.getByText('employees.csv is the employee list, which comes second.')).toBeVisible();
+  await expect(page.getByText(/^staff\.xlsx/)).toHaveCount(0);
+});
+
+for (const [what, files] of [['a PDF', [LAKSHMI]], ['a list', [listOf(PEOPLE)]]] as const) {
+  test(`${what} that arrives as the panel is drawn is read`, async ({ page }) => {
+    const letEffectsRun = await holdEffects(page);
+    await openTool(page);
+    await drop(page, files);
+    // Until the drop has been taken by the panel, which the page has no other sign for.
+    await page.waitForTimeout(500);
+    await letEffectsRun();
+
+    if (what === 'a list') await drop(page, [LAKSHMI]);
+    await allRead(page);
+    await expect(pdfStep(page).getByText(/, 1 page$/)).toBeVisible();
+    if (what === 'a list') await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  });
+}
 
 test('files and a list that arrive while PDFs are read join them', async ({ page }) => {
   await openTool(page);
@@ -209,36 +238,100 @@ test('files dropped while payslips are found or written stop that, and are found
   expect(downloads).toBe(0);
 });
 
-test('a file that changes before the split is named, and gives way to the new one', async ({ page }, testInfo) => {
+test('files that change before the split are all named, and give way to the new ones', async ({ page }, testInfo) => {
   const folder = testInfo.outputPath('October');
   await mkdir(folder, { recursive: true });
-  const paths = [LAKSHMI, IYER].map(({ name }) => join(folder, name));
-  for (const [index, { buffer }] of [LAKSHMI, IYER].entries()) await writeFile(paths[index], buffer);
+  const files = [LAKSHMI, IYER, RAMESH];
+  const paths = files.map(({ name }) => join(folder, name));
+  for (const [index, { buffer }] of files.entries()) await writeFile(paths[index], buffer);
 
   await openTool(page);
   await choose(page, chooseFiles(page), paths);
   await drop(page, [listOf(PEOPLE)]);
   await findButton(page).click();
-  await expect(page.getByText(/^2 payslips found for 5 employees\./)).toBeVisible();
-  // Exported once more in the meantime, over the old one and with somebody else's payslip in it.
+  await expect(page.getByText(/^3 payslips found for 5 employees\./)).toBeVisible();
+  // Exported once more in the meantime, over the old ones, and one with somebody else's payslip in it.
+  await writeFile(paths[0], NARAYANAN.buffer);
   await writeFile(paths[1], PRIYA.buffer);
   await splitButton(page).click();
 
-  const said = 'S. K. Iyer.pdf is no longer as it was when it was added.';
+  const said = 'Lakshmi.pdf and S. K. Iyer.pdf have changed since they were added.';
   await expect(page.getByRole('complementary').getByText(said)).toBeVisible();
   await expect(pdfStep(page).getByText(said)).toBeVisible();
   await expect(page.getByText(STALE)).toBeVisible();
-  await expect(pdfStep(page).getByText('Lakshmi.pdf', { exact: true })).toBeVisible();
+  await expect(pdfStep(page).getByText('Ramesh Kumar.pdf', { exact: true })).toBeVisible();
 
+  await writeFile(paths[0], LAKSHMI.buffer);
   await writeFile(paths[1], IYER.buffer);
-  await addMore(page, paths[1]);
+  await addMore(page, paths.slice(0, 2));
   await expect(page.getByText(said)).toHaveCount(0);
-  await expect(filesInJob(page)).toHaveCount(2);
+  await expect(filesInJob(page)).toHaveCount(3);
   await findButton(page).click();
   const downloading = page.waitForEvent('download');
   await splitButton(page).click();
   expect(await printedIn(await downloading, testInfo.outputPath('payslips'))).toEqual({
     'Lakshmi_Oct2026.pdf': 'EMP003',
+    'Ramesh_Kumar_Oct2026.pdf': 'EMP001',
     'S._K._Iyer_Oct2026.pdf': 'EMP007',
   });
+});
+
+test('a file that a split stopped at for no known reason gives way to a new one of its name', async ({ page }) => {
+  // The first split is answered as if the engine had stopped at the second file.
+  await page.addInitScript(() => {
+    let answered = false;
+    const listen = Worker.prototype.addEventListener;
+    Worker.prototype.addEventListener = function (this: Worker, type: string, listener: EventListenerOrEventListenerObject) {
+      listen.call(this, type, (event) => {
+        const data: unknown = event instanceof MessageEvent ? event.data : undefined;
+        if (!answered && data instanceof Object && 'value' in data && data.value instanceof Object && 'built' in data.value) {
+          answered = true;
+          data.value = { stoppedBy: { files: [1], code: 'not-split' } };
+        }
+        if (typeof listener === 'function') listener(event);
+      });
+    };
+  });
+  await openTool(page);
+  await choose(page, chooseFiles(page), [LAKSHMI, IYER]);
+  await drop(page, [listOf(PEOPLE)]);
+  await findButton(page).click();
+  await splitButton(page).click();
+  await expect(page.getByRole('complementary').getByText('S. K. Iyer.pdf could not be split.')).toBeVisible();
+  // What was found stays, and the split can be tried again.
+  await expect(splitButton(page)).toBeEnabled();
+  await expect(filesInJob(page)).toHaveCount(2);
+
+  await addMore(page, IYER);
+  await allRead(page);
+  await expect(filesInJob(page)).toHaveCount(2);
+  await expect(pdfStep(page).getByText(/is a copy of|more than once/)).toHaveCount(0);
+  await findButton(page).click();
+  const downloading = page.waitForEvent('download');
+  await splitButton(page).click();
+  expect((await downloading).suggestedFilename()).toBe('payslips_Oct2026.zip');
+});
+
+test('a file that changes and has a copy in the job goes by one name', async ({ page }, testInfo) => {
+  const path = testInfo.outputPath(LAKSHMI.name);
+  await writeFile(path, LAKSHMI.buffer);
+  await openTool(page);
+  await choose(page, chooseFiles(page), path);
+  await allRead(page);
+  // The same payslip once more under the same name, from another place, and another one.
+  await addMore(page, [LAKSHMI, IYER]);
+  await drop(page, [listOf(PEOPLE)]);
+  await expect(pdfStep(page).getByText('Lakshmi.pdf was added more than once.')).toBeVisible();
+  await findButton(page).click();
+  await expect(page.getByText(/^2 payslips found for 5 employees\./)).toBeVisible();
+  await writeFile(path, PRIYA.buffer);
+  await splitButton(page).click();
+
+  const said = /^(.+) has changed since it was added\.$/;
+  await expect(pdfStep(page).getByText(said)).toBeVisible();
+  const [beside] = await page.getByRole('complementary').getByText(said).allTextContents();
+  await expect(pdfStep(page).getByText(said)).toHaveText(beside);
+  // The copy has the name in the job now, and the one that changed another.
+  await expect(filesInJob(page)).toHaveText([/^Lakshmi\.pdf/, /^S\. K\. Iyer\.pdf/]);
+  expect(beside).toMatch(/^Lakshmi \(2\)\.pdf /);
 });

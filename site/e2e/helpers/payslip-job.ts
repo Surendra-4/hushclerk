@@ -68,6 +68,31 @@ export async function openTool(page: Page): Promise<void> {
   await expect(page.locator('main astro-island[ssr]')).toHaveCount(0);
 }
 
+/**
+ * Holds back everything the page puts off until after it has been drawn, from before it is loaded: the effects
+ * that a screen runs only then. Between the drawing and those lies a moment in which files can arrive, too short
+ * to meet by chance. The function it returns lets them run.
+ */
+export async function holdEffects(page: Page): Promise<() => Promise<void>> {
+  await page.addInitScript(() => {
+    const held: (() => void)[] = [];
+    let isHolding = true;
+    const frame = requestAnimationFrame.bind(window);
+    const timer = setTimeout.bind(window);
+    window.requestAnimationFrame = (callback) => (isHolding ? held.push(() => frame(callback)) : frame(callback));
+    // Preact waits this long for a frame before it goes on without one.
+    const PREACT_WAITS = 35;
+    Reflect.set(window, 'setTimeout', (callback: () => void, delay?: number, ...rest: unknown[]) =>
+      isHolding && delay === PREACT_WAITS ? held.push(callback) : timer(callback, delay, ...rest),
+    );
+    Reflect.set(window, 'letEffectsRun', () => {
+      isHolding = false;
+      for (const run of held.splice(0)) run();
+    });
+  });
+  return () => page.evaluate(() => Reflect.get(window, 'letEffectsRun')());
+}
+
 /** Presses what opens the file dialog and picks files in it, or a folder. */
 export async function choose(page: Page, opener: Locator, files: Upload | Upload[] | string | string[]): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
@@ -78,9 +103,16 @@ export async function choose(page: Page, opener: Locator, files: Upload | Upload
 /** The button of the panel the tool opens with. */
 export const chooseFiles = (page: Page): Locator => page.getByRole('button', { name: 'Choose files' });
 
-export async function addMore(page: Page, files: Upload | Upload[] | string): Promise<void> {
-  await page.getByRole('button', { name: 'Add more' }).click();
-  await choose(page, page.getByRole('menuitem', { name: 'Files' }), files);
+export async function addMore(page: Page, files: Upload | Upload[] | string | string[]): Promise<void> {
+  const item = page.getByRole('menuitem', { name: 'Files' });
+  // The menu closes when the page scrolls under it, as it does while the workspace comes in. It is then opened again.
+  await expect(async () => {
+    if (!(await item.isVisible())) await page.getByRole('button', { name: 'Add more' }).click();
+    const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
+    chooser.catch(() => {});
+    await item.click({ timeout: 2000 });
+    await (await chooser).setFiles(files);
+  }).toPass();
 }
 
 /** Drops files where a visitor drops them: on the panel that the tool opens with, and once the workspace is there, anywhere on the page. */

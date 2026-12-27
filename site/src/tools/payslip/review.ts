@@ -135,14 +135,14 @@ function unassignedNote(
     case 'other-file-name': {
       const named = (problem.namedAfter ?? []).map(label);
       return named.length > 0
-        ? `${first} is matched, but the file is named after ${listed(named)}. It may have been saved under the wrong name, or name ${first} for another reason.`
+        ? `${first} is matched, but the file is named after ${listed(named)}. It may have been saved under the wrong name, or it may mention ${first} for another reason.`
         : `${first} is matched, but the file is named after someone who is not on the list. That person may be missing from it, or the file saved under the wrong name.`;
     }
     case 'surplus-payslips': {
       if (problem.payslips?.includes(page) === false) return `Goes with a payslip that may be for ${first}, which is left out.`;
       const from = new Set(problem.payslips?.map((payslip) => placeOf(payslip, files).file)).size;
       return from > 1
-        ? `${first} is matched in ${from === 2 ? 'another file' : `${formatCount(from - 1)} other files`} as well. Keep what is theirs.`
+        ? `${first} is matched in ${from === 2 ? 'another file' : `${formatCount(from - 1)} other files`} as well. Give them the page that is theirs and choose no one for the other${from === 2 ? '' : 's'}.`
         : `${first} would get more payslips than others do with this page.`;
     }
     case 'no-text':

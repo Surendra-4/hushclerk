@@ -86,19 +86,22 @@
 
 /*
  * The PDFs of a job of several, in rows as high as a table's. A long list scrolls in itself: nine rows
- * are whole and the tenth is cut, which shows that there are more.
+ * are whole and the tenth is cut through its name, which shows that there are more.
  */
 .payslip-files {
   --row: 2.25rem;
 }
 
 .payslip-files > summary {
+  /* Room for the ring of the focus beside the words. */
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
   font-size: var(--text-control);
   font-weight: 600;
 }
 
 .payslip-files > ul {
-  max-block-size: calc(9.5 * var(--row));
+  max-block-size: calc(9.6 * var(--row));
   margin-block-start: var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -145,7 +148,20 @@
   margin-block-start: var(--space-1);
 }
 
+/* One with buttons in it is a choice, and all of a choice is in view. */
+.payslip-all > ul:has(.btn) {
+  max-block-size: none;
+}
+
+.payslip-all[open] + .notice-actions {
+  margin-block-start: var(--space-3);
+}
+
 .payslip-all li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   padding-block: 0.125rem;
   overflow-wrap: anywhere;
 }
@@ -359,24 +375,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The facts have a line of their own whatever they say, so that the button under them stays where it is. */
+  /*
+   * The facts have the height of two lines whatever they say, or while PDFs are read of a line and the bar
+   * under it: the button below them stays where it is.
+   */
   .payslip-file > .workspace-facts {
     flex: 0 0 100%;
   }
 
+  .payslip-file[data-reads] > .workspace-facts {
+    align-content: center;
+    min-block-size: 2.25rem;
+  }
+
   .payslip-file .progress-block {
-    grid-template-columns: auto minmax(3rem, 1fr);
-    align-items: center;
+    gap: 0.375rem;
     inline-size: 100%;
-  }
-
-  .payslip-file .progress-text {
-    gap: var(--space-2);
-  }
-
-  /* It stands in a line of its own there, and without an edge lines up by its words. */
-  .payslip-step .notice-actions > .btn[data-variant='ghost'] {
-    margin-inline-start: calc(-1 * var(--space-3));
   }
 
   .payslip-files li > .file-name {
@@ -394,7 +408,7 @@
 
   .payslip-files > summary,
   .payslip-all > summary,
-  .payslip-step .notice-actions .btn {
+  .payslip-step .notice .btn {
     min-block-size: 2.75rem;
   }
 

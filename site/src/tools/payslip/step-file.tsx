@@ -12,8 +12,8 @@ export interface StepFileProps {
   facts: string;
   /** More of it, which goes under the first where the bar is short of room. */
   moreFacts?: string;
-  /** How far the reading has come, in place of the facts, so that nothing moves when it begins or ends. */
-  reading?: ProgressProps;
+  /** How far the reading has come, in place of the facts, so that nothing moves when it begins or ends. Null while nothing is read. */
+  reading?: ProgressProps | null;
   /** The way to other files: a small button. */
   children: ComponentChildren;
 }
@@ -21,7 +21,7 @@ export interface StepFileProps {
 /** The file or the files a step has, in the arrangement of the bar over a workspace. */
 export function StepFile({ title, fileName, facts, moreFacts, reading, children }: StepFileProps) {
   return (
-    <div class="workspace-bar payslip-file" data-facts={moreFacts === undefined ? undefined : 'long'}>
+    <div class="workspace-bar payslip-file" data-facts={moreFacts === undefined ? undefined : 'long'} data-reads={reading === undefined ? undefined : ''}>
       <div class="workspace-title">
         <FileTypeTag fileName={fileName} />
         <span class="file-name" title={title}>
@@ -29,7 +29,7 @@ export function StepFile({ title, fileName, facts, moreFacts, reading, children 
         </span>
       </div>
       <div class="workspace-facts" aria-live="polite">
-        {reading === undefined ? (
+        {reading === undefined || reading === null ? (
           <>
             <div>
               {facts}

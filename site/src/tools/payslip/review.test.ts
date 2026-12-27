@@ -353,7 +353,7 @@ describe('a split of several PDFs', () => {
 
   it('says whom a file is named after, or that it is nobody on the list, with what may be behind it', () => {
     expect(rowOf('p3')?.notes).toEqual([
-      'E3 is matched, but the file is named after E2. It may have been saved under the wrong name, or name E3 for another reason.',
+      'E3 is matched, but the file is named after E2. It may have been saved under the wrong name, or it may mention E3 for another reason.',
     ]);
     const stranger: PayslipAnalysis = { ...several, problems: [{ kind: 'other-file-name', message: '', pages: [3], employees: [3], namedAfter: [] }] };
     expect(reviewSplit(stranger, new Map(), everyone, label).rows.find(({ key }) => key === 'p3')?.notes).toEqual([
@@ -383,8 +383,8 @@ describe('a split of several PDFs', () => {
       };
       return reviewSplit(waiting, new Map(), everyone, label).rows[payslips[0]].notes;
     };
-    expect(surplus([0, 5])).toEqual(['E1 is matched in another file as well. Keep what is theirs.']);
-    expect(surplus([0, 5, 6])).toEqual(['E1 is matched in 2 other files as well. Keep what is theirs.']);
+    expect(surplus([0, 5])).toEqual(['E1 is matched in another file as well. Give them the page that is theirs and choose no one for the other.']);
+    expect(surplus([0, 5, 6])).toEqual(['E1 is matched in 2 other files as well. Give them the page that is theirs and choose no one for the others.']);
     expect(surplus([1, 3])).toEqual(['E1 would get more payslips than others do with this page.']);
   });
 });

@@ -238,6 +238,25 @@ test('files of two pay periods are split one period at a time, unless the visito
   await expect(pdfs.getByText('November.pdf', { exact: true })).toBeVisible();
   await expect(pdfs.getByText(/, 14 pages$/)).toBeVisible();
   await expect(page.getByLabel('Pay period')).toHaveValue('Nov2026');
+  await expect(pdfs.getByText('2 files for other periods were taken out. Add them again to split those.')).toBeVisible();
+  await addMore(page, PRIYA);
+  await expect(pdfs.getByText(/taken out/)).toHaveCount(0);
+});
+
+test('any of many pay periods can be kept', async ({ page }) => {
+  await openTool(page);
+  const months = ['October 2026', 'October 2026', 'September 2026', 'August 2026', 'July 2026', 'June 2026'];
+  const files = await Promise.all(months.map(async (month, index) => pdf(`${index}.pdf`, await payrollOf([staffOf(6)[index]], month))));
+  await choose(page, chooseFiles(page), files);
+  const pdfs = pdfStep(page);
+  await expect(pdfs.getByText(/^These PDFs are for 5 pay periods: October 2026 \(2 files: 0\.pdf and 1\.pdf\), .* and 2 more\.$/)).toBeVisible();
+  // The three with most files have a button in view, and the others one in the list of all.
+  await expect(pdfs.getByRole('button', { name: /^Keep only/ })).toHaveCount(3);
+  await pdfs.getByText('All 5 pay periods', { exact: true }).click();
+  await expect(pdfs.getByRole('button', { name: /^Keep only/ })).toHaveCount(5);
+  await pdfs.getByRole('button', { name: 'Keep only June 2026' }).click();
+  await expect(pdfs.getByText('5.pdf', { exact: true })).toBeVisible();
+  await expect(pdfs.getByText('5 files for other periods were taken out. Add them again to split those.')).toBeVisible();
 });
 
 test('a PDF of the visitor’s own takes the place of the sample’s', async ({ page }) => {

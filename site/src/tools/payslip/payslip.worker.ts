@@ -16,7 +16,7 @@ import type { SplitOrder } from './plan';
 type Progress = (done: number, total: number) => void;
 
 /** What came of a split: the payslips, or which of the files stopped it, and why. */
-export type SplitResult = { built: BuildResult } | { stoppedBy: { file: number; code: PayslipErrorCode } };
+export type SplitResult = { built: BuildResult } | { stoppedBy: { files: readonly number[]; code: PayslipErrorCode } };
 
 const pageImages = createPageImages();
 let running: AbortController | undefined;
@@ -41,12 +41,12 @@ const api = {
     return analysePayslips({ files, list }, { onProgress, signal: begin() });
   },
 
-  /** Writes the payslips into one ZIP. Only the name, the message and the code of an error reach the page, so which file it is about is a result. */
+  /** Writes the payslips into one ZIP. Only the name, the message and the code of an error reach the page, so which files it is about is a result. */
   async build(files: BuildRequest['files'], order: SplitOrder, onProgress: Progress): Promise<SplitResult> {
     try {
       return { built: await buildPayslips({ files, ...order }, { onProgress, signal: begin() }) };
     } catch (error) {
-      if (error instanceof PayslipError && error.file !== undefined) return { stoppedBy: { file: error.file, code: error.code } };
+      if (error instanceof PayslipError && error.files.length > 0) return { stoppedBy: { files: error.files, code: error.code } };
       throw error;
     }
   },

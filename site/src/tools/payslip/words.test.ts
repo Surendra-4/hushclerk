@@ -6,6 +6,7 @@ import {
   leftOutSentence,
   listFailure,
   notSplit,
+  otherPeriodsGone,
   pdfFault,
   pdfProblem,
   periodsProblem,
@@ -84,8 +85,12 @@ describe('what went wrong, in words', () => {
 
   it('says which PDF stopped a split', () => {
     expect(pdfProblem(pdfFault('changed-file'), ['Anil.pdf'])).toEqual({
-      message: 'Anil.pdf is no longer as it was when it was added.',
-      advice: 'It has been changed, moved or deleted since. Add it again, then find the payslips again.',
+      message: 'Anil.pdf has changed since it was added.',
+      advice: 'Add it again, then find the payslips again.',
+    });
+    expect(pdfProblem('changed-file', ['Anil.pdf', 'Bina.pdf'])).toEqual({
+      message: 'Anil.pdf and Bina.pdf have changed since they were added.',
+      advice: 'Add them again, then find the payslips again.',
     });
     expect(notSplit('Anil.pdf').message).toBe('Anil.pdf could not be split.');
   });
@@ -125,6 +130,11 @@ describe('what went wrong, in words', () => {
     expect(copiesProblem(['a', 'b', 'c', 'd', 'e'].map((name) => ({ name, of: 'x' }))).message).toBe(
       '5 PDFs are copies of others here: a, b, c and 2 more.',
     );
+  });
+
+  it('says how many files went with the pay periods that were not kept', () => {
+    expect(otherPeriodsGone(1)).toBe('1 file for another period was taken out. Add it again to split that.');
+    expect(otherPeriodsGone(5)).toBe('5 files for other periods were taken out. Add them again to split those.');
   });
 
   it('counts the PDFs of each pay period, and names them where they are few', () => {

@@ -547,7 +547,7 @@ test('a file that cannot be used is turned down in plain words, and does not sta
   // The list before the PDF: it is kept, and the panel says what it waits for.
   await addFile(page, chooseFile(page), fixture('employees.xlsx'));
   const kept = page.getByRole('status').filter({ hasText: 'employees.xlsx is the employee list, which comes second.' });
-  await expect(kept).toContainText('It is kept for that. Now add the payslips');
+  await expect(kept).toContainText('It is kept for step 2. Now add the payslips');
 
   await addFile(page, chooseFile(page), fixture('scanned.pdf'));
   await expect(page.getByText('scanned.pdf is a scan.')).toBeVisible();

@@ -93,10 +93,8 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
       };
     case 'changed-file':
       return {
-        message: `${these} no longer as ${one ? 'it was when it was' : 'they were when they were'} added.`,
-        advice: one
-          ? 'It has been changed, moved or deleted since. Add it again, then find the payslips again.'
-          : 'They have been changed, moved or deleted since. Add them again, then find the payslips again.',
+        message: `${listed(names)} ${one ? 'has changed since it was' : 'have changed since they were'} added.`,
+        advice: `Add ${one ? 'it' : 'them'} again, then find the payslips again.`,
       };
     case 'not-started':
       return NOT_STARTED;
@@ -108,7 +106,7 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
 /** For a split that stopped at the PDF called `name`, for a reason that nobody foresaw. */
 export const notSplit = (name: string): Problem => ({
   message: `${name} could not be split.`,
-  advice: 'Nothing was downloaded. Try again, and if it stops here once more, export this PDF again and add the new file in its place.',
+  advice: 'Nothing was downloaded. Try again. If it stops here once more, export this PDF again under the same name and add it: it takes the place of this one.',
 });
 
 /** Why a PDF cannot be used, where the job goes on with `used` other PDFs. */
@@ -169,8 +167,14 @@ export function periodsProblem(periods: PdfJob['periods']): Problem {
 /** Said on the opening panel of an employee list that is there before the PDFs. */
 export const listFirst = (name: string): Problem => ({
   message: `${name} is the employee list, which comes second.`,
-  advice: 'It is kept for that. Now add the payslips: one PDF that holds them all, or a PDF for each employee.',
+  advice: 'It is kept for step 2. Now add the payslips: one PDF that holds them all, or a PDF for each employee.',
 });
+
+/** Said once the visitor kept the files of one pay period, of the `count` others. */
+export const otherPeriodsGone = (count: number): string =>
+  count === 1
+    ? '1 file for another period was taken out. Add it again to split that.'
+    : `${formatCount(count)} files for other periods were taken out. Add them again to split those.`;
 
 /** For a file of a kind that no list of employees comes in. */
 export function notAList(name: string): Problem {
