@@ -14,7 +14,7 @@ import { ToolStart } from '../../ui/tool-start';
 import { WorkspaceBar } from '../../ui/workspace-bar';
 import { ActionPanel, SplitFailure, SplitOutcome } from './action-panel';
 import { FileNamesPanel } from './file-names-panel';
-import { ListStep } from './list-step';
+import { ListStep, UnusedList } from './list-step';
 import { PasswordsPanel } from './passwords-panel';
 import { PdfStep } from './pdf-step';
 import { ReviewStep } from './review-step';
@@ -62,6 +62,7 @@ function ListFirst() {
         )}
       </LiveArea>
       {added !== null && added.failure !== null && <ProblemNotice problem={listFailureFirst(added.failure)} />}
+      <UnusedList />
     </>
   );
 }
@@ -81,6 +82,16 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
 
   // As the panel is drawn and not after: it takes files from then on, and there has to be an engine to read them.
   useLayoutEffect(() => mountStore(), []);
+  // The sample can give way to nothing but a list of the visitor's own: the tool is then back at its opening panel,
+  // as after "Start over", which changes the stage itself.
+  const wasWorking = useRef(false);
+  if (working) wasWorking.current = true;
+  else if (wasWorking.current) returning.current = true;
+  useEffect(() => {
+    if (!working && document.querySelector('[data-tool-hero]')?.getAttribute('data-state') === 'working') {
+      void setToolStage('empty', () => {});
+    }
+  }, [working]);
   useEffect(() => {
     licensed.value = unlocked;
   }, [unlocked]);
@@ -159,15 +170,9 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
           </Button>
         </WorkspaceBar>
         <LiveArea class={intakeNotes.value.length > 0 ? 'workspace-note' : undefined}>
-          {intakeNotes.value.map((problem) =>
-            problem.tone === 'neutral' ? (
-              <Notice key={problem.message} title={problem.message}>
-                <p>{problem.advice}</p>
-              </Notice>
-            ) : (
-              <ProblemNotice key={problem.message} tone="warning" problem={problem} />
-            ),
-          )}
+          {intakeNotes.value.map((problem) => (
+            <ProblemNotice key={problem.message} tone="warning" problem={problem} />
+          ))}
         </LiveArea>
         <fieldset class="payslip-steps" disabled={busy}>
           <PdfStep />

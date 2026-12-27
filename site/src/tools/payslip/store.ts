@@ -25,10 +25,11 @@ import workerUrl from './payslip.worker?worker&url';
 import { pdfJob } from './pdfs';
 import type { AddedPdf, UsedPdf } from './pdfs';
 import { listAndLock, planSplit } from './plan';
+import { LONGEST_PRESS } from './press';
 import type { Locking, SplitPlan } from './plan';
 import { reviewSplit } from './review';
 import type { Review, ReviewRow } from './review';
-import { listFailure, listKept, notAList, notSplit, pdfFault, pdfProblem, STOPPED, zipName } from './words';
+import { listFailure, notAList, notSplit, pdfFault, pdfProblem, STOPPED, zipName } from './words';
 import type { PdfFault } from './words';
 
 /** The file types of the two things the tool takes. */
@@ -127,9 +128,10 @@ export const licensed = signal(false);
 export const activity = signal<Activity | null>(null);
 /** What went wrong with the last thing the visitor asked for. */
 export const problem = signal<Problem | null>(null);
-/** What is said of the files last added: what was wrong with them, or with 'neutral' what of them was not used. */
-export type IntakeNote = Problem & { tone?: 'neutral' };
-export const intakeNotes = signal<readonly IntakeNote[]>([]);
+/** What was wrong with the files last added. */
+export const intakeNotes = signal<readonly Problem[]>([]);
+/** List files that came in beside payslips and were not taken, and the name of the list the job had. */
+export const unusedList = signal<{ files: readonly File[]; current: string } | null>(null);
 /** How many files the visitor took out by keeping one pay period. Null once files are added again. */
 export const otherPeriods = signal<number | null>(null);
 
@@ -358,8 +360,8 @@ let engine: Remote<PayslipApi> | undefined;
 let lastPdf = 0;
 let lastList = 0;
 let lastRun = 0;
-/** The files of the sample. A PDF of the visitor's own takes the place of the sample's instead of joining it. */
-let sample: readonly File[] = [];
+/** The files that came as the sample's, however often it was asked for. They never stand in a job beside the visitor's own. */
+const samples = new WeakSet<File>();
 /** What came of PDFs that were read, until the screen is told of all of them at once. */
 const outcomes = new Map<number, Pick<AddedPdf, 'reading' | 'fault'>>();
 /** The PDF that a split stopped at though nothing is known to be wrong with it. A new one of its name takes its place. */
@@ -381,8 +383,6 @@ const release = (event?: PointerEvent): void => {
   waitingForRelease = [];
   for (const go of waiting) setTimeout(go);
 };
-/** No press takes longer, in milliseconds. A release that never comes, as over the menu of a right click, holds nothing up. */
-const LONGEST_PRESS = 5000;
 /** Resolves once nothing is held down. What appears during a press moves what is pressed from under it, and the press is lost. */
 const whenReleased = (): Promise<void> =>
   isPressed
@@ -492,22 +492,23 @@ async function readPdfs(): Promise<void> {
 
 /** Says which files are the sample's, before they are added. */
 export function expectSample(files: readonly File[]): void {
-  sample = files;
+  for (const file of files) samples.add(file);
 }
+
+/** The files the job holds now: its PDFs, and the list. */
+const held = (): File[] => [...pdfs.value.map(({ file }) => file), ...(list.value === null ? [] : [list.value.file])];
+const holdsSample = (): boolean => held().some((file) => samples.has(file));
+const holdsOwn = (): boolean => held().some((file) => !samples.has(file));
 
 function addPdfs(added: readonly IntakeFile[]): void {
   const paths = new Set(added.map(({ path }) => path));
-  const own = added.some(({ file }) => !sample.includes(file));
   const isBack = stuck !== null && added.some(({ file }) => file.name === stuck?.name);
   // By what the job makes of them: a scan, or a PDF with no pages, was read, and is of no use all the same.
   const unusable = new Set(job.value.faults.flatMap(({ files }) => files.map(({ id }) => id)));
   otherPeriods.value = null;
   setPdfs([
     // A file that could not be used gives way to another of the same name: most likely it was put right.
-    ...pdfs.value.filter(
-      ({ id, file, path }) =>
-        (!unusable.has(id) || !paths.has(path)) && !(own && sample.includes(file)) && !(isBack && file === stuck),
-    ),
+    ...pdfs.value.filter(({ id, file, path }) => (!unusable.has(id) || !paths.has(path)) && !(isBack && file === stuck)),
     ...added.map(({ file, path }) => ({ id: ++lastPdf, file, path, reading: null, fault: null })),
   ]);
   void readPdfs();
@@ -552,7 +553,11 @@ function readList(file: File): void {
   const failed = (failure: Problem): void => {
     if (token === lastList) list.value = { file, sheets: null, failure };
   };
-  list.value = { file, sheets: null, failure: null };
+  batch(() => {
+    // Another list is in the place of the one that a list was not used beside.
+    unusedList.value = null;
+    list.value = { file, sheets: null, failure: null };
+  });
   if (!hasAcceptedType(file.name, LIST_TYPES)) {
     failed(hasAcceptedType(file.name, PDF_TYPES) ? pdfAsList(file.name) : notAList(file.name));
     return;
@@ -583,44 +588,67 @@ const likeliestList = (lists: readonly IntakeFile[]): IntakeFile | undefined =>
   lists.find(({ file }) => !hasAcceptedType(file.name, ['.txt'])) ?? lists.at(0);
 
 /**
- * Takes what the visitor added anywhere but the list's own drop zone: PDFs join the job, and a
- * spreadsheet becomes the employee list. `unread` are paths of dropped items the browser could not read.
+ * Takes what the visitor added anywhere but the list's own controls: PDFs join the job, and a spreadsheet
+ * becomes the employee list if the job has none. `unread` are paths of dropped items the browser could not read.
+ *
+ * The sample is one whole thing: the first file of the visitor's own ends it, PDFs and list, and the sample
+ * asked for over the visitor's own files takes the place of all of them.
  */
 export function addFiles(added: readonly IntakeFile[], unread: readonly string[] = []): void {
+  // In one go, so that the screen never stands between the two jobs.
+  batch(() => takeIn(added, unread));
+}
+
+function takeIn(added: readonly IntakeFile[], unread: readonly string[]): void {
   const isPdf = ({ file }: IntakeFile): boolean => hasAcceptedType(file.name, PDF_TYPES);
   const isList = ({ file }: IntakeFile): boolean => hasAcceptedType(file.name, LIST_TYPES);
   const newPdfs = added.filter(isPdf);
   const lists = added.filter(isList);
   const others = added.filter((file) => !isPdf(file) && !isList(file));
   const employees = likeliestList(lists);
-  const notes: IntakeNote[] = [];
+  const isSample = added.length > 0 && added.every(({ file }) => samples.has(file));
+  if (isSample ? holdsOwn() : holdsSample() && newPdfs.length + lists.length > 0) startOver();
+  // Only the list's own control puts another list in the place of the one the job has. By any other way in it
+  // is offered beside that one: a folder holds files that are no list, and last month's list looks like this
+  // month's. A list that could not be read gives way, and the sample's brings no choice with it.
+  const current = list.value;
+  const keeps = !isSample && current !== null && current.failure === null;
+  if (keeps && lists.length > 0) unusedList.value = { files: lists.map(({ file }) => file), current: current.file.name };
+  const notes: Problem[] = [];
   if (unread.length > 0) notes.push(unreadable(unread));
+  if (!keeps && lists.length > 1 && employees !== undefined) notes.push(oneList(employees.file.name));
   if (newPdfs.length === 0 && pdfs.value.length === 0) {
     // The list is kept until there is a PDF. It may also be here first though the PDFs were chosen first.
-    if (employees !== undefined) {
-      if (lists.length > 1) notes.push(oneList(employees.file.name));
-      readList(employees.file);
-    } else if (others.length > 0) notes.push(notAPdf(others[0].file.name));
+    if (employees === undefined && others.length > 0) notes.push(notAPdf(others[0].file.name));
     intakeNotes.value = notes.slice(-1);
-    return;
+  } else {
+    if (others.length > 0) notes.push(neither(others.map(({ file }) => file.name)));
+    intakeNotes.value = notes;
+    if (newPdfs.length > 0) addPdfs(newPdfs);
   }
-  // A list that comes in beside payslips does not take the place of the one the job has: a folder holds files
-  // that are no list, and last month's list looks like this month's. A list that is chosen by itself does.
-  const current = list.value;
-  const keeps = newPdfs.length > 0 && current !== null && current.failure === null;
-  if (keeps && lists.length > 0) {
-    notes.push({ ...listKept(lists.map(({ file }) => file.name), current.file.name), tone: 'neutral' });
-  } else if (lists.length > 1 && employees !== undefined) notes.push(oneList(employees.file.name));
-  if (others.length > 0) notes.push(neither(others.map(({ file }) => file.name)));
-  intakeNotes.value = notes;
-  if (newPdfs.length > 0) addPdfs(newPdfs);
   if (employees !== undefined && !keeps) readList(employees.file);
 }
 
 /** Takes what the visitor added to the list's drop zone. A file that is no list is shown there with the reason. */
 export function addList(added: readonly IntakeFile[]): void {
   const wanted = added.find(({ file }) => hasAcceptedType(file.name, LIST_TYPES)) ?? added[0];
-  if (wanted !== undefined) readList(wanted.file);
+  if (wanted === undefined) return;
+  batch(() => {
+    // The visitor's own, over the sample's: the sample goes, with its PDFs.
+    if (!samples.has(wanted.file) && holdsSample()) startOver();
+    readList(wanted.file);
+  });
+}
+
+/** Takes the list that was not used after all. */
+export function takeUnusedList(): void {
+  const [file, ...others] = unusedList.value?.files ?? [];
+  if (file !== undefined && others.length === 0) readList(file);
+}
+
+/** Lets the list that was not used be. */
+export function dismissUnusedList(): void {
+  unusedList.value = null;
 }
 
 /** Reads the employees from another sheet of the workbook. */
@@ -860,5 +888,6 @@ export function startOver(): void {
     leaveUnlocked.value = [];
     problem.value = null;
     intakeNotes.value = [];
+    unusedList.value = null;
   });
 }

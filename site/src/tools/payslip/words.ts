@@ -212,18 +212,30 @@ export const otherPeriodsGone = (count: number): string =>
     ? '1 file for another pay period was taken out of this job. Add it again when you split that period.'
     : `${formatCount(count)} files for other pay periods were taken out of this job. Add them again when you split those periods.`;
 
-/** Said where a list came in beside payslips and the job had one already, which stays. */
-export function listKept(unused: readonly string[], current: string): Problem {
-  if (unused.length === 1 && unused[0] === current) {
+/** What is said where list files were added to a job that had a list already, which stays. */
+export interface ListKept {
+  message: string;
+  /** What to do, where there is no one file to offer. */
+  advice?: string;
+  /** What the button that takes the one file after all says. */
+  action?: string;
+}
+
+export function listKept(unused: readonly string[], current: string): ListKept {
+  const [only, ...others] = unused;
+  if (others.length > 0) {
     return {
-      message: `The new ${current} was not used: the one added before is still the employee list.`,
-      advice: 'To use the new one, open it in step 2.',
+      message: `${listed(unused)} were not used: ${current} is still the employee list.`,
+      advice: 'To use one of them, open it with “Open another list”.',
     };
   }
-  return {
-    message: `${listed(unused)} ${unused.length === 1 ? 'was' : 'were'} not used: ${current} is still the employee list.`,
-    advice: 'To use another list, open it in step 2.',
-  };
+  if (only === current) {
+    return {
+      message: `The new ${current} was not used: the one added before is still the employee list.`,
+      action: `Use the new ${current}`,
+    };
+  }
+  return { message: `${only} was not used: ${current} is still the employee list.`, action: `Use ${only} instead` };
 }
 
 /** For a file of a kind that no list of employees comes in. */
@@ -271,8 +283,12 @@ export function pagesByFile(pages: readonly number[], files: readonly JobFile[])
     const { file } = placeOf(page, files);
     byFile.set(file, [...(byFile.get(file) ?? []), page]);
   }
-  return [...byFile.values()].map((own, index) => namePages(own, files, index === 0));
+  return [...byFile.values()].map((own, index) => joined(namePages(own, files, index === 0)));
 }
+
+/** "Pages 2, 4" as the screen joins its other lists: "Pages 2 and 4". A file name, which may hold commas, stays. */
+const joined = (named: string): string =>
+  named.replace(/^([Pp]ages )([\d–]+(?:, [\d–]+)+)/, (_, word: string, numbers: string) => word + listed(numbers.split(', ')));
 
 /** What to say of the pages of the job that have no text. */
 export function scannedPages(textless: readonly number[], files: readonly JobFile[]): Problem {

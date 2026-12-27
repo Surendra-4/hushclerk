@@ -1,10 +1,15 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
 import { Switch } from '../../ui/check';
 import { Dropzone } from '../../ui/dropzone';
 import { Field, Select } from '../../ui/field';
+import { firstControl } from '../../ui/first-control';
+import { focusNext } from '../../ui/focus-next';
+import { bringIntoView } from '../../ui/into-view';
 import { LiveArea } from '../../ui/live-area';
+import { Notice } from '../../ui/notice';
 import { ProblemNotice } from '../../ui/problem-notice';
 import { Waiting } from '../../ui/waiting';
 import { ColumnSelect } from './column-select';
@@ -16,6 +21,7 @@ import {
   addList,
   columns,
   dateForm,
+  dismissUnusedList,
   employees,
   headerRow,
   list,
@@ -28,8 +34,10 @@ import {
   setHeaderRow,
   sheetIndex,
   table,
+  unusedList,
+  takeUnusedList,
 } from './store';
-import { listSentence } from './words';
+import { listKept, listSentence } from './words';
 
 /** How many rows of the list are shown for the visitor to recognise it by. */
 const SAMPLE_ROWS = 6;
@@ -144,6 +152,64 @@ function ListFile() {
   );
 }
 
+/** The note of a list not used that was last read out. */
+let announced: unknown = null;
+
+/**
+ * List files that were added and not taken: which, and the way to take the one after all. It stands beside the
+ * list the job has, in the second step or on the opening panel, until it is answered, and is brought into view
+ * where it comes.
+ */
+export function UnusedList() {
+  const unused = unusedList.value;
+  const reading = readingPdfs.value;
+  const note = useRef<HTMLDivElement>(null);
+  // A note that was read out on the opening panel stands in the step from the start: it is not read again, and
+  // the page is not moved to it. Any other comes in a place that was drawn empty first, so that it is read out.
+  const [carried] = useState(() => (unused !== null && unused === announced ? unused : null));
+  const shown = useRef<typeof unused>(carried);
+  const [drawn, setDrawn] = useState(carried !== null);
+  useEffect(() => setDrawn(true), []);
+  useEffect(() => {
+    if (unused === null || note.current === null || shown.current === unused) return;
+    announced = unused;
+    bringIntoView(note.current);
+    // Once more when the PDFs that came with it are read: the step above has grown by then.
+    if (!reading) shown.current = unused;
+  }, [unused, reading, drawn]);
+  const words = unused === null ? null : listKept(unused.files.map(({ name }) => name), unused.current);
+
+  /** Does what a button of the note says. The note goes with it, and the keys go on to the button that adds a list or a file. */
+  const answer = (button: Element, act: () => void): void => {
+    const step = button.closest('section');
+    const start = button.closest('.tool-start');
+    act();
+    focusNext(() => firstControl(step?.querySelector('.workspace-actions') ?? start?.querySelector('.dropzone') ?? null));
+  };
+
+  return (
+    <LiveArea>
+      {drawn && words !== null && (
+        <div ref={note} class="payslip-unused">
+          <Notice title={words.message}>
+            {words.advice !== undefined && <p>{words.advice}</p>}
+            <div class="notice-actions">
+              {words.action !== undefined && (
+                <Button size="sm" onClick={(event) => answer(event.currentTarget, takeUnusedList)}>
+                  {words.action}
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={(event) => answer(event.currentTarget, dismissUnusedList)}>
+                Dismiss
+              </Button>
+            </div>
+          </Notice>
+        </div>
+      )}
+    </LiveArea>
+  );
+}
+
 /** Step two: the employee list, and which of its columns say who is who. */
 export function ListStep() {
   const open = pdfReady.value;
@@ -162,6 +228,7 @@ export function ListStep() {
       waiting={waiting}
     >
       {open && <ListFile />}
+      <UnusedList />
       {sheet !== null && <Layout />}
       {sheet !== null && !chosen && (
         <p class="field-error" role="alert">
