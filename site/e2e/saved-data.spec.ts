@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { NOT_COUNTED_KEY } from '../src/config/not-counted';
 import { kept } from '../src/content/kept';
 import { currencyWords } from '../src/content/pricing';
 import { keptData, only } from './helpers/kept-data';
@@ -9,6 +10,12 @@ import { expect, test } from './helpers/test';
  * The list on the privacy page of what the site keeps in the visitor's browser, and the button that removes
  * it. That nothing is kept that is not on the list is checked by `test` itself, for every test.
  */
+
+/**
+ * What a site that does not count its page views, as this one is built, offers to keep. The choice not to be
+ * counted is listed there only while a browser still has it; page-views.spec.ts has the site that counts.
+ */
+const offered = kept.filter(({ key }) => key !== NOT_COUNTED_KEY);
 
 /** Has the host name the country, as Vercel does: the server of these tests cannot. */
 async function nameCountry(page: Page, country = 'DE'): Promise<void> {
@@ -47,6 +54,8 @@ async function saveEverything(page: Page, key: string): Promise<void> {
   await open(page, '/batch-replace/');
   await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
   await find(page).nth(2).fill('Old Street 1');
+  // Left from a time when the site counted: a site that no longer does still lists it and removes it.
+  await page.evaluate((key) => localStorage.setItem(key, '1'), NOT_COUNTED_KEY);
 }
 
 /** The part of the privacy page under the list, and what is in it. */
@@ -67,16 +76,16 @@ for (const [what, keep] of [
 test('the privacy page lists it all, says which of it is saved right now, and never shows the key', async ({ page }) => {
   await open(page, '/privacy/');
   await expect(page.getByRole('heading', { name: 'What this site keeps in your browser', level: 2 })).toBeVisible();
-  await expect(page.locator('.saved-list li')).toHaveCount(kept.length);
-  for (const { why } of kept) await expect(page.getByText(why, { exact: true })).toBeVisible();
-  await expect(page.locator('.saved-list').getByText('Not saved', { exact: true })).toHaveCount(kept.length);
+  await expect(page.locator('.saved-list li')).toHaveCount(offered.length);
+  for (const { why } of offered) await expect(page.getByText(why, { exact: true })).toBeVisible();
+  await expect(page.locator('.saved-list').getByText('Not saved', { exact: true })).toHaveCount(offered.length);
   await expect(foot(page)).toHaveText('Nothing is saved in this browser now.');
 
   // The answer about the country comes after the page has been drawn.
   await nameCountry(page);
   await open(page, '/privacy/');
   await expect(row(page, 'the country you are in').getByText('Saved', { exact: true })).toBeVisible();
-  await expect(page.locator('.saved-list').getByText('Not saved', { exact: true })).toHaveCount(kept.length - 1);
+  await expect(page.locator('.saved-list').getByText('Not saved', { exact: true })).toHaveCount(offered.length - 1);
 
   // A key entered on this page, and one entered in another tab.
   const key = await mintTestLicence(['all'], 'month');
@@ -113,7 +122,7 @@ test('one press and one answer remove it all, and the tools start as on a first 
   await expect(foot(page)).toBeFocused();
   await expect(foot(page)).toHaveAccessibleName('Nothing is saved in this browser now');
   const outcome = foot(page).getByRole('status');
-  await expect(outcome).toContainText('Removed: your licence key, your Batch Replace list and options, the currency you chose and the country you are in.');
+  await expect(outcome).toContainText('Removed: your licence key, your Batch Replace list and options, the currency you chose, the country you are in and your choice not to be counted.');
   await expect(page.locator('.saved-list').getByText('Not saved', { exact: true })).toHaveCount(kept.length);
   await expect(headerButton(page, 'Licence key')).toBeVisible();
   expect(await keptData(page)).toEqual(only([]));

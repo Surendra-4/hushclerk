@@ -1,10 +1,14 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { NOT_COUNTED_KEY } from '../src/config/not-counted';
 import { routes } from '../src/config/routes';
+import { brokenRules } from './helpers/axe';
 import { COUNTER_NOTES, COUNTER_SCRIPT, countedSite, serveCounted } from './helpers/counted-site';
 import type { CountedServer } from './helpers/counted-site';
+import { keptData, only } from './helpers/kept-data';
+import { pressTab, stopNow, tabTo } from './helpers/keys';
 import { patience } from './helpers/patience';
 import { expect, test } from './helpers/test';
 
@@ -19,6 +23,18 @@ const everyPage = [...routes, '/no-such-page/'];
 const scripts = (page: Page) => page.locator('script[src*="_vercel"]');
 /** What is under it is checked in src/config/page-views.test.ts: the copy cannot be read here. */
 const explanation = (page: Page) => page.getByRole('heading', { name: 'How page views are counted', level: 2 });
+const notCounted = (page: Page): Locator => page.getByRole('switch', { name: 'Do not count this browser', exact: true });
+
+/** What stands under the switch's label while the choice can be made. */
+const REACH = 'It holds for this browser only, and works from the next page you open.';
+/** And where a setting of the browser has settled it. */
+const BROWSER_ASKS = 'Your browser already sends Global Privacy Control or Do Not Track, so nothing is counted.';
+
+/** The privacy page, once the switch has been told how this browser stands. */
+async function openPrivacy(page: Page): Promise<void> {
+  await page.goto('/privacy/', { waitUntil: 'networkidle' });
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+}
 
 test.describe('the site as it is built without the setting', () => {
   test('has the counting script on no page and asks for nothing of the kind', async ({ page, requests }) => {
@@ -155,12 +171,138 @@ counted.describe('the site built with PUBLIC_ANALYTICS=vercel', () => {
         await expect(scripts(page)).toHaveCount(0);
       }
       expect(forCounting(server)).toEqual([]);
+
+      // The switch says that it is so already: on, not to be changed, and nothing kept of the visitor's own.
+      await openPrivacy(page);
+      await expect(notCounted(page)).toBeChecked();
+      await expect(notCounted(page)).toBeDisabled();
+      await expect(notCounted(page)).toHaveAccessibleDescription(BROWSER_ASKS);
+      expect((await keptData(page)).local).not.toContain(NOT_COUNTED_KEY);
+    });
+  }
+
+  counted('has a switch that keeps this browser out of the count from the next page on, and puts it back', async ({ page, server }) => {
+    await openPrivacy(page);
+    // The page that is open was counted as it opened.
+    await expect.poll(() => server.notes.length).toBe(1);
+    await expect(notCounted(page)).not.toBeChecked();
+    await expect(notCounted(page)).toBeEnabled();
+    await notCounted(page).check();
+    expect(await keptData(page)).toEqual(only([NOT_COUNTED_KEY]));
+
+    const before = server.asked.length;
+    for (const path of ['/', '/batch-replace/', '/privacy/']) {
+      await page.goto(path, { waitUntil: 'networkidle' });
+      await expect(scripts(page)).toHaveCount(0);
+      expect(await page.evaluate(() => 'vaq' in window || 'va' in window)).toBe(false);
+    }
+    expect(server.asked.slice(before).filter((request) => request.includes('_vercel'))).toEqual([]);
+    expect(server.notes).toHaveLength(1);
+
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    await expect(notCounted(page)).toBeChecked();
+    await notCounted(page).uncheck();
+    // The choice is gone. Batch Replace, which was opened on the way, keeps a list of its own.
+    expect((await keptData(page)).local).not.toContain(NOT_COUNTED_KEY);
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(scripts(page)).toHaveCount(1);
+    await expect.poll(() => server.notes.length).toBe(2);
+  });
+
+  counted('forgets the choice when all that the browser keeps is removed', async ({ page, server }) => {
+    await openPrivacy(page);
+    const row = page.locator('.saved-list li').filter({ hasText: 'Your choice not to be counted' });
+    await expect(row.getByText('Not saved', { exact: true })).toBeVisible();
+    // The list follows the switch over it, and the switch follows the list.
+    await notCounted(page).check();
+    await expect(row.getByText('Saved', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove all of it' }).click();
+    await expect(page.locator('.saved-foot')).toContainText('your choice not to be counted');
+    await page.locator('.saved-foot').getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(notCounted(page)).not.toBeChecked();
+    await expect(row.getByText('Not saved', { exact: true })).toBeVisible();
+    expect(await keptData(page)).toEqual(only([]));
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect.poll(() => server.notes.length).toBe(2);
+  });
+
+  counted('follows the choice made in another tab', async ({ page, context }) => {
+    await openPrivacy(page);
+    const other = await context.newPage();
+    await openPrivacy(other);
+    await notCounted(other).check();
+    await expect(notCounted(page)).toBeChecked();
+    await notCounted(other).uncheck();
+    await expect(notCounted(page)).not.toBeChecked();
+  });
+
+  counted('is switched with the keys, and says what it is and whether it is on', async ({ page }) => {
+    await openPrivacy(page);
+    await expect(notCounted(page)).toHaveAccessibleName('Do not count this browser');
+    expect(await notCounted(page).getAttribute('type')).toBe('checkbox');
+    await expect(notCounted(page)).toHaveAccessibleDescription(new RegExp(`^${REACH}`));
+    await tabTo(page, notCounted(page));
+    expect((await stopNow(page))?.wrong).toEqual([]);
+    await page.keyboard.press('Space');
+    await expect(notCounted(page)).toBeChecked();
+    await expect(notCounted(page)).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(notCounted(page)).not.toBeChecked();
+    // And it is left as any other control is.
+    await pressTab(page);
+    await expect(notCounted(page)).not.toBeFocused();
+  });
+
+  counted('says so where the browser keeps no site data, and keeps the switch from being pressed', async ({ page, server }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new DOMException('The operation is insecure.', 'SecurityError');
+        },
+      });
+    });
+    await openPrivacy(page);
+    await expect(notCounted(page)).toBeDisabled();
+    await expect(notCounted(page)).not.toBeChecked();
+    await expect(notCounted(page)).toHaveAccessibleDescription('This browser keeps no site data, so it cannot keep this choice.');
+    // Nothing has been chosen, so the page is counted as for anyone.
+    await expect.poll(() => server.notes.length).toBe(1);
+  });
+
+  for (const width of [1440, 320]) {
+    counted(`keeps the switch and its words in the window ${width}px wide, and breaks no rule`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openPrivacy(page);
+      const look = async (state: string): Promise<void> => {
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(over, state).toBe(0);
+        expect(await brokenRules(page), state).toEqual([]);
+      };
+      await look('off');
+      await notCounted(page).check();
+      await look('on');
     });
   }
 
   counted('says on the privacy page how it counts', async ({ page }) => {
     await page.goto('/privacy/');
     await expect(explanation(page)).toBeVisible();
+    await expect(page.locator('main')).toContainText('switch on “Do not count this browser” below');
     await expect(page.locator('main')).toContainText('switch on Global Privacy Control or Do Not Track in your browser');
+  });
+
+  counted.describe('with scripts off', () => {
+    counted.use({ javaScriptEnabled: false });
+
+    counted('shows no switch that would do nothing, and says why', async ({ page, server }) => {
+      await page.goto('/privacy/');
+      await expect(explanation(page)).toBeVisible();
+      await expect(notCounted(page)).toHaveCount(0);
+      // A search by text passes over whatever is there for want of scripts.
+      const said = page.locator('main noscript p');
+      await expect(said).toBeVisible();
+      expect(await said.innerText()).toBe('Scripts are switched off in your browser, so no page view is counted and there is nothing to switch off.');
+      expect(server.notes).toEqual([]);
+    });
   });
 });

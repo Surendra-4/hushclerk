@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { owner } from '../src/config/owner';
 import { routes } from '../src/config/routes';
+import { refunds } from '../src/content/pricing';
+import { TEST_ONLY_REFUNDS } from './helpers/test-refunds';
 // `test` itself fails a test whose page asked another origin for anything, or kept what the privacy page does not list.
 import { expect, test } from './helpers/test';
 
@@ -62,8 +64,7 @@ for (const { path, heading } of PAGES) {
 test('the page about the site names who runs it and shows the profiles at the addresses given', async ({ page }) => {
   await page.goto('/about/', { waitUntil: 'networkidle' });
   const main = page.locator('main');
-  await expect(main).toContainText('Sai Surendra Patthigulla, an individual developer based in India.');
-  await expect(main).toContainText('I build and run this site on my own. It is not a company.');
+  await expect(main).toContainText('Sai Surendra Patthigulla, an individual based in India. I run this site.');
   for (const [name, address] of [
     ['GitHub profile', 'https://github.com/Surendra-4'],
     ['LinkedIn profile', 'https://www.linkedin.com/in/sai-surendra-ai/'],
@@ -93,6 +94,18 @@ test('the terms say who runs the site, whose law applies and who it is for, and 
   expect(await main.innerText()).not.toMatch(/\bbuy(?:s|ing)?\b|\bbought\b/i);
 });
 
+test('the terms of a build that sells print what is written of refunds', async ({ page }) => {
+  await page.goto('/terms/', { waitUntil: 'networkidle' });
+  // The test build sells, so it prints the statement, or its stand-in while none is written.
+  for (const paragraph of refunds.length > 0 ? refunds : [TEST_ONLY_REFUNDS]) {
+    await expect(page.locator('main')).toContainText(paragraph);
+  }
+  await expect(page.locator('main')).not.toContainText('not on sale');
+  await expect(page.locator('main')).toContainText('Nothing in these terms affects those rights.');
+  // Who may use one key is not decided, so nothing is said of it.
+  await expect(page.locator('main')).not.toContainText('The licence is for');
+});
+
 test('the privacy page says who is responsible, what a visitor can ask for and where the host is', async ({ page }) => {
   await page.goto('/privacy/', { waitUntil: 'networkidle' });
   const main = page.locator('main');
@@ -103,6 +116,10 @@ test('the privacy page says who is responsible, what a visitor can ask for and w
   await expect(main).toContainText(`Grievance Officer: ${owner.name}, ${owner.email}.`);
   await expect(main.locator('a[href^="mailto:"]')).toHaveCount(2);
   for (const link of await main.locator('a[href^="mailto:"]').all()) await expect(link).toHaveAttribute('href', MAILTO);
+  await expect(main).toContainText(
+    'If you write to that address, your message and your email address go to the mailbox of the person who runs the site, a Gmail mailbox that Google provides. They are used to answer you.',
+  );
+  await expect(main).toContainText('The site itself has no accounts and holds no name or email address for visitors');
   const said = main.locator('p', { hasText: 'decides how it handles information' });
   await expect(said).toContainText(`${owner.name}, an individual based in India, runs this site`);
   await said.getByRole('link', { name: 'about page', exact: true }).click();
