@@ -177,7 +177,7 @@ export function UnusedList() {
     // Once more when the PDFs that came with it are read: the step above has grown by then.
     if (!reading) shown.current = unused;
   }, [unused, reading, drawn]);
-  const words = unused === null ? null : listKept(unused.files.map(({ name }) => name), unused.current);
+  const words = unused === null ? null : listKept(unused.files.map(({ name }) => name), unused.current, pdfReady.value);
 
   /** Does what a button of the note says. The note goes with it, and the keys go on to the button that adds a list or a file. */
   const answer = (button: Element, act: () => void): void => {

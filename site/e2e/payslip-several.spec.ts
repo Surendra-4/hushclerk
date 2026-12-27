@@ -224,6 +224,32 @@ test('a second list on the opening panel is offered under the one that is kept, 
   await expect(listStep.locator('.payslip-file .file-name')).toHaveText('two.csv');
 });
 
+test('of two lists that were not used, the note names no button that is not there', async ({ page }) => {
+  await openTool(page);
+  await drop(page, [listOf(PEOPLE)]);
+  const two = [listOf(PEOPLE, undefined, 'a.csv'), listOf(PEOPLE, undefined, 'b.csv')];
+  // On the opening panel no button opens a list, and one that is added by itself is offered with its own.
+  await drop(page, two);
+  const note = page.locator('.payslip-unused');
+  await expect(note).toContainText('a.csv and b.csv were not used: employees.csv is still the employee list.');
+  await expect(note).toContainText('To use one of them, add it by itself.');
+  await expect(note).not.toContainText('Open another list');
+  await expect(note.getByRole('button')).toHaveText(['Dismiss']);
+  await drop(page, [listOf(PEOPLE, undefined, 'b.csv')]);
+  await expect(note.getByRole('button', { name: 'Use b.csv instead' })).toBeVisible();
+
+  // The second step has that button once it is open, and the note names it only then.
+  await drop(page, two);
+  await choose(page, chooseFiles(page), pdf('October.pdf', Buffer.from('Dear Sir')));
+  const listStep = step(page, 'Employee list');
+  const carried = listStep.locator('.payslip-unused');
+  await expect(carried).toContainText('To use one of them, add it by itself.');
+  await expect(listStep.getByRole('button', { name: 'Open another list' })).toHaveCount(0);
+  await addMore(page, LAKSHMI);
+  await expect(carried).toContainText('To use one of them, open it with “Open another list”.');
+  await expect(listStep.getByRole('button', { name: 'Open another list' })).toBeVisible();
+});
+
 test('a folder is taken whole: the payslips in it and the list beside them', async ({ page }, testInfo) => {
   const folder = testInfo.outputPath('Payroll');
   for (const [month, files] of [['October', [RAMESH, LAKSHMI]], ['October corrected', [pdf('Lakshmi.pdf', FOUR)]]] as const) {

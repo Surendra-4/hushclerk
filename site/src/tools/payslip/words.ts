@@ -221,12 +221,13 @@ export interface ListKept {
   action?: string;
 }
 
-export function listKept(unused: readonly string[], current: string): ListKept {
+/** `canOpen`: whether the button "Open another list" is on the screen, as it is once the second step is open. */
+export function listKept(unused: readonly string[], current: string, canOpen: boolean): ListKept {
   const [only, ...others] = unused;
   if (others.length > 0) {
     return {
       message: `${listed(unused)} were not used: ${current} is still the employee list.`,
-      advice: 'To use one of them, open it with “Open another list”.',
+      advice: canOpen ? 'To use one of them, open it with “Open another list”.' : 'To use one of them, add it by itself.',
     };
   }
   if (only === current) {

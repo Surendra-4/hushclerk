@@ -178,17 +178,19 @@ describe('what went wrong, in words', () => {
   });
 
   it('says which list was not used beside payslips, and offers it where there is one', () => {
-    expect(listKept(['export log.txt'], 'employees.csv')).toEqual({
+    expect(listKept(['export log.txt'], 'employees.csv', true)).toEqual({
       message: 'export log.txt was not used: employees.csv is still the employee list.',
       action: 'Use export log.txt instead',
     });
     // Of several, the visitor opens the one that is wanted: nothing says which that is.
-    expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv')).toEqual({
+    expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv', true)).toEqual({
       message: 'totals.csv and export log.txt were not used: employees.csv is still the employee list.',
       advice: 'To use one of them, open it with “Open another list”.',
     });
+    // Where no button opens a list, the advice is what can be done there.
+    expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv', false).advice).toBe('To use one of them, add it by itself.');
     // A folder that holds the list itself, as it may be anew: a name said twice would tell nothing.
-    expect(listKept(['employees.csv'], 'employees.csv')).toEqual({
+    expect(listKept(['employees.csv'], 'employees.csv', false)).toEqual({
       message: 'The new employees.csv was not used: the one added before is still the employee list.',
       action: 'Use the new employees.csv',
     });
