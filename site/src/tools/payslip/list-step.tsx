@@ -30,6 +30,7 @@ import {
   pdfReady,
   pdfs,
   readingPdfs,
+  readingUnused,
   rowsLeftOut,
   setHeaderRow,
   sheetIndex,
@@ -163,6 +164,7 @@ let announced: unknown = null;
 export function UnusedList() {
   const unused = unusedList.value;
   const reading = readingPdfs.value;
+  const taking = readingUnused.value;
   const note = useRef<HTMLDivElement>(null);
   // A note that was read out on the opening panel stands in the step from the start: it is not read again, and
   // the page is not moved to it. Any other comes in a place that was drawn empty first, so that it is read out.
@@ -199,10 +201,11 @@ export function UnusedList() {
         <div ref={note} class="payslip-unused">
           <Notice tone={failure === undefined ? undefined : 'warning'} title={words.message}>
             {words.advice !== undefined && <p>{words.advice}</p>}
-            <div class="notice-actions">
+            {/* While the file is read only the button's new words are read out, and not the whole note again. */}
+            <div class="notice-actions" aria-atomic={taking ? 'false' : undefined}>
               {words.action !== undefined && (
-                <Button size="sm" onClick={(event) => void answer(event.currentTarget, takeUnusedList)}>
-                  {words.action}
+                <Button size="sm" busy={taking} onClick={(event) => void answer(event.currentTarget, takeUnusedList)}>
+                  {taking ? words.reading : words.action}
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={(event) => void answer(event.currentTarget, dismissUnusedList)}>

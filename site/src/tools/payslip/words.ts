@@ -219,6 +219,8 @@ export interface ListKept {
   advice?: string;
   /** What the button that takes the one file after all says. */
   action?: string;
+  /** What it says once pressed, while that file is read. */
+  reading?: string;
 }
 
 /** `canOpen`: whether the button "Open another list" is on the screen, as it is once the second step is open. */
@@ -234,9 +236,14 @@ export function listKept(unused: readonly string[], current: string, canOpen: bo
     return {
       message: `The new ${current} was not used: the one added before is still the employee list.`,
       action: `Use the new ${current}`,
+      reading: `Reading the new ${current}`,
     };
   }
-  return { message: `${only} was not used: ${current} is still the employee list.`, action: `Use ${only} instead` };
+  return {
+    message: `${only} was not used: ${current} is still the employee list.`,
+    action: `Use ${only} instead`,
+    reading: `Reading ${only}`,
+  };
 }
 
 /** What takes that note's place where the file that was offered could not be read, and the job's list stays. */

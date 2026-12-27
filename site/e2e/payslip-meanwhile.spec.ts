@@ -29,8 +29,10 @@ import {
   RAMESH,
   readingBar,
   staffOf,
+  step,
 } from './helpers/payslip-job';
 import type { Upload } from './helpers/payslip-job';
+import { listen } from './helpers/said';
 import { expect, test } from './helpers/test';
 
 /** What a visitor adds, takes out or presses while PayslipSplit is reading, finding or writing. */
@@ -72,6 +74,47 @@ async function neverGiveUpAPress(page: Page): Promise<void> {
       timer(callback, delay === longest ? 3_600_000 : delay, ...rest),
     );
   }, LONGEST_PRESS);
+}
+
+/**
+ * Keeps back what the worker answers, from `hold` until `release`: the page is then where it is while a long PDF
+ * is read and a list waits its turn behind it. `lists` counts how often the worker was asked to read a list.
+ */
+async function holdAnswers(page: Page): Promise<{ hold(): Promise<void>; release(): Promise<void>; lists(): Promise<number> }> {
+  await page.addInitScript(() => {
+    const worker = { held: null as (() => void)[] | null, lists: 0 };
+    Reflect.set(window, 'held', worker);
+    const listen = Worker.prototype.addEventListener;
+    Worker.prototype.addEventListener = function (this: Worker, type: string, listener: EventListenerOrEventListenerObject) {
+      listen.call(this, type, (event) => {
+        const answer = (): void => {
+          if (typeof listener === 'function') listener(event);
+        };
+        if (type === 'message' && worker.held !== null) worker.held.push(answer);
+        else answer();
+      });
+    };
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: unknown[]) {
+      if (message instanceof Object && 'method' in message && message.method === 'readList') worker.lists++;
+      Reflect.apply(post, this, [message, ...rest]);
+    };
+  });
+  type Kept = { held: (() => void)[] | null; lists: number };
+  return {
+    hold: () =>
+      page.evaluate(() => {
+        (Reflect.get(window, 'held') as Kept).held = [];
+      }),
+    release: () =>
+      page.evaluate(() => {
+        const worker = Reflect.get(window, 'held') as Kept;
+        const answers = worker.held ?? [];
+        worker.held = null;
+        for (const answer of answers) answer();
+      }),
+    lists: () => page.evaluate(() => (Reflect.get(window, 'held') as Kept).lists),
+  };
 }
 
 const findButton = (page: Page): Locator => page.getByRole('button', { name: 'Find payslips' });
@@ -195,6 +238,56 @@ test('files and a list that arrive while PDFs are read join them', async ({ page
   await expect(pdfStep(page).getByText(/, 404 pages$/)).toBeVisible();
   await expect(page.getByText('5 employees read from this list.')).toBeVisible();
   await expect(findButton(page)).toBeEnabled();
+});
+
+test('a press on the offered list is answered in the note at once, however long the list waits to be read', async ({ page }) => {
+  const news = await listen(page);
+  const worker = await holdAnswers(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  const listStep = step(page, 'Employee list');
+  const named = listStep.locator('.payslip-file .file-name');
+  const note = listStep.locator('.payslip-unused');
+
+  // Nothing more comes from the worker: a long PDF is being read, and the offered list is read behind it.
+  await worker.hold();
+  await drop(page, [await long(), listOf(PEOPLE.slice(0, 2), undefined, 'two.csv')]);
+  await expect(readingBar(page)).toBeVisible();
+  await expect(note).toContainText('two.csv was not used: employees.csv is still the employee list.');
+  await news();
+
+  const offered = note.getByRole('button', { name: 'Use two.csv instead' });
+  await offered.press('Enter');
+  const busy = note.getByRole('button', { name: 'Reading two.csv' });
+  await expect(busy).toHaveAttribute('aria-busy', 'true');
+  await expect(busy).toBeFocused();
+  await expect(offered).toHaveCount(0);
+  await expect(note.getByRole('button', { name: 'Dismiss' })).toBeEnabled();
+  // Pressed again, with the keys and as a click would: the file is not asked for again.
+  await busy.press('Enter');
+  await busy.dispatchEvent('click');
+  expect(await worker.lists()).toBe(2);
+  await expect(named).toHaveText('employees.csv');
+  expect((await news()).filter((each) => each.words.includes('Reading two.csv'))).toEqual([{ words: expect.any(String), how: 'said' }]);
+
+  await worker.release();
+  await expect(named).toHaveText('two.csv');
+  await expect(page.getByText('2 employees read from this list.')).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expect(listStep.getByRole('button', { name: 'Open another list' })).toBeFocused();
+  await allRead(page);
+
+  // A file that turns out to be no list: the note that waited for it turns into the warning.
+  await drop(page, [{ name: 'staff.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('PK\u0003\u0004 cut short') }]);
+  await worker.hold();
+  await note.getByRole('button', { name: 'Use staff.xlsx instead' }).click();
+  await expect(note.getByRole('button', { name: 'Reading staff.xlsx' })).toHaveAttribute('aria-busy', 'true');
+  await worker.release();
+  await expect(note).toContainText('staff.xlsx could not be read: two.csv is still the employee list.');
+  await expect(note.getByRole('button')).toHaveText(['Dismiss']);
+  await expect(named).toHaveText('two.csv');
 });
 
 test('starting over while a PDF is read leaves nothing of it', async ({ page }) => {

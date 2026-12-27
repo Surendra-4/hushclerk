@@ -9,6 +9,7 @@ import {
   list,
   mountStore,
   pdfs,
+  readingUnused,
   startOver,
   takeUnusedList,
   unusedList,
@@ -149,6 +150,21 @@ describe('taking the list that was not used', () => {
     expect(unusedList.value).toBeNull();
   });
 
+  it('says at once that the offered list is being read, and reads it once however often it is asked for', async () => {
+    await offer();
+    expect(readingUnused.value).toBe(false);
+    const taken = takeUnusedList();
+    expect(readingUnused.value).toBe(true);
+    const again = takeUnusedList();
+    // The job's own list, and the offered one once.
+    expect(reads).toHaveLength(2);
+    reads[1].give(sheetOf('Meena'));
+    await Promise.all([taken, again]);
+
+    expect(held()).toBe('two.csv');
+    expect(readingUnused.value).toBe(false);
+  });
+
   it('keeps the job’s list where the offered one cannot be read, and says why in the note', async () => {
     await offer();
     const before = list.value;
@@ -158,6 +174,7 @@ describe('taking the list that was not used', () => {
 
     expect(list.value).toBe(before);
     expect(unusedList.value?.failure?.message).toBe('two.csv could not be read from your computer.');
+    expect(readingUnused.value).toBe(false);
   });
 
   it.each([
@@ -168,6 +185,7 @@ describe('taking the list that was not used', () => {
     await offer();
     const taken = takeUnusedList();
     answer();
+    expect(readingUnused.value).toBe(false);
     reads[1].give(sheetOf('Meena'));
     await taken;
 

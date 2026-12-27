@@ -135,6 +135,10 @@ export const intakeNotes = signal<readonly Problem[]>([]);
  * the one that was offered could not be taken after all.
  */
 export const unusedList = signal<{ files: readonly File[]; current: string; failure?: Problem } | null>(null);
+/** The offer that the visitor last asked for. */
+const askedFor = signal<object | null>(null);
+/** Whether the list that is offered was asked for and is still being read. */
+export const readingUnused = computed(() => unusedList.value !== null && unusedList.value === askedFor.value);
 /** How many files the visitor took out by keeping one pay period. Null once files are added again. */
 export const otherPeriods = signal<number | null>(null);
 
@@ -663,8 +667,11 @@ export function addList(added: readonly IntakeFile[]): void {
 export async function takeUnusedList(): Promise<void> {
   const offered = unusedList.value;
   const [file, ...others] = offered?.files ?? [];
-  if (offered === null || file === undefined || others.length > 0) return;
+  // Asked for once: a second press while it is read changes nothing.
+  if (offered === null || file === undefined || others.length > 0 || readingUnused.value) return;
   const headersBefore = table.value?.headers;
+  // Said before the reading, which may have to wait its turn behind the PDFs.
+  askedFor.value = offered;
   const read = file.size === 0 ? { failure: emptyFile(file.name) } : await readRows(file);
   // Answered in another way while it was read: another list, other files offered, "Dismiss" or "Start over".
   if (read === undefined || unusedList.value !== offered) return;

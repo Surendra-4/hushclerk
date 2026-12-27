@@ -182,6 +182,7 @@ describe('what went wrong, in words', () => {
     expect(listKept(['export log.txt'], 'employees.csv', true)).toEqual({
       message: 'export log.txt was not used: employees.csv is still the employee list.',
       action: 'Use export log.txt instead',
+      reading: 'Reading export log.txt',
     });
     // Of several, the visitor opens the one that is wanted: nothing says which that is.
     expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv', true)).toEqual({
@@ -194,6 +195,7 @@ describe('what went wrong, in words', () => {
     expect(listKept(['employees.csv'], 'employees.csv', false)).toEqual({
       message: 'The new employees.csv was not used: the one added before is still the employee list.',
       action: 'Use the new employees.csv',
+      reading: 'Reading the new employees.csv',
     });
   });
 
