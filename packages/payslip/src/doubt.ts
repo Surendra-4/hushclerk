@@ -179,11 +179,9 @@ export async function findSurplus(
   const claimedFor = (page: number): number | null => claimedOn.get(page) ?? null;
   const inOrder = (own: readonly number[]): number[] => [...own].sort((a, b) => a - b);
 
-  // What payslips read like a payslip that was left out says too, or a form would be unknown once its own are
+  // What payslips read like a page that was left out says too, or a form would be unknown once its payslips are
   // doubted. But not one right behind a page that is filed: it may be anything that goes with that.
-  const leftOutFirst = claims.filter(
-    ({ page, isPayslip: is }) => is && (fileOf[page] !== fileOf[page - 1] || employeeOf(page - 1) === null),
-  );
+  const leftOutFirst = claims.filter(({ page }) => fileOf[page] !== fileOf[page - 1] || employeeOf(page - 1) === null);
   const openings = inOrder([...firstPages, ...leftOutFirst.map(({ page }) => page)]);
   const likeOpenings = createFormTest(evidence, openings, fileOf, (page) => employeeOf(page) ?? claimedFor(page));
   const allPayslips = new Set<number>();

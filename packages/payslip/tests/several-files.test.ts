@@ -84,15 +84,21 @@ describe('the first page of a file', () => {
       'a.pdf': [slip(['1', ''])],
       'b.pdf': [slip(['2', ''])],
       'c.pdf': [leave('Page 2 of 2')],
-      'd.pdf': [slip(['3', '']), leave('Casual 3')],
+      'd.pdf': [slip(['3', ''])],
     });
 
-    // In d.pdf the number follows the payslip of employee 3.
-    expect(owners(analysis)).toEqual([0, 1, null, 2, 2]);
+    expect(owners(analysis)).toEqual([0, 1, null, 2]);
     expect(aboutPages(analysis)).toEqual([['stray-number', [2]]]);
     expect(analysis.problems[0].message).toBe(
       'c.pdf matches 2 by a number alone, and too few of the other payslips here read like it. It is left out until you choose.',
     );
+    // Behind the payslip of the same employee it is no stray one.
+    const behind = await job(idsOnly(['1', '2', '3']), {
+      'a.pdf': [slip(['1', ''])],
+      'b.pdf': [slip(['2', '']), leave('Page 2 of 2')],
+      'd.pdf': [slip(['3', ''])],
+    });
+    expect(owners(behind)).toEqual([0, 1, 1, 2]);
   });
 
   it('is a payslip of somebody not on the list when it reads like one', async () => {
