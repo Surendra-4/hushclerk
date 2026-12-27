@@ -78,7 +78,7 @@ export async function analysePdf({ pdf, list }: { pdf: Blob; list: EmployeeList 
 export type PdfOrder = Omit<BuildRequest, 'files'> & { pdf: Blob };
 
 export async function buildFromPdf({ pdf, ...order }: PdfOrder, options?: RunOptions): Promise<BuildResult> {
-  const digest = digestOf(new Uint8Array(await pdf.arrayBuffer()));
+  const digest = await digestOf(new Uint8Array(await pdf.arrayBuffer()));
   const file = { name: 'payroll.pdf', pageCount: order.assignment.length, firstPage: 0, digest, pdf };
   return buildPayslips({ files: [file], ...order }, options);
 }

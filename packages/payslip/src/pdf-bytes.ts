@@ -1,4 +1,3 @@
-import { sha256 } from '@odt/pdf-protect';
 import { PayslipError } from './payslip-error';
 
 const MARKER = [0x25, 0x50, 0x44, 0x46, 0x2d];
@@ -14,9 +13,10 @@ export interface PageRef {
 export const PROTECTED_MESSAGE =
   'This PDF is password-protected or restricted. Save a copy without protection and use that.';
 
-/** SHA-256 of a file, in hexadecimal digits. */
-export function digestOf(bytes: Uint8Array): string {
-  return Array.from(sha256(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
+/** SHA-256 of a file, in hexadecimal digits. The browser works it out beside this thread, which goes on meanwhile. */
+export async function digestOf(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 /** Throws 'not-pdf' for a file that does not start as a PDF does. */
@@ -29,7 +29,7 @@ export function checkIsPdf(bytes: Uint8Array): void {
 }
 
 /** Reads the whole file. Throws 'not-pdf' when it is none. */
-export async function readPdf(pdf: Blob): Promise<Uint8Array> {
+export async function readPdf(pdf: Blob): Promise<Uint8Array<ArrayBuffer>> {
   const bytes = new Uint8Array(await pdf.arrayBuffer());
   checkIsPdf(bytes);
   return bytes;

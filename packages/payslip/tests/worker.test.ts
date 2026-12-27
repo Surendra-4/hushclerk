@@ -11,7 +11,8 @@ import type { BuildResult, PayPeriod, PayslipAnalysis } from '../src/index';
 import type { ToWorker } from './browser-worker';
 import { flagged, listOf, loadPayroll, pdfOfPages } from './support';
 
-const ORIGIN = 'http://payslip.test';
+// The site is served over HTTPS too: a browser gives its own SHA-256 to nobody else.
+const ORIGIN = 'https://payslip.test';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 /** What the page reports about one worker and one job. */

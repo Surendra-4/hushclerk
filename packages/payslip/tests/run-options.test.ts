@@ -70,6 +70,20 @@ describe('cancelling', () => {
     expect(seen).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it('takes a stop while a file is read whole, before any of its pages', async () => {
+    const { pdf } = loadPayroll('plain');
+    const controller = new AbortController();
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async () => {
+      controller.abort();
+      return new ArrayBuffer(32);
+    });
+    const onProgress = vi.fn();
+
+    await expect(readPayrollPdf(pdf, { signal: controller.signal, onProgress })).rejects.toMatchObject({ name: 'AbortError' });
+    expect(onProgress).not.toHaveBeenCalled();
+    digest.mockRestore();
+  });
+
   it('stops matching at the next page', async () => {
     const { pdf, list } = loadPayroll('two-page');
     const files = [{ name: 'payroll.pdf', reading: await readPayrollPdf(pdf) }];

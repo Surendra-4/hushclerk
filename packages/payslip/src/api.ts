@@ -315,7 +315,8 @@ export interface RunOptions {
  *   the password into the file name.
  * - 'assignment-mismatch': the assignment does not fit these PDFs and this list: others were analysed, or
  *   these in another order.
- * - 'changed-file': a PDF of the job is not the one that was read, or can be read no more.
+ * - 'changed-file': PDFs of the job are not the ones that were read, or can be read no more. All of them
+ *   are named at once.
  * - 'not-split': the pages of a PDF could not be copied, for a reason that was not foreseen.
  */
 export type PayslipErrorCode =

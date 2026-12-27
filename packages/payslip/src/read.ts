@@ -24,13 +24,15 @@ export async function readPayrollPdf(pdf: Blob, options: RunOptions = {}): Promi
   // PDF with it first refuses a file that cannot be split before anyone reviews its pages, and
   // comparing the two page lists means a page is never filed under the text of another.
   const bytes = await readPdf(pdf);
-  const digest = digestOf(bytes);
+  const digest = await digestOf(bytes);
+  await checkpoint();
   const { pageRefs } = await openSplitSource(bytes);
   const disagree = (): PayslipError =>
     new PayslipError('damaged', 'The page list of this PDF is damaged, so its pages cannot be told apart.');
 
   const texts: string[] = [];
-  const source = await openTextSource(await readPdf(pdf));
+  // The same bytes, so that the text is of the file that has the digest. They are not needed here any more.
+  const source = await openTextSource(bytes);
   try {
     if (source.pageCount !== pageRefs.length) throw disagree();
     for (let index = 0; index < source.pageCount; index++) {

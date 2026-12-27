@@ -161,8 +161,8 @@ describe('building from several files', () => {
     );
     expect(built.files.every((file) => file.protected)).toBe(true);
     expect(progress).toEqual([1, 2, 3, 4, 5, 6, 7]);
-    // The file nobody gets a page of is not opened, and every other is opened once.
-    expect(read.map((spy) => spy.mock.calls.length)).toEqual([1, 1, 0, 1, 1, 1, 1, 1]);
+    // The file nobody gets a page of is left alone. Every other is looked at first, and then opened once.
+    expect(read.map((spy) => spy.mock.calls.length)).toEqual([2, 2, 0, 2, 2, 2, 2, 2]);
     const archive = await openZip(built.zip);
     const [summary] = await readSpreadsheet(await archive.blob('_summary.xlsx'), '_summary.xlsx');
     expect(summary.rows.slice(0, 4)).toEqual([
@@ -186,8 +186,8 @@ describe('building from several files', () => {
     });
 
     expect(built.files.map(({ employee, pages }) => [employee, pages])).toEqual([[0, [2]], [1, [0, 3, 5]]]);
-    // Two payslips take a page out of it, for which it is opened once.
-    expect(opened).toHaveBeenCalledTimes(1);
+    // Two payslips take a page out of it, for which it is opened once, after it was looked at.
+    expect(opened).toHaveBeenCalledTimes(2);
     const archive = await openZip(built.zip);
     const again = await analysePdf({ pdf: await archive.blob('EMP002.pdf', 'application/pdf'), list: PEOPLE });
     expect(again.pages.map(({ employee }) => employee)).toEqual([2, 1, 5]);
@@ -233,9 +233,30 @@ describe('building from several files', () => {
 
       await expect(order((sources) => withPdf(sources, 3, new Blob([bytes])))).rejects.toMatchObject({
         code: 'changed-file',
-        file: 3,
-        message: `${files[3][0]} is not the file it was when it was read.`,
+        files: [3],
+        message: `${files[3][0]} is not the file it was when read.`,
       });
+    });
+
+    it('names all that have changed at once, and none that nobody gets a page of', async () => {
+      const other = new Blob(['%PDF-1.7 something else']);
+      const gone = new Blob([]);
+      vi.spyOn(gone, 'arrayBuffer').mockRejectedValue(new DOMException('gone', 'NotReadableError'));
+
+      await expect(order((sources) => withPdf(withPdf(withPdf(sources, 1, other), 4, gone), 6, other))).rejects.toMatchObject({
+        code: 'changed-file',
+        files: [1, 4, 6],
+        message: `${files[1][0]}, ${files[4][0]} and ${files[6][0]} are not the files they were when read.`,
+      });
+      const { files: analysed, pages } = await analyseJob(files, PEOPLE);
+      const built = await buildPayslips({
+        files: withPdf(analysed.map((file, index) => ({ ...file, pdf: files[index][1] })), 1, other),
+        list: PEOPLE,
+        assignment: pages.map(({ employee }, page) => (page === 1 ? null : employee)),
+        fileName: '{id}',
+        period: '',
+      });
+      expect(built.files).toHaveLength(files.length - 1);
     });
 
     it('says which one is no longer there', async () => {
@@ -244,8 +265,7 @@ describe('building from several files', () => {
 
       await expect(order((sources) => withPdf(sources, 3, gone))).rejects.toMatchObject({
         code: 'changed-file',
-        file: 3,
-        message: `${files[3][0]} can no longer be read.`,
+        files: [3],
       });
     });
   });

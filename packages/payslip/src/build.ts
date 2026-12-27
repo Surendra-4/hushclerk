@@ -82,6 +82,7 @@ export async function buildPayslips(request: BuildRequest, options: RunOptions =
   });
 
   const source = createPageSource(sources, files.map((file) => file.pages));
+  await source.checkFiles(checkpoint);
   async function* entries(): AsyncGenerator<ZipInput> {
     yield { name: SUMMARY_NAME, data: await writeSummary(list, roster, outcomes, sources) };
     for (const [index, file] of files.entries()) {
