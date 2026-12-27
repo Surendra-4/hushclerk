@@ -336,6 +336,29 @@ describe('the pages a page is compared with', () => {
     expect(owners(analysis)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
+  it('are too few for a number alone at half of them: of two forms, one has to be on most of the files', async () => {
+    const numbers = (from: number, count: number): string[] => Array.from({ length: count }, (_, index) => String(from + index));
+    const list = idsOnly([...numbers(71, 5), ...numbers(81, 3)]);
+    const files = (count: number) => singly([...numbers(71, count).map((id) => slip([id, ''])), ...numbers(81, 3).map((id) => other([id, 'Somebody']))]);
+
+    // Each of four is held against three like it and three of the other form.
+    expect(owners(await job(list, files(4)))).toEqual([null, null, null, null, null, null, null]);
+    expect(owners(await job(list, files(5)))).toEqual([0, 1, 2, 3, 4, null, null, null]);
+  });
+
+  it('do not make the only page that is filed look like the only one there is', async () => {
+    // 21 has a wage slip. The last payslip is of somebody who is not on the list and worked 21 days.
+    const days = 19;
+    const analysis = await job(idsOnly(['21', '22', '23', '24', '25', '26']), {
+      ...singly(['22', '23', '24'].map((id) => slip([id, ''], { days }))),
+      ...Object.fromEntries(['21', '25', '26'].map((id) => [`wage-${id}.pdf`, [other([id, 'Somebody'])]])),
+      'z.pdf': [slip(['88', ''], { days: 21 })],
+    });
+
+    expect(owners(analysis)).toEqual([null, null, null, null, null, null, null]);
+    expect(analysis.problems.find(({ kind }) => kind === 'surplus-payslips')).toMatchObject({ pages: [6], payslips: [3, 6], employees: [0] });
+  });
+
   it('leave two very short payslips to a person, since of two every word of one passes for the form’s', async () => {
     const terse = (id: string, name: string, department: string, pay: string): string[] => [`Emp No: ${id}`, `Name: ${name}`, `Dept: ${department}`, `Net pay: ${pay}`];
     const two = [terse('41', 'Ramesh Kumar', 'Weaving Shed', '18,400.00'), terse('42', 'Kavita Fernandes', 'Accounts Office', '22,150.00')];
@@ -345,6 +368,9 @@ describe('the pages a page is compared with', () => {
     const three = [...two, terse('43', 'Anil Sharma', 'Stores', '19,900.00')];
     expect(owners(await job(idsOnly(['41', '42', '43']), singly(three)))).toEqual([0, 1, 2]);
     expect(owners(await job(listOf([['41', 'Ramesh Kumar'], ['42', 'Kavita Fernandes']]), singly(two)))).toEqual([0, 1]);
+    // The same goes for a form that only two of the payslips have.
+    const forms = singly([slip(['71', '']), other(['81', 'Somebody']), other(['82', 'Somebody Else'])]);
+    expect(owners(await job(idsOnly(['71', '81', '82']), forms))).toEqual([null, null, null]);
   });
 
   it('give the same answer whatever order the files are in', async () => {

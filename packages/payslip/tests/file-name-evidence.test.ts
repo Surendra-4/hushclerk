@@ -119,6 +119,15 @@ describe('the name of another employee', () => {
     expect(doubted(await job(NAMES, { 'Anil Sharma.pdf': [short] }))).toEqual(['Anil Sharma.pdf']);
   });
 
+  it('is said, and that it is nobody’s on the list where it is not', async () => {
+    const named = await job(NAMES, { 'Anil Sharma.pdf': [short] });
+    expect(named.problems[0]).toMatchObject({ kind: 'other-file-name', namedAfter: [1] });
+    expect(named.problems[0].message).toMatch(/, but the file is named after Anil Sharma\. It is left out until you choose\.$/);
+
+    const stranger = await job(NAMES, { 'Ramesh Kumar Singh.pdf': [slip(['', 'Ramesh Kumar Singh'])] });
+    expect(stranger.problems[0]).toMatchObject({ kind: 'other-file-name', namedAfter: [] });
+  });
+
   it('says nothing on a file with the pages of several, which somebody has named after themselves', async () => {
     const analysis = await job(NAMES, { 'Anil Sharma.pdf': [slip(['', 'Ramesh Kumar']), slip(['', 'Priya Nair'])] });
 
@@ -210,6 +219,28 @@ describe('files that are named after the employees', () => {
         payslips: [2, 3],
         employees: [2],
       });
+    });
+
+    it('nor of a page in a file of her name that begins with the payslip of another', async () => {
+      // Every file is saved under the next one's name, and a second page has the number of the next one too.
+      const analysis = await job(STAFF, {
+        'Ramesh Kumar.pdf': [slip(['EMP002', 'A. Sharma']), leave('Carried forward EMP001')],
+        'Anil Sharma.pdf': [slip(['EMP003', 'P. Nair'])],
+        'Priya Nair.pdf': [slip(['EMP001', 'R. Kumar'])],
+      });
+
+      expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [null, null], 'Anil Sharma.pdf': [null], 'Priya Nair.pdf': [null] });
+    });
+
+    it('nor of one in her name that matches her by name alone, where the other has her ID', async () => {
+      // The page in Priya Nair.pdf is of somebody who is not on the list and reports to her.
+      const analysis = await job(STAFF, {
+        'Ramesh Kumar.pdf': [slip(['EMP001', 'R. Kumar'])],
+        'Anil Sharma.pdf': [slip(['EMP003', 'P. Nair'])],
+        'Priya Nair.pdf': [slip(['', 'Zubin Mistry'], { extra: ['Reporting to: Priya Nair'] })],
+      });
+
+      expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [null], 'Priya Nair.pdf': [null] });
     });
 
     it('do not take hers out as well where a file of her name has it', async () => {
