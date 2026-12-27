@@ -4,6 +4,7 @@ import { Dropzone } from '../../ui/dropzone';
 import type { FilesHandler } from '../../ui/dropzone';
 import { hasAcceptedType } from '../../ui/intake';
 import { useLicence } from '../../ui/licence-store';
+import { Notice } from '../../ui/notice';
 import { OutcomeArea } from '../../ui/outcome';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { ProblemNotice } from '../../ui/problem-notice';
@@ -34,7 +35,7 @@ import {
   readingPdfs,
   startOver,
 } from './store';
-import { SAMPLE } from './words';
+import { listFirst, SAMPLE } from './words';
 import './payslip.css';
 
 export interface PayslipSplitProps {
@@ -97,9 +98,18 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
       <ToolStart
         waiting
         returning={returning.current}
-        notice={intakeNotes.value.map((problem) => (
-          <ProblemNotice key={problem.message} problem={problem} />
-        ))}
+        notice={
+          <>
+            {intakeNotes.value.map((problem) => (
+              <ProblemNotice key={problem.message} problem={problem} />
+            ))}
+            {list.value !== null && (
+              <Notice title={listFirst(list.value.file.name).message}>
+                <p>{listFirst(list.value.file.name).advice}</p>
+              </Notice>
+            )}
+          </>
+        }
       >
         <Dropzone
           layout="hero"

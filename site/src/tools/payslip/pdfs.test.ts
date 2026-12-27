@@ -16,7 +16,7 @@ const added = (path: string, changes: Partial<AddedPdf>): AddedPdf => ({
   fault: null,
   ...changes,
 });
-const read = (path: string, texts: string[] = [path], ...periods: PayPeriod[]): AddedPdf => added(path, { reading: { texts, periods } });
+const read = (path: string, texts: string[] = [path], ...periods: PayPeriod[]): AddedPdf => added(path, { reading: { digest: path, texts, periods } });
 const failed = (path: string, fault: PdfFault): AddedPdf => added(path, { fault });
 
 describe('the job that the added PDFs make', () => {
@@ -42,10 +42,30 @@ describe('the job that the added PDFs make', () => {
     expect(job.pageCount).toBe(1);
     expect(job.textless).toBe(0);
     expect(job.faults).toEqual([
-      { fault: 'scan', files: [scan] },
-      { fault: 'password-protected', files: locked },
-      { fault: 'damaged', files: [damaged] },
+      { fault: 'scan', files: [{ id: scan.id, name: 'scan.pdf' }] },
+      { fault: 'password-protected', files: [{ id: locked[0].id, name: 'b.pdf' }, { id: locked[1].id, name: 'c.pdf' }] },
+      { fault: 'damaged', files: [{ id: damaged.id, name: 'd.pdf' }] },
     ]);
+  });
+
+  it('tells a PDF with no pages from a scan', () => {
+    const { files, faults } = pdfJob([read('none.pdf', []), read('scan.pdf', [''])]);
+
+    expect(files).toEqual([]);
+    expect(faults.map(({ fault, files: same }) => [fault, same.map(({ name }) => name)])).toEqual([['empty', ['none.pdf']], ['scan', ['scan.pdf']]]);
+  });
+
+  it('names a file that cannot be used by its folder too, where another is called the same', () => {
+    const { files, faults } = pdfJob([
+      read('Oct/Ramesh.pdf'),
+      failed('Nov/Ramesh.pdf', 'damaged'),
+      failed('Nov/Anil.pdf', 'damaged'),
+      failed('Priya.pdf', 'damaged'),
+      failed('Priya.pdf', 'damaged'),
+    ]);
+
+    expect(files.map(({ name }) => name)).toEqual(['Ramesh.pdf']);
+    expect(faults[0].files.map(({ name }) => name)).toEqual(['Nov/Ramesh.pdf', 'Anil.pdf', 'Priya.pdf', 'Priya (2).pdf']);
   });
 
   it('uses a copy once, and the copy takes over when the first is taken out', () => {
@@ -55,14 +75,16 @@ describe('the job that the added PDFs make', () => {
     expect(both.files.map(({ id }) => id)).toEqual([first.id]);
     expect(both.copies).toEqual([{ name: 'Ramesh (1).pdf', of: 'Ramesh.pdf' }]);
     expect(pdfJob([second]).files.map(({ id }) => id)).toEqual([second.id]);
+    // A folder dropped a second time brings the same paths. The two are one name to the visitor.
+    expect(pdfJob([first, read(first.path, ['same'])]).copies).toEqual([{ name: 'Ramesh.pdf', of: 'Ramesh.pdf' }]);
   });
 
   it('sorts the files by pay period', () => {
     const files = [read('a.pdf', ['a'], OCTOBER), read('b.pdf', ['b'], NOVEMBER), read('c.pdf', ['c'], NOVEMBER), read('d.pdf', ['d'])];
 
     expect(pdfJob(files).periods).toEqual([
-      { period: NOVEMBER, ids: [files[1].id, files[2].id] },
-      { period: OCTOBER, ids: [files[0].id] },
+      { period: NOVEMBER, files: [{ id: files[1].id, name: 'b.pdf' }, { id: files[2].id, name: 'c.pdf' }] },
+      { period: OCTOBER, files: [{ id: files[0].id, name: 'a.pdf' }] },
     ]);
   });
 });

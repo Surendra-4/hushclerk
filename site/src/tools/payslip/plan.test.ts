@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { buildPayslips } from '@odt/payslip';
+import { buildPayslips, readPayrollPdf } from '@odt/payslip';
 import type { EmployeeList, PayslipAnalysis } from '@odt/payslip';
 import { describe, expect, it } from 'vitest';
 import { listAndLock, planSplit } from './plan';
@@ -32,7 +32,7 @@ const accented: EmployeeList = {
 const analysisOf = (pages: (number | null)[]): PayslipAnalysis => ({
   pages: pages.map((employee) => ({ employee, reason: employee === null ? null : 'id' })),
   problems: [],
-  files: [{ name: 'payroll.pdf', pageCount: pages.length }],
+  files: [{ name: 'payroll.pdf', pageCount: pages.length, firstPage: 0, digest: '' }],
 });
 
 /** Four payslips, one page each. The fifth employee has no page. */
@@ -230,7 +230,9 @@ describe('what the screen shows and what is then built', () => {
     expect(plan.locked).toEqual(everyone.filter((employee) => employee !== 4 && employee !== 6));
     if (plan.order === null) throw new Error('Nothing blocks, so there is an order to build');
 
-    const built = await buildPayslips({ files: [{ name: 'payroll.pdf', pageCount: truth.pages.length, pdf }], ...plan.order });
+    const { digest } = await readPayrollPdf(pdf);
+    const file = { name: 'payroll.pdf', pageCount: truth.pages.length, firstPage: 0, digest, pdf };
+    const built = await buildPayslips({ files: [file], ...plan.order });
 
     expect(built.files.map(({ employee, fileName }) => ({ employee, fileName }))).toEqual(plan.naming.names);
     expect(plan.naming.names.slice(6, 8).map(({ fileName }) => fileName)).toEqual([

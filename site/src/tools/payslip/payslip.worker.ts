@@ -1,11 +1,22 @@
 import { expose } from '@odt/app-kit';
-import { analysePayslips, buildPayslips, readPayrollPdf } from '@odt/payslip';
-import type { AnalyseRequest, BuildRequest, BuildResult, EmployeeList, PayslipAnalysis, PdfReading } from '@odt/payslip';
+import { analysePayslips, buildPayslips, PayslipError, readPayrollPdf } from '@odt/payslip';
+import type {
+  AnalyseRequest,
+  BuildRequest,
+  BuildResult,
+  EmployeeList,
+  PayslipAnalysis,
+  PayslipErrorCode,
+  PdfReading,
+} from '@odt/payslip';
 import { readSpreadsheet } from '@odt/sheets';
 import { createPageImages } from './page-image';
 import type { SplitOrder } from './plan';
 
 type Progress = (done: number, total: number) => void;
+
+/** What came of a split: the payslips, or which of the files stopped it, and why. */
+export type SplitResult = { built: BuildResult } | { stoppedBy: { file: number; code: PayslipErrorCode } };
 
 const pageImages = createPageImages();
 let running: AbortController | undefined;
@@ -30,9 +41,14 @@ const api = {
     return analysePayslips({ files, list }, { onProgress, signal: begin() });
   },
 
-  /** Writes the payslips into one ZIP. */
-  build(files: BuildRequest['files'], order: SplitOrder, onProgress: Progress): Promise<BuildResult> {
-    return buildPayslips({ files, ...order }, { onProgress, signal: begin() });
+  /** Writes the payslips into one ZIP. Only the name, the message and the code of an error reach the page, so which file it is about is a result. */
+  async build(files: BuildRequest['files'], order: SplitOrder, onProgress: Progress): Promise<SplitResult> {
+    try {
+      return { built: await buildPayslips({ files, ...order }, { onProgress, signal: begin() }) };
+    } catch (error) {
+      if (error instanceof PayslipError && error.file !== undefined) return { stoppedBy: { file: error.file, code: error.code } };
+      throw error;
+    }
   },
 
   /** Stops the long call that is running. It rejects with an AbortError. */

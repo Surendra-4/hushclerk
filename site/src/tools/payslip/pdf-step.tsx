@@ -7,7 +7,6 @@ import { Icon } from '../../ui/icon';
 import { MenuButton } from '../../ui/menu-button';
 import { Notice } from '../../ui/notice';
 import { ProblemNotice } from '../../ui/problem-notice';
-import { Progress } from '../../ui/progress';
 import type { AddedPdf, UsedPdf } from './pdfs';
 import { StepFile } from './step-file';
 import { Step } from './step';
@@ -24,12 +23,23 @@ import {
   readingPdfs,
   takeOut,
 } from './store';
-import { copiesProblem, pdfProblem, periodName, periodsProblem, progressCount, scannedPages } from './words';
+import {
+  copiesProblem,
+  copySentence,
+  faultyPdfs,
+  periodGroup,
+  periodName,
+  periodsProblem,
+  progressCount,
+  scannedPages,
+} from './words';
 
 /** A job of up to this many PDFs shows their names at once. A longer list is folded away under its count. */
 const FEW = 6;
 /** Of so many different months a button is offered for the first few, which are those of most files. */
 const PERIODS_OFFERED = 3;
+/** A sentence names this many at the most. */
+const NAMED_AT_MOST = 3;
 
 const sizeOf = (files: readonly AddedPdf[]): number => files.reduce((sum, { file }) => sum + file.size, 0);
 
@@ -76,6 +86,24 @@ function FileList({ files }: { files: readonly UsedPdf[] }) {
   );
 }
 
+/** All of what a notice is about, folded away, where there is more of it than its title names. */
+function AllOfThem({ summary, items }: { summary: string; items: readonly string[] }) {
+  if (items.length <= NAMED_AT_MOST) return null;
+  return (
+    <details class="fold payslip-all">
+      <summary>
+        {summary}
+        <Icon name="chevron-down" />
+      </summary>
+      <ul class="scroll" tabIndex={0} aria-label={summary}>
+        {items.map((item, index) => (
+          <li key={index}>{item}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** Asks which pay period to go on with, where the PDFs are for several. */
 function Periods() {
   const { periods } = job.value;
@@ -83,13 +111,14 @@ function Periods() {
   return (
     <Notice tone="warning" title={message}>
       <p>{advice}</p>
+      <AllOfThem summary={`All ${periods.length} pay periods`} items={periods.map(periodGroup)} />
       <div class="notice-actions">
         {periods.slice(0, PERIODS_OFFERED).map(({ period }, index) => (
           <Button key={period.label} size="sm" onClick={() => keepPeriod(index)}>
             Keep only {periodName(period)}
           </Button>
         ))}
-        <Button size="sm" onClick={acceptPeriods}>
+        <Button variant="ghost" size="sm" onClick={acceptPeriods}>
           They are all for one period
         </Button>
       </div>
@@ -107,6 +136,7 @@ export function PdfStep() {
   // What is used, once that is known; until then, and where none can be, what was added.
   const shown = waiting || files.length === 0 ? added : files;
   const size = formatBytes(sizeOf(shown));
+  const unused = copies.length + faults.reduce((sum, { files: same }) => sum + same.length, 0);
 
   const addMore = async (mode: 'multiple' | 'folder'): Promise<void> => {
     const picked = await pickFiles({ mode, accept: PDF_TYPES.join(',') });
@@ -119,6 +149,20 @@ export function PdfStep() {
         title={shown.length === 1 ? shown[0].file.name : counted(shown.length, 'PDF')}
         fileName={shown[0].file.name}
         facts={shown === files ? `${size}, ${counted(pageCount, 'page')}` : size}
+        moreFacts={shown === files && unused > 0 ? `${counted(unused, 'added file')} not used` : undefined}
+        reading={
+          waiting
+            ? {
+                label: added.length === 1 ? 'Reading the PDF' : 'Reading the PDFs',
+                value: reading?.done ?? 0,
+                max: Math.max(reading?.total ?? 0, 1),
+                count:
+                  reading === null || reading.total === 0
+                    ? undefined
+                    : progressCount(reading.done, reading.total, reading.unit),
+              }
+            : undefined
+        }
       >
         <MenuButton
           label="Add more"
@@ -130,28 +174,19 @@ export function PdfStep() {
           ]}
         />
       </StepFile>
-      {waiting && (
-        <div>
-          <Progress
-            label={added.length === 1 ? 'Reading the PDF' : 'Reading the PDFs'}
-            value={reading?.done ?? 0}
-            max={Math.max(reading?.total ?? 0, 1)}
-            count={reading === null || reading.total === 0 ? undefined : progressCount(reading.done, reading.total, reading.unit)}
-          />
-        </div>
-      )}
       {files.length > 1 && <FileList files={files} />}
       {periodsOpen.value && <Periods />}
       {faults.map(({ fault, files: same }) => (
         <ProblemNotice
           key={fault}
           tone={files.length > 0 ? 'warning' : 'danger'}
-          problem={pdfProblem(fault, same.map(({ file }) => file.name))}
+          problem={faultyPdfs(fault, same.map(({ name }) => name), files.length)}
         >
+          <AllOfThem summary={`All ${same.length} files`} items={same.map(({ name }) => name)} />
           {same.length < added.length && (
             <div class="notice-actions">
               <Button size="sm" onClick={() => takeOut(same.map(({ id }) => id))}>
-                {same.length === 1 ? 'Take it out' : 'Take them out'}
+                {same.length === 1 ? 'Leave it out' : 'Leave them out'}
               </Button>
             </div>
           )}
@@ -160,6 +195,7 @@ export function PdfStep() {
       {copies.length > 0 && (
         <Notice title={copiesProblem(copies).message}>
           <p>{copiesProblem(copies).advice}</p>
+          <AllOfThem summary={`All ${copies.length} copies`} items={copies.map(copySentence)} />
         </Notice>
       )}
       {textless > 0 && <ProblemNotice tone="warning" problem={scannedPages(textless, pageCount)} />}

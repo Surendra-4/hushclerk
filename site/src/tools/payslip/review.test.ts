@@ -1,4 +1,4 @@
-import type { AnalysisProblem, JobFile, MatchReason, PageMatch, PayslipAnalysis } from '@odt/payslip';
+import type { AnalysisProblem, MatchReason, PageMatch, PayslipAnalysis } from '@odt/payslip';
 import { describe, expect, it } from 'vitest';
 import { assignmentOf, candidatesOf, employeeBefore, noIdFound, problemOf, reviewSentence, reviewSplit } from './review';
 
@@ -8,7 +8,7 @@ const page = (employee: number | null, reason: MatchReason | null = employee ===
 });
 
 /** One PDF, with pages to spare for every test. */
-const ONE: JobFile[] = [{ name: 'payroll.pdf', pageCount: 20 }];
+const ONE: PayslipAnalysis['files'] = [{ name: 'payroll.pdf', pageCount: 20, firstPage: 0, digest: '' }];
 
 /** Nine employees and one of everything a person has to look at, as the engine reports it. */
 const analysis: PayslipAnalysis = {
@@ -182,7 +182,7 @@ describe('payslips that would be more than others get', () => {
     const found = reviewSplit(surplus, new Map(), [0, 1], label);
 
     expect(found.undecided).toEqual([1, 2]);
-    expect(found.rows[1].notes).toEqual(['With this page, E1 would get more payslips than others do.']);
+    expect(found.rows[1].notes).toEqual(['E1 would get more payslips than others do with this page.']);
     expect(found.rows[2].notes).toEqual(['Goes with a payslip that may be for E1, which is left out.']);
     expect(found.rows.at(-1)).toMatchObject({ employee: 1, notes: ['No page yet. Decide pages 2–3 first.'] });
     const settled = reviewSplit(surplus, new Map([[1, 1], [2, null]]), [0, 1], label);
@@ -320,14 +320,14 @@ describe('the notice that no ID was found', () => {
 describe('a split of several PDFs', () => {
   const several: PayslipAnalysis = {
     files: [
-      { name: 'Anil.pdf', pageCount: 1 },
-      { name: 'payroll.pdf', pageCount: 4 },
-      { name: 'Priya.pdf', pageCount: 1 },
-      { name: 'Zoya.pdf', pageCount: 2 },
+      { name: 'Anil.pdf', pageCount: 1, firstPage: 0, digest: '' },
+      { name: 'payroll.pdf', pageCount: 4, firstPage: 1, digest: '' },
+      { name: 'Priya.pdf', pageCount: 1, firstPage: 5, digest: '' },
+      { name: 'Zoya.pdf', pageCount: 2, firstPage: 6, digest: '' },
     ],
     pages: [page(0), page(1), page(2), page(null), page(1), page(null), page(null), page(null)],
     problems: [
-      { kind: 'other-file-name', message: '', pages: [3], employees: [3] },
+      { kind: 'other-file-name', message: '', pages: [3], employees: [3], namedAfter: [2] },
       { kind: 'split-employee', message: '', pages: [1, 4], employees: [1] },
       { kind: 'no-text', message: '', pages: [6, 7], employees: [] },
       { kind: 'unmatched-page', message: '', pages: [5], employees: [] },
@@ -343,7 +343,6 @@ describe('a split of several PDFs', () => {
   });
 
   it('names the file wherever it names a page', () => {
-    expect(rowOf('p3')?.notes).toEqual(['Matches E3, but the file is named after someone else.']);
     expect(rowOf('e3')?.notes).toEqual(['No page yet. Decide page 3 of payroll.pdf first.']);
     expect(rowOf('e3', [[3, null]])?.notes).toEqual(['No page: page 3 of payroll.pdf was left out by you.']);
     expect(rowOf('e3', [[3, 3], [6, 3]])?.notes).toEqual([
@@ -352,10 +351,20 @@ describe('a split of several PDFs', () => {
     expect(rowOf('e0', [[5, 0], [0, null]])?.notes).toEqual(['Priya.pdf assigned by you.']);
   });
 
-  it('says of a number alone that no other payslip reads like the page', () => {
+  it('says whom a file is named after, or that it is nobody on the list, with what may be behind it', () => {
+    expect(rowOf('p3')?.notes).toEqual([
+      'E3 is matched, but the file is named after E2. It may have been saved under the wrong name, or name E3 for another reason.',
+    ]);
+    const stranger: PayslipAnalysis = { ...several, problems: [{ kind: 'other-file-name', message: '', pages: [3], employees: [3], namedAfter: [] }] };
+    expect(reviewSplit(stranger, new Map(), everyone, label).rows.find(({ key }) => key === 'p3')?.notes).toEqual([
+      'E3 is matched, but the file is named after someone who is not on the list. That person may be missing from it, or the file saved under the wrong name.',
+    ]);
+  });
+
+  it('says of a number alone that too few of the other payslips read like the page', () => {
     const stray: PayslipAnalysis = { ...several, problems: [{ kind: 'stray-number', message: '', pages: [3], employees: [3] }] };
     expect(reviewSplit(stray, new Map(), everyone, label).rows.find(({ key }) => key === 'p3')?.notes).toEqual([
-      'Matches E3 by a number alone, and no other payslip here reads like it.',
+      'Matches E3 by a number alone, and too few of the other payslips here read like it.',
     ]);
   });
 
@@ -374,8 +383,9 @@ describe('a split of several PDFs', () => {
       };
       return reviewSplit(waiting, new Map(), everyone, label).rows[payslips[0]].notes;
     };
-    expect(surplus([0, 5])).toEqual(['With this page, E1 would get pages from 2 files.']);
-    expect(surplus([1, 3])).toEqual(['With this page, E1 would get more payslips than others do.']);
+    expect(surplus([0, 5])).toEqual(['E1 is matched in another file as well. Keep what is theirs.']);
+    expect(surplus([0, 5, 6])).toEqual(['E1 is matched in 2 other files as well. Keep what is theirs.']);
+    expect(surplus([1, 3])).toEqual(['E1 would get more payslips than others do with this page.']);
   });
 });
 

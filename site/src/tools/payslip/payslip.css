@@ -79,14 +79,26 @@
   font-size: var(--text-control);
 }
 
-/* The PDFs of a job of several, in rows as high as a table's. A long list scrolls in itself, nine rows at a time. */
+/* How far the reading has come stands where the facts are, in the height the bar has for two lines. */
+.payslip-file .progress-block {
+  inline-size: 17rem;
+}
+
+/*
+ * The PDFs of a job of several, in rows as high as a table's. A long list scrolls in itself: nine rows
+ * are whole and the tenth is cut, which shows that there are more.
+ */
+.payslip-files {
+  --row: 2.25rem;
+}
+
 .payslip-files > summary {
   font-size: var(--text-control);
   font-weight: 600;
 }
 
 .payslip-files > ul {
-  max-block-size: calc(9 * 2.25rem);
+  max-block-size: calc(9.5 * var(--row));
   margin-block-start: var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -96,7 +108,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-block-size: 2.25rem;
+  min-block-size: var(--row);
   padding-inline: var(--space-3) 0.125rem;
   font-size: var(--text-sm);
 }
@@ -107,12 +119,35 @@
 
 .payslip-files li > .file-name {
   flex: 1 1 auto;
+  font-weight: 400;
+}
+
+/* The list cuts off what goes over its edge, so the ring of the focus is drawn inside the button. */
+.payslip-files li > .btn:focus-visible {
+  outline-offset: -2px;
 }
 
 .payslip-files-pages {
   flex: none;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
+}
+
+/* The whole of a list that a notice names the first few of. */
+.payslip-all > summary {
+  justify-content: flex-start;
+  inline-size: fit-content;
+  font-weight: 600;
+}
+
+.payslip-all > ul {
+  max-block-size: 12rem;
+  margin-block-start: var(--space-1);
+}
+
+.payslip-all li {
+  padding-block: 0.125rem;
+  overflow-wrap: anywhere;
 }
 
 .payslip-list-setup {
@@ -322,5 +357,53 @@
 @media (width < 40rem) {
   .payslip-columns {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The facts have a line of their own whatever they say, so that the button under them stays where it is. */
+  .payslip-file > .workspace-facts {
+    flex: 0 0 100%;
+  }
+
+  .payslip-file .progress-block {
+    grid-template-columns: auto minmax(3rem, 1fr);
+    align-items: center;
+    inline-size: 100%;
+  }
+
+  .payslip-file .progress-text {
+    gap: var(--space-2);
+  }
+
+  /* It stands in a line of its own there, and without an edge lines up by its words. */
+  .payslip-step .notice-actions > .btn[data-variant='ghost'] {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+
+  .payslip-files li > .file-name {
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+/* What takes files out or opens a list, for a finger. */
+@media (pointer: coarse) {
+  .payslip-files {
+    --row: 2.75rem;
+  }
+
+  .payslip-files > summary,
+  .payslip-all > summary,
+  .payslip-step .notice-actions .btn {
+    min-block-size: 2.75rem;
+  }
+
+  .payslip-files li > .btn {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+
+  .payslip-step .notice-actions {
+    gap: var(--space-3);
   }
 }

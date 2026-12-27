@@ -23,23 +23,18 @@ import type { DateForm, Encryption, PasswordProblem } from './passwords';
 import type { PayslipApi } from './payslip.worker';
 import workerUrl from './payslip.worker?worker&url';
 import { pdfJob } from './pdfs';
-import type { AddedPdf } from './pdfs';
+import type { AddedPdf, UsedPdf } from './pdfs';
 import { listAndLock, planSplit } from './plan';
 import type { Locking, SplitPlan } from './plan';
 import { reviewSplit } from './review';
 import type { Review, ReviewRow } from './review';
-import { listFailure, notAList, pdfFault, pdfProblem, STOPPED, zipName } from './words';
+import { listFailure, notAList, notSplit, pdfFault, pdfProblem, STOPPED, zipName } from './words';
 import type { PdfFault } from './words';
 
 /** The file types of the two things the tool takes. */
 export const PDF_TYPES: readonly string[] = ['.pdf'];
 export const LIST_TYPES: readonly string[] = ['.xlsx', '.xlsm', '.csv', '.tsv', '.txt'];
 
-/** For the list added before the PDF it goes with. */
-const listBeforePdf = (name: string): Problem => ({
-  message: `${name} is the employee list, which comes second.`,
-  advice: 'Add the payslips first: one PDF that holds them all, or a PDF for each employee.',
-});
 const notAPdf = (name: string): Problem => ({
   message: `${name} is not a PDF.`,
   advice: 'Add the payroll PDF: a file whose name ends in .pdf.',
@@ -460,7 +455,7 @@ export function takeOut(ids: readonly number[]): void {
 
 /** Keeps the PDFs of one pay period, which is at `index` among those of the job, and takes those of the others out. */
 export function keepPeriod(index: number): void {
-  takeOut(job.value.periods.flatMap(({ ids }, other) => (other === index ? [] : ids)));
+  takeOut(job.value.periods.flatMap(({ files }, other) => (other === index ? [] : files.map(({ id }) => id))));
 }
 
 /** Goes on with PDFs that name different months: the visitor says they are for one pay period. */
@@ -475,6 +470,8 @@ function takeSheet(index: number, sheetRows: string[][], headersBefore: readonly
   // The same list added again, with a password filled in, say: what the visitor chose stays.
   const same = headersBefore !== undefined && headersBefore.join('\n') === headers.join('\n');
   batch(() => {
+    // It names rows, and these are other rows: nobody's payslip goes out unlocked on a choice made for another list.
+    leaveUnlocked.value = [];
     sheetIndex.value = index;
     headerRow.value = header;
     if (!same) columns.value = header ? guessColumns(headers) : NO_COLUMNS;
@@ -527,9 +524,11 @@ export function addFiles(added: readonly IntakeFile[], unread: readonly string[]
   const notes: Problem[] = [];
   if (unread.length > 0) notes.push(unreadable(unread));
   if (newPdfs.length === 0 && pdfs.value.length === 0) {
-    // Nothing of what was added can be used before there is a PDF.
-    if (employees !== undefined) notes.push(listBeforePdf(employees.file.name));
-    else if (others.length > 0) notes.push(notAPdf(others[0].file.name));
+    // The list is kept until there is a PDF. It may also be here first though the PDFs were chosen first.
+    if (employees !== undefined) {
+      if (lists.length > 1) notes.push(oneList(employees.file.name));
+      readList(employees.file);
+    } else if (others.length > 0) notes.push(notAPdf(others[0].file.name));
     intakeNotes.value = notes.slice(-1);
     return;
   }
@@ -555,6 +554,7 @@ export function openSheet(index: number): void {
 /** Says whether the first row of the sheet is headings. Columns that are still open are then guessed from them. */
 export function setHeaderRow(on: boolean): void {
   batch(() => {
+    leaveUnlocked.value = [];
     headerRow.value = on;
     if (!on || table.value === null) return;
     const guess = guessColumns(table.value.headers);
@@ -683,26 +683,41 @@ export function download(): void {
   if (done !== null) saveBlob(done.built.zip, done.zipName);
 }
 
-/** Why a split stopped. Where it is the PDF, and there is only one, that is what is said. */
-function splitFailure(error: unknown, names: readonly string[]): Problem {
-  const fault = pdfFault(error);
-  return names.length === 1 && fault !== 'unreadable' ? pdfProblem(fault, names) : stopped(error);
+/**
+ * Takes a PDF that stopped a split out of the job, with the reason in step 1. There it can be added again, or the
+ * split made without it. What was found is found anew then: the file may have changed.
+ */
+function stopBy({ id, name }: UsedPdf, fault: PdfFault): void {
+  setPdfs(pdfs.value.map((entry) => (entry.id === id ? { ...entry, reading: null, fault } : entry)));
+  const { message } = pdfProblem(fault, [name]);
+  problem.value = { message, advice: 'Nothing was downloaded. Put this right in step 1, then find the payslips again.' };
 }
 
 /** Writes the payslips and starts the download. */
 export async function split(): Promise<void> {
   const { files } = job.value;
+  const checked = analysis.value;
   const current = plan.value;
   const order = current?.order ?? null;
-  if (engine === undefined || current === null || order === null) return;
+  if (engine === undefined || checked === null || current === null || order === null) return;
   finished.value = null;
   const run = begin({ name: 'writing', done: 0, total: current.naming.names.length, unit: 'payslip' });
   try {
-    const sources = files.map(({ name, reading, file }) => ({ name, pageCount: reading.texts.length, pdf: file }));
-    const built = await engine.build(sources, order, (done, total) => {
+    const sources = checked.files.map((source, index) => ({ ...source, pdf: files[index].file }));
+    const outcome = await engine.build(sources, order, (done, total) => {
       if (run === lastRun) activity.value = { name: 'writing', done, total, unit: 'payslip' };
     });
     if (run !== lastRun) return;
+    if ('stoppedBy' in outcome) {
+      const { file, code } = outcome.stoppedBy;
+      batch(() => {
+        activity.value = null;
+        if (code === 'not-split') problem.value = notSplit(files[file].name);
+        else stopBy(files[file], pdfFault(code));
+      });
+      return;
+    }
+    const { built } = outcome;
     batch(() => {
       activity.value = null;
       finished.value = { plan: current, built, lockingAsked: wantsPasswords.value, zipName: zipName(order.period) };
@@ -712,7 +727,7 @@ export async function split(): Promise<void> {
     if (run !== lastRun) return;
     batch(() => {
       activity.value = null;
-      if (!isAbort(error)) problem.value = splitFailure(error, files.map(({ name }) => name));
+      if (!isAbort(error)) problem.value = stopped(error);
     });
   }
 }

@@ -87,7 +87,7 @@ function Owner({ page }: { page: number }) {
       >
         {waiting && (
           <option value="" disabled>
-            Choose an employee, or leave the page out
+            Choose an employee, or no one
           </option>
         )}
         <option value="out">No one: leave this page out</option>

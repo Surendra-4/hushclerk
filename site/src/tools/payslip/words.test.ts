@@ -2,8 +2,10 @@ import type { PayslipFile } from '@odt/payslip';
 import { describe, expect, it } from 'vitest';
 import {
   copiesProblem,
+  faultyPdfs,
   leftOutSentence,
   listFailure,
+  notSplit,
   pdfFault,
   pdfProblem,
   periodsProblem,
@@ -77,6 +79,23 @@ describe('what went wrong, in words', () => {
     expect(said(new Error('gone'), 'pay.pdf')).toBe('pay.pdf could not be read from your computer.');
     expect(said(failure('worker-crashed'), 'pay.pdf')).toBe('The tool could not start.');
     expect(pdfProblem('scan', ['scan.pdf']).message).toBe('scan.pdf is a scan.');
+    expect(pdfProblem('empty', ['none.pdf']).message).toBe('none.pdf has no pages.');
+  });
+
+  it('says which PDF stopped a split', () => {
+    expect(pdfProblem(pdfFault('changed-file'), ['Anil.pdf'])).toEqual({
+      message: 'Anil.pdf is no longer as it was when it was added.',
+      advice: 'It has been changed, moved or deleted since. Add it again, then find the payslips again.',
+    });
+    expect(notSplit('Anil.pdf').message).toBe('Anil.pdf could not be split.');
+  });
+
+  it('says beside a PDF that cannot be used that the job goes on, where it does', () => {
+    const advice = (used: number): string => faultyPdfs('damaged', ['a.pdf'], used).advice;
+
+    expect(advice(0)).toBe('Export it from your payroll software again and add the new file.');
+    expect(advice(1)).toMatch(/ The job goes on with the one PDF that can be used\.$/);
+    expect(advice(12)).toMatch(/ The job goes on with the 12 PDFs that can be used\.$/);
   });
 
   it('says it once of PDFs that have the same fault', () => {
@@ -96,17 +115,29 @@ describe('what went wrong, in words', () => {
   });
 
   it('names the PDFs that are there twice', () => {
-    expect(copiesProblem([{ name: 'a (1).pdf', of: 'a.pdf' }]).message).toBe('a (1).pdf is a copy of a.pdf.');
+    expect(copiesProblem([{ name: 'a (1).pdf', of: 'a.pdf' }])).toEqual({
+      message: 'a (1).pdf is a copy of a.pdf.',
+      advice: 'It holds the same payslips as a.pdf, so they are used once.',
+    });
+    const again = (...names: string[]): string => copiesProblem(names.map((name) => ({ name, of: name }))).message;
+    expect(again('a.pdf', 'a.pdf')).toBe('a.pdf was added more than once.');
+    expect(again('a.pdf', 'b.pdf')).toBe('2 PDFs were added more than once: a.pdf and b.pdf.');
     expect(copiesProblem(['a', 'b', 'c', 'd', 'e'].map((name) => ({ name, of: 'x' }))).message).toBe(
       '5 PDFs are copies of others here: a, b, c and 2 more.',
     );
   });
 
-  it('counts the PDFs of each pay period', () => {
-    const group = (month: number, label: string, count: number) => ({ period: { year: 2026, month, label }, ids: Array.from({ length: count }, (_, id) => id) });
+  it('counts the PDFs of each pay period, and names them where they are few', () => {
+    const group = (month: number, label: string, count: number) => ({
+      period: { year: 2026, month, label },
+      files: Array.from({ length: count }, (_, id) => ({ id, name: `${label}-${id + 1}.pdf` })),
+    });
 
     expect(periodsProblem([group(10, 'Oct2026', 10), group(11, 'Nov2026', 1)]).message).toBe(
-      'These PDFs are for 2 pay periods: October 2026 (10 files) and November 2026 (1 file).',
+      'These PDFs are for 2 pay periods: October 2026 (10 files) and November 2026 (1 file: Nov2026-1.pdf).',
+    );
+    expect(periodsProblem([group(10, 'Oct2026', 4), group(8, 'Aug2026', 3)]).message).toBe(
+      'These PDFs are for 2 pay periods: October 2026 (4 files) and August 2026 (3 files: Aug2026-1.pdf, Aug2026-2.pdf and Aug2026-3.pdf).',
     );
   });
 

@@ -46,8 +46,9 @@ function gridColumns(files: readonly JobFile[]): GridColumn<ReviewRow>[] {
   const sheet = table.value;
   const { name, id } = columns.value;
   const names = fileNameOf.value;
-  // The column that names a file takes its room from the names the files will get, so that whose payslip a row is and what there is to check stay in view.
   const several = files.length > 1;
+  // The names of the files the payslips will be are what a person checks here, so those of the files they come from give way: without their ending, which is the same for all.
+  const from = files.map(({ name, pageCount }) => ({ name: name.replace(/\.pdf$/i, ''), pageCount }));
   const text = (row: ReviewRow, column: number | undefined): string =>
     sheet === null || row.employee === null ? '' : cellText(sheet, row.employee, column);
 
@@ -65,19 +66,19 @@ function gridColumns(files: readonly JobFile[]): GridColumn<ReviewRow>[] {
       ? [{ key: 'id', header: 'ID', width: 5.5, cell: (row: ReviewRow) => text(row, id) }]
       : []),
     several
-      ? { key: 'pages', header: 'From', width: { min: 10.5, grow: 2 }, cell: (row) => listPages(row.pages, files) }
+      ? { key: 'pages', header: 'From', width: { min: 8, grow: 2 }, cell: (row) => listPages(row.pages, from) }
       : { key: 'pages', header: 'Pages', width: 4.5, figures: true, cell: (row) => listPages(row.pages, files) },
     { key: 'matched', header: 'Matched by', width: 6.75, cell: (row) => (row.matched === null ? '' : MATCHED_BY[row.matched]) },
     {
       key: 'file',
       header: 'File name',
-      width: { min: several ? 11 : 14.5, grow: 3 },
+      width: { min: several ? 15 : 14.5, grow: 3 },
       cell: (row) => (row.employee === null ? '' : (names.get(row.employee) ?? '')),
     },
     {
       key: 'check',
       header: 'To check',
-      width: { min: several ? 9 : 9.5, grow: 2 },
+      width: { min: several ? 7.5 : 9.5, grow: 2 },
       cell: (row) => {
         if (row.notes.length === 0) return '';
         const notes = row.notes.join(' ');

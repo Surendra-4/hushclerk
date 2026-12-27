@@ -23,19 +23,26 @@ export const STOPPED: Problem = {
 /**
  * Why a PDF cannot be used: what the engine says of it, or one of these.
  * - 'scan': every page is a picture.
+ * - 'empty': it has no pages.
  * - 'not-started': the tool itself did not load.
  * - 'unreadable': the browser could not read the file.
  */
-export type PdfFault = Extract<PayslipErrorCode, 'not-pdf' | 'damaged' | 'password-protected' | 'unsupported'> | 'scan' | 'not-started' | 'unreadable';
+export type PdfFault =
+  | Extract<PayslipErrorCode, 'not-pdf' | 'damaged' | 'password-protected' | 'unsupported' | 'changed-file'>
+  | 'scan'
+  | 'empty'
+  | 'not-started'
+  | 'unreadable';
 
-/** What is wrong with a PDF, from the error that reading it ended with. */
+/** What is wrong with a PDF, from the error that reading it ended with, or the engine's code for what stopped its split. */
 export function pdfFault(error: unknown): PdfFault {
-  const code = errorCode(error);
+  const code = typeof error === 'string' ? error : errorCode(error);
   switch (code) {
     case 'not-pdf':
     case 'damaged':
     case 'password-protected':
     case 'unsupported':
+    case 'changed-file':
       return code;
     case 'worker-crashed':
       return 'not-started';
@@ -51,8 +58,8 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
   switch (fault) {
     case 'not-pdf':
       return one
-        ? { message: `${these} not a PDF.`, advice: 'Choose the PDF that holds the payslips.' }
-        : { message: `${these} not PDFs.`, advice: 'Choose the PDFs that hold the payslips.' };
+        ? { message: `${these} not a PDF.`, advice: 'Add the PDF that holds the payslips.' }
+        : { message: `${these} not PDFs.`, advice: 'Add the PDFs that hold the payslips.' };
     case 'password-protected':
       return {
         message: `${these} protected with a password.`,
@@ -79,6 +86,18 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
           ? 'Its pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDF as your payroll software saves it, not a scan of the printout.'
           : 'Their pages are pictures of text, with no text in them that a computer can read, so the payslips cannot be found. Ask for the PDFs as your payroll software saves them, not scans of the printouts.',
       };
+    case 'empty':
+      return {
+        message: `${listed(names)} ${one ? 'has' : 'have'} no pages.`,
+        advice: `Export ${one ? 'it' : 'them'} from your payroll software again and add the new ${one ? 'file' : 'files'}.`,
+      };
+    case 'changed-file':
+      return {
+        message: `${these} no longer as ${one ? 'it was when it was' : 'they were when they were'} added.`,
+        advice: one
+          ? 'It has been changed, moved or deleted since. Add it again, then find the payslips again.'
+          : 'They have been changed, moved or deleted since. Add them again, then find the payslips again.',
+      };
     case 'not-started':
       return NOT_STARTED;
     case 'unreadable':
@@ -86,13 +105,40 @@ export function pdfProblem(fault: PdfFault, names: readonly string[]): Problem {
   }
 }
 
+/** For a split that stopped at the PDF called `name`, for a reason that nobody foresaw. */
+export const notSplit = (name: string): Problem => ({
+  message: `${name} could not be split.`,
+  advice: 'Nothing was downloaded. Try again, and if it stops here once more, export this PDF again and add the new file in its place.',
+});
+
+/** Why a PDF cannot be used, where the job goes on with `used` other PDFs. */
+export function faultyPdfs(fault: PdfFault, names: readonly string[], used: number): Problem {
+  const { message, advice } = pdfProblem(fault, names);
+  if (used === 0) return { message, advice };
+  const others = used === 1 ? 'the one PDF that can be used' : `the ${formatCount(used)} PDFs that can be used`;
+  return { message, advice: `${advice} The job goes on with ${others}.` };
+}
+
+/** What a PDF repeats: "a (1).pdf is a copy of a.pdf". */
+export const copySentence = ({ name, of }: PdfJob['copies'][number]): string =>
+  name === of ? `${name} was added more than once` : `${name} is a copy of ${of}`;
+
 /** What to say of PDFs that are left out because they repeat others in the job. */
 export function copiesProblem(copies: PdfJob['copies']): Problem {
+  const names = [...new Set(copies.map(({ name }) => name))];
+  if (copies.every(({ name, of }) => name === of)) {
+    return names.length === 1
+      ? { message: `${names[0]} was added more than once.`, advice: 'Its payslips are used once.' }
+      : { message: `${formatCount(names.length)} PDFs were added more than once: ${listed(names)}.`, advice: 'Their payslips are used once.' };
+  }
   return copies.length === 1
-    ? { message: `${copies[0].name} is a copy of ${copies[0].of}.`, advice: 'It says the same, so its payslips are used once.' }
+    ? {
+        message: `${copySentence(copies[0])}.`,
+        advice: `It holds the same payslips as ${copies[0].of}, so they are used once.`,
+      }
     : {
         message: `${formatCount(copies.length)} PDFs are copies of others here: ${listed(copies.map(({ name }) => name))}.`,
-        advice: 'They say the same, so their payslips are used once.',
+        advice: 'Each holds the same payslips as the PDF it is a copy of, so they are used once.',
       };
 }
 
@@ -103,14 +149,28 @@ export function periodName({ year, month }: PayPeriod): string {
   return monthAndYear.format(Date.UTC(year, month - 1));
 }
 
+/** The files of a pay period are named up to this many: those of one with few are the likeliest to be in the job by mistake. */
+const PERIOD_FILES_NAMED = 3;
+
+/** A pay period with its files: "October 2026 (10 files)", "August 2026 (1 file: S. K. Iyer.pdf)". */
+export function periodGroup({ period, files }: PdfJob['periods'][number]): string {
+  const names = files.length <= PERIOD_FILES_NAMED ? `: ${listed(files.map(({ name }) => name))}` : '';
+  return `${periodName(period)} (${counted(files.length, 'file')}${names})`;
+}
+
 /** Asks which month the job is for, where its files are for several. */
 export function periodsProblem(periods: PdfJob['periods']): Problem {
-  const groups = periods.map(({ period, ids }) => `${periodName(period)} (${counted(ids.length, 'file')})`);
   return {
-    message: `These PDFs are for ${formatCount(periods.length)} pay periods: ${listed(groups)}.`,
+    message: `These PDFs are for ${formatCount(periods.length)} pay periods: ${listed(periods.map(periodGroup))}.`,
     advice: 'Split them one pay period at a time: every payslip gets the same period in its name, and each employee gets one payslip.',
   };
 }
+
+/** Said on the opening panel of an employee list that is there before the PDFs. */
+export const listFirst = (name: string): Problem => ({
+  message: `${name} is the employee list, which comes second.`,
+  advice: 'It is kept for that. Now add the payslips: one PDF that holds them all, or a PDF for each employee.',
+});
 
 /** For a file of a kind that no list of employees comes in. */
 export function notAList(name: string): Problem {
