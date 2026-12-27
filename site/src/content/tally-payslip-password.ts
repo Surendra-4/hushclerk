@@ -73,7 +73,7 @@ export const tallyPayslipPassword: GuidePageCopy = {
     {
       question: 'Where does TallyPrime put the PDFs?',
       answer:
-        'In the folder that the Export box shows as Folder Path, each named after its employee, such as Ramesh Kumar.pdf, whatever File Name is set. To use an empty folder of your own, press F6 in that box, choose Local drive and then Specify Path, type the path, and press Enter until the box is back. The next export went back to the folder from before, so do this each time.',
+        'In the folder that the Export box shows as Folder Path, each named after its employee, such as Ramesh Kumar.pdf, whatever File Name is set. Export into a folder that holds nothing else, because a letter or notice that prints someone’s ID or name can be taken for their payslip. To send an export to a folder you have made for it, press F6 in that box, choose Local drive and then Specify Path, type the path, press Enter until the box is back, and do so every time, because the next export went back to the folder from before.',
     },
     {
       question: 'What if I export several months?',
