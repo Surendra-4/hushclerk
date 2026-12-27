@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { guideAt, guides as guideLinks } from '../config/guides';
 import { toolById, toolPages as toolLinks } from '../config/tools';
+import { about } from './about';
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
 import { home } from './home';
@@ -32,6 +33,7 @@ import {
 import { pricingPage } from './pricing-page';
 import { privacy, privacyCopy } from './privacy';
 import { guideWords, headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
+import { termsCopy } from './terms';
 import type { FactTable, GuidePageCopy, PageMeta, ToolPageCopy } from './types';
 import { xerViewer } from './xer-viewer';
 import { guessColumns } from '../tools/payslip/columns';
@@ -54,7 +56,15 @@ const guidePages: Record<string, GuidePageCopy> = Object.fromEntries(
   guideLinks.map(({ path }) => [path, guideCopy(path)]),
 );
 
-const pages: Record<string, { meta: PageMeta }> = { home, ...toolPages, ...guidePages, pricingPage, privacy };
+const pages: Record<string, { meta: PageMeta }> = {
+  home,
+  ...toolPages,
+  ...guidePages,
+  pricingPage,
+  privacy,
+  about,
+  terms: termsCopy(false),
+};
 
 interface Line {
   /** Where the words are, such as "xerViewer.questions[3].answer". */
@@ -81,6 +91,9 @@ const lines = Object.entries({
   pricingPage: { ...pricingPage, tools: undefined },
   privacy: privacyCopy(false),
   privacyCounted: privacyCopy(true),
+  about,
+  terms: termsCopy(false),
+  termsOnSale: termsCopy(true),
   // Not the names they are kept under, which nobody reads.
   kept: kept.map(({ name, why }) => ({ name, why })),
   shared: { headings, privacyLine, offlineCheck, seePrivacy, startFree, planFacts, seePlans, inNewTab },
@@ -331,8 +344,15 @@ describe('voice', () => {
     expect(offenders(({ path, text }) => /subscri/i.test(text) && !path.endsWith('.question'))).toEqual([]);
   });
 
-  it('keeps the word licence for the key, and for what P6 needs', () => {
-    expect(offenders(({ text }) => /(?<!P6 )\blicences?\b(?! (?:key|server)\b)/i.test(text))).toEqual([]);
+  // The terms are the exception: what a plan gives is a licence, and there it has to be called one.
+  it('keeps the word licence for the key, and for what P6 needs, outside the terms', () => {
+    const other = /(?<!P6 )\blicences?\b(?! (?:key|server)\b)/i;
+    expect(offenders(({ path, text }) => !path.startsWith('terms') && other.test(text))).toEqual([]);
+  });
+
+  // One person runs the site. "US" is a country and not a speaker, and an address is not read as words.
+  it('speaks for one person, and never says we, our or us', () => {
+    expect(offenders(({ path, text }) => !path.endsWith('.href') && /\b(?:[Ww]e|[Oo]ur|us)\b/.test(text))).toEqual([]);
   });
 });
 
@@ -373,6 +393,22 @@ describe('the lengths of the plan', () => {
     const named = (text: string): number => lengths.filter((length) => text.includes(length)).length;
     // Words that name two of them list them, and have to change with what is on sale.
     expect(offenders(({ text }) => named(text) > 1 && !text.includes(planLengths))).toEqual([]);
+  });
+});
+
+describe('the terms', () => {
+  const said = (onSale: boolean): string => JSON.stringify(termsCopy(onSale));
+
+  it('say that plans are not on sale for as long as none can be bought, and no longer', () => {
+    expect(said(false)).toContain(plansNotOnSale);
+    expect(said(true)).not.toMatch(/not on sale/i);
+  });
+
+  it('give the free part of each tool and what a plan adds as the pricing page does', () => {
+    for (const { free, paid } of Object.values(pricingPage.tools)) {
+      expect(said(false)).toContain(free.summary);
+      expect(said(false)).toContain(paid.summary);
+    }
   });
 });
 

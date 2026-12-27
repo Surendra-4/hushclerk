@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { checkoutSetting } from '../config/checkout';
+import { owner } from '../config/owner';
 import { toolPageAt } from '../config/tools';
 import { olmConverter } from './olm-converter';
 import { currencies, offers } from './pricing';
@@ -41,8 +42,20 @@ describe('what the pages say of the plan', () => {
   });
 });
 
-it('claims no rating, and names nobody behind the site', async () => {
+it('claims no rating, and names nobody behind the site where the page does not', async () => {
   const { planData, siteData, toolData } = await build({ checkout: true, confirmed: true });
   const said = JSON.stringify([siteData(), toolData(page, olmConverter), planData()]);
   expect(said).not.toMatch(/"(?:aggregateRating|review|legalName|founder|email|sameAs)"/);
+});
+
+it('names who runs the site on the page about it, with the profiles it shows and no address for e-mail', async () => {
+  const { aboutData } = await build({ checkout: false, confirmed: false });
+  expect(aboutData().mainEntity).toEqual({
+    '@type': 'Person',
+    name: owner.name,
+    sameAs: owner.profiles.map(({ url }) => url),
+  });
+  const said = JSON.stringify(aboutData());
+  expect(said).not.toContain(owner.email);
+  expect(said).not.toMatch(/"(?:aggregateRating|review|legalName|founder|email)"/);
 });

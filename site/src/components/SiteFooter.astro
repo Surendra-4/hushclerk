@@ -2,10 +2,12 @@
 import { guides } from '../config/guides';
 import { site } from '../config/site';
 import { toolPages } from '../config/tools';
+import { about } from '../content/about';
 import { home } from '../content/home';
 import { pricingPage } from '../content/pricing-page';
 import { privacy } from '../content/privacy';
 import { guideWords, privacyLine } from '../content/shared';
+import { terms } from '../content/terms';
 import BrandMark from './BrandMark.astro';
 
 const year = new Date().getFullYear();
@@ -50,7 +52,9 @@ const year = new Date().getFullYear();
         <h2 id="footer-site">{site.name}</h2>
         <ul class="footer-links">
           <li><a href="/pricing/">{pricingPage.navLabel}</a></li>{' '}
-          <li><a href="/privacy/">{privacy.navLabel}</a></li>
+          <li><a href="/about/">{about.navLabel}</a></li>{' '}
+          <li><a href="/privacy/">{privacy.navLabel}</a></li>{' '}
+          <li><a href="/terms/">{terms.navLabel}</a></li>
         </ul>
       </nav>
     </div>

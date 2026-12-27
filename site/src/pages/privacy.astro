@@ -3,6 +3,7 @@ import '../styles/privacy.css';
 import Faq from '../components/Faq.astro';
 import Icon from '../components/Icon.astro';
 import PageDate from '../components/PageDate.astro';
+import Paragraphs from '../components/Paragraphs.astro';
 import { SavedData } from '../components/privacy/saved-data';
 import { privacy } from '../content/privacy';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -60,6 +61,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
               {privacy.counting.items.map((paragraph) => <p>{paragraph}</p>)}
             </>
           )
+        }
+
+        {
+          [privacy.use, privacy.transfers, privacy.rights, privacy.responsible].map(({ heading, items }) => (
+            <>
+              <h2>{heading}</h2>
+              <Paragraphs items={items} />
+            </>
+          ))
         }
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { owner } from '../config/owner';
 import { countsPageViews } from '../config/page-views';
 import { site } from '../config/site';
 import { headings } from './shared';
@@ -73,7 +74,7 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
   boundary: {
     heading: 'What the site does receive',
     items: [
-      'Opening a page is a request to a web server, as it is on any website. The server that answers for this site belongs to Vercel, the company that hosts it. It can see which page was asked for, your IP address and what your browser says about itself. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
+      'Opening a page is a request to a web server, as it is on any website. The server that answers for this site belongs to Vercel Inc., a company in the United States that hosts it. It can see which page was asked for, your IP address and what your browser says about itself. Your files are no part of that request. They are opened only after the page has arrived, and they stay on your computer.',
       // vercel.com/docs/logs/runtime for the hour and what is in it, and the notice itself, both read on 2026-12-27.
       'Vercel keeps records of requests. On the plan this site uses, the site can look back over one hour of them, and sees which page was asked for, when, and by what kind of browser. Vercel’s privacy notice, at vercel.com/legal/privacy-policy, says that it collects the IP address of whoever visits a site it hosts and the place worked out from it. It names no number of days for keeping them.',
       'Pressing the sample button is a request of the same kind: the server can see that the sample files were asked for. Nothing about your own files is in it.',
@@ -88,6 +89,50 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
     ],
   },
   counting: counted ? counting : undefined,
+  use: {
+    heading: 'What the information is for',
+    items: [
+      `${
+        counted
+          ? 'What the host receives, and what is counted, is used to deliver the pages, to show prices in a suitable currency and to know how many people use the site.'
+          : 'What the host receives is used to deliver the pages and to show prices in a suitable currency.'
+      } For visitors in the European Economic Area and the United Kingdom, the ground for this is the legitimate interest of the person who runs the site in doing those things.`,
+      'The site does not sell personal information, does not share it for advertising and does not use it for targeted advertising.',
+    ],
+  },
+  // vercel.com/legal/privacy-policy, read on 2026-12-27 (in effect since 1 June 2026): Vercel says there that it
+  // has certified to the U.S. Department of Commerce that it adheres to the EU-U.S. Data Privacy Framework.
+  transfers: {
+    heading: 'Where it is handled',
+    items: [
+      'Vercel handles this information in the United States and in other countries where it operates. Vercel states that it is certified under the EU-U.S. Data Privacy Framework.',
+    ],
+  },
+  rights: {
+    heading: 'Your rights',
+    items: [
+      'If you are in the European Economic Area or the United Kingdom, you can ask for a copy of personal data about you, ask for it to be corrected or deleted, and object to its use. The site has no accounts and holds no name or email address for visitors, so one visitor can usually not be picked out in the host’s records. You can also complain to the data protection authority where you live.',
+    ],
+  },
+  responsible: {
+    heading: 'Who is responsible for this site',
+    items: [
+      [
+        `${owner.name}, an individual based in ${owner.country}, runs this site and decides how it handles information. Write to `,
+        { text: owner.email, href: `mailto:${owner.email}` },
+        ', or see the ',
+        { text: 'about page', href: '/about/' },
+        '.',
+      ],
+      'The site is for adults and is not directed to children.',
+      // The month is the owner’s promise, and the officer is what India’s rules ask a site to name.
+      [
+        `Grievance Officer: ${owner.name}, `,
+        { text: owner.email, href: `mailto:${owner.email}` },
+        '. A complaint about how the site handles information is answered within one month.',
+      ],
+    ],
+  },
   kept: {
     heading: 'What this site keeps in your browser',
     items: [

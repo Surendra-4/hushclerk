@@ -6,8 +6,10 @@
  * nobody has given one, and no price that cannot be paid.
  */
 import { checkoutUrl } from '../config/checkout';
+import { owner } from '../config/owner';
 import { absoluteUrl, site } from '../config/site';
 import type { ToolPage } from '../config/tools';
+import { about } from './about';
 import { home } from './home';
 import { currencies, offers } from './pricing';
 import { planFacts } from './shared';
@@ -42,6 +44,25 @@ export function siteData() {
       { ...website(), description: home.meta.description, inLanguage: 'en', publisher: { '@id': absoluteUrl('/#organization') } },
       { ...publisher(), logo: absoluteUrl('/apple-touch-icon.png') },
     ],
+  };
+}
+
+/**
+ * The page about the site, and the person who runs it: the name and the profiles that the page shows. The
+ * address for e-mail is on the page for people, and is left out of what a machine gathers.
+ */
+export function aboutData() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    '@id': absoluteUrl('/about/#page'),
+    url: absoluteUrl('/about/'),
+    name: about.headline,
+    description: about.meta.description,
+    inLanguage: 'en',
+    dateModified: updatedOn('/about/'),
+    isPartOf: website(),
+    mainEntity: { '@type': 'Person', name: owner.name, sameAs: owner.profiles.map(({ url }) => url) },
   };
 }
 

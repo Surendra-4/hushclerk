@@ -4,6 +4,7 @@ import { type Guide, guides } from '../config/guides';
 import { routes } from '../config/routes';
 import { type Tool, toolById, toolPageAt, toolPages, tools } from '../config/tools';
 import { plansNotOnSale } from '../ui/licence-words';
+import { about } from './about';
 import { batchReplace, splitPhrase } from './batch-replace';
 import { home } from './home';
 import { kept } from './kept';
@@ -27,6 +28,7 @@ import {
 import { pricingPage } from './pricing-page';
 import { privacy, privacyCopy } from './privacy';
 import { guideWords, headings, inNewTab, offlineCheck, planFacts, privacyLine, seePlans, seePrivacy, startFree } from './shared';
+import { termsCopy } from './terms';
 import { updated } from './updated';
 
 /** What layouts/ToolPage.astro adds to the copy of the tool page at `path`. */
@@ -96,6 +98,9 @@ const wordsOn: Readonly<Record<string, unknown>> = {
   },
   // What it says with the page views counted, and without.
   '/privacy/': { copy: [privacyCopy(true), privacyCopy(false)], kept: kept.map(({ name, why }) => [name, why]) },
+  '/about/': { copy: about },
+  // What it says with plans on sale, and without.
+  '/terms/': { copy: [termsCopy(true), termsCopy(false)] },
 };
 
 /** As JSON, with the keys of every object sorted, since their order in the code changes nothing on the page. */

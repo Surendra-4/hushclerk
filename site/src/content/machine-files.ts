@@ -9,12 +9,14 @@ import { absoluteUrl, site } from '../config/site';
 import { toolPages, tools } from '../config/tools';
 import { plansNotOnSale } from '../ui/licence-words';
 import { plansOnSale } from '../ui/plans-on-sale';
+import { about } from './about';
 import { home } from './home';
 import { guideCopy, pageCopy } from './page-copy';
 import { currencies, formatPrice, notOnSale, offers, planTitles, provisionalNote, suitedTo } from './pricing';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
 import { guideWords, planFacts } from './shared';
+import { terms } from './terms';
 import type { Currency, Offer, ToolPageCopy } from './types';
 import { updatedOn } from './updated';
 
@@ -84,6 +86,11 @@ ${bullets(guideLinks)}
 - [Prices in Markdown](${absoluteUrl('/pricing.md')}): what is free in each tool, what a plan adds and what it costs
 - [Pricing page](${absoluteUrl('/pricing/')}): the same for people, and where a licence key goes
 - [${privacy.meta.title}](${absoluteUrl('/privacy/')}): ${privacy.meta.description}
+
+## About and terms
+
+- [${about.headline}](${absoluteUrl('/about/')}): ${about.meta.description}
+- [${terms.headline}](${absoluteUrl('/terms/')}): ${terms.meta.description}
 `;
 }
 

@@ -182,6 +182,23 @@ export interface HomeCopy {
   jobs: Record<ProductId, string>;
 }
 
+/** A part of a paragraph: words, a link among them, or words in bold, which have to stand out. */
+export type TextPart = string | { text: string; href: string } | { strong: string };
+
+/** A paragraph of reading text: words alone, or words with links and names among them. */
+export type Paragraph = string | readonly TextPart[];
+
+/** The copy of a page that is read from top to bottom: the terms, and the page about the site. */
+export interface ReadingCopy {
+  meta: PageMeta;
+  /** What the link to it in the footer says. */
+  navLabel: string;
+  headline: string;
+  /** One sentence. */
+  support: string;
+  sections: readonly Section<Paragraph>[];
+}
+
 export interface PricingCopy {
   meta: PageMeta;
   navLabel: string;
@@ -214,6 +231,14 @@ export interface PrivacyCopy {
   consequences: Section<string>;
   /** How the site counts its page views, in paragraphs. Only on a site that is built to count them. */
   counting?: Section<string>;
+  /** What the host receives and what is counted are used for, and on what ground. */
+  use: Section<string>;
+  /** Where the host handles it. */
+  transfers: Section<string>;
+  /** What a visitor can ask for. */
+  rights: Section<string>;
+  /** Who answers for the site, and the way to reach them. */
+  responsible: Section<Paragraph>;
   /** What the site keeps in the visitor's browser, in paragraphs. Over the list in kept.ts. */
   kept: Section<string>;
   questions: Section<Question>;

@@ -8,4 +8,6 @@ export const routes: readonly string[] = [
   ...guides.map((guide) => guide.path),
   '/pricing/',
   '/privacy/',
+  '/about/',
+  '/terms/',
 ];

@@ -1,0 +1,22 @@
+---
+import type { Paragraph } from '../content/types';
+
+interface Props {
+  items: readonly Paragraph[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.map((paragraph) => (
+    <p>
+      {typeof paragraph === 'string'
+        ? paragraph
+        : paragraph.map((part) => {
+            if (typeof part === 'string') return part;
+            return 'href' in part ? <a href={part.href}>{part.text}</a> : <strong>{part.strong}</strong>;
+          })}
+    </p>
+  ))
+}

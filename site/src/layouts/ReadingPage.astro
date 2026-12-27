@@ -1,0 +1,40 @@
+---
+import PageDate from '../components/PageDate.astro';
+import Paragraphs from '../components/Paragraphs.astro';
+import type { ReadingCopy } from '../content/types';
+import BaseLayout from './BaseLayout.astro';
+
+/** A page that is read from top to bottom, laid out as the text of the privacy page is. */
+interface Props {
+  copy: ReadingCopy;
+}
+
+const { meta, headline, support, sections } = Astro.props.copy;
+---
+
+<BaseLayout title={meta.title} description={meta.description}>
+  <section class="hero">
+    <div class="container">
+      <h1>{headline}</h1>
+      <p class="lead">{support}</p>
+    </div>
+  </section>
+
+  <section class="section" data-flush>
+    <div class="container" data-width="text">
+      <div class="prose">
+        {
+          sections.map(({ heading, items }) => (
+            <>
+              <h2>{heading}</h2>
+              <Paragraphs items={items} />
+            </>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <PageDate />
+  <slot />
+</BaseLayout>

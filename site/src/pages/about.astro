@@ -1,0 +1,10 @@
+---
+import StructuredData from '../components/StructuredData.astro';
+import { about } from '../content/about';
+import { aboutData } from '../content/structured-data';
+import ReadingPage from '../layouts/ReadingPage.astro';
+---
+
+<ReadingPage copy={about}>
+  <StructuredData data={aboutData()} />
+</ReadingPage>

@@ -1,3 +1,4 @@
+import { about } from './about';
 import { accessToExcel } from './access-to-excel';
 import { batchReplace } from './batch-replace';
 import { changeCompanyName } from './change-company-name';
@@ -11,6 +12,7 @@ import { payslipSplitter } from './payslip-splitter';
 import { pricingPage } from './pricing-page';
 import { privacy } from './privacy';
 import { replaceFromExcelList } from './replace-from-excel-list';
+import { terms } from './terms';
 import type { GuidePageCopy, PageMeta } from './types';
 import { xerViewer } from './xer-viewer';
 
@@ -37,6 +39,8 @@ export const pageCopy: Readonly<Partial<Record<string, AnyPageCopy>>> = {
   '/change-company-name/': changeCompanyName,
   '/pricing/': pricingPage,
   '/privacy/': privacy,
+  '/about/': about,
+  '/terms/': terms,
 };
 
 /** The copy of the guide at `path`. Throws if there is none, so that no guide in config/guides.ts goes without. */
