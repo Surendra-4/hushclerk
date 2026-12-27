@@ -57,6 +57,7 @@ npm run typecheck          # the packages and ops/
 npm run check -w site      # the site (astro check)
 npm run build -w site      # static files in site/dist
 npm run e2e -w site        # browser tests against a production build
+npm run e2e:devices -w site  # of those, only the ones for a phone and a tablet, worked by touch
 ```
 
 The browser tests run in Chromium, Firefox and WebKit, which is Safari's engine. They need the three
@@ -67,6 +68,13 @@ check the output with `qpdf`, `pdfinfo` and `pdftotext`, and skip where those ar
 `E2E_WORKERS` sets how many tests run at once (2 unless set), and `E2E_PORT` the port the built site
 is served on, so that two runs can share a machine. `E2E_PATIENCE=4` makes the tests wait four times
 as long, for a machine so busy that they run out of time. `--project=webkit` runs one browser.
+
+Three files run in Chromium only: the rules of accessibility (`accessibility.spec.ts`), the room for large
+letters (`room.spec.ts`) and the slow network (`slow-network.spec.ts`). `site/playwright.config.ts` says why.
+The tests in `site/e2e/devices` run with the size, the touch and the name of a Pixel 7, an iPhone 14 and an
+iPad, in Chromium and WebKit. That is not the device itself: see "Before launch". Two files start a server
+that speaks HTTP/2, as the real host does, and need `openssl` for its certificate. With `E2E_FIGURES=1` the
+slow-network tests print what each page weighs, and how long it and its tool take over a slow connection.
 
 Some unit tests judge a file by what another program reads in it, or need files that are not in the
 repository, and skip where those are missing. `bash ops/install-readers.sh` installs the programs on
@@ -238,7 +246,7 @@ charge, and is described in `.github/workflows` and `ops/`.
 | Live site (`live.yml`) | After every deployment of `main`, and every six hours | `ops/check-live.ts`: every page in the sitemap with its title, description, own address, structured data, scripts and picture; `robots.txt`, `llms.txt` and its links; the samples; the headers in `vercel.json`; no cookies; 404 for an address that does not exist |
 | Lighthouse (`lighthouse.yml`) | After every deployment of `main`, and on Wednesdays | Speed, accessibility, good practice, search and weight of four pages, held to `ops/lighthouse/budgets.ts`. The full reports are kept with the run for 14 days. |
 | Nightly (`nightly.yml`) | Every night but Saturday's, unless the newest commit has already passed | Every unit test that can run away from the development server, and the browser tests in Chromium |
-| Weekly (`weekly.yml`) | The night to Sunday | The same with Chromium, Firefox and WebKit |
+| Weekly (`weekly.yml`) | The night to Sunday | The same with Chromium, Firefox and WebKit, and as a phone and a tablet |
 | Dependency audit (`audit.yml`) | On Sundays, and when `package-lock.json` changes on `main` | `npm audit`. Fails on high and critical. |
 | Alert (`alert.yml`) | After each of the last five | Opens, updates and closes the issues described below |
 
@@ -374,7 +382,11 @@ These need the owner, or software this repository's tests do not have.
 - Open protected payslips in Adobe Acrobat, Apple Preview, and PDF apps on Android and iPhone, at
   both strengths.
 - Try each tool in Safari on a Mac and on an iPhone. The browser tests run WebKit, Safari's engine,
-  on Linux: that is not Safari itself, and it has no real drag from the desktop or file dialog.
+  on Linux: that is not Safari itself, and it has no real drag from the desktop or file dialog. The same goes
+  for a real Android phone. What only the device shows: the keyboard on the screen, the bars that come and
+  go, the file dialog, where a download ends up, and how large a file it has the memory for.
+- Go through each tool with a screen reader: NVDA or JAWS on Windows, VoiceOver on a Mac and an iPhone. The
+  tests check what the pages offer it, not what it says.
 - Make the production key pair, set up a payment provider and its checkout links, confirm the
   prices, and choose the domain.
 - At the payment provider, set the amount of each plan in each currency to the one in

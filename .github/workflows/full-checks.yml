@@ -9,6 +9,12 @@ on:
         description: Playwright's names of the browsers, with spaces between them
         required: true
         type: string
+      devices:
+        description: >-
+          Names of the projects in site/playwright.config.ts that stand for phones and tablets, with spaces
+          between them. They run in the browsers above, so the engine of each has to be among those.
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -43,9 +49,10 @@ jobs:
   browsers:
     name: Browser tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       BROWSERS: ${{ inputs.browsers }}
+      DEVICES: ${{ inputs.devices }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,7 +74,7 @@ jobs:
         working-directory: site
       # A second try tells a test that is broken from one that met a slow moment. It counts as passed, and is listed as flaky.
       - name: Browser tests
-        run: npx playwright test --retries=1 --reporter=list,github,json $(printf -- '--project=%s ' $BROWSERS)
+        run: npx playwright test --retries=1 --reporter=list,github,json $(printf -- '--project=%s ' $BROWSERS $DEVICES)
         working-directory: site
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browsers.json
