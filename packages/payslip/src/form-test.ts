@@ -6,12 +6,18 @@ const NEIGHBOURS = 4;
 const SAME_FORM = 2 / 3;
 /** Words the payslips must have in common to have a form at all: "Emp No" alone is on any kind of page. */
 const FORM_WORDS = 3;
+/** How many forms are remembered by one payslip each, to hold a page against first. */
+const MODELS = 4;
 
 export interface FormLikeness {
-  /** The page repeats the wording of a payslip near it. */
+  /** The page repeats the wording of a payslip. */
   same: boolean;
   /** The payslips have enough wording in common for that to say something. */
   known: boolean;
+}
+
+/** The likeness of a page held against every payslip there is for it, with how many there were. */
+export interface FormComparison extends FormLikeness {
   /**
    * How many payslips there were to tell the form from. With one, every word on it passes for the
    * form's, the name too, so that a page may be like it but cannot be said to be unlike the form.
@@ -24,6 +30,13 @@ export interface FormLikeness {
    */
   vouching: number;
   alike: number;
+}
+
+export interface FormTest {
+  /** Whether the page reads like a payslip. It goes no further than the first that says so. */
+  reads(page: number): FormLikeness;
+  /** The page held against all of them but the ones in `except`, which are counted once for each array given. */
+  compare(page: number, except?: readonly number[]): FormComparison;
 }
 
 /** A word count over some pages, and which pages they were. */
@@ -43,15 +56,14 @@ const NONE: readonly number[] = [];
  * Payslips are one form filled in many times, so a page that repeats the form's wording is a
  * payslip. The wording of the form is what the `payslips`, page indexes that are ascending, share: a
  * word on two or more of them is a label, a word on one is somebody's detail. A page is never held
- * against itself, nor against the pages in `except`, which are counted once for each array given.
- * `fileOf` is the file of every page of the job, and `employeeOf` whose payslip a page matches.
+ * against itself. `fileOf` is the file of every page of the job, and `employeeOf` whose payslip a page matches.
  */
 export function createFormTest(
   evidence: readonly PageEvidence[],
   payslips: readonly number[],
   fileOf: readonly number[],
   employeeOf: (page: number) => number | null,
-): (page: number, except?: readonly number[]) => FormLikeness {
+): FormTest {
   const isPayslip = new Set(payslips);
   const inFiles = new Map<number, number[]>();
   for (const page of payslips) {
@@ -75,44 +87,58 @@ export function createFormTest(
   };
   const opens = (page: number): boolean => opensFile(page, fileOf) || employeeOf(page - 1) !== employeeOf(page);
   let otherFiles: OtherFiles | undefined;
+  /** A payslip of each form that pages of other files have read like. Most pages read like one of them, and need no other. */
+  const models: number[] = [];
 
-  return (page, except = NONE) => {
+  /** Holds a page against the payslips there are for it: against all, or `quick`, until it is known to read like one. */
+  const compare = (page: number, except: readonly number[], quick: boolean): FormComparison => {
     const { wording } = evidence[page];
+    const file = fileOf[page];
     const without = leaveOut(except);
     const itself = isPayslip.has(page) && !without.pages.has(page) ? 1 : 0;
     const others = payslips.length - without.pages.size - itself;
-    const likeness: FormLikeness = { same: false, known: false, others, vouching: 0, alike: 0 };
+    const likeness: FormComparison = { same: false, known: false, others, vouching: 0, alike: 0 };
     if (wording === null) return likeness;
     const labelFloor = Math.min(2, others);
-    const see = (labels: number, repeated: number, vouches: boolean): void => {
-      if (labels === 0) return;
+    /** Takes the word of one payslip. True where the page reads like it, and it has a form. */
+    const hear = (labels: number, repeated: number, vouches: boolean): boolean => {
+      if (labels === 0) return false;
       const same = repeated >= SAME_FORM * labels;
       if (same) likeness.same = true;
-      if (labels < FORM_WORDS) return;
+      if (labels < FORM_WORDS) return false;
       likeness.known = true;
-      if (!vouches) return;
-      likeness.vouching++;
-      if (same) likeness.alike++;
+      if (vouches) likeness.vouching++;
+      if (vouches && same) likeness.alike++;
+      return same;
     };
-
-    for (const neighbour of nearest(inFiles.get(fileOf[page]) ?? NONE, page, without.pages)) {
+    const holdAgainst = (payslip: number): boolean => {
       let labels = 0;
       let repeated = 0;
-      for (const word of evidence[neighbour].wording ?? []) {
+      for (const word of evidence[payslip].wording ?? []) {
         const isHere = wording.has(word);
         const has = (pagesWith.get(word) ?? 0) - (without.pagesWith.get(word) ?? 0) - (isHere ? itself : 0);
         if (has < labelFloor) continue;
         labels++;
         if (isHere) repeated++;
       }
-      see(labels, repeated, true);
+      return hear(labels, repeated, true);
+    };
+
+    for (const neighbour of nearest(inFiles.get(file) ?? NONE, page, without.pages)) {
+      if (holdAgainst(neighbour) && quick) return likeness;
     }
-    if (inFiles.size > (inFiles.has(fileOf[page]) ? 1 : 0)) {
-      otherFiles ??= createOtherFiles(evidence, payslips.filter(opens), fileOf, pagesWith);
-      otherFiles({ wording, file: fileOf[page], without, itself, labelFloor }, see);
-    }
+    if (inFiles.size === (inFiles.has(file) ? 1 : 0)) return likeness;
+    if (quick && models.some((model) => fileOf[model] !== file && holdAgainst(model))) return likeness;
+    otherFiles ??= createOtherFiles(evidence, payslips.filter(opens), fileOf, pagesWith);
+    let model: number | undefined;
+    otherFiles({ wording, file, without, itself, labelFloor }, (opening, labels, repeated) => {
+      if (hear(labels, repeated, opensFile(opening, fileOf))) model ??= opening;
+    });
+    if (quick && model !== undefined && models.length < MODELS) models.push(model);
     return likeness;
   };
+
+  return { reads: (page) => compare(page, NONE, true), compare: (page, except = NONE) => compare(page, except, false) };
 }
 
 interface Asked {
@@ -125,8 +151,8 @@ interface Asked {
 
 const opensFile = (page: number, fileOf: readonly number[]): boolean => fileOf[page - 1] !== fileOf[page];
 
-/** Tells `see` of every opening page in another file than the asked one: its labels, how many of them the page repeats, and whether it opens the file too. */
-type OtherFiles = (asked: Asked, see: (labels: number, repeated: number, vouches: boolean) => void) => void;
+/** Tells `see` of every opening page in another file than the asked one, with its labels and how many of them the page repeats. */
+type OtherFiles = (asked: Asked, see: (opening: number, labels: number, repeated: number) => void) => void;
 
 /**
  * Holds a page against the opening pages of all payslips at once. A job may be thousands of files, so it
@@ -172,7 +198,7 @@ function createOtherFiles(
       if (!wording.has(word) && (pagesWith.get(word) ?? 0) - gone < labelFloor) isNoLabel(word);
     }
     openings.forEach((page, at) => {
-      if (fileOf[page] !== file && !without.pages.has(page)) see(labels[at], repeated[at], opensFile(page, fileOf));
+      if (fileOf[page] !== file && !without.pages.has(page)) see(page, labels[at], repeated[at]);
     });
   };
 }

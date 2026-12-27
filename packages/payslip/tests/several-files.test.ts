@@ -317,12 +317,13 @@ describe('the pages a page is compared with', () => {
     });
     expect(owners(later)).toEqual([null, null, null, null]);
 
-    const first = await job(idsOnly(['21', '22', '23']), singly([slip(['', 'Somebody'], { days: 21 }), slip(['', 'Somebody Else'], { days: 27 })]));
+    const first = await job(idsOnly(['21', '22', '23']), singly([slip(['', 'Somebody'], { days: 21 }), other(['', 'Somebody Else 22'])]));
     expect(owners(first)).toEqual([null, null]);
-    expect(aboutPages(first)).toEqual([['unlisted-payslip', [1]], ['stray-number', [0]]]);
+    expect(aboutPages(first)).toEqual([['stray-number', [0]], ['stray-number', [1]]]);
 
-    // One PDF with one payslip in it has always gone by the number, and still does.
+    // One PDF with one payslip in it has always gone by the number, and still does, also beside a file that matches nobody.
     expect(owners(await job(idsOnly(['21']), { 'a.pdf': [slip(['21', ''])] }))).toEqual([0]);
+    expect(owners(await job(idsOnly(['21']), { 'a.pdf': [slip(['21', ''])], 'b.pdf': [slip(['88', ''])] }))).toEqual([0, null]);
   });
 
   it('must for a number alone be more than half of them like the page, or strays vouch for each other', async () => {

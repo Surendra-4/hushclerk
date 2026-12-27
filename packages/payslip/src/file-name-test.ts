@@ -22,8 +22,6 @@ export interface FileNameTest {
   isNamedAfterAnother(page: number, match: Match): boolean;
   /** The employees whose listed name is in the name of a file. */
   namedAfter(file: number): readonly number[];
-  /** Whether a file is named after an employee and has no page that matches anybody else. */
-  isOwnFile(file: number, employee: number): boolean;
 }
 
 interface PdfName {
@@ -77,11 +75,14 @@ const hasName = (words: readonly string[], name: readonly string[]): boolean =>
  *   Mistry.pdf" that says "Reporting to: Priya Nair (EMP003)" is not hers.
  *
  * A file with the pages of several people is a bundle, whose name says nothing of any one page.
+ *
+ * `inSeveral` is as in the doubt test: whether more than one of the files has a page that matches somebody.
  */
 export function createFileNameTest(
   { evidence, texts, roster, files, matchNames }: Job,
   verdicts: readonly Verdict[],
   fileOf: readonly number[],
+  inSeveral: boolean,
 ): FileNameTest {
   const names: PdfName[] = files.map(({ name }) => {
     const { words } = foldText(stemOf(name).normalize('NFC').replace(JOINED, ' '));
@@ -94,7 +95,7 @@ export function createFileNameTest(
   // Named after employees the files have a name each, and not all the name of the clerk who sent them.
   const single = names.filter((_, file) => peopleIn[file].size <= 1);
   const named = new Set(single.flatMap(({ employees }) => employees));
-  const namesExpected = files.length > 1 && named.size >= NAMED_AFTER_EMPLOYEES * single.length;
+  const namesExpected = inSeveral && named.size >= NAMED_AFTER_EMPLOYEES * single.length;
 
   const wordsOfPages = new Map<number, string[]>();
   const wordsOf = (page: number): string[] => {
@@ -184,6 +185,5 @@ export function createFileNameTest(
   return {
     isNamedAfterAnother,
     namedAfter: (file) => names[file].employees,
-    isOwnFile: (file, employee) => names[file].employees.includes(employee) && peopleIn[file].size === 1 && peopleIn[file].has(employee),
   };
 }

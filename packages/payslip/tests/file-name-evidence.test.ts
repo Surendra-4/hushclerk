@@ -145,9 +145,9 @@ describe('files that are named after the employees', () => {
     expect(ownersByFile(without)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [1], 'Zubin Mistry.pdf': [null] });
     expect(doubted(without)).toEqual(['Zubin Mistry.pdf']);
 
-    // The colleague's own payslip then has nothing against it.
+    // It still counts against the colleague's own: which of the two is hers, only a person can say.
     const beside = await job(STAFF, { ...file(RAMESH), ...file(PRIYA), 'Zubin Mistry.pdf': [zubin] });
-    expect(ownersByFile(beside)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Priya Nair.pdf': [2], 'Zubin Mistry.pdf': [null] });
+    expect(ownersByFile(beside)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Priya Nair.pdf': [null], 'Zubin Mistry.pdf': [null] });
   });
 
   it.each<[string, string[]]>([
@@ -243,11 +243,31 @@ describe('files that are named after the employees', () => {
       expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [null], 'Priya Nair.pdf': [null] });
     });
 
-    it('do not take hers out as well where a file of her name has it', async () => {
-      const analysis = await job(STAFF, { ...misnamed, ...file(PRIYA) });
+    it('nor of one in a file of her own name, which may only mention her', async () => {
+      // Every file is called after the one before it: Asha Pillai's payslip is in Priya Nair.pdf and names her as the manager.
+      for (const [hers, stranger] of [
+        [['', 'Priya Nair'], { person: ['', 'A. Pillai'], extra: ['Reporting to: Priya Nair'] }],
+        [['EMP003', 'P. Nair'], { person: ['EMP077', 'Asha Pillai'], extra: ['Reporting to: EMP003'] }],
+        [['EMP003', 'Priya Nair'], { person: ['EMP077', 'Asha Pillai'], extra: ['Reporting to: Priya Nair (EMP003)'] }],
+      ] as const) {
+        const analysis = await job(STAFF, {
+          ...file(RAMESH),
+          'Anil Sharma.pdf': [slip(hers)],
+          'Priya Nair.pdf': [slip(stranger.person, { extra: [...stranger.extra] })],
+        });
 
-      expect(ownersByFile(analysis)).toMatchObject({ 'Anil Sharma (2).pdf': [null], 'Priya Nair.pdf': [2] });
-      expect(analysis.problems.map(({ kind }) => kind)).toEqual(['other-file-name', 'missing-employee']);
+        expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Anil Sharma.pdf': [null], 'Priya Nair.pdf': [null] });
+      }
+    });
+
+    it('takes nothing from her where the name on the page and on its file goes on after hers', async () => {
+      const analysis = await job(NAMES, {
+        'Ramesh Kumar.pdf': [slip(['', 'Ramesh Kumar'])],
+        'Ramesh Kumar Singh.pdf': [slip(['', 'Ramesh Kumar Singh'])],
+        'Priya Nair.pdf': [slip(['', 'Priya Nair'])],
+      });
+
+      expect(ownersByFile(analysis)).toEqual({ 'Ramesh Kumar.pdf': [0], 'Ramesh Kumar Singh.pdf': [null], 'Priya Nair.pdf': [2] });
     });
   });
 

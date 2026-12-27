@@ -8,6 +8,8 @@ import { createCheckpoint } from './pace';
 import { readRoster } from './roster';
 
 const LETTERS_ONLY = /^[\p{L}\p{M}]+$/u;
+/** How many times the analysis comes to each page, for its progress. */
+const STEPS = 3;
 
 /**
  * Says which employee each page of the job belongs to, why, and what a person should check before
@@ -44,9 +46,15 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
     firstPage += reading.texts.length;
   }
   const texts = request.files.flatMap(({ reading }) => reading.texts);
-  const evidence: PageEvidence[] = [];
-  for (const [index, text] of texts.entries()) {
+  // Every page is come to three times: it is matched, given to somebody, and counted among their payslips.
+  let steps = 0;
+  const step = async (): Promise<void> => {
     await checkpoint();
+    if (++steps % STEPS === 0) options.onProgress?.(steps / STEPS, texts.length);
+  };
+  const evidence: PageEvidence[] = [];
+  for (const text of texts) {
+    await step();
     const folded = foldText(text);
     evidence.push({
       ...matchIds(folded),
@@ -54,8 +62,7 @@ export async function analysePayslips(request: AnalyseRequest, options: RunOptio
       wording:
         text.trim() === '' ? null : new Set(folded.words.map((word) => word.text).filter((word) => LETTERS_ONLY.test(word))),
     });
-    options.onProgress?.(index + 1, texts.length);
   }
 
-  return { files, ...(await assignPages({ evidence, roster, files, texts, matchNames }, checkpoint)) };
+  return { files, ...(await assignPages({ evidence, roster, files, texts, matchNames }, step)) };
 }

@@ -1,6 +1,6 @@
 import type { AnalysisProblem, PageMatch } from './api';
 import { nameList, namePages } from './describe';
-import { createDoubtTest, findSurplus } from './doubt';
+import { createDoubtTest, findSurplus, isPayslip } from './doubt';
 import type { Claim, Doubt } from './doubt';
 import { judgePages, matchedTo } from './evidence';
 import type { Job, Match } from './evidence';
@@ -22,7 +22,7 @@ export async function assignPages(
   const verdicts = judgePages(evidence);
   const matched = verdicts.flatMap((verdict, page) => (verdict.kind === 'match' ? [page] : []));
   const likePayslips = createFormTest(evidence, matched, fileOf, (page) => matchedTo(verdicts[page]));
-  const { doubtOf, compared, namedAfter, isOwnFile } = createDoubtTest(job, verdicts, fileOf);
+  const { doubtOf, compared, inSeveral, namedAfter } = createDoubtTest(job, verdicts, fileOf);
   const people = (employees: readonly number[]): string => nameList(employees.map(roster.label));
   const subject = (about: readonly number[]): string => namePages(about, files, true);
 
@@ -50,11 +50,16 @@ export async function assignPages(
         continue;
       }
       leaveOut('undecided');
-      if (several) claims.push({ page, match: verdict, doubt });
-      const others = namedAfter(fileOf[page]).filter((employee) => employee !== verdict.employee);
+      const named = namedAfter(fileOf[page]);
+      const others = named.filter((employee) => employee !== verdict.employee);
+      // "Ramesh Kumar Singh" on the page and on its file is another person than Ramesh Kumar, and takes nothing from him.
+      const isLongerName = doubt === 'other-file-name' && named.includes(verdict.employee);
+      if (inSeveral && !isLongerName) {
+        claims.push({ page, match: verdict, doubt, isPayslip: isPayslip(likePayslips.reads(page)) });
+      }
       perPage.push({
         kind: doubt,
-        message: `${subject([page])} ${whyDoubted(doubt, verdict, { compared, several, others, people })}. It is left out until you choose.`,
+        message: `${subject([page])} ${whyDoubted(doubt, verdict, { compared, inSeveral, others, people })}. It is left out until you choose.`,
         pages: [page],
         employees: [verdict.employee, ...verdict.otherNames],
         ...(doubt === 'other-file-name' && { namedAfter: others }),
@@ -82,7 +87,7 @@ export async function assignPages(
       leaveOut('undecided');
       continue;
     }
-    if (likePayslips(page).same) owner = 'stranger';
+    if (likePayslips.reads(page).same) owner = 'stranger';
     if (typeof owner === 'number') {
       pages.push({ employee: owner, reason: 'continuation' });
       continue;
@@ -91,7 +96,7 @@ export async function assignPages(
     leaveOut(owner);
   }
 
-  const surplus = await findSurplus({ evidence, pages, fileOf, claims, likePayslips, isOwnFile }, checkpoint);
+  const surplus = await findSurplus({ evidence, pages, fileOf, inSeveral, claims }, checkpoint);
   for (const { employee, payslips, usual } of surplus) {
     const own = pages.flatMap((page, index) => (page.employee === employee ? [index] : []));
     for (const page of own) pages[page] = { employee: null, reason: null };
@@ -184,9 +189,9 @@ export async function assignPages(
 function whyDoubted(
   doubt: Doubt,
   { employee, otherNames }: Match,
-  { compared, several, others, people }: {
+  { compared, inSeveral, others, people }: {
     compared: boolean;
-    several: boolean;
+    inSeveral: boolean;
     /** Whom else on the list the page's file is named after. */
     others: readonly number[];
     people: (employees: readonly number[]) => string;
@@ -202,7 +207,7 @@ function whyDoubted(
     case 'unconfirmed-name':
       return `has the name of ${who} but not the ID${unlike}`;
     case 'stray-number':
-      return `matches ${who} by a number alone, and ${several ? 'too few of the other payslips here read like it' : 'does not read like the payslips here'}`;
+      return `matches ${who} by a number alone, and ${inSeveral ? 'too few of the other payslips here read like it' : 'does not read like the payslips here'}`;
     case 'other-file-name':
       return `matches ${who}, but the file is named after ${others.length > 0 ? people(others) : 'somebody who is not on the list'}`;
   }
