@@ -15,6 +15,8 @@ const DEVICE_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
  * for the extension, a number added to tell namesakes apart, and the folder the ZIP is unpacked in.
  */
 const STEM_BYTES = 180;
+/** What parts one word of a name from the next, as the pattern may have it. A run of these counts as one. */
+const SEPARATORS = /([\s_.-]+)/;
 
 const simplify = (heading: string): string => heading.trim().replace(/\s+/g, ' ').toLowerCase();
 
@@ -90,6 +92,39 @@ function patternFields(list: EmployeeList, passwordColumn: number | undefined): 
 }
 
 /**
+ * The pattern without the fields that are empty in every file, as {period} is where there is no pay period.
+ * Each goes with a separator beside it, so that it leaves none at either end of a name and no two running:
+ * between two other parts the separator that stood before the second one stays. A field that is empty in
+ * some files only, as a blank cell is, keeps its place and its separators.
+ */
+function withoutEmptyFields(parts: readonly Part[], isEmpty: (field: { column: number } | 'period') => boolean): Part[] {
+  // What a file system refuses is written as a hyphen, and so is a separator too.
+  const pieces = parts.flatMap((part): Part[] =>
+    part !== 'period' && 'text' in part
+      ? part.text.replace(FORBIDDEN, '-').split(SEPARATORS).filter(Boolean).map((text) => ({ text }))
+      : [part],
+  );
+  const kept: Part[] = [];
+  /** The separators since the last part that was kept, and whether a field was left out among them. */
+  let gap: Part[] = [];
+  let leftOut = false;
+  for (const piece of pieces) {
+    if (piece !== 'period' && 'text' in piece && SEPARATORS.test(piece.text)) {
+      gap.push(piece);
+    } else if ((piece === 'period' || 'column' in piece) && isEmpty(piece)) {
+      leftOut = true;
+    } else {
+      if (!leftOut) kept.push(...gap);
+      else if (kept.length > 0) kept.push(...gap.slice(-1));
+      kept.push(piece);
+      gap = [];
+      leftOut = false;
+    }
+  }
+  return leftOut ? kept : [...kept, ...gap];
+}
+
+/**
  * The file name of each of `employees`, in the order given, which must be list order: namesakes
  * are numbered in the order their files are written.
  */
@@ -99,9 +134,12 @@ export function nameFiles(
   period: string,
   employees: readonly number[],
 ): string[] {
+  const written = withoutEmptyFields(parts, (field) =>
+    field === 'period' ? joinWords(period) === '' : employees.every((employee) => cell(list, employee, field.column) === ''),
+  );
   const taken = new Set<string>();
   return employees.map((employee) => {
-    const filled = parts
+    const filled = written
       .map((part) => {
         if (part === 'period') return joinWords(period);
         return 'text' in part ? part.text : joinWords(cell(list, employee, part.column));

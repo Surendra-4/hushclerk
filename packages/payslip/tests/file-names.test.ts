@@ -105,6 +105,83 @@ describe('naming the files', () => {
   });
 });
 
+describe('a field that is empty in every file', () => {
+  const anil = [['EMP001', 'Anil Kumar', '']];
+
+  it('goes with the separator beside it, as {period} does where there is none', async () => {
+    expect(await fileNames(anil, '{name}_{period}.pdf', '')).toEqual(['Anil_Kumar.pdf']);
+    expect(await fileNames(anil, '{name}_{period}.pdf', '   ')).toEqual(['Anil_Kumar.pdf']);
+  });
+
+  it.each([
+    ['{period}_{name}', 'Anil_Kumar.pdf'],
+    ['{name} - {period}.pdf', 'Anil_Kumar.pdf'],
+    ['{name}.{period}.pdf', 'Anil_Kumar.pdf'],
+    ['{period}. {name}', 'Anil_Kumar.pdf'],
+    ['{name}_{department}', 'Anil_Kumar.pdf'],
+    // Between two others one separator stays: the one that stood before what follows.
+    ['{name}_{period}_{id}', 'Anil_Kumar_EMP001.pdf'],
+    ['{name} - {period} - {id}', 'Anil_Kumar - EMP001.pdf'],
+    ['{name}_{period}-{id}', 'Anil_Kumar-EMP001.pdf'],
+    ['{name}_{period}{id}', 'Anil_Kumar_EMP001.pdf'],
+    ['{name}{period}_{id}', 'Anil_Kumar_EMP001.pdf'],
+    ['{name}_{period}_{department}_{id}', 'Anil_Kumar_EMP001.pdf'],
+    ['{name}_{period}_payslip', 'Anil_Kumar_payslip.pdf'],
+    ['{name}_payslip_{period}', 'Anil_Kumar_payslip.pdf'],
+    ['_{period}_{name}_{period}_', 'Anil_Kumar.pdf'],
+    // What a file system refuses is written as a hyphen, which is a separator like another.
+    ['{name}/{period}', 'Anil_Kumar.pdf'],
+    ['{period}: {name}', 'Anil_Kumar.pdf'],
+    ['{period}', 'payslip.pdf'],
+  ])('%s is named %s', async (pattern, expected) => {
+    expect(await fileNames(anil, pattern, '')).toEqual([expected]);
+  });
+
+  it('leaves every other separator of the pattern as it was typed', async () => {
+    expect(await fileNames(anil, '_{name}__{id}-', '')).toEqual(['_Anil_Kumar__EMP001-.pdf']);
+    expect(await fileNames(anil, '_{name}__{period}__{id}', '')).toEqual(['_Anil_Kumar__EMP001.pdf']);
+  });
+
+  it('is told from a blank cell: where one file of several has nothing, its separators stay', async () => {
+    const rows = [
+      ['EMP001', 'Anil Kumar', 'Weaving'],
+      ['EMP002', 'Ravi', ''],
+    ];
+
+    expect(await fileNames(rows, '{name}_{department}', '')).toEqual(['Anil_Kumar_Weaving.pdf', 'Ravi_.pdf']);
+    expect(await fileNames(rows, '{name}_{department}_{period}', 'Nov2026')).toEqual([
+      'Anil_Kumar_Weaving_Nov2026.pdf',
+      'Ravi__Nov2026.pdf',
+    ]);
+    expect(await fileNames(rows, '{name}_{department}_{period}', '')).toEqual(['Anil_Kumar_Weaving.pdf', 'Ravi_.pdf']);
+  });
+
+  it('is judged by the employees who get a file, not by the whole list', async () => {
+    const list = listOf([
+      ['EMP001', 'Anil Kumar', ''],
+      ['EMP002', 'Ravi', 'Weaving'],
+    ]);
+    const request = { list, fileName: '{name}_{department}', period: '' };
+    const named = (assignment?: number[]): string[] =>
+      previewFileNames({ ...request, assignment }).names.map(({ fileName }) => fileName);
+
+    // While no page is assigned every employee is named, and one of them has a department.
+    expect(named()).toEqual(['Anil_Kumar_.pdf', 'Ravi_Weaving.pdf']);
+    expect(named([0])).toEqual(['Anil_Kumar.pdf']);
+    const built = await buildFromPdf({ pdf: await pdfOfPages([['Payslip']]), ...request, assignment: [0] });
+    expect(built.files.map(({ fileName }) => fileName)).toEqual(['Anil_Kumar.pdf']);
+  });
+
+  it('numbers namesakes by the names as they are written', async () => {
+    const rows = [
+      ['EMP001', 'Anil Kumar'],
+      ['EMP002', 'Anil Kumar'],
+    ];
+
+    expect(await fileNames(rows, '{name}_{period}', '')).toEqual(['Anil_Kumar.pdf', 'Anil_Kumar_2.pdf']);
+  });
+});
+
 describe('the names a preview gives before anything is built', () => {
   it('are those of every employee of the list while no page is assigned', () => {
     const list = listOf([['EMP001', 'Ramesh Kumar'], ['', ''], ['EMP003', ''], [], ['', 'Ramesh Kumar']]);

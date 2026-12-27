@@ -14,7 +14,7 @@ import type { Download, FileChooser, Locator, Page, TestInfo } from '@playwright
 import { MATCHED_BY } from '../src/tools/payslip/words';
 import { mintTestLicence } from './helpers/licence';
 import { patience } from './helpers/patience';
-import { addMore } from './helpers/payslip-job';
+import { addMore, grid, listOf, pdfOf, shownRows } from './helpers/payslip-job';
 import { expect, test } from './helpers/test';
 
 /** The payroll made by fixtures/payslip/make-fixtures.py, as it writes it down in payroll.json. */
@@ -350,6 +350,45 @@ test('the names follow the pattern, and a page placed by hand goes into that emp
   expect(pageCount(join(dir, 'EMP004 November_2026.pdf'))).toBe(2);
   expect(pageCount(join(dir, 'EMP002 November_2026.pdf'))).toBe(1);
   expect((await summaryRows(archive))[1].slice(0, 4)).toEqual([NAMES[0], IDS[0], 'EMP001 November_2026.pdf', '1–2']);
+  expect(errors).toEqual([]);
+});
+
+test('with no pay period the names are written without it, and without the underscore that stood before it', async ({ page }, testInfo) => {
+  const errors = watchForErrors(page);
+  const people = [['EMP001', 'Anil Kumar'], ['EMP002', 'Meera Das']];
+  // Payslips that name no month.
+  const slips = await pdfOf(
+    people.map(([id, name]) => ['Acme Mills Private Limited', 'Payslip', `Employee number: ${id}`, `Employee name: ${name}`, 'Net pay 38,400.00']),
+  );
+  await openTool(page);
+  await addFile(page, chooseFile(page), { name: 'payslips.pdf', mimeType: 'application/pdf', buffer: slips });
+  await pdfRead(page);
+  await addFile(page, chooseFile(page), listOf(people, ['ID', 'Name']));
+  const example = page.locator('.payslip-example');
+  await expect(example).toHaveText('For example Anil_Kumar.pdf');
+  await page.getByRole('button', { name: 'Find payslips' }).click();
+  await expect(page.getByText('2 payslips found for 2 employees.', { exact: true })).toBeVisible();
+  const named = async (): Promise<string[]> => (await shownRows(page)).map((row) => row[4]);
+  await expect(grid(page).getByRole('row')).toHaveCount(3);
+  expect(await named()).toEqual(['Anil_Kumar.pdf', 'Meera_Das.pdf']);
+  await expect(example).toHaveText('For example Anil_Kumar.pdf');
+
+  const { archive } = await unpack(await split(page), testInfo, 'without-period');
+  expect(entryNames(archive)).toEqual(['_summary.xlsx', 'Anil_Kumar.pdf', 'Meera_Das.pdf']);
+  expect((await summaryRows(archive)).map((row) => row[2])).toEqual(['File', 'Anil_Kumar.pdf', 'Meera_Das.pdf']);
+
+  // A period that is typed has its place again, wherever the pattern puts it, and leaves no gap when it is cleared.
+  const period = page.getByRole('textbox', { name: 'Pay period' });
+  const pattern = page.getByRole('textbox', { name: 'Pattern' });
+  await period.fill('Nov2026');
+  await expect(example).toHaveText('For example Anil_Kumar_Nov2026.pdf');
+  await pattern.fill('{period} - {id} - {name}.pdf');
+  await expect(example).toHaveText('For example Nov2026 - EMP001 - Anil_Kumar.pdf');
+  await period.fill('');
+  await expect(example).toHaveText('For example EMP001 - Anil_Kumar.pdf');
+  expect(await named()).toEqual(['EMP001 - Anil_Kumar.pdf', 'EMP002 - Meera_Das.pdf']);
+  const second = await unpack(await split(page), testInfo, 'period-first');
+  expect(entryNames(second.archive)).toEqual(['_summary.xlsx', 'EMP001 - Anil_Kumar.pdf', 'EMP002 - Meera_Das.pdf']);
   expect(errors).toEqual([]);
 });
 

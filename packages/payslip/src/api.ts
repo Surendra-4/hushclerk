@@ -220,7 +220,8 @@ export interface BuildRequest {
    * Name of each file, with fields in braces: `{name}_{period}.pdf`. `{period}` is `period` below,
    * `{name}` and `{id}` are the list's name and ID columns, and any column can be named by its
    * heading (`{Department}`), ignoring case. ".pdf" is added when missing. Namesakes are numbered
-   * in list order (`_2`, `_3`), and what Windows or macOS refuse in a name is replaced;
+   * in list order (`_2`, `_3`), and what Windows or macOS refuse in a name is replaced. A field that
+   * is empty in every file, as `{period}` is without one, is left out with a separator beside it;
    * `previewFileNames` gives the resulting names beforehand.
    */
   fileName: string;
