@@ -38,7 +38,7 @@ export const updated: readonly PageDate[] = [
   { path: '/pricing/', date: '2026-12-26', seal: 'c6bb6d4f6d24' },
   { path: '/privacy/', date: '2026-12-27', seal: '89c30684e485' },
   { path: '/about/', date: '2026-12-27', seal: '986eaa6cd839' },
-  { path: '/terms/', date: '2026-12-27', seal: '1613febed6f8' },
+  { path: '/terms/', date: '2026-12-27', seal: 'aab2c71fdb9a' },
 ];
 
 /** The day the page at `path` was last changed. Throws while the site is built if the page has no entry. */
