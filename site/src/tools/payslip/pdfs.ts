@@ -29,8 +29,8 @@ export interface PdfJob {
   /** The PDFs that are used, in the order their pages are taken. */
   files: UsedPdf[];
   pageCount: number;
-  /** How many of the pages have no text, as a scanned page has none. */
-  textless: number;
+  /** The pages of the job that have no text, as a scanned page has none, counted from 0. */
+  textless: number[];
   /** PDFs that say the same as one of `files`, which is there once. A file that was added twice has the name of the other. */
   copies: { name: string; of: string }[];
   /** PDFs that cannot be used, by what is wrong with them, each under a name that no other file here has. */
@@ -77,7 +77,7 @@ export function pdfJob(added: readonly AddedPdf[]): PdfJob {
   return {
     files,
     pageCount: texts.length,
-    textless: texts.filter(isBlank).length,
+    textless: texts.flatMap((text, page) => (isBlank(text) ? [page] : [])),
     copies: copies.map(({ file, of }) => ({ name: named(file.path === of.path ? of : file).name, of: named(of).name })),
     faults: [...faults].map(([fault, same]) => ({ fault, files: same })),
     periods: payPeriods(files.map(({ reading }) => reading)).map(({ period, files: own }) => ({

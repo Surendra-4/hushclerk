@@ -1,5 +1,5 @@
 import type { JobFile, PayslipAnalysis } from '@odt/payslip';
-import { listPages } from '@odt/payslip/plan';
+import { listPages, placeOf } from '@odt/payslip/plan';
 import { useEffect, useRef } from 'preact/hooks';
 import { Badge } from '../../ui/badge';
 import { Button } from '../../ui/button';
@@ -17,7 +17,7 @@ import { Notice } from '../../ui/notice';
 import { cellText } from './columns';
 import { PagePanel } from './page-panel';
 import { noIdFound, reviewSentence } from './review';
-import type { Review, ReviewRow } from './review';
+import type { ReviewRow } from './review';
 import { Step } from './step';
 import {
   activity,
@@ -26,8 +26,9 @@ import {
   columns,
   employees,
   fileNameOf,
+  flaggedRows,
   leaveOutUndecided,
-  onlyFlagged,
+  narrowed,
   review,
   rows,
   selectedKey,
@@ -40,6 +41,20 @@ import { MATCHED_BY } from './words';
 /** How many rows of the table are in view before it scrolls. */
 const ROWS_IN_VIEW = 9;
 const ANCHOR = 'payslip-check';
+
+/** Which pages a row has, out of several files. Only the name of a file gives way where there is no room, and never the page. */
+function FromCell({ pages, files }: { pages: readonly number[]; files: readonly JobFile[] }) {
+  if (pages.length === 0) return null;
+  const all = listPages(pages, files);
+  const { name } = files[placeOf(pages[0], files).file];
+  const isOneFile = placeOf(pages[pages.length - 1], files).file === placeOf(pages[0], files).file;
+  return (
+    <span class="payslip-from" title={all}>
+      <span class="file-name">{isOneFile ? name : all}</span>
+      {isOneFile && <span class="payslip-from-pages">{all.slice(name.length)}</span>}
+    </span>
+  );
+}
 
 /**
  * The columns of the table. The ID has a column of its own only beside a name. Where the pages are out of
@@ -69,7 +84,7 @@ function gridColumns(files: readonly JobFile[]): GridColumn<ReviewRow>[] {
       ? [{ key: 'id', header: 'ID', width: 5.5, cell: (row: ReviewRow) => text(row, id) }]
       : []),
     several
-      ? { key: 'pages', header: 'From', width: { min: 8, grow: 2 }, cell: (row) => listPages(row.pages, from) }
+      ? { key: 'pages', header: 'From', width: { min: 8, grow: 2 }, cell: (row) => <FromCell pages={row.pages} files={from} /> }
       : { key: 'pages', header: 'Pages', width: 4.5, figures: true, cell: (row) => listPages(row.pages, files) },
     { key: 'matched', header: 'Matched by', width: 6.75, cell: (row) => (row.matched === null ? '' : MATCHED_BY[row.matched]) },
     {
@@ -133,8 +148,7 @@ function ToDecide({ waitingPages, idsUnseen }: { waitingPages: number; idsUnseen
 }
 
 /** The table of who gets which pages, and under it the page that is looked at. */
-function Split({ current, files }: { current: Review; files: readonly JobFile[] }) {
-  const flagged = current.rows.filter((row) => row.notes.length > 0).length;
+function Split({ files }: { files: readonly JobFile[] }) {
   const shown = rows.value;
   const selected = shown.findIndex((row) => row.key === selectedKey.value);
 
@@ -142,10 +156,10 @@ function Split({ current, files }: { current: Review; files: readonly JobFile[] 
     <>
       <div class="payslip-review-tools">
         <Chip
-          pressed={onlyFlagged.value}
-          count={flagged}
-          disabled={flagged === 0}
-          onClick={() => setOnlyFlagged(!onlyFlagged.value)}
+          pressed={narrowed.value}
+          count={flaggedRows.value.length}
+          disabled={flaggedRows.value.length === 0}
+          onClick={() => setOnlyFlagged(!narrowed.value)}
         >
           Needs a look
         </Chip>
@@ -202,7 +216,7 @@ export function ReviewStep() {
           <ToDecide waitingPages={current.undecided.length} idsUnseen={id !== undefined && noIdFound(found, name !== undefined)} />
         )}
       </LiveArea>
-      {current !== null && found !== null && <Split current={current} files={found.files} />}
+      {current !== null && found !== null && <Split files={found.files} />}
     </Step>
   );
 }

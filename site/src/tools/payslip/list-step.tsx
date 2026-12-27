@@ -94,7 +94,7 @@ function Layout() {
           </Field>
         )}
         <Switch checked={headerRow.value} onChange={(event) => setHeaderRow(event.currentTarget.checked)}>
-          The first row is a header
+          The first row holds the column titles
         </Switch>
       </div>
       <div class="payslip-columns">
@@ -171,7 +171,7 @@ export function ListStep() {
       )}
       {/* Here from the start and empty, so that what comes in it is read out. */}
       <LiveArea class="payslip-count">
-        {sheet !== null && chosen && listSentence(employees.value.length, rowsLeftOut.value)}
+        {sheet !== null && chosen && listSentence(employees.value.length, rowsLeftOut.value, SAMPLE_ROWS)}
       </LiveArea>
       {sheet !== null && <Sample sheet={sheet} />}
     </Step>

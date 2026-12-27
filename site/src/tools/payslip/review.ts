@@ -145,8 +145,13 @@ function unassignedNote(
         ? `${first} is matched in ${from === 2 ? 'another file' : `${formatCount(from - 1)} other files`} as well. Give them the page that is theirs and choose no one for the other${from === 2 ? '' : 's'}.`
         : `${first} would get more payslips than others do with this page.`;
     }
+    case 'other-kind-of-file': {
+      const named = (problem.otherFiles ?? []).map((file) => files[file].name);
+      const one = named.length === 1;
+      return `${listed(named)} ${one ? 'does' : 'do'} not read like the payslips here, and without ${one ? 'it' : 'them'} this page would not go to ${first}. Choose who the page belongs to, or no one.`;
+    }
     case 'no-text':
-      return 'Has no text, as a scanned page does, so it could not be read.';
+      return 'Is blank or a picture of text, as a scanned page is, so it could not be read.';
     default:
       return '';
   }
@@ -156,7 +161,7 @@ function unassignedNote(
 function absentNote(pages: readonly number[], choices: Choices, files: readonly JobFile[]): string {
   const named = (some: readonly number[]): string => namePages(some, files);
   const waiting = pages.filter((page) => !choices.has(page));
-  if (waiting.length > 0) return `No page yet. Decide ${named(waiting)} first.`;
+  if (waiting.length > 0) return `No page yet. Decide who gets ${named(waiting)} first.`;
   const leftOut = pages.filter((page) => choices.get(page) === null);
   if (leftOut.length > 0) return `No page: ${named(leftOut)} ${leftOut.length === 1 ? 'was' : 'were'} left out by you.`;
   if (pages.length > 0) return `No page: you gave ${named(pages)} to someone else.`;

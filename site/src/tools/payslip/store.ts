@@ -79,6 +79,8 @@ export interface Activity {
   total: number;
   /** What `done` and `total` count. PDFs are counted by the file, and one by itself by its pages. */
   unit: 'file' | 'page' | 'payslip';
+  /** Set while the pages are gone through a second time, as they are where a file does not read like the payslips. */
+  again?: boolean;
 }
 
 /** A finished split. */
@@ -136,8 +138,8 @@ export const choices = signal<ReadonlyMap<number, number | null>>(new Map());
 export const selectedKey = signal<string | null>(null);
 /** Which of that row's pages is shown, counted from 0. */
 export const shownIndex = signal(0);
-/** Whether the table is narrowed to the rows that have something to say. */
-export const onlyFlagged = signal(false);
+/** Whether the visitor asked for the rows that need a look, and no others. */
+const onlyFlagged = signal(false);
 
 const typedPattern = signal<string | null>(null);
 const typedPeriod = signal<string | null>(null);
@@ -217,11 +219,14 @@ export const review = computed<Review | null>(() =>
   analysis.value === null ? null : reviewSplit(analysis.value, choices.value, employees.value, label),
 );
 
+/** The rows that need a look. What the visitor has decided needs none. */
+export const flaggedRows = computed(() => (review.value?.rows ?? []).filter((row) => row.flag !== null));
+
+/** Whether the table is narrowed to those. With the last of them decided, all rows are back. */
+export const narrowed = computed(() => onlyFlagged.value && flaggedRows.value.length > 0);
+
 /** The rows of the table as it is shown. */
-export const rows = computed<ReviewRow[]>(() => {
-  const all = review.value?.rows ?? [];
-  return onlyFlagged.value ? all.filter((row) => row.notes.length > 0) : all;
-});
+export const rows = computed<ReviewRow[]>(() => (narrowed.value ? flaggedRows.value : (review.value?.rows ?? [])));
 
 export const selectedRow = computed(() => rows.value.find((row) => row.key === selectedKey.value) ?? null);
 
@@ -666,7 +671,9 @@ export async function findPayslips(): Promise<void> {
   try {
     const read = files.map(({ name, reading }) => ({ name, reading }));
     const analysed = await engine.analyse(read, employeeList.value, (done, total) => {
-      if (run === lastRun) activity.value = { name: 'finding', done, total, unit: 'page' };
+      if (run !== lastRun) return;
+      const { done: before = 0, again = false } = activity.value ?? {};
+      activity.value = { name: 'finding', done, total, unit: 'page', again: again || done <= before };
     });
     if (run !== lastRun) return;
     batch(() => {
@@ -692,7 +699,7 @@ function follow(page: number): void {
   const row = review.value?.rows.find(({ pages }) => pages.includes(page));
   if (row === undefined) return;
   batch(() => {
-    if (onlyFlagged.value && row.notes.length === 0) onlyFlagged.value = false;
+    if (row.flag === null) onlyFlagged.value = false;
     selectedKey.value = row.key;
     shownIndex.value = row.pages.indexOf(page);
   });
@@ -743,7 +750,8 @@ function stopBy(stopping: readonly UsedPdf[], fault: PdfFault): void {
   // By the names they have in step 1 from now on: where one had a copy in the job, that has taken over its name.
   const names = job.value.faults.flatMap(({ files }) => files.filter(({ id }) => ids.has(id)).map(({ name }) => name));
   const { message } = pdfProblem(fault, names);
-  problem.value = { message, advice: 'Nothing was downloaded. Put this right in step 1, then find the payslips again.' };
+  const them = names.length === 1 ? 'it' : 'them';
+  problem.value = { message, advice: `Nothing was downloaded. In step 1, add ${them} again or leave ${them} out, then find the payslips again.` };
 }
 
 /** Writes the payslips and starts the download. */

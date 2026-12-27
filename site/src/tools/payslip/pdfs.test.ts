@@ -24,11 +24,11 @@ describe('the job that the added PDFs make', () => {
     const job = pdfJob([read('b.pdf', ['1', '2', ' ']), added('later.pdf', {}), read('a.pdf')]);
 
     expect(job.files.map(({ name }) => name)).toEqual(['a.pdf', 'b.pdf']);
-    expect(job).toMatchObject({ pageCount: 4, textless: 1, copies: [], faults: [], periods: [] });
+    expect(job).toMatchObject({ pageCount: 4, textless: [3], copies: [], faults: [], periods: [] });
   });
 
   it('is empty until something has been read', () => {
-    expect(pdfJob([])).toEqual({ files: [], pageCount: 0, textless: 0, copies: [], faults: [], periods: [] });
+    expect(pdfJob([])).toEqual({ files: [], pageCount: 0, textless: [], copies: [], faults: [], periods: [] });
     expect(pdfJob([added('a.pdf', {})]).files).toEqual([]);
   });
 
@@ -40,7 +40,7 @@ describe('the job that the added PDFs make', () => {
 
     expect(job.files.map(({ name }) => name)).toEqual(['a.pdf']);
     expect(job.pageCount).toBe(1);
-    expect(job.textless).toBe(0);
+    expect(job.textless).toEqual([]);
     expect(job.faults).toEqual([
       { fault: 'scan', files: [{ id: scan.id, name: 'scan.pdf' }] },
       { fault: 'password-protected', files: [{ id: locked[0].id, name: 'b.pdf' }, { id: locked[1].id, name: 'c.pdf' }] },

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { firstControl } from '../../ui/first-control';
 import { focusNext } from '../../ui/focus-next';
-import { counted } from '../../ui/format-count';
+import { counted, formatCount } from '../../ui/format-count';
 import { Icon } from '../../ui/icon';
 import { LiveArea } from '../../ui/live-area';
 import { MenuButton } from '../../ui/menu-button';
@@ -32,6 +32,7 @@ import {
   copySentence,
   faultyPdfs,
   otherPeriodsGone,
+  pagesByFile,
   periodGroup,
   periodName,
   periodsProblem,
@@ -190,7 +191,11 @@ export function PdfStep() {
   // What is used, once that is known; until then, and where none can be, what was added.
   const shown = waiting || files.length === 0 ? added : files;
   const size = formatBytes(sizeOf(shown));
-  const title = shown.length === 1 ? shown[0].file.name : counted(shown.length, 'PDF');
+  // Of files that none can be used, some may be no PDF at all.
+  const title = shown.length === 1 ? shown[0].file.name : counted(shown.length, waiting || files.length > 0 ? 'PDF' : 'file');
+  const jobFiles = files.map(({ name, reading: { texts } }) => ({ name, pageCount: texts.length }));
+  // Such a file held up a split, and waits here to be added again or left out.
+  const isChanged = faults.some(({ fault }) => fault === 'changed-file');
   const unused = copies.length + faults.reduce((sum, { files: same }) => sum + same.length, 0);
 
   const addMore = async (mode: 'multiple' | 'folder'): Promise<void> => {
@@ -222,7 +227,7 @@ export function PdfStep() {
   ));
 
   return (
-    <Step number={1} title="Payroll PDFs" state={pdfReady.value && !waiting && !periodsOpen.value ? 'done' : 'open'}>
+    <Step number={1} title="Payroll PDFs" state={pdfReady.value && !waiting && !periodsOpen.value && !isChanged ? 'done' : 'open'}>
       <StepFile
         title={title}
         fileName={shown[0].file.name}
@@ -265,7 +270,11 @@ export function PdfStep() {
             <AllOfThem summary={`All ${copies.length} copies`} items={copies.map(copySentence)} />
           </Notice>
         )}
-        {textless > 0 && <ProblemNotice tone="warning" problem={scannedPages(textless, pageCount)} />}
+        {textless.length > 0 && (
+          <ProblemNotice tone="warning" problem={scannedPages(textless, jobFiles)}>
+            <AllOfThem summary={`All ${formatCount(textless.length)} pages`} items={pagesByFile(textless, jobFiles)} />
+          </ProblemNotice>
+        )}
       </LiveArea>
       <Spoken
         words={waiting ? readingLabel(added.length) : files.length === 0 ? '' : readSentence(title, files.length, pageCount)}

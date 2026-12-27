@@ -5,9 +5,11 @@ import {
   faultyPdfs,
   leftOutSentence,
   listFailure,
+  listFailureFirst,
   listSentence,
   notSplit,
   otherPeriodsGone,
+  pagesByFile,
   pdfFault,
   pdfProblem,
   periodsProblem,
@@ -34,10 +36,14 @@ describe('counts in sentences', () => {
   });
 
   it('say who was read from the list, and which rows are nobody', () => {
-    expect(listSentence(1, 0)).toBe('1 employee read from this list.');
-    expect(listSentence(50, 1)).toBe('50 employees read from this list. 1 row has neither a name nor an ID and is left out.');
-    expect(listSentence(50, 2)).toBe('50 employees read from this list. 2 rows have neither a name nor an ID and are left out.');
-    expect(listSentence(0, 0)).toBe('No employee was read: the chosen columns are empty in every row.');
+    expect(listSentence(1, 0, 6)).toBe('1 employee read from this list.');
+    expect(listSentence(5, 1, 6)).toBe('5 employees read from this list. 1 row has neither a name nor an ID and is left out.');
+    expect(listSentence(50, 0, 6)).toBe('50 employees read from this list. The first 6 are shown.');
+    // Among the rows shown may be one that is no employee.
+    expect(listSentence(50, 2, 6)).toBe(
+      '50 employees read from this list. 2 rows have neither a name nor an ID and are left out. The first 6 rows are shown.',
+    );
+    expect(listSentence(0, 9, 6)).toBe('No employee was read: the chosen columns are empty in every row.');
   });
 
   it('say how far a count has got', () => {
@@ -122,6 +128,16 @@ describe('what went wrong, in words', () => {
     expect(advice(12)).toMatch(/ The job goes on with the 12 PDFs that can be used\.$/);
   });
 
+  it('does not take every other file for a payslip, where the job goes on without it', () => {
+    const advice = (names: string[], used: number): string => faultyPdfs('not-pdf', names, used).advice;
+
+    expect(advice(['a.txt'], 0)).toBe('Add the PDF that holds the payslips.');
+    expect(advice(['a.txt'], 1)).toBe('If it should hold payslips, export it again as a PDF and add that. The job goes on with the one PDF that can be used.');
+    expect(advice(['a.txt', 'b.txt'], 2)).toBe(
+      'If they should hold payslips, export them again as PDFs and add those. The job goes on with the 2 PDFs that can be used.',
+    );
+  });
+
   it('says it once of PDFs that have the same fault', () => {
     const names = ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf'];
 
@@ -152,8 +168,12 @@ describe('what went wrong, in words', () => {
   });
 
   it('says how many files went with the pay periods that were not kept', () => {
-    expect(otherPeriodsGone(1)).toBe('1 file for another period was taken out. Add it again to split that.');
-    expect(otherPeriodsGone(5)).toBe('5 files for other periods were taken out. Add them again to split those.');
+    expect(otherPeriodsGone(1)).toBe(
+      '1 file for another pay period was taken out of this job. Add it again when you split that period.',
+    );
+    expect(otherPeriodsGone(5)).toBe(
+      '5 files for other pay periods were taken out of this job. Add them again when you split those periods.',
+    );
   });
 
   it('counts the PDFs of each pay period, and names them where they are few', () => {
@@ -180,12 +200,33 @@ describe('what went wrong, in words', () => {
     expect(listFailure('no error at all', 'staff.csv').message).toBe('staff.csv could not be read from your computer.');
   });
 
-  it('counts the scanned pages among the others', () => {
-    expect(scannedPages(1, 16)).toEqual({
-      message: '1 page of 16 cannot be read.',
-      advice: 'It is a picture of text, as a scanned page is. You place it yourself when you check the split.',
+  it('asks for the payslips before a new list, where there are none yet', () => {
+    const damaged = listFailure(failure('corrupt'), 'staff.xlsx');
+    expect(damaged.advice).toBe('Save it again from Excel and add the new file.');
+    expect(listFailureFirst(damaged)).toEqual({
+      message: 'staff.xlsx is damaged and cannot be read.',
+      advice: 'Save it again from Excel. Add the payslips first, then the new list in step 2.',
     });
-    expect(scannedPages(3, 1200).message).toBe('3 pages of 1,200 cannot be read.');
+    const locked = listFailure(failure('encrypted'), 'staff.xlsx');
+    expect(listFailureFirst(locked)).toEqual(locked);
+  });
+
+  it('names the pages that cannot be read, and the files they are in where there are several', () => {
+    const payroll = [{ name: 'payroll.pdf', pageCount: 16 }];
+    expect(scannedPages([1], payroll)).toEqual({
+      message: 'Page 2 cannot be read.',
+      advice: 'It is blank or a picture of text, as a scanned page is. In step 3 you choose who it belongs to, or leave it out.',
+    });
+    expect(scannedPages([1, 2, 7], payroll)).toEqual({
+      message: 'Pages 2–3, 8 cannot be read.',
+      advice: 'They are blank or pictures of text, as scanned pages are. In step 3 you choose who each belongs to, or leave it out.',
+    });
+
+    const files = ['Anil.pdf', 'Bina.pdf', 'Chitra.pdf', 'Dev.pdf'].map((name) => ({ name, pageCount: 3 }));
+    expect(scannedPages([1], files).message).toBe('Page 2 of Anil.pdf cannot be read.');
+    const pages = [1, 4, 5, 8, 9];
+    expect(scannedPages(pages, files).message).toBe('Page 2 of Anil.pdf, pages 2–3 of Bina.pdf, page 3 of Chitra.pdf and 1 more cannot be read.');
+    expect(pagesByFile(pages, files)).toEqual(['Page 2 of Anil.pdf', 'pages 2–3 of Bina.pdf', 'page 3 of Chitra.pdf', 'page 1 of Dev.pdf']);
   });
 
   it('says why a password cannot be used without saying the password', () => {

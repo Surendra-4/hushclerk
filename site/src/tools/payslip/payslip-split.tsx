@@ -36,7 +36,7 @@ import {
   readingPdfs,
   startOver,
 } from './store';
-import { listFirst, SAMPLE } from './words';
+import { listFailureFirst, listFirst, SAMPLE } from './words';
 import './payslip.css';
 
 export interface PayslipSplitProps {
@@ -61,7 +61,7 @@ function ListFirst() {
           </Notice>
         )}
       </LiveArea>
-      {added !== null && added.failure !== null && <ProblemNotice problem={added.failure} />}
+      {added !== null && added.failure !== null && <ProblemNotice problem={listFailureFirst(added.failure)} />}
     </>
   );
 }

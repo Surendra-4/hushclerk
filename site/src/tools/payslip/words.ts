@@ -1,6 +1,7 @@
 /** The sentences of the PayslipSplit screen that are built from counts, names and what went wrong. */
 import { errorCode } from '@odt/app-kit';
-import type { MatchReason, PayslipErrorCode, PayslipFile } from '@odt/payslip';
+import type { JobFile, MatchReason, PayslipErrorCode, PayslipFile } from '@odt/payslip';
+import { namePages, placeOf } from '@odt/payslip/plan';
 import type { FileNameFault, PayPeriod } from '@odt/payslip/plan';
 import { counted, formatCount, listed } from '../../ui/format-count';
 import { emptyFile, NOT_STARTED, unreadable } from '../../ui/problem';
@@ -122,8 +123,13 @@ export const notSplit = (name: string): Problem => ({
 export function faultyPdfs(fault: PdfFault, names: readonly string[], used: number): Problem {
   const { message, advice } = pdfProblem(fault, names);
   if (used === 0) return { message, advice };
+  // It may never have been meant for a payslip.
+  const notPdf =
+    names.length === 1
+      ? 'If it should hold payslips, export it again as a PDF and add that.'
+      : 'If they should hold payslips, export them again as PDFs and add those.';
   const others = used === 1 ? 'the one PDF that can be used' : `the ${formatCount(used)} PDFs that can be used`;
-  return { message, advice: `${advice} The job goes on with ${others}.` };
+  return { message, advice: `${fault === 'not-pdf' ? notPdf : advice} The job goes on with ${others}.` };
 }
 
 /** What a PDF repeats: "a (1).pdf is a copy of a.pdf". */
@@ -186,21 +192,25 @@ export const readingLabel = (count: number): string => (count === 1 ? 'Reading t
 export const readSentence = (title: string, files: number, pages: number): string =>
   `${title} ${files === 1 ? 'was' : 'were'} read: ${counted(pages, 'page')}.`;
 
-/** What the list step says of the list: how many employees it holds, and how many of its rows are no employee. */
-export function listSentence(count: number, leftOut: number): string {
-  const read =
-    count === 0
-      ? 'No employee was read: the chosen columns are empty in every row.'
-      : `${counted(count, 'employee')} read from this list.`;
-  if (leftOut === 0) return read;
-  return `${read} ${counted(leftOut, 'row has', 'rows have')} neither a name nor an ID and ${leftOut === 1 ? 'is' : 'are'} left out.`;
+/**
+ * What the list step says of the list: how many employees it holds, how many of its rows are no employee, and that
+ * the table under it goes no further than its first `shown` rows, where it does not.
+ */
+export function listSentence(count: number, leftOut: number, shown: number): string {
+  if (count === 0) return 'No employee was read: the chosen columns are empty in every row.';
+  const sentences = [`${counted(count, 'employee')} read from this list.`];
+  if (leftOut > 0) {
+    sentences.push(`${counted(leftOut, 'row has', 'rows have')} neither a name nor an ID and ${leftOut === 1 ? 'is' : 'are'} left out.`);
+  }
+  if (count + leftOut > shown) sentences.push(`The first ${formatCount(shown)}${leftOut > 0 ? ' rows' : ''} are shown.`);
+  return sentences.join(' ');
 }
 
 /** Said once the visitor kept the files of one pay period, of the `count` others. */
 export const otherPeriodsGone = (count: number): string =>
   count === 1
-    ? '1 file for another period was taken out. Add it again to split that.'
-    : `${formatCount(count)} files for other periods were taken out. Add them again to split those.`;
+    ? '1 file for another pay period was taken out of this job. Add it again when you split that period.'
+    : `${formatCount(count)} files for other pay periods were taken out of this job. Add them again when you split those periods.`;
 
 /** For a file of a kind that no list of employees comes in. */
 export function notAList(name: string): Problem {
@@ -209,6 +219,14 @@ export function notAList(name: string): Problem {
     advice: 'Save the list as an Excel workbook (.xlsx) or a CSV file and add that.',
   };
 }
+
+const SAVE_AGAIN = 'Save it again from Excel and add the new file.';
+
+/** Why an employee list that came before the PDFs cannot be used, on the panel that asks for those. */
+export const listFailureFirst = (failure: Problem): Problem =>
+  failure.advice === SAVE_AGAIN
+    ? { ...failure, advice: 'Save it again from Excel. Add the payslips first, then the new list in step 2.' }
+    : failure;
 
 /** Why an employee list cannot be used, and what to do about it. */
 export function listFailure(error: unknown, name: string): Problem {
@@ -223,7 +241,7 @@ export function listFailure(error: unknown, name: string): Problem {
     case 'corrupt':
       return {
         message: `${name} is damaged and cannot be read.`,
-        advice: 'Save it again from Excel and add the new file.',
+        advice: SAVE_AGAIN,
       };
     case 'worker-crashed':
       return NOT_STARTED;
@@ -232,12 +250,24 @@ export function listFailure(error: unknown, name: string): Problem {
   }
 }
 
-/** What to say where `textless` of the job's `pages` pages are pictures. */
-export function scannedPages(textless: number, pages: number): Problem {
-  const one = textless === 1;
+/** Pages of the job by file, as a sentence names them: "Page 2 of Anil.pdf", "pages 3–5 of payroll.pdf". */
+export function pagesByFile(pages: readonly number[], files: readonly JobFile[]): string[] {
+  const byFile = new Map<number, number[]>();
+  for (const page of pages) {
+    const { file } = placeOf(page, files);
+    byFile.set(file, [...(byFile.get(file) ?? []), page]);
+  }
+  return [...byFile.values()].map((own, index) => namePages(own, files, index === 0));
+}
+
+/** What to say of the pages of the job that have no text. */
+export function scannedPages(textless: readonly number[], files: readonly JobFile[]): Problem {
   return {
-    message: `${counted(textless, 'page')} of ${formatCount(pages)} cannot be read.`,
-    advice: `${one ? 'It is a picture' : 'They are pictures'} of text, as a scanned page is. You place ${one ? 'it' : 'them'} yourself when you check the split.`,
+    message: `${listed(pagesByFile(textless, files))} cannot be read.`,
+    advice:
+      textless.length === 1
+        ? 'It is blank or a picture of text, as a scanned page is. In step 3 you choose who it belongs to, or leave it out.'
+        : 'They are blank or pictures of text, as scanned pages are. In step 3 you choose who each belongs to, or leave it out.',
   };
 }
 

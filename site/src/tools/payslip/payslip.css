@@ -142,6 +142,21 @@
   outline-offset: -2px;
 }
 
+/* Where a payslip comes from, in the table: the file's name gives way, and not the page. */
+.payslip-from {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.payslip-from > .file-name {
+  font-weight: 400;
+}
+
+.payslip-from-pages {
+  flex: none;
+  white-space: pre;
+}
+
 .payslip-files-pages {
   flex: none;
   color: var(--ink-2);
@@ -423,6 +438,10 @@
 @media (pointer: coarse) {
   .payslip-files {
     --row: 2.75rem;
+  }
+
+  .payslip-files > ul {
+    max-block-size: calc(9.75 * var(--row));
   }
 
   .payslip-step .notice .btn {

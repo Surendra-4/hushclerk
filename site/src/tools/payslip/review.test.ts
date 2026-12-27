@@ -70,7 +70,7 @@ describe('the split as the engine found it', () => {
     expect(rows.get('p0')).toMatchObject({ flag: 'decide', leftOut: false, notes: ['Matches no one on the list.'] });
     expect(rows.get('p7')?.notes).toEqual(['Reads like a payslip, but for someone who is not on the list.']);
     expect(rows.get('p9')?.notes).toEqual(['Matches both E5 and E6.']);
-    expect(rows.get('p4')?.notes).toEqual(['Has no text, as a scanned page does, so it could not be read.']);
+    expect(rows.get('p4')?.notes).toEqual(['Is blank or a picture of text, as a scanned page is, so it could not be read.']);
     expect(rows.get('p10')?.notes).toEqual(['Has the ID of E7 but the name of E8.']);
     expect(review().undecided).toEqual([0, 4, 7, 9, 10]);
   });
@@ -92,7 +92,7 @@ describe('the split as the engine found it', () => {
       notes: ['No page was found for this employee.'],
     });
     // A page that may be theirs is there, but waits for the visitor.
-    expect(waiting).toMatchObject({ employee: 7, notes: ['No page yet. Decide page 11 first.'] });
+    expect(waiting).toMatchObject({ employee: 7, notes: ['No page yet. Decide who gets page 11 first.'] });
   });
 
   it('counts what there is to look at', () => {
@@ -184,7 +184,7 @@ describe('payslips that would be more than others get', () => {
     expect(found.undecided).toEqual([1, 2]);
     expect(found.rows[1].notes).toEqual(['E1 would get more payslips than others do with this page.']);
     expect(found.rows[2].notes).toEqual(['Goes with a payslip that may be for E1, which is left out.']);
-    expect(found.rows.at(-1)).toMatchObject({ employee: 1, notes: ['No page yet. Decide pages 2–3 first.'] });
+    expect(found.rows.at(-1)).toMatchObject({ employee: 1, notes: ['No page yet. Decide who gets pages 2–3 first.'] });
     const settled = reviewSplit(surplus, new Map([[1, 1], [2, null]]), [0, 1], label);
     expect(settled.assignment).toEqual([0, 1, null]);
     expect(settled.withoutPage).toBe(0);
@@ -260,13 +260,13 @@ describe('an employee without a page', () => {
     reviewSplit(doubted, new Map(choices), [0, 1], label).rows.find(({ employee }) => employee === 1)?.notes[0];
 
   it('is told apart: a page that waits, one the visitor left out, one given to someone else, none at all', () => {
-    expect(noteOf([])).toBe('No page yet. Decide pages 2–3 first.');
-    expect(noteOf([[1, null]])).toBe('No page yet. Decide page 3 first.');
+    expect(noteOf([])).toBe('No page yet. Decide who gets pages 2–3 first.');
+    expect(noteOf([[1, null]])).toBe('No page yet. Decide who gets page 3 first.');
     expect(noteOf([[1, null], [2, 0]])).toBe('No page: page 2 was left out by you.');
     expect(noteOf([[1, null], [2, null]])).toBe('No page: pages 2–3 were left out by you.');
     expect(noteOf([[1, 0], [2, 0]])).toBe('No page: you gave pages 2–3 to someone else.');
     expect(reviewSplit(doubted, new Map([[0, null]]), [0, 2], label).rows.slice(-2).map(({ notes }) => notes)).toEqual([
-      ['No page yet. Decide page 3 first.'],
+      ['No page yet. Decide who gets page 3 first.'],
       ['No page was found for this employee.'],
     ]);
   });
@@ -343,7 +343,7 @@ describe('a split of several PDFs', () => {
   });
 
   it('names the file wherever it names a page', () => {
-    expect(rowOf('e3')?.notes).toEqual(['No page yet. Decide page 3 of payroll.pdf first.']);
+    expect(rowOf('e3')?.notes).toEqual(['No page yet. Decide who gets page 3 of payroll.pdf first.']);
     expect(rowOf('e3', [[3, null]])?.notes).toEqual(['No page: page 3 of payroll.pdf was left out by you.']);
     expect(rowOf('e3', [[3, 3], [6, 3]])?.notes).toEqual([
       'Page 3 of payroll.pdf and page 1 of Zoya.pdf assigned by you.',
@@ -386,6 +386,25 @@ describe('a split of several PDFs', () => {
     expect(surplus([0, 5])).toEqual(['E1 is matched in another file as well. Give them the page that is theirs and choose no one for the other.']);
     expect(surplus([0, 5, 6])).toEqual(['E1 is matched in 2 other files as well. Give them the page that is theirs and choose no one for the others.']);
     expect(surplus([1, 3])).toEqual(['E1 would get more payslips than others do with this page.']);
+  });
+
+  it('names the files that a page would not go to its employee without, as they read like no payslip here', () => {
+    const swayed = (...otherFiles: number[]): string[] | undefined => {
+      const waiting: PayslipAnalysis = {
+        ...several,
+        pages: several.pages.map((found, index) => (index === 3 ? page(null) : found)),
+        problems: [{ kind: 'other-kind-of-file', message: '', pages: [3], employees: [3], otherFiles }],
+      };
+      return reviewSplit(waiting, new Map(), everyone, label).rows.find(({ key }) => key === 'p3')?.notes;
+    };
+    const [first, , third] = several.files.map(({ name }) => name);
+
+    expect(swayed(2)).toEqual([
+      `${third} does not read like the payslips here, and without it this page would not go to E3. Choose who the page belongs to, or no one.`,
+    ]);
+    expect(swayed(0, 2)).toEqual([
+      `${first} and ${third} do not read like the payslips here, and without them this page would not go to E3. Choose who the page belongs to, or no one.`,
+    ]);
   });
 });
 

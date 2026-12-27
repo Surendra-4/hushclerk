@@ -48,7 +48,7 @@ function blockerSentence(blocker: Blocker, current: SplitPlan): string {
   const waiting = review.value?.undecided.length ?? 0;
   switch (blocker) {
     case 'undecided-pages':
-      return `${counted(waiting, 'page still belongs', 'pages still belong')} to no one. Decide ${waiting === 1 ? 'it' : 'them'} in step 3.`;
+      return `${counted(waiting, 'page still belongs', 'pages still belong')} to no one. Decide who gets ${waiting === 1 ? 'it' : 'them'} in step 3.`;
     case 'no-payslips':
       return 'No payslip was found, so there is nothing to split.';
     case 'file-name':
@@ -79,10 +79,10 @@ function readySentence(current: SplitPlan): string {
 }
 
 function Running({ running }: { running: Activity }) {
-  const finding = running.name === 'finding';
+  const label = running.name === 'writing' ? 'Writing' : running.again === true ? 'Checking what was found' : 'Finding payslips';
   return (
     <RunningAction
-      label={finding ? 'Finding payslips' : 'Writing'}
+      label={label}
       value={running.done}
       max={running.total}
       count={progressCount(running.done, running.total, running.unit)}

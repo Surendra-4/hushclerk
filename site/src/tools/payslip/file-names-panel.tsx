@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Field, TextInput } from '../../ui/field';
@@ -65,7 +66,17 @@ export function FileNamesPanel() {
       <p class="payslip-example" aria-live="polite">
         {example !== null ? (
           <>
-            For example <strong>{example}</strong>
+            For example{' '}
+            <strong>
+              {example.split('_').map((part, index) => (
+                <Fragment key={index}>
+                  {/* Where the line has no more room it breaks after an underscore, and not inside a word. */}
+                  {index > 0 && '_'}
+                  {index > 0 && <wbr />}
+                  {part}
+                </Fragment>
+              ))}
+            </strong>
           </>
         ) : list === null ? (
           'An example appears once the employee list is added.'
