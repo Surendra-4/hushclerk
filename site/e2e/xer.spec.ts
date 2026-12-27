@@ -633,9 +633,10 @@ test('with a licence the critical path is marked, two versions are compared and 
       .map((id) => `${id} (critical)`),
   );
   const { across, down } = await chartPlaces(page, depot);
-  const bar = await chartColour(page, across(at('2026-03-22 12:00')), down('A1030'));
-  expect(bar.red).toBeGreaterThan(170);
-  expect(bar.green).toBeLessThan(80);
+  const bar = (): Promise<Colour> => chartColour(page, across(at('2026-03-22 12:00')), down('A1030'));
+  // The chart is drawn a frame later than the table.
+  await expect.poll(async () => (await bar()).green).toBeLessThan(80);
+  expect((await bar()).red).toBeGreaterThan(170);
 
   // Critical only, and back; and the marks come off again with the switch.
   const only = panel.getByRole('switch', { name: 'Show critical activities only' });
