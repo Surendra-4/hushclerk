@@ -41,6 +41,10 @@ export const NOT_ARRIVED: Problem = {
   advice: 'Check your internet connection and reload this page. If the tool still comes, it opens here by itself.',
 };
 
+/** The same for a button that stands outside a tool, such as the one for the licence key, in one sentence. */
+export const BUTTON_NOT_ARRIVED =
+  'The part of the page behind this button has not arrived yet: check your internet connection and reload this page.';
+
 /**
  * For a press on a button that opens the file dialog, made so long before the tool came that the browser no
  * longer opens one for it. The name of the button follows the advice.

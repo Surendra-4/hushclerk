@@ -352,6 +352,12 @@
   margin-inline: auto;
 }
 
+/* Under the panel, which is the last column. */
+.key-columns > .not-arrived {
+  grid-column: -2 / -1;
+  margin-block-start: calc(-1 * var(--space-3));
+}
+
 .key-columns h2 {
   margin-block-end: var(--space-5);
 }

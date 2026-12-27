@@ -49,8 +49,13 @@ const linkSections = copy.related === undefined ? [otherTools] : [copy.related, 
       <p class="lead">{copy.support}</p>
       <div class="tool-stage" id="tool">
         <noscript><ProblemNotice problem={NO_SCRIPTS} /></noscript>
-        {/* Where config/early-press.ts puts one of the notices below. It is there before them, so that they are read out. */}
-        <div class="tool-words" data-tool-words role="status" tabindex="-1"></div>
+        {/*
+          Where config/early-press.ts puts one of the notices below. The first two are alerts, which are read out
+          wherever they come. The third is not, and its place is there before it: a second mark on either would
+          have it read twice.
+        */}
+        <div class="tool-words" data-tool-gone tabindex="-1"></div>
+        <div class="tool-words" data-tool-back role="status"></div>
         <slot />
       </div>
       <template data-tool-failed><ProblemNotice problem={NOT_STARTED} /></template>
