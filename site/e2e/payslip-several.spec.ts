@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSpreadsheet } from '@odt/sheets';
 import { openZip } from '@odt/zip';
-import type { Page } from '@playwright/test';
 import { drop } from './helpers/drop';
 import {
+  addFolder,
   addMore,
   allRead,
   choose,
@@ -115,18 +115,6 @@ test('payslips that came one to a file are named and locked in one job', async (
   expect(errors).toEqual([]);
 });
 
-/** Adds a folder to a job by the menu of the first step. */
-async function addFolder(page: Page, folder: string): Promise<void> {
-  const item = page.getByRole('menuitem', { name: 'A folder' });
-  await expect(async () => {
-    if (!(await item.isVisible())) await page.getByRole('button', { name: 'Add more' }).click();
-    const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
-    chooser.catch(() => {});
-    await item.click({ timeout: 2000 });
-    await (await chooser).setFiles(folder);
-  }).toPass();
-}
-
 test('payslips added to a job beside other files leave its employee list as it was', async ({ page }, testInfo) => {
   const folder = testInfo.outputPath('October');
   await mkdir(folder, { recursive: true });
@@ -144,11 +132,12 @@ test('payslips added to a job beside other files leave its employee list as it w
 
   const listStep = step(page, 'Employee list');
   const named = listStep.locator('.payslip-file .file-name');
-  const note = page.locator('.workspace-note');
+  // Said where the list is, with the button that takes the other after all.
+  const note = listStep.locator('.payslip-unused');
   await addFolder(page, folder);
   await expect(pdfStep(page).getByText('4 PDFs', { exact: true })).toBeVisible();
   await expect(note).toContainText('export log.txt was not used: employees.csv is still the employee list.');
-  await expect(note).toContainText('To use another list, open it in step 2.');
+  await expect(note.getByRole('button', { name: 'Use export log.txt instead' })).toBeVisible();
   await expect(named).toHaveText('employees.csv');
   await expect(id.locator('option:checked')).toHaveText('Not in the list');
   await page.getByRole('button', { name: 'Find payslips' }).click();
@@ -159,12 +148,80 @@ test('payslips added to a job beside other files leave its employee list as it w
   await expect(note).toContainText('employees September.csv was not used: employees.csv is still the employee list.');
   await expect(named).toHaveText('employees.csv');
   await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  // It stays while more is added, and the button takes that list as "Open another list" would.
+  await addMore(page, pdf('four.pdf', FOUR));
+  await expect(note).toContainText('employees September.csv was not used');
+  await note.getByRole('button', { name: 'Use employees September.csv instead' }).press('Enter');
+  await expect(named).toHaveText('employees September.csv');
+  await expect(page.getByText('1 employee read from this list.')).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expect(listStep.getByRole('button', { name: 'Open another list' })).toBeFocused();
 
-  // A list that comes by itself takes the place of the one there is.
-  await drop(page, [listOf(PEOPLE.slice(0, 3), undefined, 'three.csv')]);
+  // Of two list files beside payslips neither is offered, and the note goes when it is dismissed.
+  await drop(page, [LAKSHMI, listOf(PEOPLE, undefined, 'a.csv'), listOf(PEOPLE, undefined, 'b.csv')]);
+  await expect(note).toContainText('a.csv and b.csv were not used: employees September.csv is still the employee list.');
+  await expect(note).toContainText('To use one of them, open it with “Open another list”.');
+  await expect(note.getByRole('button')).toHaveText(['Dismiss']);
+  await note.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(note).toHaveCount(0);
+
+});
+
+test('a list that comes by itself is offered beside the one there is, unless the list’s own button opened it', async ({ page }, testInfo) => {
+  const folder = testInfo.outputPath('Notes');
+  await mkdir(folder, { recursive: true });
+  await writeFile(join(folder, 'readme.txt'), 'Run the October payroll first.\r\n');
+  await openTool(page);
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  // A column the visitor chose, which a list read anew would not have.
+  const id = page.getByLabel('Employee ID', { exact: true });
+  await id.selectOption({ label: 'Not in the list' });
+  const listStep = step(page, 'Employee list');
+  const named = listStep.locator('.payslip-file .file-name');
+  const note = listStep.locator('.payslip-unused');
+
+  // A folder with no PDF in it, which holds a text file.
+  await addFolder(page, folder);
+  await expect(note).toContainText('readme.txt was not used: employees.csv is still the employee list.');
+  await expect(note.getByRole('button', { name: 'Use readme.txt instead' })).toBeVisible();
+  await expect(named).toHaveText('employees.csv');
+  await expect(id.locator('option:checked')).toHaveText('Not in the list');
+
+  // The list put right and dropped on the page: one press puts it in the place of the old one.
+  await drop(page, [listOf(PEOPLE.slice(0, 2))]);
+  await expect(note).toContainText('The new employees.csv was not used: the one added before is still the employee list.');
+  await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  await note.getByRole('button', { name: 'Use the new employees.csv' }).click();
+  await expect(page.getByText('2 employees read from this list.')).toBeVisible();
+  await expect(id.locator('option:checked')).toHaveText('Not in the list');
+  await expect(note).toHaveCount(0);
+
+  // The list's own button puts another in its place at once.
+  await choose(page, listStep.getByRole('button', { name: 'Open another list' }), listOf(PEOPLE.slice(0, 3), undefined, 'three.csv'));
   await expect(named).toHaveText('three.csv');
   await expect(page.getByText('3 employees read from this list.')).toBeVisible();
-  await expect(note.getByText(/was not used/)).toHaveCount(0);
+  await expect(note).toHaveCount(0);
+});
+
+test('a second list on the opening panel is offered under the one that is kept, and the note goes with it into the steps', async ({ page }) => {
+  await openTool(page);
+  await drop(page, [listOf(PEOPLE)]);
+  await expect(page.getByText('employees.csv is the employee list, which comes second.')).toBeVisible();
+  const note = page.locator('.payslip-unused');
+  await drop(page, [listOf(PEOPLE.slice(0, 2), undefined, 'two.csv')]);
+  await expect(note).toContainText('two.csv was not used: employees.csv is still the employee list.');
+  await note.getByRole('button', { name: 'Use two.csv instead' }).press('Enter');
+  await expect(page.getByText('two.csv is the employee list, which comes second.')).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expect(chooseFiles(page)).toBeFocused();
+
+  await drop(page, [listOf(PEOPLE, undefined, 'five.csv')]);
+  await expect(note).toContainText('five.csv was not used: two.csv is still the employee list.');
+  await choose(page, chooseFiles(page), LAKSHMI);
+  const listStep = step(page, 'Employee list');
+  await expect(listStep.locator('.payslip-unused')).toContainText('five.csv was not used: two.csv is still the employee list.');
+  await expect(listStep.locator('.payslip-file .file-name')).toHaveText('two.csv');
 });
 
 test('a folder is taken whole: the payslips in it and the list beside them', async ({ page }, testInfo) => {
@@ -392,7 +449,7 @@ test('any of many pay periods can be kept', async ({ page }) => {
   await expect(pdfs.getByText('5 files for other pay periods were taken out of this job. Add them again when you split those periods.')).toBeVisible();
 });
 
-test('a PDF of the visitor’s own takes the place of the sample’s', async ({ page }) => {
+test('a PDF of the visitor’s own takes the place of the sample, its list included', async ({ page }) => {
   await openTool(page);
   await page.getByRole('button', { name: 'Try a sample payroll' }).click();
   await expect(page.getByText('6 payslips found for 6 employees.')).toBeVisible();
@@ -401,6 +458,7 @@ test('a PDF of the visitor’s own takes the place of the sample’s', async ({ 
   await addMore(page, [LAKSHMI, IYER]);
   await expect(pdfs.getByText('2 PDFs', { exact: true })).toBeVisible();
   await expect(pdfs.getByText('Sample payroll.pdf')).toHaveCount(0);
+  await expect(page.getByText('Sample employee list.xlsx')).toHaveCount(0);
   // The next ones join them.
   await addMore(page, PRIYA);
   await expect(pdfs.getByText('3 PDFs', { exact: true })).toBeVisible();

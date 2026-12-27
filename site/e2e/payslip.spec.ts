@@ -14,6 +14,7 @@ import type { Download, FileChooser, Locator, Page, TestInfo } from '@playwright
 import { MATCHED_BY } from '../src/tools/payslip/words';
 import { mintTestLicence } from './helpers/licence';
 import { patience } from './helpers/patience';
+import { addMore } from './helpers/payslip-job';
 import { expect, test } from './helpers/test';
 
 /** The payroll made by fixtures/payslip/make-fixtures.py, as it writes it down in payroll.json. */
@@ -95,12 +96,6 @@ async function addFile(page: Page, opener: Locator, files: Parameters<FileChoose
 
 /** The button of whichever drop zone is waiting: the panel the page opens with, then the list's. */
 const chooseFile = (page: Page): Locator => page.getByRole('button', { name: /^Choose (files|a file)$/ });
-
-/** Adds more PDFs in the first step. */
-async function addMore(page: Page, files: Parameters<FileChooser['setFiles']>[0]): Promise<void> {
-  await page.getByRole('button', { name: 'Add more' }).click();
-  await addFile(page, page.getByRole('menuitem', { name: 'Files' }), files);
-}
 
 /** Waits until the payroll PDF has been read: all its pages are counted, and the bar that counts them too is gone. */
 async function pdfRead(page: Page, timeout?: number): Promise<void> {

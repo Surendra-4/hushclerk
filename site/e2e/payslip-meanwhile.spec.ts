@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { openZip } from '@odt/zip';
 import type { Download, Locator, Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
+import { LONGEST_PRESS } from '../src/tools/payslip/press';
 import { drop } from './helpers/drop';
 import { holdEffects } from './helpers/hold-effects';
 import { patience } from './helpers/patience';
@@ -59,14 +60,18 @@ async function stopFirstSplit(page: Page): Promise<void> {
   });
 }
 
-/** Makes the longest a press is waited for, and no other wait of the page, last an hour: a press that holds, holds. */
+/**
+ * Makes the longest a press is waited for last an hour: a press that holds, holds. The wait is known by its
+ * length, the code's own, so it follows that number wherever it goes; another timer of just that length
+ * would be stretched with it.
+ */
 async function neverGiveUpAPress(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+  await page.addInitScript((longest) => {
     const timer = window.setTimeout.bind(window);
     Reflect.set(window, 'setTimeout', (callback: () => void, delay?: number, ...rest: unknown[]) =>
-      timer(callback, delay !== undefined && delay >= 3000 && delay <= 10_000 ? 3_600_000 : delay, ...rest),
+      timer(callback, delay === longest ? 3_600_000 : delay, ...rest),
     );
-  });
+  }, LONGEST_PRESS);
 }
 
 const findButton = (page: Page): Locator => page.getByRole('button', { name: 'Find payslips' });

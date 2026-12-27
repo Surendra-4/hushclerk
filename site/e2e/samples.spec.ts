@@ -273,11 +273,14 @@ test.describe('the visitor’s own files after the sample', () => {
       await expect(find).toBeEnabled();
       await expect(page.getByText(/payslips? found for/)).toHaveCount(0);
     };
-    // First with the sample's list still there, then with both files the visitor's own.
+    // The visitor's own payroll ends the sample, its list with it: the list is asked for.
     await addMore(page, fixture('payslip/payroll.pdf'));
-    await expect(page.getByText('6 employees read from this list.')).toBeVisible();
-    await notFound();
-    await choose(page, page.getByRole('button', { name: 'Open another list' }), fixture('payslip/employees.xlsx'));
+    const listStep = page.getByRole('region', { name: 'Employee list' });
+    await expect(listStep.getByRole('button', { name: 'Choose a file' })).toBeVisible();
+    await expect(page.getByText('Sample employee list.xlsx')).toHaveCount(0);
+    await expect(find).toBeDisabled();
+    // And with both files the visitor's own.
+    await choose(page, listStep.getByRole('button', { name: 'Choose a file' }), fixture('payslip/employees.xlsx'));
     await expect(page.getByText('12 employees read from this list.')).toBeVisible();
     await notFound();
   });

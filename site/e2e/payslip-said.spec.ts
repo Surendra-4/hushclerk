@@ -191,7 +191,9 @@ test('a cross pressed with a key once the payslips were found leaves the keys wi
 });
 
 test('the keys stay with the next cross where a frame comes late, as it can in Safari', async ({ page }) => {
-  // What the side panel does once it is drawn then runs before the frame that moves the keys on.
+  // What the side panel does once it is drawn then runs before the frame that moves the keys on. This rests on
+  // Preact, which runs effects 35 ms after a render where no frame has come (preact/hooks): the 100 ms here
+  // has to stay the longer of the two, or the test passes without having tried anything.
   await page.addInitScript(() => {
     const frame = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) => window.setTimeout(() => frame(callback), 100);
@@ -224,3 +226,39 @@ test('a fault of the file names is said by its field with each change, and once 
   await expect(page.getByRole('alert')).toHaveText(fault('namx'));
   expect(await news()).toEqual([{ words: fault('namx'), how: 'alert' }]);
 });
+
+test('a list not used on the opening panel is said there, and not again when the steps open', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page);
+  await drop(page, [listOf(PEOPLE)]);
+  await expect(page.getByText('employees.csv is the employee list, which comes second.')).toBeVisible();
+  await still(page);
+  await news();
+
+  await drop(page, [listOf(PEOPLE, undefined, 'old.csv')]);
+  await expect(page.getByText('old.csv was not used: employees.csv is still the employee list.')).toBeVisible();
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  await expect(page.locator('.workspace .payslip-unused')).toContainText('old.csv was not used');
+  await still(page);
+  // What stands there as a region is drawn is not read out, and counts as missed.
+  const heard = (await news()).filter((each) => each.how !== 'missed' && each.words.includes('old.csv was not used'));
+  expect(heard).toEqual([{ words: expect.any(String), how: 'said' }]);
+});
+
+test('a list that was not used is said once, where it comes', async ({ page }) => {
+  const news = await listen(page);
+  await openTool(page);
+  await choose(page, chooseFiles(page), [IYER, RAMESH]);
+  await drop(page, [listOf(PEOPLE)]);
+  await expect(page.getByText('5 employees read from this list.')).toBeVisible();
+  await still(page);
+  await news();
+
+  await drop(page, [LAKSHMI, listOf(PEOPLE, undefined, 'old.csv')]);
+  await expect(page.getByText('old.csv was not used: employees.csv is still the employee list.')).toBeVisible();
+  await drop(page, [PRIYA]);
+  await expect(pdfStep(page).getByText('4 PDFs', { exact: true })).toBeVisible();
+  await still(page);
+  expect((await news()).filter((each) => each.words.includes('old.csv was not used'))).toEqual([{ words: expect.any(String), how: 'said' }]);
+});
+

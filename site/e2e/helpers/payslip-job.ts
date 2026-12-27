@@ -102,6 +102,18 @@ export async function addMore(page: Page, files: Upload | Upload[] | string | st
   }).toPass();
 }
 
+/** Adds a folder to a job by the menu of the first step, which is opened again as for files. */
+export async function addFolder(page: Page, folder: string): Promise<void> {
+  const item = page.getByRole('menuitem', { name: 'A folder' });
+  await expect(async () => {
+    if (!(await item.isVisible())) await page.getByRole('button', { name: 'Add more' }).click();
+    const chooser = page.waitForEvent('filechooser', { timeout: 5000 });
+    chooser.catch(() => {});
+    await item.click({ timeout: 2000 });
+    await (await chooser).setFiles(folder);
+  }).toPass();
+}
+
 export const step = (page: Page, name: string): Locator => page.getByRole('region', { name });
 export const pdfStep = (page: Page): Locator => step(page, 'Payroll PDFs');
 /** The bar in the first step that shows how far the PDFs have been read. */

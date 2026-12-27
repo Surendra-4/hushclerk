@@ -4,6 +4,7 @@ import { NOT_STARTED } from '../src/ui/problem';
 import { faintText } from './helpers/axe';
 import { manyMessagesOlm, sampleMbox } from './fixtures/mail/sample-mail';
 import { mintTestLicence } from './helpers/licence';
+import { addMore } from './helpers/payslip-job';
 import { expect, test } from './helpers/test';
 import { choose, chooseButton, fixture, madeUp, openSample, openTool, workspace } from './helpers/tool-page';
 
@@ -66,8 +67,7 @@ test('Batch Replace names each file it cannot use, with the reason, and goes on 
   await openTool(page, '/batch-replace/');
   await choose(page, chooseButton(page), fixture('replace/Company files/Letters/Offer letter.docx'));
   await expect(workspace(page)).toBeVisible();
-  await page.getByRole('button', { name: /^Add more/ }).click();
-  await choose(page, page.getByRole('menuitem', { name: 'Files' }), [
+  await addMore(page, [
     madeUp('empty.docx', ''),
     madeUp('locked.docx', compound),
     madeUp('old.doc', compound),

@@ -177,18 +177,20 @@ describe('what went wrong, in words', () => {
     );
   });
 
-  it('says which list was not used beside payslips, and how to use it instead', () => {
+  it('says which list was not used beside payslips, and offers it where there is one', () => {
     expect(listKept(['export log.txt'], 'employees.csv')).toEqual({
       message: 'export log.txt was not used: employees.csv is still the employee list.',
-      advice: 'To use another list, open it in step 2.',
+      action: 'Use export log.txt instead',
     });
-    expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv').message).toBe(
-      'totals.csv and export log.txt were not used: employees.csv is still the employee list.',
-    );
+    // Of several, the visitor opens the one that is wanted: nothing says which that is.
+    expect(listKept(['totals.csv', 'export log.txt'], 'employees.csv')).toEqual({
+      message: 'totals.csv and export log.txt were not used: employees.csv is still the employee list.',
+      advice: 'To use one of them, open it with “Open another list”.',
+    });
     // A folder that holds the list itself, as it may be anew: a name said twice would tell nothing.
     expect(listKept(['employees.csv'], 'employees.csv')).toEqual({
       message: 'The new employees.csv was not used: the one added before is still the employee list.',
-      advice: 'To use the new one, open it in step 2.',
+      action: 'Use the new employees.csv',
     });
   });
 
@@ -234,12 +236,17 @@ describe('what went wrong, in words', () => {
       advice: 'It is blank or a picture of text, as a scanned page is. In step 3 you choose who it belongs to, or leave it out.',
     });
     expect(scannedPages([1, 2, 7], payroll)).toEqual({
-      message: 'Pages 2–3, 8 cannot be read.',
+      message: 'Pages 2–3 and 8 cannot be read.',
       advice: 'They are blank or pictures of text, as scanned pages are. In step 3 you choose who each belongs to, or leave it out.',
     });
 
+    expect(scannedPages([1, 3], payroll).message).toBe('Pages 2 and 4 cannot be read.');
+    expect(scannedPages([1, 3, 5, 6], payroll).message).toBe('Pages 2, 4 and 6–7 cannot be read.');
+
     const files = ['Anil.pdf', 'Bina.pdf', 'Chitra.pdf', 'Dev.pdf'].map((name) => ({ name, pageCount: 3 }));
     expect(scannedPages([1], files).message).toBe('Page 2 of Anil.pdf cannot be read.');
+    // A file's name may hold commas of its own: only the page numbers are joined.
+    expect(scannedPages([0, 2], [{ name: 'Rao, V, 1, 2.pdf', pageCount: 3 }, files[0]]).message).toBe('Pages 1 and 3 of Rao, V, 1, 2.pdf cannot be read.');
     const pages = [1, 4, 5, 8, 9];
     expect(scannedPages(pages, files).message).toBe('Page 2 of Anil.pdf, pages 2–3 of Bina.pdf, page 3 of Chitra.pdf and 1 more cannot be read.');
     expect(pagesByFile(pages, files)).toEqual(['Page 2 of Anil.pdf', 'pages 2–3 of Bina.pdf', 'page 3 of Chitra.pdf', 'page 1 of Dev.pdf']);
