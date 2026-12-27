@@ -351,8 +351,17 @@ describe('voice', () => {
   });
 
   // One person runs the site. "US" is a country and not a speaker, and an address is not read as words.
-  it('speaks for one person, and never says we, our or us', () => {
-    expect(offenders(({ path, text }) => !path.endsWith('.href') && /\b(?:[Ww]e|[Oo]ur|us)\b/.test(text))).toEqual([]);
+  it('speaks for one person, and never says we, our, ours, ourselves or us', () => {
+    const speaksAsMany = (text: string): boolean => /\b(?:we|ours?|ourselves)\b/i.test(text) || /\b[Uu]s\b/.test(text);
+    expect(offenders(({ path, text }) => !path.endsWith('.href') && speaksAsMany(text))).toEqual([]);
+  });
+
+  // The privacy page speaks of the site and of whoever runs it. A question is the visitor’s own words, what
+  // stands in quotation marks is somebody’s, and an address is not read as words.
+  it('has the privacy page say neither I, me nor my', () => {
+    const spoken = (text: string): string => text.replace(/“[^”]*”/g, '').replace(/\S+[@/]\S+/g, '');
+    const onPrivacy = ({ path }: Line): boolean => /^(?:privacy|kept)/.test(path) && !/\.(?:question|href)$/.test(path);
+    expect(offenders((line) => onPrivacy(line) && /\b(?:I|[Mm]e|[Mm]y)\b/.test(spoken(line.text)))).toEqual([]);
   });
 });
 
@@ -401,6 +410,10 @@ describe('the terms', () => {
 
   it('say that plans are not on sale for as long as none can be bought, and no longer', () => {
     expect(said(false)).toContain(plansNotOnSale);
+    expect(said(false)).toContain('Before they are, this page will state the refund terms.');
+    // A consumer’s own rights are said once there is something to pay for.
+    expect(said(true)).toContain('Nothing in these terms affects those rights.');
+    expect(said(false)).not.toContain('Nothing in these terms affects those rights.');
     expect(said(true)).not.toMatch(/not on sale/i);
   });
 

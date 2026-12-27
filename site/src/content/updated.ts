@@ -36,9 +36,9 @@ export const updated: readonly PageDate[] = [
   { path: '/replace-from-excel-list/', date: '2026-12-26', seal: '62b900cb316b' },
   { path: '/change-company-name/', date: '2026-12-26', seal: '997e69a8f62e' },
   { path: '/pricing/', date: '2026-12-26', seal: 'b7d90ced692d' },
-  { path: '/privacy/', date: '2026-12-27', seal: '7bdac5e74c7c' },
-  { path: '/about/', date: '2026-12-27', seal: '74b60c754961' },
-  { path: '/terms/', date: '2026-12-27', seal: '653bed90c5d0' },
+  { path: '/privacy/', date: '2026-12-27', seal: 'e13ad00ee452' },
+  { path: '/about/', date: '2026-12-27', seal: '986eaa6cd839' },
+  { path: '/terms/', date: '2026-12-27', seal: '1613febed6f8' },
 ];
 
 /** The day the page at `path` was last changed. Throws while the site is built if the page has no entry. */

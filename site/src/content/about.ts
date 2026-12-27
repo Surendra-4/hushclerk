@@ -19,16 +19,13 @@ export const about: ReadingCopy = {
     { heading: 'The tools', items: [home.support, privacy.support] },
     {
       heading: 'Who runs it',
-      items: [
-        `${owner.name}, an individual developer based in ${owner.country}.`,
-        'I build and run this site on my own. It is not a company.',
-      ],
+      items: [`${owner.name}, an individual based in ${owner.country}. I run this site.`],
     },
     {
       heading: 'Contact',
       items: [
         ['Write to me at ', { text: owner.email, href: `mailto:${owner.email}` }, '.'],
-        'If you are writing to me about a fault in a tool, do not attach a file that holds private data.',
+        'If you write about a fault in a tool, leave out any file that holds private data.',
       ],
     },
     // "profile" after the name: a link that is the one letter X would be hard to hit, and to make out.

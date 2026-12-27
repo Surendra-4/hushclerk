@@ -102,24 +102,26 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
     items: [
       `${
         counted
-          ? 'What the host receives, and what is counted, is used to deliver the pages, to show prices in a suitable currency and to know how many people use the site.'
-          : 'What the host receives is used to deliver the pages and to show prices in a suitable currency.'
-      } For visitors in the European Economic Area and the United Kingdom, the ground for this is the legitimate interest of the person who runs the site in doing those things.`,
+          ? 'The person who runs the site uses what the host receives, and what is counted, to deliver the pages, to show prices in a suitable currency and to know how many people use the site and which pages.'
+          : 'The person who runs the site uses what the host receives to deliver the pages and to show prices in a suitable currency.'
+      } Vercel’s privacy notice says what Vercel itself does with what it receives. For visitors in the European Economic Area and the United Kingdom, the legal ground for this is the legitimate interest of the person who runs the site in doing those things.`,
       'The site does not sell personal information, does not share it for advertising and does not use it for targeted advertising.',
     ],
   },
-  // vercel.com/legal/privacy-policy, read on 2026-12-27 (in effect since 1 June 2026): Vercel says there that it
-  // has certified to the U.S. Department of Commerce that it adheres to the EU-U.S. Data Privacy Framework.
+  // vercel.com/legal/privacy-policy, which now leads to /legal/privacy-notice, read on 2026-12-27 and last updated
+  // 1 June 2026: "Vercel complies with the EU-U.S. Data Privacy Framework (EU-U.S. DPF), the UK Extension to the
+  // EU-U.S. DPF, and the Swiss-U.S. Data Privacy Framework (Swiss-U.S. DPF) [...] Vercel has certified to the U.S.
+  // Department of Commerce that it adheres to the EU-U.S. Data Privacy Framework Principles". Say no more than that.
   transfers: {
     heading: 'Where it is handled',
     items: [
-      'Vercel handles this information in the United States and in other countries where it operates. Vercel states that it is certified under the EU-U.S. Data Privacy Framework.',
+      'Vercel handles this information in the United States and in other countries where it operates. Vercel states that it complies with the EU-U.S. Data Privacy Framework and its UK Extension, and has certified this to the U.S. Department of Commerce.',
     ],
   },
   rights: {
     heading: 'Your rights',
     items: [
-      'If you are in the European Economic Area or the United Kingdom, you can ask for a copy of personal data about you, ask for it to be corrected or deleted, and object to its use. The site itself has no accounts and holds no name or email address for visitors, so one visitor can usually not be picked out in the host’s records. You can also complain to the data protection authority where you live.',
+      'If you are in the European Economic Area or the United Kingdom, you can ask the person who runs the site, at the address below, for a copy of personal data about you, ask for it to be corrected or deleted, and object to its use. The site itself has no accounts and holds no name or email address for visitors, so one visitor can usually not be picked out in the host’s records. You can also complain to the data protection authority where you live.',
     ],
   },
   responsible: {
@@ -132,9 +134,10 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
         { text: 'about page', href: '/about/' },
         '.',
       ],
-      'If you write to that address, your message and your email address arrive in a Gmail mailbox, which Google runs, and are used to answer you.',
+      'If you write to that address, your message and your email address go to the mailbox of the person who runs the site, a Gmail mailbox that Google provides. They are used to answer you.',
       'The site is for adults and is not directed to children.',
-      // The month is the owner’s promise, and the officer is what India’s rules ask a site to name.
+      // The officer and the month come from India’s IT Rules of 2011 (rule 5(9); section 3.2 of
+      // docs/rules-by-region-2026-12-27.md) and not from the owner, who has yet to confirm the month.
       [
         `Grievance Officer: ${owner.name}, `,
         { text: owner.email, href: `mailto:${owner.email}` },
@@ -158,7 +161,7 @@ export const privacyCopy = (counted: boolean): PrivacyCopy => ({
           'No. You need a connection to open the page, and for the sample files if you want them. After that your computer does the work, and you can disconnect.',
       },
       {
-        question: `Can anyone at ${site.name} see my files?`,
+        question: `Can the person who runs ${site.name} see my files?`,
         answer: 'No. The files are never sent, so there is nothing for anyone else to see.',
       },
       {

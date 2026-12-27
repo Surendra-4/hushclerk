@@ -58,7 +58,7 @@ export const termsCopy = (onSale: boolean, statement: readonly string[] = refund
           'Use the site lawfully, and use its tools only on files that you have the right to work on.',
           // The one way a tool can write over a file: “Save to a folder” in Batch Replace.
           'The tools do not change the files you add: what they make comes to you as new files. One case needs care: some browsers can also save the copies from Batch Replace to a folder you pick, where a file of the same name is replaced, so pick an empty folder if your originals are to stay.',
-          'Keep your own copies of your files, and check the results before you rely on them. It matters most in two places.',
+          'Keep your own copies of your files, and check the results before you rely on them. Checking matters most in two places.',
           'In Batch Replace, check the preview of matches before you replace, and switch off any match you want to keep as it is.',
           'In PayslipSplit, check the table of who gets which pages before you send the payslips out. The tool cannot be sure of every page, and a payslip can still be matched to the wrong employee.',
           'Each tool page lists what its tool does not do.',
@@ -72,7 +72,7 @@ export const termsCopy = (onSale: boolean, statement: readonly string[] = refund
           planFacts,
           onSale
             ? 'The price and how long the plan lasts are shown before you pay.'
-            : `${plansNotOnSale} When they are, the price, how long the plan lasts and the refund terms will be shown before you pay, and this page will state them too.`,
+            : `${plansNotOnSale} Before they are, this page will state the refund terms. The price and how long a plan lasts are shown before you pay.`,
           ...(onSale ? statement : []),
           ['The ', { text: 'pricing page', href: '/pricing/' }, ' shows the plans and their prices.'],
         ],
@@ -80,8 +80,9 @@ export const termsCopy = (onSale: boolean, statement: readonly string[] = refund
       {
         heading: 'Your licence key',
         items: [
-          `A plan comes as a licence key: a line of text that you paste into the site. When you pay for a plan, you get a licence for ${planLengths}. The licence is for the person or business that paid for the plan.`,
-          'Its time runs from when the key is made, not from when you first paste it in. Paying again while a plan is running does not add to it: the new key takes the place of the old one.',
+          `A plan comes as a licence key: a line of text that you paste into the site. When you pay for a plan, you get a licence to use the paid part of all five tools for ${planLengths}.`,
+          'The key is kept in your browser. Keep a copy of it: if the browser’s data is cleared, you paste it in again.',
+          'A plan’s time runs from when its key is made, not from when you first paste the key in. Paying again while a plan is running does not add to it: the new key takes the place of the old one.',
           'When a plan ends, the tools go back to their free part.',
         ],
       },
@@ -99,6 +100,12 @@ export const termsCopy = (onSale: boolean, statement: readonly string[] = refund
             ' Some countries and states do not allow these exclusions. Where that is so, they do not apply to you.',
           ],
           'Subject to the two paragraphs above, I am not liable for loss of data, loss of profit, or indirect loss arising from your use of the site.',
+          // Once something can be paid for: what a consumer there has by law whatever these terms say.
+          ...(onSale
+            ? [
+                'If you are a consumer in the EU, the EEA or the UK and you pay for a licence, you have legal rights if what you paid for is faulty or not as described. Nothing in these terms affects those rights.',
+              ]
+            : []),
         ],
       },
       {
