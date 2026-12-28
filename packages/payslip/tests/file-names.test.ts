@@ -137,6 +137,57 @@ describe('a field that is empty in every file', () => {
     expect(await fileNames(anil, pattern, '')).toEqual([expected]);
   });
 
+  it.each([
+    ['{name} ({period}).pdf', 'Anil_Kumar.pdf'],
+    ['{name} [{period}]', 'Anil_Kumar.pdf'],
+    ['{name}({period})', 'Anil_Kumar.pdf'],
+    ['({period}) {name}', 'Anil_Kumar.pdf'],
+    // The brackets go with a separator beside them, as the field alone would.
+    ['{name} ({period}) {id}', 'Anil_Kumar EMP001.pdf'],
+    ['{name}_({period})_{id}', 'Anil_Kumar_EMP001.pdf'],
+    ['{name} - ({department}) - {id}', 'Anil_Kumar - EMP001.pdf'],
+    // Several empty fields and the separators between them, and a pair inside a pair.
+    ['{name} ({period} - {department})', 'Anil_Kumar.pdf'],
+    ['{name} ({period}/{department})', 'Anil_Kumar.pdf'],
+    ['{name} [({period})]', 'Anil_Kumar.pdf'],
+    ['{name} ({period}) ({id})', 'Anil_Kumar (EMP001).pdf'],
+    ['({period})', 'payslip.pdf'],
+    // En and em dashes part words as a hyphen does.
+    ['{name} – {period}.pdf', 'Anil_Kumar.pdf'],
+    ['{name} — {period}', 'Anil_Kumar.pdf'],
+    ['{period}–{name}', 'Anil_Kumar.pdf'],
+    ['{name} – {period} – {id}', 'Anil_Kumar – EMP001.pdf'],
+  ])('%s is named %s, and keeps no mark of the empty field', async (pattern, expected) => {
+    expect(await fileNames(anil, pattern, '')).toEqual([expected]);
+  });
+
+  it.each([
+    // A field with something to say, no field at all, or other words: the pair stays.
+    ['{name} ({id})', 'Anil_Kumar (EMP001).pdf'],
+    ['{name} ()', 'Anil_Kumar ().pdf'],
+    ['{name} () {period}', 'Anil_Kumar ().pdf'],
+    ['{name} (-) {id}', 'Anil_Kumar (-) EMP001.pdf'],
+    // Brackets that do not make a pair, and marks that are not one of the two.
+    ['{name} ({period}]', 'Anil_Kumar (].pdf'],
+    ['{name} – {id}', 'Anil_Kumar – EMP001.pdf'],
+  ])('%s is named %s', async (pattern, expected) => {
+    expect(await fileNames(anil, pattern, '')).toEqual([expected]);
+  });
+
+  it('keeps a pair of brackets where only one file of several has nothing in it, and tells namesakes apart', async () => {
+    const rows = [
+      ['EMP001', 'Anil Kumar', 'Weaving'],
+      ['EMP002', 'Ravi', ''],
+    ];
+    expect(await fileNames(rows, '{name} ({department})', '')).toEqual(['Anil_Kumar (Weaving).pdf', 'Ravi ().pdf']);
+
+    const namesakes = [
+      ['EMP001', 'Anil Kumar'],
+      ['EMP002', 'Anil Kumar'],
+    ];
+    expect(await fileNames(namesakes, '{name} ({period})', '')).toEqual(['Anil_Kumar.pdf', 'Anil_Kumar_2.pdf']);
+  });
+
   it('leaves every other separator of the pattern as it was typed', async () => {
     expect(await fileNames(anil, '_{name}__{id}-', '')).toEqual(['_Anil_Kumar__EMP001-.pdf']);
     expect(await fileNames(anil, '_{name}__{period}__{id}', '')).toEqual(['_Anil_Kumar__EMP001.pdf']);

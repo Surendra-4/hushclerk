@@ -15,8 +15,12 @@ const DEVICE_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
  * for the extension, a number added to tell namesakes apart, and the folder the ZIP is unpacked in.
  */
 const STEM_BYTES = 180;
-/** What parts one word of a name from the next, as the pattern may have it. A run of these counts as one. */
-const SEPARATORS = /([\s_.-]+)/;
+/** What parts one word of a name from the next, as the pattern may have it: the dashes too. A run of these counts as one. */
+const SEPARATORS = /([\s_.\u2013\u2014-]+)/;
+/** The pairs of brackets that can stand round a field: what opens each, by what closes it. */
+const BRACKETS = new Map([[')', '('], [']', '[']]);
+/** A piece of literal text is one run of separators, one bracket, or what lies between them. */
+const PIECES = /([\s_.\u2013\u2014-]+|[()[\]])/;
 
 const simplify = (heading: string): string => heading.trim().replace(/\s+/g, ' ').toLowerCase();
 
@@ -92,27 +96,54 @@ function patternFields(list: EmployeeList, passwordColumn: number | undefined): 
 }
 
 /**
+ * The pieces of a pattern with null in place of every field that is empty in every file, and in place of
+ * every pair of brackets that holds nothing but such fields and separators. A pair with a field in it that
+ * says something, with other words or with no field at all stays as it was typed.
+ */
+function emptied(pieces: readonly Part[], isEmpty: (field: { column: number } | 'period') => boolean): (Part | null)[] {
+  const found: (Part | null)[] = [];
+  /** The literal text of a piece: '' for a field, and for what was taken out. */
+  const textOf = (piece: Part | null): string => (piece !== null && piece !== 'period' && 'text' in piece ? piece.text : '');
+  for (const piece of pieces) {
+    if ((piece === 'period' || 'column' in piece) && isEmpty(piece)) {
+      found.push(null);
+      continue;
+    }
+    const opening = BRACKETS.get(textOf(piece));
+    const at = opening === undefined ? -1 : found.findLastIndex((earlier) => textOf(earlier) === opening);
+    const inside = at === -1 ? [] : found.slice(at + 1);
+    if (inside.includes(null) && inside.every((part) => part === null || SEPARATORS.test(textOf(part)))) {
+      found.splice(at, found.length - at, null);
+    } else {
+      found.push(piece);
+    }
+  }
+  return found;
+}
+
+/**
  * The pattern without the fields that are empty in every file, as {period} is where there is no pay period.
  * Each goes with a separator beside it, so that it leaves none at either end of a name and no two running:
- * between two other parts the separator that stood before the second one stays. A field that is empty in
- * some files only, as a blank cell is, keeps its place and its separators.
+ * between two other parts the separator that stood before the second one stays. Brackets round nothing else
+ * go with it, as one field would. A field that is empty in some files only, as a blank cell is, keeps its
+ * place, its separators and its brackets.
  */
 function withoutEmptyFields(parts: readonly Part[], isEmpty: (field: { column: number } | 'period') => boolean): Part[] {
   // What a file system refuses is written as a hyphen, and so is a separator too.
   const pieces = parts.flatMap((part): Part[] =>
     part !== 'period' && 'text' in part
-      ? part.text.replace(FORBIDDEN, '-').split(SEPARATORS).filter(Boolean).map((text) => ({ text }))
+      ? part.text.replace(FORBIDDEN, '-').split(PIECES).filter(Boolean).map((text) => ({ text }))
       : [part],
   );
   const kept: Part[] = [];
   /** The separators since the last part that was kept, and whether a field was left out among them. */
   let gap: Part[] = [];
   let leftOut = false;
-  for (const piece of pieces) {
-    if (piece !== 'period' && 'text' in piece && SEPARATORS.test(piece.text)) {
-      gap.push(piece);
-    } else if ((piece === 'period' || 'column' in piece) && isEmpty(piece)) {
+  for (const piece of emptied(pieces, isEmpty)) {
+    if (piece === null) {
       leftOut = true;
+    } else if (piece !== 'period' && 'text' in piece && SEPARATORS.test(piece.text)) {
+      gap.push(piece);
     } else {
       if (!leftOut) kept.push(...gap);
       else if (kept.length > 0) kept.push(...gap.slice(-1));
