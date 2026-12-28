@@ -38,17 +38,19 @@ export function JobOutcome() {
   const done = result.value;
   const failure = problem.value;
   return (
-    <OutcomeArea>
-      {done !== null && (
-        <Outcome key="done">
-          <Done done={done} />
-        </Outcome>
-      )}
+    <>
+      <OutcomeArea>
+        {done !== null && (
+          <Outcome key="done">
+            <Done done={done} />
+          </Outcome>
+        )}
+      </OutcomeArea>
       {failure !== null && (
         <Outcome key="failure">
           <ProblemNotice problem={failure} />
         </Outcome>
       )}
-    </OutcomeArea>
+    </>
   );
 }

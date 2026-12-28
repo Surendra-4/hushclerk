@@ -26,7 +26,8 @@ export interface NoticeProps {
 /**
  * A message that stays in the page beside what it is about. One that appears after the page has
  * loaded is read out: at once when it reports a failure, otherwise when the screen reader is free.
- * A failure is heard wherever it appears. Of the others only one in a LiveArea is sure to be.
+ * A failure is an alert, heard wherever it appears, and so stands in no LiveArea: there it would be
+ * said twice. Of the others only one in a LiveArea is sure to be heard.
  */
 export function Notice({ tone = 'neutral', title, quiet = false, children }: NoticeProps) {
   const inLiveArea = useInLiveArea();

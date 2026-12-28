@@ -45,12 +45,11 @@ function Running({ store, state }: RunningProps) {
 
 interface ResultProps {
   store: MailStore;
-  state: Extract<ExportState, { kind: 'done' | 'failed' }>;
+  state: Extract<ExportState, { kind: 'done' }>;
 }
 
-/** How the last export ended: what the ZIP holds and what it does not, or why there is none. */
+/** What the ZIP of the last export holds and what it does not. */
 function Result({ store, state }: ResultProps) {
-  if (state.kind === 'failed') return <ProblemNotice problem={state.problem} />;
   return (
     <DownloadedNotice
       fileName={state.fileName}
@@ -162,12 +161,17 @@ export function ExportPanel({ store, mail, unlockPrompt }: ExportPanelProps) {
           )}
         </section>
         <OutcomeArea>
-          {(state.kind === 'done' || state.kind === 'failed') && (
+          {state.kind === 'done' && (
             <Outcome>
               <Result store={store} state={state} />
             </Outcome>
           )}
         </OutcomeArea>
+        {state.kind === 'failed' && (
+          <Outcome>
+            <ProblemNotice problem={state.problem} />
+          </Outcome>
+        )}
       </div>
       <div ref={actions} class="side-actions">
         {state.kind === 'running' ? (

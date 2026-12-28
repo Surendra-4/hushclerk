@@ -114,13 +114,12 @@ function Running({ store, state }: RunningProps) {
 
 interface ResultProps {
   store: AccessStore;
-  state: Extract<ExportState, { kind: 'done' | 'failed' }>;
+  state: Extract<ExportState, { kind: 'done' }>;
   database: DatabaseInfo;
 }
 
-/** How the last export ended: the file that was downloaded and what it holds, or why there is none. */
+/** The file that the last export downloaded, and what it holds. */
 function Result({ store, state, database }: ResultProps) {
-  if (state.kind === 'failed') return <ProblemNotice problem={state.problem} />;
   const { whole, sentences } = exportSummary(state.plan, state.file, database);
   return (
     <DownloadedNotice
@@ -208,12 +207,17 @@ export function ExportPanel({ store, database, file, unlockPrompt }: ExportPanel
           />
         </section>
         <OutcomeArea>
-          {(state.kind === 'done' || state.kind === 'failed') && (
+          {state.kind === 'done' && (
             <Outcome>
               <Result store={store} state={state} database={database} />
             </Outcome>
           )}
         </OutcomeArea>
+        {state.kind === 'failed' && (
+          <Outcome>
+            <ProblemNotice problem={state.problem} />
+          </Outcome>
+        )}
       </div>
       <div ref={actions} class="side-actions">
         {state.kind === 'running' ? (

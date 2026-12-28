@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { manyMessagesOlm } from './fixtures/mail/sample-mail';
 import { mintTestLicence } from './helpers/licence';
 import { listen } from './helpers/said';
@@ -21,6 +22,12 @@ function expectNothingAmiss(said: readonly Said[], standing?: RegExp): void {
   expect(said.filter((each) => each.how === 'missed' && standing?.test(each.words) !== true)).toEqual([]);
   expect(words(said).filter((each) => COUNTING.test(each))).toEqual([]);
 }
+
+// Every test watches its pages for this, so this one is to fail.
+test.fail('a page with an alert inside a status region fails its test', async ({ page }) => {
+  await page.goto('/about/');
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div role="status"><p role="alert">Twice</p></div>'));
+});
 
 test('Batch Replace says that it reads, what it found and what it made, once each', async ({ page }) => {
   const news = await listen(page);
@@ -175,3 +182,92 @@ test('the privacy page puts its question and says what was removed, once each', 
   expectNothingAmiss(done);
   expect(words(done)).toEqual([expect.stringMatching(/^Nothing is saved in this browser now Removed: the currency you chose\./)]);
 });
+
+/**
+ * Has the job `method` of a tool's engine fail, as one would that gave up at its work: the page asks by a
+ * message, and the answer to it is made an error.
+ */
+async function failJob(page: Page, method: string): Promise<void> {
+  await page.addInitScript((failing) => {
+    const asked = new WeakMap<Worker, Set<number>>();
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...rest: unknown[]) {
+      const { id, method } = message as { id: number; method?: string };
+      if (method === failing) asked.set(this, (asked.get(this) ?? new Set()).add(id));
+      Reflect.apply(post, this, [message, ...rest]);
+    };
+    const listen = Worker.prototype.addEventListener;
+    Worker.prototype.addEventListener = function (this: Worker, type: string, listener: EventListenerOrEventListenerObject) {
+      listen.call(this, type, (event) => {
+        const reply = event instanceof MessageEvent ? (event.data as { id: number; type: string }) : undefined;
+        if (reply?.type === 'result' && asked.get(this)?.has(reply.id)) {
+          Object.assign(reply, { type: 'error', error: { name: 'Error', message: 'Made to fail by the test.' } });
+        }
+        if (typeof listener === 'function') listener(event);
+      });
+    };
+  }, method);
+}
+
+/** Each tool with a job that fails: what makes it fail, and the way to it from the tool's sample. */
+const FAILING: readonly { tool: string; path: string; arrange: (page: Page) => Promise<void>; job: (page: Page) => Promise<void> }[] = [
+  {
+    tool: 'Batch Replace',
+    path: '/batch-replace/',
+    // The folder that is picked for the files cannot be had. The ZIP was made, and is said to have been.
+    arrange: async (page) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'showDirectoryPicker', {
+          value: () => Promise.reject(new Error('Made to fail by the test.')),
+        });
+      });
+    },
+    job: async (page) => {
+      await page.getByRole('button', { name: 'Preview changes' }).click();
+      await page.getByRole('button', { name: 'Replace and download' }).click();
+      await page.getByRole('button', { name: 'Save to a folder' }).click();
+    },
+  },
+  {
+    tool: 'Access to Excel',
+    path: '/access-to-excel/',
+    arrange: (page) => failJob(page, 'exportTables'),
+    job: (page) => page.getByRole('complementary').getByRole('button', { name: /^Download/ }).click(),
+  },
+  {
+    tool: 'the Mailbox Converter',
+    path: '/olm-converter/',
+    arrange: (page) => failJob(page, 'exportMail'),
+    job: (page) => page.getByRole('complementary').getByRole('button', { name: /^Download/ }).click(),
+  },
+  {
+    tool: 'the Schedule Viewer',
+    path: '/xer-viewer/',
+    arrange: async (page) => {
+      // The export is a paid one.
+      await page.addInitScript((key) => localStorage.setItem('odt.license', key), await mintTestLicence(['all'], 'month'));
+      await failJob(page, 'exportWorkbook');
+    },
+    job: (page) => page.getByRole('button', { name: 'Download Excel workbook' }).click(),
+  },
+  {
+    tool: 'PayslipSplit',
+    path: '/payslip-splitter/',
+    arrange: (page) => failJob(page, 'build'),
+    job: (page) => page.getByRole('button', { name: 'Split and download' }).click(),
+  },
+];
+
+for (const { tool, path, arrange, job } of FAILING) {
+  test(`a job that failed is said once, as an alert: ${tool}`, async ({ page }) => {
+    const news = await listen(page);
+    await arrange(page);
+    await openSample(page, path);
+    await job(page);
+    const alert = page.getByRole('alert');
+    await expect(alert).toBeVisible();
+    await still(page);
+    const title = await alert.locator('.notice-title').innerText();
+    expect((await news()).filter((each) => each.words.includes(title))).toEqual([{ words: expect.any(String), how: 'alert' }]);
+  });
+}

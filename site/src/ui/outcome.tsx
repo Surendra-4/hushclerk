@@ -6,11 +6,14 @@ import { LiveArea } from './live-area';
 import { Notice } from './notice';
 
 export interface OutcomeAreaProps {
-  /** An Outcome, or two, or nothing while no job has ended. */
+  /** An Outcome that holds no alert, or nothing while no job has ended well. */
   children: ComponentChildren;
 }
 
-/** The end of the settings, where it is said how the last job ended. Always drawn, so that it is heard as well as seen. */
+/**
+ * The end of the settings, where it is said how the last job ended. Always drawn, so that it is heard as
+ * well as seen. A job that failed is not in it: that Outcome is an alert, and stands beside the area.
+ */
 export function OutcomeArea({ children }: OutcomeAreaProps) {
   return <LiveArea class="side-outcomes">{children}</LiveArea>;
 }
@@ -20,7 +23,7 @@ export interface OutcomeProps {
   children: ComponentChildren;
 }
 
-/** How the last job ended, in an OutcomeArea. It is brought into view when it appears. */
+/** How the last job ended, at the end of the settings. It is brought into view when it appears. */
 export function Outcome({ children }: OutcomeProps) {
   const outcome = useRef<HTMLDivElement>(null);
   useEffect(() => {

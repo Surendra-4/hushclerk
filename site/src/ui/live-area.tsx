@@ -16,6 +16,7 @@ export interface LiveAreaProps {
 /**
  * A place where messages come and go, each read out once when it comes. It is drawn from the start and
  * empty: a screen reader follows the places it knows, and may pass over one that arrives with its words.
+ * No alert goes in it, which is heard by itself: a danger notice stands beside it.
  */
 export function LiveArea({ class: extra, children }: LiveAreaProps) {
   return (

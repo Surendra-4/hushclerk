@@ -90,18 +90,20 @@ export function ExportSection() {
 export function ExportOutcome() {
   const state = exporting.value;
   return (
-    <OutcomeArea>
-      {state.kind === 'done' && (
-        <Outcome key="done">
-          <DownloadedNotice fileName={state.fileName} text={state.holds} onAgain={downloadAgain} />
-        </Outcome>
-      )}
+    <>
+      <OutcomeArea>
+        {state.kind === 'done' && (
+          <Outcome key="done">
+            <DownloadedNotice fileName={state.fileName} text={state.holds} onAgain={downloadAgain} />
+          </Outcome>
+        )}
+      </OutcomeArea>
       {state.kind === 'failed' && (
         <Outcome key="failure">
           <ProblemNotice problem={state.problem} />
         </Outcome>
       )}
-    </OutcomeArea>
+    </>
   );
 }
 
