@@ -276,9 +276,13 @@ gh run list --limit 5                           # then: gh run view <id> --log-f
 
 ### What they cost
 
-GitHub Free includes 12 US dollars of running time a month for private repositories, which is 2,000
-minutes on the usual Linux machine. The small one, `ubuntu-slim`, counts for a third. Every job is
-rounded up to a whole minute. At five pushes to `main` a day, every day:
+Nothing. The repository has been public since 2026-12-28, and on a public repository GitHub's standard
+runners cost nothing and have no monthly allowance.
+
+Were it made private again, the runs would count against an allowance. GitHub Free includes 12 US dollars of
+running time a month for private repositories, which is 2,000 minutes on the usual Linux machine. The small
+one, `ubuntu-slim`, counts for a third. Every job is rounded up to a whole minute. At five pushes to `main`
+a day, every day:
 
 | Runs | How many a month | Time each | Minutes |
 |---|---|---|---|
@@ -298,6 +302,36 @@ The allowance is for all private repositories of the account together. While the
 method, nothing here can cost money: when the allowance is used up, the checks stop until the next month,
 and with them the alerts. GitHub sends an e-mail at 90 and at 100 percent. The first things to cut are
 Lighthouse after each deployment and the nightly run.
+
+### Running the checks by hand
+
+Each check also runs without GitHub, from a checkout on a Linux machine with Node 22.18 or later: when Actions
+is out of order, or when the answer is wanted before a push. The browsers and programs the tests need are
+installed once, as under [Commands](#commands). From the repository root:
+
+```sh
+node ops/check-live.ts                          # the live site, with nothing installed
+
+# The Lighthouse budgets, on the live site too. CHROME_PATH is the Chrome to measure with.
+npm ci --prefix ops/lighthouse
+CHROME_PATH=… LIGHTHOUSE_CHROME_FLAGS=--no-sandbox node ops/lighthouse/run.ts
+
+# The unit tests, and then which of them were skipped.
+npm ci
+npx vitest run --reporter=default --reporter=json --outputFile.json=.tmp/unit.json
+node ops/skipped-tests.ts .tmp/unit.json --have=readers,chromium
+
+# The whole browser suite, as .github/workflows/full-checks.yml runs it once a week. It takes hours.
+cd site
+PLAYWRIGHT_JSON_OUTPUT_FILE=../.tmp/browsers.json npx playwright test --retries=1 --reporter=list,json
+node ../ops/skipped-tests.ts ../.tmp/browsers.json
+```
+
+For `CHROME_PATH` the Chromium that Playwright has installed will do: in `site/`,
+`node -p "require('@playwright/test').chromium.executablePath()"` says where it is.
+`--no-sandbox` is for a server that does not let a program make the sandbox Chrome asks for, as Ubuntu 24.04
+does not. It takes away a protection, so give it only to pages of your own, as here. `--retries=1` tries a
+failed test once more: one that passes then is listed as flaky.
 
 ### When an alert comes
 
