@@ -423,6 +423,31 @@ test('a workbook of several sheets lets the visitor choose the one with the empl
   expect(errors).toEqual([]);
 });
 
+test('no button puts the password column into the file names, whether the files are locked or not', async ({ page }) => {
+  await openTool(page);
+  await addBoth(page);
+  const offered = page.getByRole('group', { name: 'Fields to put into the pattern' }).getByRole('button');
+  // PAN is taken for the password column from its heading, before anyone has asked for a password.
+  const withoutPan = ['{name}', '{id}', '{period}', '{Date of Birth}', '{Department}'];
+  await expect(offered).toHaveText(withoutPan);
+  // Typed by hand it is taken as before while nothing is locked.
+  await page.getByRole('textbox', { name: 'Pattern' }).fill('{name}_{PAN}');
+  await expect(page.getByText(`For example Ramesh_Kumar_${truth.rows[0][truth.panColumn]}.pdf`)).toBeVisible();
+
+  await lockSwitch(page).check();
+  await enterLicence(page);
+  await expect(offered).toHaveText(withoutPan);
+  const fault = '{PAN} is the password column. A file must not carry its own password in its name.';
+  await expect(page.getByRole('alert').getByText(fault, { exact: true })).toBeVisible();
+
+  // With another column for the passwords, the one let go is offered again and that one is not.
+  await page.getByLabel('Password column').selectOption({ label: 'Date of Birth' });
+  const withoutBirth = ['{name}', '{id}', '{period}', '{PAN}', '{Department}'];
+  await expect(offered).toHaveText(withoutBirth);
+  await lockSwitch(page).uncheck();
+  await expect(offered).toHaveText(withoutBirth);
+});
+
 test('passwords need a licence, and with one each payslip opens only with its own', async ({ page }, testInfo) => {
   const errors = watchForErrors(page);
   const built = await engineBuild();

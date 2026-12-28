@@ -321,6 +321,19 @@ export const naming = computed<FileNamePreview | null>(() => {
   return given === null ? null : previewFileNames({ ...given, fileName: pattern.value, period: period.value });
 });
 
+/**
+ * The fields to offer for the pattern: what the engine takes with this list, but never the column chosen
+ * for the passwords, whether the files are locked or not. Null until the list says who is who.
+ */
+export const offeredFields = computed<string[] | null>(() => {
+  const list = employeeList.value;
+  if (list === null) return null;
+  const { password } = columns.value;
+  // Asked as of locked files, and of no employee's: only the fields are wanted.
+  const protection = password === undefined ? undefined : { passwordColumn: password, encryption: encryption.value };
+  return previewFileNames({ list, fileName: '', period: '', assignment: [], protection }).fields;
+});
+
 /** The file each employee gets, by employee. */
 export const fileNameOf = computed(
   () => new Map(naming.value?.names.map(({ employee, fileName }) => [employee, fileName])),

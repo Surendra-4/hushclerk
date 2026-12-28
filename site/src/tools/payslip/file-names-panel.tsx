@@ -2,7 +2,19 @@ import { Fragment } from 'preact';
 import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { Field, TextInput } from '../../ui/field';
-import { employeeList, exampleName, job, naming, pattern, pdfReady, period, setPattern, setPeriod, suggestedPeriod } from './store';
+import {
+  employeeList,
+  exampleName,
+  job,
+  naming,
+  offeredFields,
+  pattern,
+  pdfReady,
+  period,
+  setPattern,
+  setPeriod,
+  suggestedPeriod,
+} from './store';
 import { patternFaultSentence } from './words';
 
 /** The fields every pattern can use, offered before there is a list to take the others from. */
@@ -15,7 +27,7 @@ export function FileNamesPanel() {
   // Where the visitor last had the cursor in the pattern, which is where a field button puts its field.
   const cursor = useRef<{ start: number; end: number } | null>(null);
   const list = employeeList.value;
-  const fields = naming.value?.fields ?? STANDARD_FIELDS;
+  const fields = offeredFields.value ?? STANDARD_FIELDS;
   const fault = naming.value?.fault ?? null;
   const example = exampleName.value;
   const several = job.value.files.length > 1;
