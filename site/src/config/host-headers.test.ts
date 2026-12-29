@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../../astro.config';
+import { ADMIN } from '../../../ops/src/address';
 
 const read = (path: string): string => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
@@ -29,6 +30,7 @@ function headersFile(): Record<string, Header[]> {
 
 interface VercelConfig {
   trailingSlash: boolean;
+  redirects: { source: string; destination: string; permanent: boolean }[];
   headers: { source: string; has?: unknown; headers: { key: string; value: string }[] }[];
 }
 
@@ -86,6 +88,11 @@ describe('the settings of the hosts', () => {
     ]);
     expect(Object.keys(headersFile())).not.toContain(COUNTRY_FILE);
     expect(read(`public${COUNTRY_FILE}`)).toMatch(/^.+\n$/);
+  });
+
+  it('lead from /admin, with or without its slash, to the admin page, and only for now', () => {
+    // Temporary, so that no browser goes on with the old address when the page moves.
+    expect(vercel.redirects).toEqual(['/admin', '/admin/'].map((source) => ({ source, destination: ADMIN, permanent: false })));
   });
 
   it('end addresses with a slash, as the site itself does', () => {

@@ -3,6 +3,10 @@
   "trailingSlash": true,
   "cleanUrls": true,
   "git": { "deploymentEnabled": { "ci-*": false } },
+  "redirects": [
+    { "source": "/admin", "destination": "https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/", "permanent": false },
+    { "source": "/admin/", "destination": "https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",
