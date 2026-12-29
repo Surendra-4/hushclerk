@@ -10,6 +10,7 @@
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
  * and says that they could not be refreshed.
  */
+import { isAnswer } from './answer.js';
 import { chart } from './chart.js';
 import { github, showHealth } from './checks.js';
 import { byId, el, say } from './dom.js';
@@ -144,7 +145,8 @@ function showHeadline() {
   const snapshot = whole.mode === 'snapshot';
   figure('today', today, today.before ? change(today.visitors, today.before.visitors, snapshot ? 'the day before by that time' : 'yesterday by this time') : '');
   figure('week', week, week.before ? change(week.visitors, week.before.visitors, 'the 7 days before') : '');
-  figure('month', month, 'No earlier figures: the host keeps 31 days');
+  // What the host hands out. It may keep them for longer, as the site's privacy page says.
+  figure('month', month, 'No earlier figures: the host hands out 31 days');
 }
 
 /** How the three views of the chart name what they show. */
@@ -221,6 +223,7 @@ function showSources() {
     heading: 'Site',
     name: ({ value }) => [span(value ?? 'Direct (no referring site)')],
     empty: 'No page views in the last 30 days.',
+    more: whole.sources.more,
   });
   const tagged = whole.campaigns.rows.some(({ value }) => value !== null);
   byId('campaigns').hidden = !tagged;
@@ -231,6 +234,7 @@ function showSources() {
       heading: 'Campaign (utm_source)',
       name: ({ value }) => [span(value ?? 'No campaign tag')],
       empty: '',
+      more: whole.campaigns.more,
     });
   }
 }
@@ -255,14 +259,14 @@ function showCountries() {
   });
 
   const most = Math.max(1, ...rows.map(({ visitors }) => visitors));
-  const list = (/** @type {HTMLElement} */ table, /** @type {typeof rows} */ some) =>
-    ranked(table, { rows: some, heading: 'Country', name: ({ value }) => [span(country(value))], empty: 'No page views in the last 30 days.', most });
+  const list = (/** @type {HTMLElement} */ table, /** @type {typeof rows} */ some, cut = false) =>
+    ranked(table, { rows: some, heading: 'Country', name: ({ value }) => [span(country(value))], empty: 'No page views in the last 30 days.', most, more: cut });
   list(byId('countries'), rows.slice(0, COUNTRIES));
   const rest = rows.slice(COUNTRIES);
   const more = byId('more-countries');
   more.hidden = rest.length === 0;
   say(/** @type {Element} */ (more.querySelector('summary')), `${plural(rest.length, 'more country', 'more countries')}`);
-  list(/** @type {HTMLElement} */ (more.querySelector('table')), rest);
+  list(/** @type {HTMLElement} */ (more.querySelector('table')), rest, whole.countries.more);
 }
 
 function showMachines() {
@@ -273,7 +277,8 @@ function showMachines() {
     ['systems', 'System', (/** @type {string | null} */ v) => v ?? 'Not known'],
   ]);
   for (const [id, heading, called] of lists) {
-    ranked(byId(id), { rows: whole[id].rows, heading, name: ({ value }) => [span(called(value))], empty: 'No page views in the last 30 days.' });
+    const { rows, more } = whole[id];
+    ranked(byId(id), { rows, heading, name: ({ value }) => [span(called(value))], empty: 'No page views in the last 30 days.', more });
   }
 }
 
@@ -307,6 +312,14 @@ async function ask(url) {
 
 const query = (/** @type {'all' | 'live'} */ part) => `/api/stats?${new URLSearchParams({ tz: zone, ...(part === 'live' && { part }) })}`;
 
+/** The figures of one part, whole: anything less is a failed ask. */
+/** @param {'all' | 'live'} part */
+async function figuresOf(part) {
+  const answer = await ask(query(part));
+  if (!isAnswer(answer, part)) throw new Refused('The page could not show the answer.');
+  return answer;
+}
+
 /** @param {unknown} error */
 const failureOf = (error) => ({ at: new Date().toISOString(), message: error instanceof Refused ? error.message : 'The page could not show the answer.' });
 
@@ -339,7 +352,7 @@ let hurried = false;
 
 async function loadWhole() {
   try {
-    const answer = /** @type {Stats} */ (await ask(query('all')));
+    const answer = /** @type {Stats} */ (await figuresOf('all'));
     refuseOlder(answer);
     whole = answer;
     live = answer;
@@ -362,7 +375,7 @@ async function loadLive() {
   // Before the first whole answer there is nothing to bring up to date: that answer has these parts too.
   if (!whole) return;
   try {
-    const answer = /** @type {LiveStats} */ (await ask(query('live')));
+    const answer = /** @type {LiveStats} */ (await figuresOf('live'));
     refuseOlder(answer);
     delete failed.live;
     if (answer.mode !== whole.mode) {

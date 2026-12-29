@@ -95,10 +95,25 @@ export function latestRuns(runs) {
     .sort((a, b) => Number(b.result === 'Failed') - Number(a.result === 'Failed') || a.name.localeCompare(b.name));
 }
 
-/** A link into the repository, and plain text for anything that leads elsewhere. */
+/** The address as a browser reads it, or nothing for what is none. Not URL.parse, which a phone of last year lacks. */
+/** @param {string} url */
+const read = (url) => (URL.canParse(url) ? new URL(url).href : '');
+
+/**
+ * A link into the repository, and plain text for anything that leads elsewhere. It is judged by the address as a
+ * browser reads it, so that "/../.." in one that starts rightly does not lead out.
+ */
 /** @param {string} url @param {string} text */
-const link = (url, text) =>
-  url.startsWith(`https://github.com/${REPO}/`) ? el('a', { href: url, rel: 'noreferrer', target: '_blank' }, text) : el('span', {}, text);
+const link = (url, text) => {
+  const address = read(url);
+  return address.startsWith(`https://github.com/${REPO}/`)
+    ? el('a', { href: address, rel: 'noreferrer', target: '_blank' }, text)
+    : el('span', {}, text);
+};
+
+/** A moment as the list shows it, and a dash for one that cannot be read. */
+/** @param {string} iso */
+const moment = (iso) => (Number.isNaN(Date.parse(iso)) ? '–' : dayAndClock(iso));
 
 /** @param {{ runs: ReturnType<typeof latestRuns>, alerts: { number: number, title: string, url: string }[] }} said */
 function showGitHub({ runs, alerts }) {
@@ -114,7 +129,7 @@ function showGitHub({ runs, alerts }) {
           {},
           el('th', { scope: 'row' }, link(run.url, run.name), ...(run.branch === 'main' ? [] : [el('span', { class: 'path' }, run.branch)])),
           el('td', { class: 'figure' }, sign(signs[/** @type {keyof typeof signs} */ (run.result)] ?? 'open'), run.result),
-          el('td', { class: 'figure' }, dayAndClock(run.at)),
+          el('td', { class: 'figure' }, moment(run.at)),
         ),
       ),
       ...(runs.length === 0 ? [el('tr', {}, el('td', { colspan: '3', class: 'none' }, 'No runs to show.'))] : []),
@@ -136,8 +151,8 @@ function showGitHub({ runs, alerts }) {
 function load() {
   try {
     const value = JSON.parse(localStorage.getItem(KEPT) ?? 'null');
-    if (typeof value?.until !== 'number') return { until: 0 };
-    const whole = Array.isArray(value.answer?.runs) && Array.isArray(value.answer.alerts) && typeof value.answer.at === 'number';
+    if (!Number.isFinite(value?.until)) return { until: 0 };
+    const whole = Array.isArray(value.answer?.runs) && Array.isArray(value.answer.alerts) && Number.isFinite(value.answer.at);
     return { until: value.until, ...(whole && { answer: value.answer }), ...(typeof value.problem === 'string' && { problem: value.problem }) };
   } catch {
     return { until: 0 };

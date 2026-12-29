@@ -156,7 +156,7 @@ test('live figures: what was counted, in every part of the page', async ({ page,
   await expect(tile(page, 'week').locator('.value')).toHaveText('9 visitors');
   await expect(tile(page, 'week').locator('.views')).toHaveText('14 page views');
   await expect(tile(page, 'week').locator('.change')).toHaveText('9 more than the 7 days before');
-  await expect(tile(page, 'month').locator('.change')).toHaveText('No earlier figures: the host keeps 31 days');
+  await expect(tile(page, 'month').locator('.change')).toHaveText('No earlier figures: the host hands out 31 days');
 
   await expect(page.locator('#chart path.visitors')).not.toHaveCount(0);
   await expect(page.locator('#chart-note')).toHaveText('Days are days in Asia/Kolkata.');
@@ -454,6 +454,69 @@ test('asks nothing while the tab is hidden, or once the window has been without 
   expect(watch.asked).toHaveLength(unseen);
   await hidden(false);
   await expect.poll(() => watch.asked.length).toBeGreaterThan(unseen);
+});
+
+test('a check or an alert with a hostile name or address stays text, and no link leads out of the repository', async ({ page, watch }) => {
+  const elsewhere = [
+    'javascript:alert(7)',
+    'https://github.com.evil.example/x',
+    'https://github.com/somebody-else/repository/pull/1',
+    `https://github.com/${REPO}@evil.example/x`,
+    `https://github.com/${REPO}/../../somebody-else/repository`,
+  ];
+  watch.answer = (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: route.request().url().includes('/actions/runs')
+        ? { workflow_runs: elsewhere.map((url, i) => run(i + 1, `${HOSTILE.path} ${i}`, 'success', { html_url: url })) }
+        : elsewhere.map((url, i) => ({ number: i + 1, title: `${HOSTILE.referrer} ${i}`, html_url: url })),
+    });
+  await open(page, watch, 'quiet');
+  await expect(page.locator('#checks tbody tr')).toHaveCount(elsewhere.length);
+  await expect(page.locator('#checks')).toContainText(`${HOSTILE.path} 4`);
+  await expect(page.locator('#alerts')).toContainText(`${HOSTILE.referrer} 4`);
+  await expect(page.locator('#checks a, #alerts a')).toHaveCount(0);
+  await expect(page.locator('#checks img, #alerts script')).toHaveCount(0);
+});
+
+test('a date from GitHub that cannot be read leaves a dash, and the panel works after a reload', async ({ page, watch }) => {
+  watch.answer = (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: route.request().url().includes('/actions/runs') ? { workflow_runs: [run(1, 'CI', 'success', { updated_at: 'soon' })] } : [],
+    });
+  await open(page, watch, 'quiet');
+  for (let n = 0; n < 2; n++) {
+    await expect(page.locator('#checks tbody tr td').last()).toHaveText('–');
+    await expect(page.locator('#alerts')).toHaveText('No open alerts.');
+    if (n === 0) await page.reload();
+  }
+});
+
+test('a list that was cut says that only the first of it is listed', async ({ page, watch }) => {
+  const answer = await (await page.request.get('/api/stats', { headers: { 'x-scenario': 'quiet' } })).json();
+  for (const name of ['sources', 'devices', 'browsers', 'systems']) answer[name].more = true;
+  answer.campaigns = { rows: [{ value: 'newsletter', visitors: 1, views: 1 }], more: true };
+  await page.route('**/api/stats*', (route) => route.fulfill({ json: answer }));
+  await open(page, watch, 'quiet');
+  for (const table of ['referrers', 'campaigns', 'devices', 'browsers', 'systems']) {
+    await expect(page.locator(`#${table} tfoot`)).toHaveText('Only those with the most visitors are listed.');
+  }
+  await expect(page.locator('#countries tfoot')).toHaveCount(0);
+});
+
+test('an answer that is not whole is refused whole, and the page is not left half filled', async ({ page, watch }) => {
+  // The fixture stands in for GitHub and the functions; the answers for the figures are this test's own.
+  watch.scenario = 'quiet';
+  for (const body of [{}, { mode: '<b>bold</b>' }, 'text', { mode: 'live', generatedAt: 'soon', timeZone: '<img>' }]) {
+    await page.unroute('**/api/stats*');
+    await page.route('**/api/stats*', (route) => route.fulfill({ json: body }));
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toContainText('The page could not show the answer.');
+    await expect(page.locator('#mode')).toHaveText('No figures');
+    await expect(page.locator('#mode')).toHaveAttribute('class', /^badge( (live|snapshot))?$/);
+    for (const section of await page.locator('[data-figures]').all()) await expect(section).toBeHidden();
+  }
 });
 
 test.describe('without figures', () => {

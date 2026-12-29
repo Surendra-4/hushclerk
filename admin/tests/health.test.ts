@@ -5,7 +5,8 @@ import { SITE } from '../lib/config.js';
 import { CHECKS, healthHandler } from '../lib/health.js';
 
 const ADMIN = 'https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app';
-const get = (handler: (request: Request) => Promise<Response>, query = '') => handler(new Request(`${ADMIN}/api/health${query}`));
+const get = (handler: (request: Request) => Promise<Response>, query = '') =>
+  handler(new Request(`${ADMIN}/api/health${query}`, { headers: { host: new URL(ADMIN).host } }));
 const expected = (url: string | URL | Request) => CHECKS.find(({ path }) => path === new URL(String(url)).pathname)!.expected;
 const well = async (url: string | URL | Request) => new Response('', { status: expected(url) });
 

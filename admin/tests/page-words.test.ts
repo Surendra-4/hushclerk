@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { isAnswer } from '../public/answer.js';
 import { latestRuns, resultOf } from '../public/checks.js';
 import { change, country, device, percent, plural, short, ticks, zoneName } from '../public/format.js';
 import { reasonOf, SCOPE_REFUSED, SCOPE_STEP, UNKNOWN_TOKEN } from '../public/token.js';
@@ -22,6 +23,14 @@ describe('the words the page puts together', () => {
 
   it('gives shares of a whole, also very small ones and of nothing', () => {
     expect([percent(1, 3), percent(0, 0), percent(1, 1000), percent(5, 5)]).toEqual(['33%', '0%', 'under 1%', '100%']);
+  });
+
+  it('says 100% of the whole alone, and 0% of nothing alone', () => {
+    expect([percent(199, 200), percent(999, 1000), percent(994, 1000), percent(1, 200), percent(0, 5)]).toEqual(['over 99%', 'over 99%', '99%', '1%', '0%']);
+    for (let part = 0; part <= 400; part++) {
+      expect(percent(part, 400) === '100%').toBe(part === 400);
+      expect(percent(part, 400) === '0%').toBe(part === 0);
+    }
   });
 
   it('names countries, kinds of device and zones, and leaves what it does not know as text', () => {
@@ -77,6 +86,42 @@ describe('why live figures did not come', () => {
   it('is the function’s own sentence for every other failure', () => {
     expect(reasonOf({ code: 'timeout', message: 'Vercel took too long to answer.' })).toBe('Vercel took too long to answer.');
     expect(reasonOf({ code: 'token_refused', message })).toBe(message);
+  });
+});
+
+describe('an answer the page can show', () => {
+  const figures = { visitors: 1, views: 2 };
+  const column = { at: '2026-12-28T00:00:00.000Z', ...figures };
+  const list = { rows: [{ value: 'IN', ...figures }], more: false };
+  const whole = {
+    mode: 'live',
+    generatedAt: '2026-12-28T22:30:00.000Z',
+    timeZone: 'Asia/Kolkata',
+    totals: { live: figures, today: figures, week: figures, month: figures },
+    series: { days: [column], hours: [column], minutes: [column] },
+    ...Object.fromEntries(['pages', 'sources', 'campaigns', 'countries', 'devices', 'browsers', 'systems'].map((name) => [name, list])),
+  };
+
+  it('is a whole one', () => {
+    expect(isAnswer(whole, 'all')).toBe(true);
+    expect(isAnswer({ ...whole, mode: 'snapshot', notLive: { code: 'timeout', message: 'Slow.' } }, 'all')).toBe(true);
+    expect(isAnswer({ ...whole, totals: { live: figures }, series: { minutes: [] } }, 'live')).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['nothing', null],
+    ['a text', 'text'],
+    ['an empty object', {}],
+    ['a mode that is none', { ...whole, mode: '<b>' }],
+    ['a zone that is none', { ...whole, timeZone: '<img src=x>' }],
+    ['a time that is none', { ...whole, generatedAt: 'soon' }],
+    ['a total that is text', { ...whole, totals: { ...whole.totals, week: { visitors: '7', views: 1 } } }],
+    ['a column without a time', { ...whole, series: { ...whole.series, days: [{ ...figures }] } }],
+    ['a list that is none', { ...whole, pages: { rows: 'all of them' } }],
+    ['a part that is missing', { ...whole, countries: undefined }],
+    ['a reason without words', { ...whole, notLive: {} }],
+  ])('is not %s', (_what, body) => {
+    expect(isAnswer(body, 'all')).toBe(false);
   });
 });
 

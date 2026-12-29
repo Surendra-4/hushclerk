@@ -68,7 +68,7 @@ describe.each(['stats', 'health'])('api/%s', (name) => {
   it('answers 405 with nothing in it to anything but a GET', async () => {
     for (const [method, handle] of Object.entries(methods)) {
       if (method === 'GET') continue;
-      const response = await handle(new Request(`https://${ADMIN}/api/${name}`, { method }));
+      const response = await handle(new Request(`https://${ADMIN}/api/${name}`, { method, headers: { host: ADMIN } }));
       expect([method, response.status, await response.text()]).toEqual([method, 405, '']);
       expect(response.headers.get('allow')).toBe('GET');
       expect(response.headers.get('cache-control')).toBe('no-store');
@@ -88,11 +88,16 @@ describe('the guard', () => {
     expect((await answer(throughItsOwn)).status).toBe(200);
   });
 
+  it('gives nothing to a request without a Host header, whatever its address says', async () => {
+    const response = await answer(new Request(`https://${ADMIN}/api/stats`));
+    expect([response.status, await response.text()]).toEqual([404, '']);
+  });
+
   it('turns a fault in a function into an answer that says nothing of it', async () => {
     const failing = guarded(async () => {
       throw new Error('Bearer a-made-up-token was refused at /var/task/lib/stats.js:1');
     });
-    const response = await failing(new Request(`https://${ADMIN}/api/stats`));
+    const response = await failing(new Request(`https://${ADMIN}/api/stats`, { headers: { host: ADMIN } }));
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: { code: 'internal', message: 'The function failed.' } });
     expect(response.headers.get('cache-control')).toBe('no-store');

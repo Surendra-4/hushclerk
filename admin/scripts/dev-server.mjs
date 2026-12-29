@@ -37,7 +37,8 @@ const settings = /** @type {{ headers: { source: string, headers: { key: string,
   JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
 );
 const HEADERS = Object.fromEntries(
-  settings.headers.filter(({ source }) => source === '/(.*)').flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
+  // Lower case, so that where a function sets the same header its own one stands, and it is not sent twice.
+  settings.headers.filter(({ source }) => source === '/(.*)').flatMap(({ headers }) => headers.map(({ key, value }) => [key.toLowerCase(), value])),
 );
 
 const local = (/** @type {string} */ host) => /^127\.0\.0\.1(:\d+)?$/.test(host);
@@ -98,8 +99,10 @@ export function start({ port, scenario = 'quiet', allowLocalHost = false }) {
   /** @type {Map<string, ReturnType<typeof handlers>>} */
   const made = new Map();
 
-  const server = createServer(async (incoming, outgoing) => {
-    const url = new URL(incoming.url ?? '/', `http://${incoming.headers.host}`);
+  /** @param {import('node:http').IncomingMessage} incoming @param {import('node:http').ServerResponse} outgoing */
+  const serve = async (incoming, outgoing) => {
+    // The request line is read as a path of this machine, whatever it looks like; the guard goes by the Host header.
+    const url = new URL(`http://127.0.0.1${incoming.url ?? '/'}`);
     const send = (/** @type {number} */ status, /** @type {Record<string, string>} */ headers, /** @type {string | Buffer} */ body) => {
       outgoing.writeHead(status, { ...HEADERS, ...headers });
       outgoing.end(body);
@@ -122,10 +125,17 @@ export function start({ port, scenario = 'quiet', allowLocalHost = false }) {
     const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(file))];
     if (!file.startsWith(PUBLIC) || !type) return send(404, {}, '');
     try {
-      return send(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' }, await readFile(file));
+      return send(200, { 'Content-Type': `${type}; charset=utf-8` }, await readFile(file));
     } catch {
       return send(404, {}, '');
     }
+  };
+  const server = createServer((incoming, outgoing) => {
+    // A request that cannot be made into one, such as a TRACE, is refused and does not bring the server down.
+    serve(incoming, outgoing).catch(() => {
+      if (!outgoing.headersSent) outgoing.writeHead(400, HEADERS);
+      outgoing.end();
+    });
   });
   server.listen(port, '127.0.0.1');
   return server;

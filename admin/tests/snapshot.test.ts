@@ -36,7 +36,8 @@ describe('the snapshot', () => {
     const written = JSON.parse(JSON.stringify(snapshot));
     expect(isWhole(written)).toBe(true);
     const handler = statsHandler({ env: {}, snapshot: async () => written });
-    const response = await handler(new Request('https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/api/stats'));
+    const host = 'hushclerk-admin-surendras-projects-33d37bc6.vercel.app';
+    const response = await handler(new Request(`https://${host}/api/stats`, { headers: { host } }));
     expect(await response.json()).toEqual(written);
   });
 

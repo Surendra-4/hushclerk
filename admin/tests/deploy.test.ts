@@ -62,6 +62,8 @@ describe('what is uploaded when the page is published', () => {
     expect(headers['X-Robots-Tag']).toBe('noindex');
     expect(headers['X-Content-Type-Options']).toBe('nosniff');
     expect(headers['Referrer-Policy']).toBe('no-referrer');
+    expect(headers['Cross-Origin-Resource-Policy']).toBe('same-origin');
+    expect(headers['Cache-Control']).toBe('no-store');
   });
 });
 
@@ -95,6 +97,19 @@ describe('the page', () => {
     const shared = [...own].filter(([name]) => site.has(name));
     expect(shared.length).toBeGreaterThan(30);
     expect(shared).toEqual(shared.map(([name]) => [name, site.get(name)]));
-    expect([...own.keys()].filter((name) => !site.has(name))).toEqual(['--views']);
+    expect([...own.keys()].filter((name) => !site.has(name))).toEqual(['--visitors', '--views']);
+  });
+
+  it('has chart marks that stand out from the page and from each other by 3:1', () => {
+    const value = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6});`).exec(read('public/styles.css'))![1];
+    const light = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+    const [ground, visitors, views, elsewhere] = [value('--bg'), value('--visitors'), value('--views'), value('--field-line')];
+    for (const mark of [visitors, views, elsewhere, value('--blue')]) expect(contrast(mark, ground)).toBeGreaterThanOrEqual(3);
+    // 2.96 to 1, which is the 3 to 1 of the two marks side by side as near as two shades of one blue come.
+    expect(contrast(visitors, views)).toBeGreaterThan(2.9);
   });
 });

@@ -47,7 +47,9 @@ export const addressOf = (request) => new URL(request.url, 'http://unknown.inval
  */
 export function guarded(answer, allowHost = isAdminHost) {
   return async (request) => {
-    if (!allowHost(request.headers.get('host') ?? addressOf(request).host)) return nothing(404);
+    // By the Host header alone, which is what Vercel routes a request by. A request without one gets nothing.
+    const host = request.headers.get('host');
+    if (host === null || !allowHost(host)) return nothing(404);
     if (request.method !== 'GET') return nothing(405, { Allow: 'GET' });
     try {
       return await answer(request);

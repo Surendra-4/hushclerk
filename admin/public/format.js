@@ -8,12 +8,13 @@ export const number = (n) => numbers.format(n);
 /** @param {number} n @param {string} one @param {string} [many] */
 export const plural = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
 
-/** A share of a whole, in whole percent. A share that is there but rounds to nothing says so. */
+/** A share of a whole, in whole percent. "0%" is said of nothing alone and "100%" of the whole alone. */
 /** @param {number} part @param {number} whole */
 export function percent(part, whole) {
   if (whole <= 0 || part <= 0) return '0%';
+  if (part >= whole) return '100%';
   const share = Math.round((part / whole) * 100);
-  return share === 0 ? 'under 1%' : `${share}%`;
+  return share === 0 ? 'under 1%' : share === 100 ? 'over 99%' : `${share}%`;
 }
 
 /** The database's older name for the owner's zone, which browsers still report. */

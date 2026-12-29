@@ -13,7 +13,8 @@ const ADMIN = 'https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app';
 // With spaces in it, so that no scanner of the repository takes it for a real one.
 const TOKEN = 'made up: it must never be shown';
 
-const get = (handler: (request: Request) => Promise<Response>, query = '') => handler(new Request(`${ADMIN}/api/stats${query}`));
+const get = (handler: (request: Request) => Promise<Response>, query = '') =>
+  handler(new Request(`${ADMIN}/api/stats${query}`, { headers: { host: new URL(ADMIN).host } }));
 
 /** A live handler on the quiet site, with what it asked. */
 function live(more: Parameters<typeof statsHandler>[0] = {}) {
