@@ -80,6 +80,15 @@
         ],
         "createdAt": "2026-12-26T16:02:47.767Z",
         "reason": "assistant decided: line 127 is the HTML body of a made-up email in a test fixture (Georgia, as a mail program writes it); it is test content, not the site's interface, like the other mail fixtures already ignored"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "admin/public/index.html"
+        ],
+        "createdAt": "2026-12-29T07:15:06.028Z",
+        "reason": "Agent: the flagged frame is a segmented control whose buttons carry their own 12px padding; measured 15px from frame to words on the published page"
       }
     ]
   }

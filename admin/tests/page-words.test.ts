@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { latestRuns, resultOf } from '../public/checks.js';
 import { change, country, device, percent, plural, short, ticks, zoneName } from '../public/format.js';
-import { reasonOf, SCOPE_REFUSED, UNKNOWN_TOKEN } from '../public/token.js';
+import { reasonOf, SCOPE_REFUSED, SCOPE_STEP, UNKNOWN_TOKEN } from '../public/token.js';
 
 describe('the words the page puts together', () => {
   it.each([
@@ -54,6 +55,13 @@ describe('the words the page puts together', () => {
   });
 });
 
+describe('which scope the token is to be made with', () => {
+  it('is said in README.md as the page says it', () => {
+    const plain = (text: string) => text.replace(/\s+/g, ' ');
+    expect(plain(readFileSync(new URL('../../README.md', import.meta.url), 'utf8'))).toContain(plain(SCOPE_STEP));
+  });
+});
+
 describe('why live figures did not come', () => {
   const message = 'Vercel refused the access token.';
 
@@ -100,6 +108,18 @@ describe('the checks as GitHub lists them', () => {
       ['CI', 'Passed', 'main', '2026-12-27T10:00:00Z'],
       ['Secrets', 'Running', 'work', '2026-12-28T10:00:00Z'],
       ['Weekly', 'Skipped', 'work', '2026-12-28T10:00:00Z'],
+    ]);
+  });
+
+  it('show a run of a ci- branch with the branch’s name only where the workflow has none on main', () => {
+    const latest = latestRuns([
+      run(1, 'Weekly', { head_branch: 'ci-try', updated_at: '2026-12-28T12:00:00Z' }),
+      run(2, 'Full checks', { head_branch: 'ci-try', updated_at: '2026-12-28T12:00:00Z', conclusion: 'failure' }),
+      run(2, 'Full checks', { updated_at: '2026-12-20T10:00:00Z' }),
+    ]);
+    expect(latest.map(({ name, result, branch }) => [name, result, branch])).toEqual([
+      ['Full checks', 'Passed', 'main'],
+      ['Weekly', 'Passed', 'ci-try'],
     ]);
   });
 

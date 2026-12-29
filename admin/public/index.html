@@ -25,8 +25,8 @@
         <p><span id="taken"></span> Live figures need an access token that only you can make:</p>
         <ol>
           <li>
-            Open <a href="https://vercel.com/account/tokens" rel="noreferrer" target="_blank">https://vercel.com/account/tokens</a>,
-            create a token named “hushclerk-admin” with the scope “Surendra’s projects”.
+            Open <a href="https://vercel.com/account/tokens" rel="noreferrer" target="_blank">https://vercel.com/account/tokens</a> and
+            create a token named “hushclerk-admin”. <span id="scope-step"></span>
           </li>
           <li>
             Open the project hushclerk-admin on Vercel, Settings, Environment Variables, add <code>VERCEL_STATS_TOKEN</code> for
@@ -89,7 +89,7 @@
         </div>
         <div class="chart" id="chart" tabindex="0" role="group"></div>
         <p class="unseen" id="chart-said" aria-live="polite"></p>
-        <p class="note" id="chart-note">Loading</p>
+        <p class="note" id="chart-note"></p>
         <details>
           <summary>Show as a table</summary>
           <div class="scroll" tabindex="0" role="region" aria-label="Visitors and page views as a table">
@@ -155,11 +155,11 @@
             <dl class="split-figures">
               <div>
                 <dt><span class="key home" aria-hidden="true"></span>India</dt>
-                <dd id="india">Loading</dd>
+                <dd id="india">–</dd>
               </div>
               <div>
                 <dt><span class="key away" aria-hidden="true"></span>Everywhere else</dt>
-                <dd id="elsewhere">Loading</dd>
+                <dd id="elsewhere">–</dd>
               </div>
             </dl>
           </div>
@@ -217,19 +217,19 @@
               <p class="stamp" data-stamp="health">Loading</p>
             </div>
             <p class="note">Asked from where Vercel runs this page, so a time here is not what a visitor waits.</p>
-            <p id="health-summary">Loading</p>
+            <p id="health-summary"></p>
             <table id="addresses" aria-labelledby="addresses-title"></table>
           </div>
           <div>
             <div class="heading">
               <h3 id="checks-title">Checks on GitHub</h3>
-              <p class="stamp" data-stamp="github">Loading</p>
+              <p class="stamp" data-stamp="github">–</p>
             </div>
             <p class="note" id="github-note">The latest run of each workflow among the last 40.</p>
             <table id="checks" aria-labelledby="checks-title"></table>
             <h3 id="alerts-title">Open alerts</h3>
             <ul class="alerts" id="alerts" aria-labelledby="alerts-title">
-              <li>Loading</li>
+              <li>–</li>
             </ul>
           </div>
         </div>

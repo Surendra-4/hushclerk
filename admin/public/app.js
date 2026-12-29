@@ -14,7 +14,7 @@ import { github, showHealth } from './checks.js';
 import { byId, el, say } from './dom.js';
 import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, weekday, zoneName } from './format.js';
 import { ranked } from './lists.js';
-import { reasonOf } from './token.js';
+import { reasonOf, SCOPE_STEP } from './token.js';
 
 /** @typedef {import('../lib/shape.js').Stats} Stats */
 /** @typedef {import('../lib/shape.js').LiveStats} LiveStats */
@@ -38,6 +38,7 @@ let range = 'days';
 const failed = {};
 
 const traffic = chart(byId('chart'), byId('chart-said'));
+say(byId('scope-step'), SCOPE_STEP);
 
 /** @param {string} name */
 const stamp = (name) => /** @type {HTMLElement} */ (document.querySelector(`[data-stamp="${name}"]`));

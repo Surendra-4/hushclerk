@@ -455,14 +455,19 @@ address is left out before a page view is counted. On the Hobby plan Vercel hand
 
 - Every address of the project asks for Vercel's sign-in (Vercel Authentication), which lets in the members of
   the owner's team and nobody else. He is its only member.
-- The project has no public domain.
+- The protection covers all deployments (`ssoProtection.deploymentType` is `"all"`), so that a domain attached
+  by mistake would still ask for the sign-in.
+- The project has no public domain: keep the list under Settings, Domains empty.
+- No "Protection Bypass for Automation" secret is to be made for this project: whoever held one would be let in
+  without signing in.
 - Both functions answer 404 under any host but the project's own generated addresses (`admin/lib/guard.js`),
   so that a domain added by mistake shows no figures. The page's files hold none.
 - `ops/check-live.ts` asks every six hours, without signing in. It raises an alert if the admin page answers
   with anything but the way to Vercel's sign-in, or if `/admin` leads elsewhere.
 
-**What would open it to the world by mistake:** adding a domain to the project, switching its Deployment
-Protection off, handing out a shareable link to it, or adding a member to the team.
+**What would open it to the world by mistake:** switching its Deployment Protection off, or back to a setting
+that leaves domains open while one is attached; making a protection bypass secret or a shareable link for it;
+or adding a member to the team.
 
 ### Publishing it
 
@@ -484,16 +489,21 @@ a test fails until the first is done.
 
 Without the variable `VERCEL_STATS_TOKEN` the page shows the figures as they were when it was last published,
 and says so. With it, the functions ask Vercel as the page is read: "live now" and the last hour every half
-minute, the rest every five minutes. Only the owner can make the token:
+minute, the rest every five minutes. If Vercel then refuses the token or does not answer, the page shows the
+figures of the last publication and says why, and it turns live by itself when an answer comes. Only the owner
+can make the token:
 
-1. Open <https://vercel.com/account/tokens> and create a token named `hushclerk-admin` with the scope
-   "Surendra's projects".
+1. Open <https://vercel.com/account/tokens> and create a token named `hushclerk-admin`. Under Scope choose
+   “Surendra’s projects” (not “Full Account”), and then “All Projects”.
 2. On Vercel, in the project `hushclerk-admin`, under Settings, Environment Variables, add
    `VERCEL_STATS_TOKEN` for Production as a Sensitive value.
 3. Redeploy the project: Deployments, the latest, Redeploy.
 
-A Vercel token is not limited to reading: it can do what its maker can do in that team. Keep it in that
-variable and nowhere else, and give it an end date. When it runs out, the page says that Vercel refused it.
+**What such a token can do:** everything the owner can do in every project of that team, not only read. It
+cannot be narrowed to the public site, since Vercel's metrics API refuses a token made for one project. So keep
+it as a Sensitive variable of the admin project and nowhere else, give it an end date, and delete it on the
+Tokens page if the admin page is ever retired. When it runs out, the page says that Vercel does not know it, and
+shows the figures of the last publication.
 
 ### Working on it
 

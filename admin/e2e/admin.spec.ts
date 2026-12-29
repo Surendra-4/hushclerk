@@ -18,7 +18,15 @@ const run = (id: number, name: string, conclusion: string, more: Record<string, 
   ...more,
 });
 const GITHUB = {
-  runs: { workflow_runs: [run(1, 'CI', 'success'), run(2, 'Live site', 'success'), run(3, 'Secrets', 'success'), run(4, 'Lighthouse', 'failure')] },
+  runs: {
+    workflow_runs: [
+      run(1, 'CI', 'success'),
+      run(2, 'Live site', 'success'),
+      run(3, 'Secrets', 'success'),
+      run(4, 'Lighthouse', 'failure'),
+      run(5, 'Weekly', 'success', { head_branch: 'ci-weekly-try' }),
+    ],
+  },
   issues: [{ number: 12, title: 'Lighthouse: the check fails', html_url: `https://github.com/${REPO}/issues/12` }],
 };
 
@@ -94,7 +102,7 @@ async function open(page: Page, watch: Watch, scenario: string, width: keyof typ
   await page.goto('/');
   await expect(page.locator('#mode')).not.toHaveText('Loading');
   await expect(page.locator('[data-stamp="health"]')).not.toHaveText('Loading');
-  await expect(page.locator('[data-stamp="github"]')).not.toHaveText('Loading');
+  await expect(page.locator('[data-stamp="github"]')).toHaveText(/^(As of|Not answered)/);
 }
 
 const tile = (page: Page, name: string) => page.locator(`[data-tile="${name}"]`);
@@ -160,7 +168,10 @@ test('live figures: what was counted, in every part of the page', async ({ page,
 
   await expect(page.locator('#health-summary')).toHaveText('All 13 addresses answer as they should.');
   await expect(page.locator('#addresses tbody tr')).toHaveCount(13);
-  await expect(page.locator('#checks tbody tr th')).toHaveText(['Lighthouse', 'CI', 'Live site', 'Secrets']);
+  await expect(page.locator('#checks tbody tr th')).toHaveText(['Lighthouse', 'CI', 'Live site', 'Secrets', 'Weeklyci-weekly-try']);
+  // A run that is not on main says which branch it was, under its name.
+  await expect(page.locator('#checks tbody tr', { hasText: 'Weekly' }).locator('.path')).toHaveText('ci-weekly-try');
+  await expect(page.locator('#checks tbody tr', { hasText: 'Secrets' }).locator('.path')).toHaveCount(0);
   await expect(page.locator('#alerts')).toHaveText('#12 Lighthouse: the check fails');
   expect(watch.github).toHaveLength(2);
 });
@@ -172,7 +183,7 @@ test('a snapshot says when it was taken and what makes the figures live', async 
   await expect(notice).toBeVisible();
   await expect(notice).toContainText(/They were taken on \d{1,2} \w+ \d{4} at \d\d:\d\d \(Asia\/Kolkata\)\. Live figures need an access token that only you can make:/);
   await expect(notice.locator('li')).toHaveText([
-    'Open https://vercel.com/account/tokens, create a token named “hushclerk-admin” with the scope “Surendra’s projects”.',
+    'Open https://vercel.com/account/tokens and create a token named “hushclerk-admin”. Under Scope choose “Surendra’s projects” (not “Full Account”), and then “All Projects”.',
     'Open the project hushclerk-admin on Vercel, Settings, Environment Variables, add VERCEL_STATS_TOKEN for Production as a Sensitive value.',
     'Redeploy the project (Deployments, the latest, Redeploy).',
   ]);
@@ -308,6 +319,18 @@ test.describe('without figures', () => {
   }
 });
 
+test('before the answers are in, each panel says “Loading” once', async ({ page, watch }) => {
+  // No answer comes while this looks.
+  await page.route('**/api/**', () => {});
+  watch.answer = () => new Promise(() => {});
+  await page.goto('/');
+  await expect(page.locator('#mode')).toHaveText('Loading');
+  const loading = await page.locator('main > section, main > div > section').evaluateAll((panels) =>
+    panels.map((panel) => (panel as HTMLElement).innerText.match(/Loading/g)?.length ?? 0),
+  );
+  expect(Math.max(...loading)).toBe(1);
+});
+
 test('a site that is partly down shows which addresses', async ({ page, watch }) => {
   await open(page, watch, 'site-down');
   await expect(page.locator('#health-summary')).toHaveText('2 of 13 addresses do not answer as they should.');
@@ -404,7 +427,7 @@ test('GitHub is asked once in ten minutes, also across reloads, and a refusal is
   await page.clock.install();
   await open(page, watch, 'quiet');
   await page.reload();
-  await expect(page.locator('#checks tbody tr')).toHaveCount(4);
+  await expect(page.locator('#checks tbody tr')).toHaveCount(5);
   expect(watch.github).toHaveLength(2);
 
   watch.answer = (route) =>
@@ -422,7 +445,7 @@ test('GitHub is asked once in ten minutes, also across reloads, and a refusal is
   await expect.poll(() => watch.github.length).toBe(4);
   await expect(page.locator('#github-note')).toContainText('GitHub is not answering more requests from this address this hour. It is asked again after');
   // What it said before stays on the page, and it is left alone until it said.
-  await expect(page.locator('#checks tbody tr')).toHaveCount(4);
+  await expect(page.locator('#checks tbody tr')).toHaveCount(5);
   await page.clock.fastForward(20 * 60_000);
   await page.reload();
   await expect(page.locator('#github-note')).toContainText('this hour');
