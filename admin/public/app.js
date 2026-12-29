@@ -4,12 +4,17 @@
  *
  * "Live now" and the last hour are asked for every 30 seconds, the rest and the health of the site every five
  * minutes, GitHub every ten. Nothing is asked while the tab is not in front.
+ *
+ * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
+ * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
+ * and says that they could not be refreshed.
  */
 import { chart } from './chart.js';
 import { github, showHealth } from './checks.js';
 import { byId, el, say } from './dom.js';
 import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, weekday, zoneName } from './format.js';
 import { ranked } from './lists.js';
+import { reasonOf } from './token.js';
 
 /** @typedef {import('../lib/shape.js').Stats} Stats */
 /** @typedef {import('../lib/shape.js').LiveStats} LiveStats */
@@ -84,14 +89,21 @@ function nameTiles(snapshot) {
   }
 }
 
-/** @param {'live' | 'snapshot'} mode @param {string} generatedAt @param {string} timeZone */
-function showMode(mode, generatedAt, timeZone) {
+/** Which of the two notices a snapshot carries: that there is no token yet, or why the token brought nothing. */
+/** @param {Stats} stats */
+function showMode({ mode, generatedAt, timeZone, notLive }) {
+  const snapshot = mode === 'snapshot';
   const badge = byId('mode');
-  say(badge, mode === 'live' ? 'Live' : 'Snapshot');
+  say(badge, snapshot ? 'Snapshot' : 'Live');
   badge.className = `badge ${mode}`;
-  byId('setup').hidden = mode !== 'snapshot';
-  if (mode === 'snapshot') say(byId('taken'), `They were taken on ${fullMoment(generatedAt, timeZone)} (${zoneName(timeZone)}).`);
-  nameTiles(mode === 'snapshot');
+  byId('setup').hidden = !snapshot || notLive !== undefined;
+  byId('not-live').hidden = !snapshot || notLive === undefined;
+  if (snapshot) {
+    const taken = `${fullMoment(generatedAt, timeZone)} (${zoneName(timeZone)})`;
+    say(byId('taken'), `They were taken on ${taken}.`);
+    if (notLive) say(byId('not-live-text'), `${reasonOf(notLive)} These are the figures of ${taken}.`);
+  }
+  nameTiles(snapshot);
 }
 
 /** When the figures of a section are from, or that they could not be brought up to date. */
@@ -282,7 +294,7 @@ async function ask(url) {
   }
   const body = await response.json().catch(() => null);
   if (response.ok && body !== null) return body;
-  if (body?.error?.message) throw new Refused(String(body.error.message), Number(body.error.retryAfterSeconds) || undefined);
+  if (body?.error?.message) throw new Refused(reasonOf(body.error), Number(body.error.retryAfterSeconds) || undefined);
   throw new Refused(response.status === 404 ? 'No figures are served at this address.' : `The server answered ${response.status}.`);
 }
 
@@ -304,15 +316,32 @@ function showProblem() {
   say(byId('mode'), 'No figures');
 }
 
+/** A snapshot that comes because live figures did not, to a page that already has live ones, is a failed ask. */
+/** @param {Stats | LiveStats} answer */
+function refuseOlder(answer) {
+  if (answer.notLive && whole?.mode === 'live') throw new Refused(reasonOf(answer.notLive), answer.notLive.retryAfterSeconds);
+}
+
+/** When to ask next, where the answer asks for a longer wait than usual. */
+/** @param {Stats | LiveStats} answer @param {number} every */
+const nextAfter = ({ notLive }, every) =>
+  notLive?.retryAfterSeconds ? Date.now() + Math.max(every, notLive.retryAfterSeconds * 1000) : undefined;
+
+/** Whether everything has been asked for out of turn because a live part came, and the whole has not been live since. */
+let hurried = false;
+
 async function loadWhole() {
   try {
     const answer = /** @type {Stats} */ (await ask(query('all')));
+    refuseOlder(answer);
     whole = answer;
     live = answer;
     delete failed.whole;
     delete failed.live;
-    showMode(answer.mode, answer.generatedAt, answer.timeZone);
+    if (answer.mode === 'live') hurried = false;
+    showMode(answer);
     for (const show of [showHeadline, showChart, showPages, showSources, showCountries, showMachines]) show();
+    return nextAfter(answer, EVERY);
   } catch (error) {
     failed.whole = failureOf(error);
     throw error;
@@ -327,12 +356,20 @@ async function loadLive() {
   if (!whole) return;
   try {
     const answer = /** @type {LiveStats} */ (await ask(query('live')));
+    refuseOlder(answer);
     delete failed.live;
+    if (answer.mode !== whole.mode) {
+      // Live figures answer where the page shows a snapshot (a new deployment, or Vercel answering again), or the
+      // other way round: everything is asked for at once. Once only, so that a whole that goes on failing while
+      // this part succeeds is not asked for every half minute.
+      if (!hurried) jobs.whole.due = 0;
+      hurried = true;
+      return;
+    }
     live = answer;
-    // A new deployment answers live where the last one did not: everything is asked for again at once.
-    if (answer.mode !== whole.mode) return void (jobs.whole.due = 0);
     showHeadline();
     if (range === 'minutes') showChart();
+    return nextAfter(answer, LIVE_EVERY);
   } catch (error) {
     failed.live = failureOf(error);
     throw error;

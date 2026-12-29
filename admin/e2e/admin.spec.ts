@@ -228,11 +228,68 @@ test('text that strangers’ browsers wrote stays text', async ({ page, watch })
   await expect(page.locator('script')).toHaveCount(1);
 });
 
+const ONE_PROJECT =
+  'Vercel refused the access token. The token is valid but Vercel does not let it read these figures. A token made for one project is refused: it has to be made with the scope “Surendra’s projects” and then “All Projects”.';
+
+test.describe('live figures that do not come leave the snapshot on the page, with the reason', () => {
+  for (const [scenario, reason] of [
+    ['one-project', ONE_PROJECT],
+    ['unknown-token', 'Vercel refused the access token. Vercel does not know this token (it was mistyped, deleted or has expired).'],
+    ['failing', 'Vercel did not accept the question.'],
+    ['rate-limited', 'Vercel is not answering more questions for now.'],
+  ]) {
+    test(scenario, async ({ page, watch }) => {
+      await open(page, watch, scenario);
+      await expect(page.locator('#mode')).toHaveText('Snapshot');
+      const notice = page.locator('#not-live');
+      await expect(notice).toBeVisible();
+      await expect(notice.getByRole('heading')).toHaveText('Live figures did not come');
+      await expect(page.locator('#not-live-text')).toHaveText(
+        new RegExp(`^${reason.replace(/[().]/g, '\\$&')} These are the figures of \\d{1,2} \\w+ \\d{4} at \\d\\d:\\d\\d \\(Asia/Kolkata\\)\\.$`),
+      );
+      await expect(page.locator('#setup')).toBeHidden();
+      await expect(page.locator('#problem')).toBeHidden();
+      await expect(tile(page, 'today')).toContainText('That day');
+      await expect(tile(page, 'week').locator('.value')).toHaveText('9 visitors');
+      await expect(page.locator('#pages-tools')).toContainText('Batch Replace');
+      await expect(page.locator('[data-stamp="pages"]')).toContainText('Figures of');
+    });
+  }
+});
+
+test('turns live by itself when an answer comes', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'one-project');
+  await expect(page.locator('#not-live')).toBeVisible();
+  watch.scenario = 'quiet';
+  await page.clock.runFor(31_000);
+  await expect(page.locator('#mode')).toHaveText('Live');
+  await expect(page.locator('#not-live')).toBeHidden();
+  await expect(tile(page, 'week')).toContainText('Last 7 days');
+});
+
+test('does not ask for everything every half minute while only the live part answers', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'whole-fails');
+  await expect(page.locator('#mode')).toHaveText('Snapshot');
+  const count = (address: RegExp) => watch.asked.filter((url) => address.test(url)).length;
+  for (let n = 1; n <= 4; n++) {
+    const answer = page.waitForEvent('requestfinished', (request) => request.url().includes('part=live'));
+    await page.clock.runFor(31_000);
+    await answer;
+    await page.waitForTimeout(300);
+    await page.clock.runFor(2_000);
+    await page.waitForTimeout(300);
+  }
+  // The first, and one more when the live part first came: after that it waits for its turn.
+  expect(count(/\/api\/stats\?tz=[^&]+$/)).toBe(2);
+  expect(count(/part=live/)).toBeGreaterThanOrEqual(4);
+  await expect(page.locator('#not-live')).toBeVisible();
+});
+
 test.describe('without figures', () => {
   for (const [scenario, message] of [
-    ['failing', 'Vercel did not accept the question.'],
-    ['refused', 'Vercel refused the access token. Make a new one and put it in VERCEL_STATS_TOKEN.'],
-    ['rate-limited', 'Vercel is not answering more questions for now.'],
+    ['one-project-bare', ONE_PROJECT],
     ['no-snapshot', 'No figures were taken when this page was published, and there is no access token yet.'],
     ['signed-out', 'You have been signed out of Vercel. Reload the page to sign in again.'],
   ]) {
@@ -428,9 +485,10 @@ test('nothing moves for someone who asked for less motion, or for anyone', async
 });
 
 for (const width of ['wide', 'phone'] as const) {
-  for (const state of ['snapshot', 'quiet', 'empty', 'busy', 'failing', 'site-down']) {
+  for (const state of ['snapshot', 'quiet', 'empty', 'busy', 'one-project', 'one-project-bare', 'site-down']) {
     test(`${state} at ${WIDTHS[width].width}: fits the window and passes the accessibility rules`, async ({ page, watch }) => {
-      if (state === 'failing') {
+      const bare = state === 'one-project-bare';
+      if (bare) {
         await page.setViewportSize(WIDTHS[width]);
         watch.scenario = state;
         await page.goto('/');
@@ -442,7 +500,7 @@ for (const width of ['wide', 'phone'] as const) {
       await fits(page);
       await picture(page, `${state}-${WIDTHS[width].width}`);
       // With the table of the chart open, so that it is checked too.
-      if (state !== 'failing') await page.locator('summary', { hasText: 'Show as a table' }).click();
+      if (!bare) await page.locator('summary', { hasText: 'Show as a table' }).click();
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
       await fits(page);

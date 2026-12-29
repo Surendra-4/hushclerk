@@ -197,36 +197,68 @@ describe('without the token', () => {
 
 describe('when Vercel does not answer', () => {
   const upstream = (status: number, body = '{"error":{}}', headers: Record<string, string> = {}) => async () => new Response(body, { status, headers });
+  /** A handler with the token and an API that fails, with no figures to fall back on unless they are given. */
+  const failing = (fetch: typeof globalThis.fetch, more: Parameters<typeof statsHandler>[0] = {}) =>
+    statsHandler({ env: { VERCEL_STATS_TOKEN: TOKEN }, fetch, now: () => NOW, snapshot: async () => null, ...more });
+  const quietly = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+  /** The half minute's two parts of a snapshot, as the function cuts them out. */
+  const half = ({ mode, generatedAt, timeZone, totals, series }: Awaited<ReturnType<typeof taken>>) => ({
+    mode,
+    generatedAt,
+    timeZone,
+    part: 'live',
+    totals: { live: totals.live },
+    series: { minutes: series.minutes },
+  });
+  const refusedAs = (status: number) => ({ upstream: { status, code: null, invalidToken: false } });
 
-  it.each<[what: string, fetch: typeof globalThis.fetch, status: number, code: keyof typeof MESSAGES]>([
-    ['the token is refused', upstream(403), 502, 'token_refused'],
-    ['the token is not known', upstream(401), 502, 'token_refused'],
-    ['it refuses the question', upstream(400), 502, 'refused'],
-    ['it fails', upstream(500), 502, 'refused'],
-    ['it answers with something else', upstream(200, '<html>'), 502, 'bad_answer'],
-    ['it cannot be reached', async () => Promise.reject(new TypeError('fetch failed')), 502, 'unreachable'],
-    [
-      'it takes too long',
-      (_url, init) => new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason))),
-      504,
-      'timeout',
-    ],
-  ])('says so when %s', async (_what, fetch, status, code) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const response = await get(statsHandler({ env: { VERCEL_STATS_TOKEN: TOKEN }, fetch, now: () => NOW, patience: 20 }));
+  const WAYS: [what: string, fetch: typeof globalThis.fetch, status: number, code: keyof typeof MESSAGES, more: object][] = [
+    ['the token is refused', upstream(403), 502, 'token_refused', refusedAs(403)],
+    ['the token is not signed in', upstream(401), 502, 'token_refused', refusedAs(401)],
+    ['it refuses the question', upstream(400), 502, 'refused', {}],
+    ['it fails', upstream(500), 502, 'refused', {}],
+    ['it answers with something else', upstream(200, '<html>'), 502, 'bad_answer', {}],
+    ['it answers with JSON of another shape', upstream(200, '{"series":"none"}'), 502, 'bad_answer', {}],
+    ['it cannot be reached', async () => Promise.reject(new TypeError('fetch failed')), 502, 'unreachable', {}],
+    ['it takes too long', (_url, init) => new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason))), 504, 'timeout', {}],
+    ['it asks to be left alone', upstream(429, '{}', { 'Retry-After': '30' }), 429, 'rate_limited', { retryAfterSeconds: 30 }],
+    ['the day’s allowance is used up', upstream(429, '{"error":{"reason":"query_bytes_limit"}}', { 'Retry-After': '900' }), 429, 'used_up', { retryAfterSeconds: 900 }],
+  ];
+
+  it.each(WAYS)('hands out the snapshot and says why, when %s', async (_what, fetch, _status, code, more) => {
+    quietly();
+    const snapshot = await taken();
+    const handler = failing(fetch, { snapshot: async () => snapshot, patience: 20 });
+    for (const [query, figures] of [
+      ['', snapshot],
+      ['?part=live', half(snapshot)],
+    ] as const) {
+      const response = await get(handler, query);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({ ...figures, notLive: { code, message: MESSAGES[code], ...more } });
+    }
+  });
+
+  it.each(WAYS)('says so when %s and there is no snapshot either', async (_what, fetch, status, code, more) => {
+    quietly();
+    const response = await get(failing(fetch, { patience: 20 }));
     expect(response.status).toBe(status);
-    expect(await response.json()).toEqual({ error: { code, message: MESSAGES[code] } });
+    expect(await response.json()).toEqual({ error: { code, message: MESSAGES[code], ...more } });
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('tries again when asked again, and keeps no failure', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('answers live by itself as soon as Vercel does, and keeps no failure', async () => {
+    quietly();
     let down = true;
+    const snapshot = await taken();
     const counting = fakeMetrics(() => quiet(NOW));
-    const handler = statsHandler({ env: { VERCEL_STATS_TOKEN: TOKEN }, fetch: async (url, init) => (down ? upstream(500)() : counting(url, init)), now: () => NOW });
-    expect((await get(handler)).status).toBe(502);
+    const handler = failing(async (url, init) => (down ? upstream(500)() : counting(url, init)), { snapshot: async () => snapshot });
+    expect(await (await get(handler)).json()).toMatchObject({ mode: 'snapshot', notLive: { code: 'refused' } });
     down = false;
-    expect((await get(handler)).status).toBe(200);
+    const after = await (await get(handler)).json();
+    expect(after.mode).toBe('live');
+    expect(after).not.toHaveProperty('notLive');
   });
 
   it.each([
@@ -235,22 +267,80 @@ describe('when Vercel does not answer', () => {
     ['not JSON', {}, 'rate_limited', 60],
     ['{}', { 'Retry-After': '999999' }, 'rate_limited', 3600],
   ] as const)('leaves Vercel alone for as long as it asks: %s %o', async (body, headers, code, seconds) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    quietly();
     let now = NOW;
+    const snapshot = await taken();
     const fetch = vi.fn(upstream(429, body, headers));
-    const handler = statsHandler({ env: { VERCEL_STATS_TOKEN: TOKEN }, fetch, now: () => now });
-    const refused = await get(handler);
+    const bare = failing(fetch, { now: () => now });
+    const refused = await get(bare);
     expect(refused.status).toBe(429);
     expect(refused.headers.get('retry-after')).toBe(String(seconds));
     expect(await refused.json()).toEqual({ error: { code, message: MESSAGES[code], retryAfterSeconds: seconds } });
 
     const asked = fetch.mock.calls.length;
     now += (seconds - 1) * 1000;
-    expect((await get(handler, '?part=live')).status).toBe(429);
+    expect((await get(bare, '?part=live')).status).toBe(429);
     expect(fetch.mock.calls).toHaveLength(asked);
     now += 1000;
-    await get(handler);
+    await get(bare);
     expect(fetch.mock.calls.length).toBeGreaterThan(asked);
+
+    // With figures to show: the same wait, and the reason beside them. From the start again, since a reset that is
+    // named as a moment has passed by now.
+    now = NOW;
+    const full = vi.fn(upstream(429, body, headers));
+    const handler = failing(full, { now: () => now, snapshot: async () => snapshot });
+    await get(handler);
+    const before = full.mock.calls.length;
+    now += 1000;
+    expect((await (await get(handler, '?part=live')).json()).notLive).toEqual({ code, message: MESSAGES[code], retryAfterSeconds: seconds - 1 });
+    expect(full.mock.calls).toHaveLength(before);
+  });
+
+  it.each([
+    [403, '{"error":{"code":"forbidden","message":"Not authorized","invalidToken":true}}', 'forbidden', true],
+    [403, '{"error":{"code":"forbidden","message":"You do not have permission"}}', 'forbidden', false],
+    [401, '{"error":{"code":"not_authorized","invalidToken":false}}', 'not_authorized', false],
+    [403, '{"error":{"code":"Forbidden: no","invalidToken":"true"}}', null, false],
+    [403, `{"error":{"code":"${'a'.repeat(41)}","invalidToken":1}}`, null, false],
+    [403, '{"error":{"code":403}}', null, false],
+    [403, 'not JSON', null, false],
+    [403, 'null', null, false],
+  ])('tells of a refused token the status, a plain code and whether Vercel knows it: %i %s', async (status, body, code, invalidToken) => {
+    quietly();
+    const response = await get(failing(upstream(status, body)));
+    expect((await response.json()).error.upstream).toEqual({ status, code, invalidToken });
+  });
+
+  it('never passes on a token-like string that Vercel says back, in an answer or in the log', async () => {
+    const logged: unknown[] = [];
+    for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
+      vi.spyOn(console, method).mockImplementation((...args) => void logged.push(args));
+    }
+    // Put together here, so that no scanner of the repository finds something that looks like a key.
+    const echoed = ['Zk3', 'aQ9', 'pL2', 'mN8', 'xR5', 'tY7', 'wB4', 'cD6'].join('');
+    const body = JSON.stringify({ error: { code: echoed, message: `Bearer ${echoed}`, reason: echoed, invalidToken: echoed, [echoed]: echoed }, [echoed]: echoed });
+    const snapshot = await taken();
+    for (const status of [200, 400, 401, 403, 429, 500]) {
+      for (const figures of [null, snapshot]) {
+        for (const query of ['', '?part=live']) {
+          const response = await get(failing(upstream(status, body, { 'x-echo': echoed, 'retry-after': '1' }), { snapshot: async () => figures }), query);
+          expect(`${await response.text()} ${JSON.stringify([...response.headers])}`, `${status}`).not.toContain(echoed);
+        }
+      }
+    }
+    expect(JSON.stringify(logged)).not.toContain(echoed);
+    expect(logged.length).toBeGreaterThan(0);
+  });
+
+  it('drops even a plain code when it is the token', async () => {
+    quietly();
+    const plain = ['abcd', 'efgh', 'ijkl', 'mnop', 'qrst', 'uvwx'].join('');
+    const fetch = upstream(403, JSON.stringify({ error: { code: plain } }));
+    const response = await get(statsHandler({ env: { VERCEL_STATS_TOKEN: plain }, fetch, now: () => NOW, snapshot: async () => null }));
+    const text = await response.text();
+    expect(text).not.toContain(plain);
+    expect(JSON.parse(text).error.upstream.code).toBeNull();
   });
 
   it('never shows the token, in an answer or in the log, whatever Vercel or the runtime says back', async () => {
@@ -259,8 +349,9 @@ describe('when Vercel does not answer', () => {
       vi.spyOn(console, method).mockImplementation((...args) => void logged.push(args));
     }
     const echo = `Bearer ${TOKEN}`;
+    const snapshot = await taken();
     const ways: Record<string, typeof globalThis.fetch> = {
-      'refused, and it says the token back': upstream(403, JSON.stringify({ error: { message: echo } }), { 'x-echo': echo }),
+      'refused, and it says the token back': upstream(403, JSON.stringify({ error: { message: echo, code: TOKEN } }), { 'x-echo': echo }),
       'rate limited, and it says the token back': upstream(429, JSON.stringify({ error: { message: echo, reason: echo } }), { 'Retry-After': '1' }),
       'failed, and it says the token back': upstream(500, echo),
       'an error that names the header': async () => Promise.reject(new TypeError(`Invalid header: ${echo}`)),
@@ -268,9 +359,11 @@ describe('when Vercel does not answer', () => {
         ({ status: 200, ok: true, headers: new Headers(), json: async () => ({ summary: { [echo]: 1 }, series: echo }) }) as unknown as Response,
     };
     for (const [what, fetch] of Object.entries(ways)) {
-      const response = await get(statsHandler({ env: { VERCEL_STATS_TOKEN: TOKEN }, fetch, now: () => NOW }));
-      expect(response.ok, what).toBe(false);
-      expect(`${await response.text()} ${JSON.stringify([...response.headers])}`, what).not.toContain(TOKEN);
+      for (const figures of [null, snapshot]) {
+        const response = await get(failing(fetch, { snapshot: async () => figures }));
+        expect(response.ok, what).toBe(figures !== null);
+        expect(`${await response.text()} ${JSON.stringify([...response.headers])}`, what).not.toContain(TOKEN);
+      }
     }
     expect(JSON.stringify(logged)).not.toContain(TOKEN);
     expect(logged.length).toBeGreaterThan(0);
@@ -278,7 +371,7 @@ describe('when Vercel does not answer', () => {
 
   it('counts an answer that asks for nothing as nothing, and not as a fault', async () => {
     const empty = async (_url: unknown, init: any) => Response.json(answer([], JSON.parse(init.body)).body);
-    const stats = await (await get(statsHandler({ env: { VERCEL_STATS_TOKEN: TOKEN }, fetch: empty as typeof globalThis.fetch, now: () => NOW }))).json();
+    const stats = await (await get(failing(empty as typeof globalThis.fetch))).json();
     expect(stats.totals.month).toMatchObject({ visitors: 0, views: 0 });
     expect(stats.series.days).toHaveLength(30);
     expect(stats.pages).toEqual({ rows: [], more: false });

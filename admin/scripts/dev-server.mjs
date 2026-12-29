@@ -19,7 +19,14 @@ import { CHECKS, healthHandler } from '../lib/health.js';
 import { statsHandler } from '../lib/stats.js';
 import { busy, fakeMetrics, hostile, quiet, answer as counted } from '../tests/fixtures/fake-metrics.js';
 
-export const SCENARIOS = ['quiet', 'busy', 'empty', 'hostile', 'snapshot', 'no-snapshot', 'failing', 'refused', 'rate-limited', 'site-down', 'signed-out'];
+export const SCENARIOS = [
+  'quiet', 'busy', 'empty', 'hostile', 'snapshot', 'no-snapshot',
+  // Live figures that do not come, with a snapshot to show instead: see handlers().
+  'failing', 'unknown-token', 'one-project', 'rate-limited', 'whole-fails',
+  // The same as one-project, with no snapshot.
+  'one-project-bare',
+  'site-down', 'signed-out',
+];
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
@@ -49,9 +56,23 @@ const publicSite = (/** @type {boolean} */ down) => async (/** @type {any} */ ur
 function handlers(/** @type {string} */ scenario, /** @type {((host: string) => boolean) | undefined} */ allowHost) {
   const month = busy(Date.now());
   const views = { busy: () => month, empty: () => [], hostile: () => hostile(Date.now()) }[scenario] ?? (() => quiet(Date.now()));
-  const refusal = (/** @type {number} */ status, headers = {}) => async () => new Response('{"error":{}}', { status, headers });
+  const refusal = (/** @type {number} */ status, headers = {}, error = {}) => async () => new Response(JSON.stringify({ error }), { status, headers });
+  // What Vercel sends for a token it does not know, and for one that was made for a single project.
+  const unknown = refusal(403, {}, { code: 'forbidden', message: 'Not authorized', invalidToken: true });
+  const elsewhere = refusal(403, {}, { code: 'forbidden', message: 'You do not have permission to access this resource.' });
+  const counting = fakeMetrics(views);
+  /** The two parts of every half minute answer, and the question for the days does not. */
+  const wholeFails = async (/** @type {any} */ url, /** @type {any} */ init) =>
+    JSON.parse(init.body).calendarBucket ? refusal(500)() : counting(url, init);
   const fetch =
-    { failing: refusal(500), refused: refusal(403), 'rate-limited': refusal(429, { 'Retry-After': '600' }) }[scenario] ?? fakeMetrics(views);
+    {
+      failing: refusal(500),
+      'unknown-token': unknown,
+      'one-project': elsewhere,
+      'one-project-bare': elsewhere,
+      'rate-limited': refusal(429, { 'Retry-After': '600' }),
+      'whole-fails': wholeFails,
+    }[scenario] ?? counting;
   const live = !['snapshot', 'no-snapshot'].includes(scenario);
   const taken = async () => {
     const now = Date.now() - 2 * 3_600_000;
@@ -62,7 +83,7 @@ function handlers(/** @type {string} */ scenario, /** @type {((host: string) => 
     stats: statsHandler({
       env: live ? { VERCEL_STATS_TOKEN: 'not a real one' } : {},
       fetch,
-      snapshot: /** @type {any} */ (scenario === 'no-snapshot' ? async () => null : taken),
+      snapshot: /** @type {any} */ (['no-snapshot', 'one-project-bare'].includes(scenario) ? async () => null : taken),
       keepFor: 0,
       allowHost,
     }),

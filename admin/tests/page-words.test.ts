@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { latestRuns, resultOf } from '../public/checks.js';
 import { change, country, device, percent, plural, short, ticks, zoneName } from '../public/format.js';
+import { reasonOf, SCOPE_REFUSED, UNKNOWN_TOKEN } from '../public/token.js';
 
 describe('the words the page puts together', () => {
   it.each([
@@ -50,6 +51,24 @@ describe('the words the page puts together', () => {
 
   it('writes large labels of a scale short', () => {
     expect([short(9999), short(20000), short(1_500_000)]).toEqual(['9,999', '20K', '1.5M']);
+  });
+});
+
+describe('why live figures did not come', () => {
+  const message = 'Vercel refused the access token.';
+
+  it('tells a token that Vercel does not know from one that was made for something else', () => {
+    expect(reasonOf({ code: 'token_refused', message, upstream: { invalidToken: true } })).toBe(`${message} ${UNKNOWN_TOKEN}`);
+    expect(reasonOf({ code: 'token_refused', message, upstream: { invalidToken: false } })).toBe(`${message} ${SCOPE_REFUSED}`);
+    expect(UNKNOWN_TOKEN).toBe('Vercel does not know this token (it was mistyped, deleted or has expired).');
+    expect(SCOPE_REFUSED).toBe(
+      'The token is valid but Vercel does not let it read these figures. A token made for one project is refused: it has to be made with the scope “Surendra’s projects” and then “All Projects”.',
+    );
+  });
+
+  it('is the function’s own sentence for every other failure', () => {
+    expect(reasonOf({ code: 'timeout', message: 'Vercel took too long to answer.' })).toBe('Vercel took too long to answer.');
+    expect(reasonOf({ code: 'token_refused', message })).toBe(message);
   });
 });
 

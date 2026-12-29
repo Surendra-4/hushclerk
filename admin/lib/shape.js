@@ -15,15 +15,19 @@ import { dateIn, HOUR } from './time.js';
 /** @typedef {Counts & { path: string, name: string | null, group: 'tools' | 'guides' | 'other' }} PageRow */
 /** @typedef {{ rows: Row[], more: boolean }} List */
 /**
+ * Why a snapshot is shown although there is a token: see stats.js.
+ * @typedef {{ code: string, message: string, retryAfterSeconds?: number, upstream?: import('./metrics-api.js').Refusal }} NotLive
+ */
+/**
  * @typedef {{
- *   mode: 'live' | 'snapshot', generatedAt: string, timeZone: string, part: 'live',
+ *   mode: 'live' | 'snapshot', generatedAt: string, timeZone: string, part: 'live', notLive?: NotLive,
  *   totals: { live: Total },
  *   series: { minutes: Column[] },
  * }} LiveStats
  */
 /**
  * @typedef {{
- *   mode: 'live' | 'snapshot', generatedAt: string, timeZone: string, part: 'all',
+ *   mode: 'live' | 'snapshot', generatedAt: string, timeZone: string, part: 'all', notLive?: NotLive,
  *   totals: { live: Total, today: Compared, week: Compared, month: Compared },
  *   series: { days: Column[], hours: Column[], minutes: Column[] },
  *   pages: { rows: PageRow[], more: boolean },
