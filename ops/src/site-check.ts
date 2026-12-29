@@ -26,6 +26,8 @@ export interface Expected {
   rules: readonly HeaderRule[];
   /** The sample files in the repository, with their size in bytes. */
   samples: readonly { name: string; size: number }[];
+  /** The address of the admin page, where the site's /admin leads. */
+  admin: string;
 }
 
 /** Without these the site is open to being framed, sniffed or read over plain HTTP, whatever vercel.json says. */
@@ -36,6 +38,10 @@ const SECURITY_HEADERS = [
   'strict-transport-security',
   'x-content-type-options',
 ];
+
+/** Where Vercel sends somebody who has not signed in, from an address that its sign-in covers. */
+const SIGN_IN = 'https://vercel.com/sso-api';
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
 /** An address that no page has, and none will. */
 const NO_SUCH_PAGE = '/no-such-page-for-the-live-check/';
@@ -122,9 +128,10 @@ function repeated(what: string, texts: readonly (readonly [path: string, text: s
 
 /**
  * Asks the live site for everything it publishes and says what is not as it should be. `get` fetches
- * one path of the site, without following a redirect, and rejects when there is no answer at all.
+ * one path of the site, or a whole address, without following a redirect, and rejects when there is no
+ * answer at all.
  */
-export async function checkSite(get: (path: string) => Promise<Answer>, { origin, rules, samples }: Expected) {
+export async function checkSite(get: (path: string) => Promise<Answer>, { origin, rules, samples, admin }: Expected) {
   const problems: string[] = [];
   const asked = new Map<string, Promise<Answer | null>>();
 
@@ -151,6 +158,40 @@ export async function checkSite(get: (path: string) => Promise<Answer>, { origin
     );
     asked.set(path, answer);
     return answer;
+  };
+  /** The answer of an address that is to send whoever asks somewhere else: no page, so its headers are not looked over. */
+  const hop = (address: string): Promise<Answer | null> => {
+    const before = asked.get(address);
+    if (before) return before;
+    const answer = get(address).catch((error: unknown) => {
+      problems.push(`${address} does not answer: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    });
+    asked.set(address, answer);
+    return answer;
+  };
+  /** That /admin, with or without its slash, leads to the admin page. */
+  const leadsToAdmin = async (path: string): Promise<void> => {
+    let answer = await hop(path);
+    // The site ends its addresses with a slash, so Vercel may send /admin to /admin/ before anything else.
+    if (answer && path === '/admin' && REDIRECTS.has(answer.status) && answer.headers.location === '/admin/') answer = await hop('/admin/');
+    if (answer === null) return;
+    if (!REDIRECTS.has(answer.status)) problems.push(`${path} answers ${answer.status} and does not lead to the admin page`);
+    else if (answer.headers.location !== admin) problems.push(`${path} leads to ${answer.headers.location ?? 'nowhere'}, not to the admin page`);
+  };
+  /**
+   * That the admin page is closed to whoever has not signed in. This asks without signing in, so anything but a
+   * way to Vercel's sign-in means that it may be open to the world.
+   */
+  const adminIsClosed = async (): Promise<void> => {
+    const answer = await hop(admin);
+    if (answer === null) return;
+    const to = answer.headers.location ?? '';
+    if (!REDIRECTS.has(answer.status)) {
+      problems.push(`${admin} answers ${answer.status} to somebody who has not signed in: it may be open to anyone`);
+    } else if (to !== SIGN_IN && !to.startsWith(`${SIGN_IN}?`)) {
+      problems.push(`${admin} sends somebody who has not signed in to ${to || 'nowhere'}, not to Vercel's sign-in`);
+    }
   };
   /** The path of an address on the site itself. Undefined, and noted, for one that leads elsewhere. */
   const ownPath = (address: string, where: string): string | undefined => {
@@ -212,6 +253,7 @@ export async function checkSite(get: (path: string) => Promise<Answer>, { origin
     }),
   );
   await ask('/country.txt', /^text\/plain/);
+  await Promise.all([leadsToAdmin('/admin'), leadsToAdmin('/admin/'), adminIsClosed()]);
 
   const missing = await ask(NO_SUCH_PAGE, /^text\/html/, 404);
   if (missing && !/noindex/.test(readPage(missing.text).robots)) problems.push('the page for an unknown address may turn up in search results');

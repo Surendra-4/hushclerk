@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { ADMIN } from '../src/address.ts';
 import { checkSite } from '../src/site-check.ts';
 import type { Answer, HeaderRule } from '../src/site-check.ts';
 
-/** What the live site answered on 26 December 2026: four of its pages, cut down to what the check reads. */
+/**
+ * What the live site answered on 26 December 2026: four of its pages, cut down to what the check reads. The
+ * answers of /admin and of the admin page were written by hand before that page was first published.
+ */
 const saved = readFileSync(new URL('live-answers.json', import.meta.url), 'utf8');
 type Saved = Omit<Answer, 'setsCookie'> & { setsCookie?: boolean };
 
@@ -29,7 +33,7 @@ async function problemsAfter(change: (answers: Record<string, Saved>) => void): 
     if (answer === undefined) return { ...answers['/no-such-page-for-the-live-check/'], setsCookie: false };
     return { setsCookie: false, ...answer };
   };
-  return (await checkSite(get, { origin, rules, samples })).problems;
+  return (await checkSite(get, { origin, rules, samples, admin: ADMIN })).problems;
 }
 
 /** A change to the text of one answer. The words it replaces have to be there, or the test would prove nothing. */
@@ -47,7 +51,7 @@ describe('the check of the live site', () => {
       asked.push(path);
       return { setsCookie: false, ...answers[path] };
     };
-    expect(await checkSite(get, { origin, rules, samples })).toEqual({ pages: 4, answers: Object.keys(answers).length, problems: [] });
+    expect(await checkSite(get, { origin, rules, samples, admin: ADMIN })).toEqual({ pages: 4, answers: Object.keys(answers).length, problems: [] });
     expect(asked.toSorted()).toEqual(Object.keys(answers).toSorted());
   });
 
@@ -92,13 +96,36 @@ describe('the check of the live site', () => {
     ['a link in llms.txt that leads nowhere', edit('/llms.txt', `${origin}/pricing.md`, `${origin}/prices.md`), '/prices.md answers 404'],
     ['an unknown address answered as if there were a page', (a) => (a['/no-such-page-for-the-live-check/'].status = 200), '/no-such-page-for-the-live-check/ answers 200, not 404'],
     ['an error page that search engines may show', edit('/no-such-page-for-the-live-check/', 'noindex', 'all'), 'the page for an unknown address may turn up in search results'],
+    [
+      'an admin page that anyone can read',
+      (a) => (a[ADMIN] = { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, size: 34, text: '<title>Hushclerk admin</title>' }),
+      `${ADMIN} answers 200 to somebody who has not signed in: it may be open to anyone`,
+    ],
+    ['an admin page that is not there', (a) => delete a[ADMIN], `${ADMIN} answers 404 to somebody who has not signed in: it may be open to anyone`],
+    [
+      'an admin page that sends visitors elsewhere than to sign in',
+      (a) => (a[ADMIN].headers.location = 'https://vercel.com.example.com/sso-api?url=x'),
+      `${ADMIN} sends somebody who has not signed in to https://vercel.com.example.com/sso-api?url=x, not to Vercel's sign-in`,
+    ],
+    [
+      'an address of the sign-in that only starts like it',
+      (a) => (a[ADMIN].headers.location = 'https://vercel.com/sso-api-of-somebody-else'),
+      `${ADMIN} sends somebody who has not signed in to https://vercel.com/sso-api-of-somebody-else, not to Vercel's sign-in`,
+    ],
+    ['/admin/ that is not sent on', (a) => (a['/admin/'] = { status: 404, headers: {}, size: 0, text: '' }), '/admin/ answers 404 and does not lead to the admin page'],
+    ['/admin that is not sent on', (a) => delete a['/admin'], '/admin answers 404 and does not lead to the admin page'],
+    [
+      '/admin that leads to another address',
+      (a) => (a['/admin/'].headers.location = 'https://hushclerk-admin.vercel.app/'),
+      '/admin leads to https://hushclerk-admin.vercel.app/, not to the admin page',
+    ],
   ])('notices %s', async (_what, change, problem) => {
     expect(await problemsAfter((answers) => void change(answers))).toContain(problem);
   });
 
   it('says of a site that is down that it does not answer, and does not break off', async () => {
     const down = (): Promise<Answer> => Promise.reject(new Error('fetch failed'));
-    const { problems } = await checkSite(down, { origin, rules, samples });
+    const { problems } = await checkSite(down, { origin, rules, samples, admin: ADMIN });
     expect(problems).toContain('/robots.txt does not answer: fetch failed');
     expect(problems).toContain('the sitemap does not list the home page');
   });

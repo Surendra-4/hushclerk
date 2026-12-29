@@ -325,5 +325,29 @@
   },
   "size": 14934,
   "text": "<!DOCTYPE html><html lang=\"en\"><head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Page not found</title>\n<meta name=\"description\" content=\"This page does not exist. Choose one of the tools instead.\">\n<meta name=\"robots\" content=\"noindex\">\n<link rel=\"icon\" href=\"/favicon.ico\" sizes=\"48x48\">\n<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\">\n<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">\n<link rel=\"preload\" href=\"/_astro/inter-latin-opsz-normal.BwkfbSeq.woff2\" as=\"font\" type=\"font/woff2\" crossorigin>\n<meta name=\"theme-color\" content=\"#ffffff\">\n<meta property=\"og:type\" content=\"website\">\n<meta property=\"og:site_name\" content=\"Hushclerk\">\n<meta property=\"og:title\" content=\"Page not found\">\n<meta property=\"og:description\" content=\"This page does not exist. Choose one of the tools instead.\">\n<link rel=\"stylesheet\" href=\"/_astro/BaseLayout.B7Vmyb33.css\">\n</head><body>\n<astro-island uid=\"Z1v3jk5\" data-preact-island-id=\"1\" component-url=\"/_astro/licence-button.CXJxemmL.js\" component-export=\"LicenceButton\" renderer-url=\"/_astro/client.B--7L37k.js\"></astro-island>\n\n</body></html>\n"
+ },
+ "/admin": {
+  "status": 308,
+  "headers": {
+   "location": "/admin/"
+  },
+  "size": 0,
+  "text": ""
+ },
+ "/admin/": {
+  "status": 307,
+  "headers": {
+   "location": "https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/"
+  },
+  "size": 0,
+  "text": ""
+ },
+ "https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/": {
+  "status": 302,
+  "headers": {
+   "location": "https://vercel.com/sso-api?url=https%3A%2F%2Fhushclerk-admin-surendras-projects-33d37bc6.vercel.app%2F&nonce=0"
+  },
+  "size": 0,
+  "text": ""
  }
 }
