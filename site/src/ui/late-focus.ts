@@ -1,24 +1,39 @@
-/** How often the visitor has pressed a key, or pressed on the page. */
-let presses = 0;
+/** How often the visitor has clicked or tapped on the page, and what the last one was on. */
+let clicks = 0;
+let clicked: EventTarget | null = null;
 
 if (typeof window !== 'undefined') {
-  const count = (event: Event): void => {
-    // A key that is held comes again and again, and is one press.
-    if (!(event instanceof KeyboardEvent && event.repeat)) presses++;
-  };
-  for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, count, { capture: true, passive: true });
+  window.addEventListener(
+    'click',
+    ({ detail, target }) => {
+      // A key on a button is told as a click too, with no count.
+      if (detail === 0) return;
+      clicks++;
+      clicked = target;
+    },
+    { capture: true, passive: true },
+  );
 }
 
-/** How many presses had been counted when what is being handed over now was asked for, where that was a while ago. */
+/** Whether something is still in the page and drawn: not removed, and not hidden with the part it stood in. */
+const shown = (what: EventTarget | null): boolean => what instanceof Element && what.getClientRects().length > 0;
+
+/** Whether nothing has the focus, or only something that has gone, as the button of a panel does. */
+export function focusIsNowhere(): boolean {
+  const at = document.activeElement;
+  return at === null || at === document.body || !shown(at);
+}
+
+/** How many clicks had been counted when what is being handed over now was asked for, where that was a while ago. */
 let askedThen: number | undefined;
 
 /**
  * For what is asked for a while before the tool is handed it, such as a sample, which is fetched first. Call
- * this at the press that asks, and what it returns with the hand-over: a lateFocus() made in the course of
- * that counts from the press.
+ * this as it is asked for, and what it returns with the hand-over: a lateFocus() made in the course of that
+ * counts from the asking.
  */
 export function askedNow(): (handOver: () => void) => void {
-  const then = presses;
+  const then = clicks;
   return (handOver) => {
     askedThen = then;
     try {
@@ -34,17 +49,16 @@ export type MayFocus = (...ours: (Element | null | undefined)[]) => boolean;
 
 /**
  * For a move of the focus that comes once something has been read or made, which may be long after it was asked
- * for. A visitor who has meanwhile pressed a key, pressed on the page or put the focus somewhere has a place of
- * their own, and keeps it.
+ * for. Where the focus is nowhere by then, what has come takes it, whatever keys were pressed meanwhile. Whoever
+ * has put it on something that is still there keeps it, and so does whoever has since clicked on something that
+ * is still there, a heading say, which takes no focus and is where they are all the same.
  *
- * Call this as the thing is asked for. What it returns says, when the thing has come, whether the focus may be
- * moved to it: nothing has been pressed since, and nothing has the focus but what stands in one of `ours`, where
- * the tool may have put it itself.
+ * Call this as the thing is asked for, and what it returns when the thing has come.
  */
 export function lateFocus(): MayFocus {
-  const then = askedThen ?? presses;
+  const then = askedThen ?? clicks;
   return (...ours) => {
-    const at = document.activeElement;
-    return presses === then && (at === null || at === document.body || ours.some((part) => part?.contains(at) === true));
+    if (!focusIsNowhere()) return ours.some((part) => part?.contains(document.activeElement) === true);
+    return clicks === then || !shown(clicked);
   };
 }

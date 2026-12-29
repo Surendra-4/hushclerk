@@ -44,12 +44,13 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
   const before = useRef(waiting && !returning);
   const [sample, setSample] = useState<SampleStep>('files-in');
   const [said, setSaid] = useState('');
-  /** Whether the focus may still go to the sample's button if the sample does not come. */
-  const sampleMayFocus = useRef<MayFocus>(() => true);
+  /** Whether the focus may still be given back to this panel: from the latest thing that was asked of it. */
+  const mayFocus = useRef<MayFocus | null>(null);
+  mayFocus.current ??= lateFocus();
 
   const tell = useCallback((step: SampleStep): void => {
     if (step === 'asked') {
-      sampleMayFocus.current = lateFocus();
+      mayFocus.current = lateFocus();
       // What comes in the panel's place is kept as tall, so that the page under it does not jump.
       const panel = start.current?.querySelector<HTMLElement>('.dropzone');
       if (panel) start.current?.style.setProperty('--panel-height', `${panel.offsetHeight}px`);
@@ -62,12 +63,11 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
   // Back at the start after a file was given up or did not open, or the work was: the button that adds one is where to go on.
   useEffect(() => {
     if (waiting) start.current?.style.removeProperty('--panel-height');
+    // Files have been handed over: from here on the visitor may go elsewhere while they are read.
+    if (!waiting && before.current) mayFocus.current = lateFocus();
     if (waiting && !before.current) {
-      // Not from somebody who has put the focus elsewhere on the page while a file was being read.
-      const at = document.activeElement;
-      if (at === null || at === document.body || start.current?.contains(at)) {
-        start.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
-      }
+      // Not from somebody who has gone elsewhere on the page meanwhile.
+      if (mayFocus.current?.(start.current)) start.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
       setSaid('');
     }
     before.current = waiting;
@@ -80,7 +80,7 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
     block.style.removeProperty('--panel-height');
     const failed = sample === 'failed';
     // Giving it up was a press on this panel. One that did not come leaves whoever has gone on where they are.
-    if (!failed || sampleMayFocus.current(block)) block.querySelector<HTMLElement>('[data-sample]')?.focus({ preventScroll: failed });
+    if (!failed || mayFocus.current?.(block)) block.querySelector<HTMLElement>('[data-sample]')?.focus({ preventScroll: failed });
     // The notice and the button are shown together where the window has room for both, and otherwise the notice is.
     if (failed) block.scrollIntoView({ block: block.offsetHeight + ROOM_ABOVE <= innerHeight ? 'nearest' : 'start' });
   }, [sample]);
