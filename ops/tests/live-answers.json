@@ -349,5 +349,21 @@
   },
   "size": 0,
   "text": ""
+ },
+ "https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/api/stats": {
+  "status": 302,
+  "headers": {
+   "location": "https://vercel.com/sso-api?url=https%3A%2F%2Fhushclerk-admin-surendras-projects-33d37bc6.vercel.app%2Fapi%2Fstats&nonce=0"
+  },
+  "size": 0,
+  "text": ""
+ },
+ "https://hushclerk-admin.vercel.app/": {
+  "status": 404,
+  "headers": {
+   "content-type": "text/plain; charset=utf-8"
+  },
+  "size": 0,
+  "text": ""
  }
 }

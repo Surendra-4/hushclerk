@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADMIN } from '../src/address.ts';
+import { ADMIN, ADMIN_DOMAIN } from '../src/address.ts';
 import { checkSite } from '../src/site-check.ts';
 import type { Answer, HeaderRule } from '../src/site-check.ts';
 
 /**
  * What the live site answered on 26 December 2026: four of its pages, cut down to what the check reads. The
- * answers of /admin and of the admin page were written by hand before that page was first published.
+ * answers of /admin, of the admin page and its function, and of the domain it must not have, were written by
+ * hand before that page was first published.
  */
 const saved = readFileSync(new URL('live-answers.json', import.meta.url), 'utf8');
 type Saved = Omit<Answer, 'setsCookie'> & { setsCookie?: boolean };
@@ -33,7 +34,7 @@ async function problemsAfter(change: (answers: Record<string, Saved>) => void): 
     if (answer === undefined) return { ...answers['/no-such-page-for-the-live-check/'], setsCookie: false };
     return { setsCookie: false, ...answer };
   };
-  return (await checkSite(get, { origin, rules, samples, admin: ADMIN })).problems;
+  return (await checkSite(get, { origin, rules, samples, admin: ADMIN, adminDomain: ADMIN_DOMAIN })).problems;
 }
 
 /** A change to the text of one answer. The words it replaces have to be there, or the test would prove nothing. */
@@ -51,7 +52,7 @@ describe('the check of the live site', () => {
       asked.push(path);
       return { setsCookie: false, ...answers[path] };
     };
-    expect(await checkSite(get, { origin, rules, samples, admin: ADMIN })).toEqual({ pages: 4, answers: Object.keys(answers).length, problems: [] });
+    expect(await checkSite(get, { origin, rules, samples, admin: ADMIN, adminDomain: ADMIN_DOMAIN })).toEqual({ pages: 4, answers: Object.keys(answers).length, problems: [] });
     expect(asked.toSorted()).toEqual(Object.keys(answers).toSorted());
   });
 
@@ -115,6 +116,21 @@ describe('the check of the live site', () => {
     ['/admin/ that is not sent on', (a) => (a['/admin/'] = { status: 404, headers: {}, size: 0, text: '' }), '/admin/ answers 404 and does not lead to the admin page'],
     ['/admin that is not sent on', (a) => delete a['/admin'], '/admin answers 404 and does not lead to the admin page'],
     [
+      'a function of the admin page that anyone can call',
+      (a) => (a[`${ADMIN}api/stats`] = { status: 200, headers: { 'content-type': 'application/json' }, size: 2, text: '{}' }),
+      `${ADMIN}api/stats answers 200 to somebody who has not signed in: it may be open to anyone`,
+    ],
+    [
+      'a public domain of the admin project',
+      (a) => (a[ADMIN_DOMAIN] = { status: 200, headers: { 'content-type': 'text/html' }, size: 2, text: 'ok' }),
+      `${ADMIN_DOMAIN} answers 200, not 404: the admin project may have a public domain`,
+    ],
+    [
+      'a public domain that sends to the sign-in',
+      (a) => (a[ADMIN_DOMAIN] = { status: 302, headers: { location: 'https://vercel.com/sso-api?url=x' }, size: 0, text: '' }),
+      `${ADMIN_DOMAIN} answers 302, not 404: the admin project may have a public domain`,
+    ],
+    [
       '/admin that leads to another address',
       (a) => (a['/admin/'].headers.location = 'https://hushclerk-admin.vercel.app/'),
       '/admin leads to https://hushclerk-admin.vercel.app/, not to the admin page',
@@ -125,7 +141,7 @@ describe('the check of the live site', () => {
 
   it('says of a site that is down that it does not answer, and does not break off', async () => {
     const down = (): Promise<Answer> => Promise.reject(new Error('fetch failed'));
-    const { problems } = await checkSite(down, { origin, rules, samples, admin: ADMIN });
+    const { problems } = await checkSite(down, { origin, rules, samples, admin: ADMIN, adminDomain: ADMIN_DOMAIN });
     expect(problems).toContain('/robots.txt does not answer: fetch failed');
     expect(problems).toContain('the sitemap does not list the home page');
   });

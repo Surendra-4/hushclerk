@@ -1,7 +1,7 @@
 /**
  * Looks over the live site from the outside: every page, the files for robots and assistants, the
  * samples, the headers, the answer to an address that does not exist, and that the admin page is reached
- * from /admin and closed to whoever has not signed in. It changes nothing.
+ * from /admin, closed to whoever has not signed in, and without a public domain. It changes nothing.
  *
  *   node ops/check-live.ts
  *
@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { report, summarize } from './src/actions.ts';
-import { ADMIN, LIVE } from './src/address.ts';
+import { ADMIN, ADMIN_DOMAIN, LIVE } from './src/address.ts';
 import { checkSite } from './src/site-check.ts';
 import type { Answer, HeaderRule } from './src/site-check.ts';
 
@@ -57,7 +57,7 @@ function getInTurn(path: string): Promise<Answer> {
 }
 
 const started = performance.now();
-const { pages, answers, problems } = await checkSite(getInTurn, { origin: LIVE.origin, rules, samples, admin: ADMIN });
+const { pages, answers, problems } = await checkSite(getInTurn, { origin: LIVE.origin, rules, samples, admin: ADMIN, adminDomain: ADMIN_DOMAIN });
 const seconds = ((performance.now() - started) / 1000).toFixed(1);
 const verdict = problems.length === 0 ? 'as it should be' : `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`;
 console.log(`${LIVE.origin}: ${verdict}. ${pages} pages, ${answers} addresses, ${seconds} s.`);

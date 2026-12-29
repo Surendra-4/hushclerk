@@ -6,3 +6,8 @@ export const LIVE = new URL(process.env.LIVE_URL || 'https://hushclerk.vercel.ap
  * site's /admin leads to it (site/vercel.json). See admin/ and the README's "The admin page".
  */
 export const ADMIN = 'https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/';
+/**
+ * The public address that Vercel would give the admin project by itself. Nothing may answer there: were it the
+ * project's, it would be a domain of it.
+ */
+export const ADMIN_DOMAIN = 'https://hushclerk-admin.vercel.app/';

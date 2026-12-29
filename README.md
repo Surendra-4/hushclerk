@@ -458,26 +458,35 @@ address is left out before a page view is counted. On the Hobby plan Vercel hand
 - The protection covers all deployments (`ssoProtection.deploymentType` is `"all"`), so that a domain attached
   by mistake would still ask for the sign-in.
 - The project has no public domain: keep the list under Settings, Domains empty.
-- No "Protection Bypass for Automation" secret is to be made for this project: whoever held one would be let in
-  without signing in.
+- No Protection Bypass secret, Trusted Source, Deployment Protection Exception or OPTIONS allowlist is to be
+  made for this project: each lets somebody or something in without signing in.
+- **Never approve a request for access to this project.** Any signed-in Vercel user who follows `/admin` can
+  ask; Vercel e-mails the owner, and the Hobby plan lets one outside user in. An approval is taken back in the
+  project's Settings, under Deployment Protection.
+- "Build Logs and Source Protection" stays on, because the snapshot is part of the uploaded source.
 - Both functions answer 404 under any host but the project's own generated addresses (`admin/lib/guard.js`),
   so that a domain added by mistake shows no figures. The page's files hold none.
 - `ops/check-live.ts` asks every six hours, without signing in. It raises an alert if the admin page answers
   with anything but the way to Vercel's sign-in, or if `/admin` leads elsewhere.
 
-**What would open it to the world by mistake:** switching its Deployment Protection off, or back to a setting
-that leaves domains open while one is attached; making a protection bypass secret or a shareable link for it;
-or adding a member to the team.
+**What would open it to others by mistake:** switching its Deployment Protection off, or back to a setting
+that leaves domains open while one is attached; approving a request for access; making a shareable link or any
+of the exceptions above; or adding a member to the team.
 
 ### Publishing it
 
 From the repository root, with the Vercel command-line tool signed in:
 
 ```sh
-node admin/scripts/snapshot.mjs                     # the figures of this moment, into admin/data/
-cd admin && vercel link --project hushclerk-admin   # once
-vercel deploy --prod                                # "production" of this project has no public address
+(cd admin && vercel link --project hushclerk-admin)                 # once
+node admin/scripts/snapshot.mjs && cd admin && vercel deploy --prod
 ```
+
+Keep the two commands of the second line chained: a snapshot that fails then publishes nothing, and not the
+figures of an earlier day. "Production" of this project has no public address. **After every deployment**, the
+list under the project's Settings, Domains must be empty, and <https://hushclerk-admin.vercel.app/> must answer
+404: Vercel can give a project that address by itself. Publishing needs no token beyond the signed-in tool, and
+snapshot mode needs no token at all.
 
 The snapshot is git-ignored, since the repository is public, and is uploaded with the deployment;
 `admin/.vercelignore` says exactly what goes up. The project's settings: Framework Preset "Other", Root
@@ -502,11 +511,11 @@ can make the token:
    `VERCEL_STATS_TOKEN` for Production as a Sensitive value.
 3. Redeploy the project: Deployments, the latest, Redeploy.
 
-**What such a token can do:** everything the owner can do in every project of that team, not only read. It
-cannot be narrowed to the public site, since Vercel's metrics API refuses a token made for one project. So keep
-it as a Sensitive variable of the admin project and nowhere else, give it an end date, and delete it on the
-Tokens page if the admin page is ever retired. When it runs out, the page says that Vercel does not know it, and
-shows the figures of the last publication.
+**What such a token can do.** No Vercel token is read-only, and the one this page needs (the team, all its
+projects: a token made for one project is refused) can publish a new version of any project of the team, delete
+it, change its domains and switch off this page's sign-in. So it is kept only in that Sensitive variable, is
+given an expiry date, and is deleted on the Tokens page if the admin page is ever retired. When it runs out, the
+page says that Vercel does not know it, and shows the figures of the last publication.
 
 ### Working on it
 
