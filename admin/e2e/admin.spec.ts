@@ -6,6 +6,8 @@ import { HOSTILE, LONG_PATH } from '../tests/fixtures/fake-metrics.js';
 const REPO = 'Surendra-4/hushclerk';
 const WIDTHS = { wide: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
 const SHOTS = process.env.ADMIN_SHOTS;
+/** The moment the tests are at, which playwright.config.ts gives the stand-in too: each page's clock starts there. */
+const standInNow = () => Date.now() + Number(process.env.ADMIN_CLOCK_OFFSET ?? 0);
 
 const run = (id: number, name: string, conclusion: string, more: Record<string, unknown> = {}) => ({
   workflow_id: id,
@@ -14,7 +16,7 @@ const run = (id: number, name: string, conclusion: string, more: Record<string, 
   conclusion,
   head_branch: 'main',
   head_repository: { full_name: REPO },
-  updated_at: new Date(Date.now() - id * 3_600_000).toISOString(),
+  updated_at: new Date(standInNow() - id * 3_600_000).toISOString(),
   html_url: `https://github.com/${REPO}/actions/runs/${id}`,
   ...more,
 });
@@ -75,6 +77,8 @@ const test = base.extend<{ watch: Watch }>({
         return real(input, init).finally(() => (counts.onItsWay -= 1));
       };
     });
+    // The page is at the same moment as the stand-in; its clock then runs on, or a test moves it.
+    await page.clock.install({ time: standInNow() });
     page.on('pageerror', (error) => watch.problems.push(error.message));
     page.on('console', (message) => {
       // A function that answers with an error is noted by the browser too; the tests of those states expect it.
@@ -313,7 +317,6 @@ const count = (watch: Watch) => ({
 });
 
 test('turns live by itself when an answer comes', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'one-project');
   await expect(page.locator('#not-live')).toBeVisible();
   watch.scenario = 'quiet';
@@ -327,7 +330,6 @@ test('turns live by itself when an answer comes', async ({ page, watch }) => {
 });
 
 test('does not ask for everything every minute while only the live part answers', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'whole-fails');
   await expect(page.locator('#mode')).toHaveText('Snapshot');
   await minutes(page, 5);
@@ -348,7 +350,6 @@ test('asks for the live parts every minute and for the rest every ten, and never
       return real(input, init);
     };
   });
-  await page.clock.install();
   await open(page, watch, 'quiet');
   await holdClock(page);
   await expect(page.locator('#how-often')).toHaveText(
@@ -386,7 +387,6 @@ test('asks for the live parts every minute and for the rest every ten, and never
 });
 
 test('stops asking after ten minutes without a sign, says so, and goes on at any sign', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   await holdClock(page);
   const paused = page.locator('#paused');
@@ -425,7 +425,6 @@ test('stops asking after ten minutes without a sign, says so, and goes on at any
 });
 
 test('a scroll that comes of the page growing is no sign of anybody, however late, and any other is', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   await holdClock(page);
   const paused = page.locator('#paused');
@@ -443,7 +442,6 @@ test('a scroll that comes of the page growing is no sign of anybody, however lat
 });
 
 test('a window without the focus says that it is paused and calls nothing live, and goes on at once when it has the focus', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   await holdClock(page);
   const send = (type: string) => page.evaluate((name) => window.dispatchEvent(new Event(name)), type);
@@ -496,7 +494,6 @@ test('a window without the focus says that it is paused and calls nothing live, 
 });
 
 test('a snapshot that is paused is still called a snapshot', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'snapshot');
   await holdClock(page);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
@@ -552,7 +549,6 @@ base('under the short name the page shows no figures and points to the long addr
 });
 
 test('asks nothing while the tab is hidden, or once the window has been without focus for a minute', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   const send = (type: string) => page.evaluate((name) => window.dispatchEvent(new Event(name)), type);
   // Out of focus for less than a minute: as before.
@@ -692,7 +688,6 @@ test('a site that is partly down shows which addresses', async ({ page, watch })
 });
 
 test('a refresh that fails keeps the figures and says so where they stand', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   watch.scenario = 'failing';
   await page.clock.fastForward(10 * 60_000);
@@ -711,7 +706,6 @@ test('a refresh that fails keeps the figures and says so where they stand', asyn
 });
 
 test('a refresh does not move what is being read', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   const heading = page.getByRole('heading', { name: 'Where visitors come from' });
   await heading.scrollIntoViewIfNeeded();
@@ -727,7 +721,6 @@ test('a refresh does not move what is being read', async ({ page, watch }) => {
 });
 
 test('GitHub is asked once in ten minutes, also across reloads, and a refusal is said plainly', async ({ page, watch }) => {
-  await page.clock.install();
   await open(page, watch, 'quiet');
   await page.reload();
   await expect(page.locator('#checks tbody tr')).toHaveCount(5);
@@ -741,7 +734,7 @@ test('GitHub is asked once in ten minutes, also across reloads, and a refusal is
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Expose-Headers': 'X-RateLimit-Remaining, X-RateLimit-Reset',
         'X-RateLimit-Remaining': '0',
-        'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 3600),
+        'X-RateLimit-Reset': String(Math.floor(standInNow() / 1000) + 3600),
       },
     });
   await page.clock.fastForward(11 * 60_000);

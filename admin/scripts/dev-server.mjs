@@ -3,6 +3,9 @@
  *
  *   node admin/scripts/dev-server.mjs --allow-local-host [--port 47400] [--scenario busy]
  *
+ * The figures are those of a site around the present moment. --clock-offset <milliseconds> moves the stand-in's
+ * clock from the machine's: the browser tests pass it, and nobody else needs to.
+ *
  * It listens on 127.0.0.1 only. The page and the two functions are the real ones; Vercel's metrics API and the
  * public site behind them are stand-ins, so nothing here asks anybody for anything. A request may pick another
  * scenario with the header x-scenario, and with x-run it gets functions of its own, which remember nothing that
@@ -54,10 +57,14 @@ const publicSite = (/** @type {boolean} */ down) => async (/** @type {any} */ ur
   return new Response('', { status: down && pathname === '/' ? 500 : expected });
 };
 
-/** The stats and health functions as each scenario has them. */
-function handlers(/** @type {string} */ scenario, /** @type {((host: string) => boolean) | undefined} */ allowHost) {
-  const month = scenario === 'busy' ? busy(Date.now()) : [];
-  const views = { busy: () => month, empty: () => [], hostile: () => hostile(Date.now()) }[scenario] ?? (() => quiet(Date.now()));
+/** The stats and health functions as each scenario has them, by the clock `now`. */
+function handlers(
+  /** @type {string} */ scenario,
+  /** @type {((host: string) => boolean) | undefined} */ allowHost,
+  /** @type {() => number} */ now,
+) {
+  const month = scenario === 'busy' ? busy(now()) : [];
+  const views = { busy: () => month, empty: () => [], hostile: () => hostile(now()) }[scenario] ?? (() => quiet(now()));
   const refusal = (/** @type {number} */ status, headers = {}, error = {}) => async () => new Response(JSON.stringify({ error }), { status, headers });
   // What Vercel sends for a token it does not know, and for one that was made for a single project.
   const unknown = refusal(403, {}, { code: 'forbidden', message: 'Not authorized', invalidToken: true });
@@ -77,9 +84,9 @@ function handlers(/** @type {string} */ scenario, /** @type {((host: string) => 
     }[scenario] ?? counting;
   const live = !['snapshot', 'no-snapshot'].includes(scenario);
   const taken = async () => {
-    const now = Date.now() - 2 * 3_600_000;
-    const ask = async (/** @type {object} */ body) => counted(quiet(now), body).body;
-    return { mode: /** @type {const} */ ('snapshot'), ...(await collect({ part: 'all', zone: 'Asia/Kolkata', now, ask })) };
+    const then = now() - 2 * 3_600_000;
+    const ask = async (/** @type {object} */ body) => counted(quiet(then), body).body;
+    return { mode: /** @type {const} */ ('snapshot'), ...(await collect({ part: 'all', zone: 'Asia/Kolkata', now: then, ask })) };
   };
   return {
     stats: statsHandler({
@@ -87,15 +94,18 @@ function handlers(/** @type {string} */ scenario, /** @type {((host: string) => 
       fetch,
       snapshot: /** @type {any} */ (['no-snapshot', 'one-project-bare'].includes(scenario) ? async () => null : taken),
       keepFor: 0,
+      now,
       allowHost,
     }),
-    health: healthHandler({ fetch: /** @type {any} */ (publicSite(scenario === 'site-down')), keepFor: 0, patience: 500, allowHost }),
+    health: healthHandler({ fetch: /** @type {any} */ (publicSite(scenario === 'site-down')), now, keepFor: 0, patience: 500, allowHost }),
   };
 }
 
-/** @param {{ port: number, scenario?: string, allowLocalHost?: boolean }} of */
-export function start({ port, scenario = 'quiet', allowLocalHost = false }) {
+/** @param {{ port: number, scenario?: string, allowLocalHost?: boolean, clockOffset?: number }} of */
+export function start({ port, scenario = 'quiet', allowLocalHost = false, clockOffset = 0 }) {
   const allowHost = allowLocalHost ? local : undefined;
+  // The machine's clock, unless the browser tests have moved the stand-in to a moment of their own choosing.
+  const now = () => Date.now() + clockOffset;
   /** @type {Map<string, ReturnType<typeof handlers>>} */
   const made = new Map();
 
@@ -114,7 +124,7 @@ export function start({ port, scenario = 'quiet', allowLocalHost = false }) {
       if (name === 'signed-out') return send(302, { Location: 'https://vercel.com/sso-api?url=somewhere' }, '');
       const key = `${name} ${incoming.headers['x-run'] ?? ''}`;
       let set = made.get(key);
-      if (!set) made.set(key, (set = handlers(name, allowHost)));
+      if (!set) made.set(key, (set = handlers(name, allowHost, now)));
       const handler = url.pathname === '/api/stats' ? set.stats : url.pathname === '/api/health' ? set.health : undefined;
       if (!handler) return send(404, {}, '');
       const headers = /** @type {Record<string, string>} */ (incoming.headers);
@@ -147,6 +157,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     return at > 0 ? process.argv[at + 1] : undefined;
   };
   const port = Number(option('--port') ?? 47400);
-  start({ port, scenario: option('--scenario'), allowLocalHost: process.argv.includes('--allow-local-host') });
+  start({ port, scenario: option('--scenario'), allowLocalHost: process.argv.includes('--allow-local-host'), clockOffset: Number(option('--clock-offset') ?? 0) });
   console.log(`http://127.0.0.1:${port}/`);
 }

@@ -7,8 +7,8 @@ import { start } from '../scripts/dev-server.mjs';
 let server: Server | undefined;
 afterEach(() => server?.close());
 
-async function asked(allowLocalHost: boolean, path: string) {
-  server = start({ port: 0, allowLocalHost });
+async function asked(allowLocalHost: boolean, path: string, clockOffset?: number) {
+  server = start({ port: 0, allowLocalHost, clockOffset });
   await once(server, 'listening');
   const { address, port } = server.address() as AddressInfo;
   expect(address).toBe('127.0.0.1');
@@ -58,6 +58,15 @@ describe('the server for a developer’s machine', () => {
     const [status, page] = await sent(port, { path: '/', headers });
     expect([status, page.includes('id="problem-elsewhere"')]).toEqual([200, true]);
     for (const path of ['/api/stats', '/api/health']) expect(await sent(port, { path, headers }), path).toEqual([404, '']);
+  });
+
+  it('keeps the machine’s time unless the browser tests give it another moment', async () => {
+    const DAY = 86_400_000;
+    for (const offset of [undefined, -40 * DAY]) {
+      const { generatedAt } = await (await asked(true, '/api/stats', offset)).json();
+      expect(Math.abs(Date.parse(generatedAt) - Date.now() - (offset ?? 0))).toBeLessThan(60_000);
+      server!.close();
+    }
   });
 
   it('serves nothing from outside public/', async () => {
