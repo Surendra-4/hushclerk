@@ -4,7 +4,8 @@
  *
  * "Live now" and the last hour are asked for every minute, the rest of the figures every ten, the health of the
  * site every five (timing.js). Nothing is asked while the tab is hidden, once the window has been without focus
- * for a minute, or after ten minutes without a sign of the owner.
+ * for a minute, or after ten minutes without a sign of the owner; while it can be seen and is paused, the page
+ * says so and calls nothing live.
  *
  * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
@@ -14,7 +15,7 @@ import { isAnswer } from './answer.js';
 import { chart } from './chart.js';
 import { github, showHealth } from './checks.js';
 import { byId, el, say } from './dom.js';
-import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, weekday, zoneName } from './format.js';
+import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, stampTime, weekday, zoneName } from './format.js';
 import { ranked } from './lists.js';
 import { BLURRED_AFTER, HEALTH_EVERY, IDLE_AFTER, LIVE_EVERY, MINUTE, WHOLE_EVERY } from './timing.js';
 import { reasonOf, SCOPE_STEP } from './token.js';
@@ -37,6 +38,14 @@ let range = 'days';
 /** What went wrong with the last ask of each kind, and when. */
 /** @type {Partial<Record<'whole' | 'live', { at: string, message: string }>>} */
 const failed = {};
+
+/** When somebody last did something here, and since when the window has been without focus (0: it has it). */
+let lastSign = Date.now();
+let blurredAt = document.hasFocus() ? 0 : Date.now();
+/** Whether the asking stopped for want of a sign: it stays so until there is one. */
+let idle = false;
+/** Why nothing is being asked, as the page shows it: '' while something is. */
+let pause = /** @type {'' | 'idle' | 'focus'} */ ('');
 
 const traffic = chart(byId('chart'), byId('chart-said'));
 say(byId('scope-step'), SCOPE_STEP);
@@ -75,9 +84,13 @@ function figure(name, { visitors, views }, difference = '') {
   say(/** @type {Element} */ (item.querySelector('.change')), difference);
 }
 
-/** The tiles of a snapshot are about the moment it was taken, and say so. */
-/** @param {boolean} snapshot */
-function nameTiles(snapshot) {
+/**
+ * The tiles of a snapshot are about the moment it was taken, and say so. While nothing is being asked, the one for
+ * this moment is about a moment gone by too.
+ */
+function nameTiles() {
+  if (!whole) return;
+  const snapshot = whole.mode === 'snapshot';
   const names = snapshot
     ? {
         live: ['Half hour before', 'Visitors in the 30 minutes before the figures were taken'],
@@ -86,7 +99,7 @@ function nameTiles(snapshot) {
         month: ['30 days to then', 'That day and the 29 days before'],
       }
     : {
-        live: ['Live now', 'Visitors in the last 30 minutes'],
+        live: pause ? ['Half hour before', 'Visitors in the 30 minutes before the last answer'] : ['Live now', 'Visitors in the last 30 minutes'],
         today: ['Today', 'Since midnight'],
         week: ['Last 7 days', 'Today and the 6 days before'],
         month: ['Last 30 days', 'Today and the 29 days before'],
@@ -97,13 +110,21 @@ function nameTiles(snapshot) {
   }
 }
 
+/** What the badge says of the figures on the page: never "Live" while nothing is being asked. */
+function showBadge() {
+  if (!whole) return;
+  const state = whole.mode === 'snapshot' ? 'snapshot' : pause ? 'paused' : 'live';
+  const badge = byId('mode');
+  say(badge, { snapshot: 'Snapshot', paused: 'Paused', live: 'Live' }[state]);
+  // Paused has no look of its own: the plain badge, without the green dot. (".paused" is the bar at the bottom.)
+  badge.className = state === 'paused' ? 'badge' : `badge ${state}`;
+}
+
 /** Which of the two notices a snapshot carries: that there is no token yet, or why the token brought nothing. */
 /** @param {Stats} stats */
 function showMode({ mode, generatedAt, timeZone, notLive }) {
   const snapshot = mode === 'snapshot';
-  const badge = byId('mode');
-  say(badge, snapshot ? 'Snapshot' : 'Live');
-  badge.className = `badge ${mode}`;
+  showBadge();
   byId('setup').hidden = !snapshot || notLive !== undefined;
   byId('not-live').hidden = !snapshot || notLive === undefined;
   if (snapshot) {
@@ -111,7 +132,7 @@ function showMode({ mode, generatedAt, timeZone, notLive }) {
     say(byId('taken'), `They were taken on ${taken}.`);
     if (notLive) say(byId('not-live-text'), `${reasonOf(notLive)} These are the figures of ${taken}.`);
   }
-  nameTiles(snapshot);
+  nameTiles();
 }
 
 /** When the figures of a section are from, or that they could not be brought up to date. */
@@ -119,20 +140,21 @@ function showMode({ mode, generatedAt, timeZone, notLive }) {
 function mark(name, of, asOf) {
   const failure = failed[of];
   const element = stamp(name);
-  say(element, failure ? `Not refreshed at ${clock(failure.at)}. ${failure.message}${asOf ? ` ${asOf}` : ''}` : (asOf ?? 'Loading'));
+  const text = failure ? `Not refreshed at ${stampTime(failure.at, clock)}. ${failure.message}${asOf ? ` ${asOf}` : ''}` : (asOf ?? 'Loading');
+  say(element, text);
   element.classList.toggle('bad', Boolean(failure));
 }
 
 function showStamps() {
   const snapshot = whole?.mode === 'snapshot';
   const taken = whole && `Figures of ${dayAndClock(whole.generatedAt, whole.timeZone)}.`;
-  const asOf = whole && `As of ${clock(whole.generatedAt)}`;
-  const asOfLive = live && `As of ${clockToTheSecond(live.generatedAt)}`;
-  mark(
-    'headline',
-    failed.whole ? 'whole' : 'live',
-    snapshot ? taken : whole && live ? `Live now as of ${clockToTheSecond(live.generatedAt)}, the rest as of ${clock(whole.generatedAt)}` : undefined,
-  );
+  const asOf = whole && `As of ${stampTime(whole.generatedAt, clock)}`;
+  const asOfLive = live && `As of ${stampTime(live.generatedAt, clockToTheSecond)}`;
+  const headline =
+    whole && live
+      ? `${pause ? 'Paused. The last half hour' : 'Live now'} as of ${stampTime(live.generatedAt, clockToTheSecond)}, the rest as of ${stampTime(whole.generatedAt, clock)}`
+      : undefined;
+  mark('headline', failed.whole ? 'whole' : 'live', snapshot ? taken : headline);
   const lastHour = range === 'minutes';
   mark('chart', lastHour && !failed.whole ? 'live' : 'whole', snapshot ? taken : lastHour ? asOfLive : asOf);
   for (const name of ['pages', 'sources', 'countries', 'machines']) mark(name, 'whole', snapshot ? taken : asOf);
@@ -425,41 +447,58 @@ const jobs = {
   github: { run: github, every: HEALTH_EVERY, due: 0, busy: false },
 };
 
-/** When somebody last did something here, and since when the window has been without focus (0: it has it). */
-let lastSign = Date.now();
-let blurredAt = document.hasFocus() ? 0 : Date.now();
-let paused = false;
-/** When the page last wrote what it was told: a scroll that this causes is no sign of anybody. */
-let writtenAt = 0;
+const PAUSED = {
+  idle: `Paused: nothing has moved here for ${IDLE_AFTER / MINUTE} minutes`,
+  focus: `Paused: this window has not had the focus for ${BLURRED_AFTER === MINUTE ? 'a minute' : `${BLURRED_AFTER / MINUTE} minutes`}`,
+};
 
-function showPause() {
+/** Shows that nothing is being asked, and why, or that something is again. */
+/** @param {typeof pause} why */
+function showPause(why) {
+  if (why === pause) return;
+  pause = why;
   const box = byId('paused');
-  if (!paused) return box.replaceChildren();
-  const button = el('button', { type: 'button' }, 'Resume');
-  button.addEventListener('click', sign);
-  box.replaceChildren(el('p', {}, `Paused: nothing has moved here for ${IDLE_AFTER / MINUTE} minutes`), button);
+  // A button that goes away hands the focus on to what stands in its place.
+  const held = box.contains(document.activeElement);
+  if (why) {
+    const button = el('button', { type: 'button' }, 'Resume');
+    button.addEventListener('click', resume);
+    box.replaceChildren(el('p', {}, PAUSED[why]), button);
+    if (held) button.focus({ preventScroll: true });
+  } else {
+    box.replaceChildren();
+    if (held) byId('figures').focus({ preventScroll: true });
+  }
+  showBadge();
+  nameTiles();
+  showStamps();
 }
 
 /** Somebody is there. */
 function sign() {
   lastSign = Date.now();
-  if (!paused) return;
-  paused = false;
-  // A button that goes away hands the focus on to what stands in its place.
-  if (byId('paused').contains(document.activeElement)) byId('figures').focus({ preventScroll: true });
-  showPause();
+  if (!idle) return;
+  idle = false;
+  tick();
+}
+
+/** The notice's button is inside the window, so whoever presses it has the window. */
+function resume() {
+  blurredAt = 0;
+  sign();
   tick();
 }
 
 function tick() {
   const now = Date.now();
   if (document.visibilityState !== 'visible') return;
-  if (blurredAt && now - blurredAt > BLURRED_AFTER) return;
-  if (!paused && now - lastSign > IDLE_AFTER) {
-    paused = true;
-    showPause();
+  if (now - lastSign > IDLE_AFTER) idle = true;
+  showPause(blurredAt && now - blurredAt > BLURRED_AFTER ? 'focus' : idle ? 'idle' : '');
+  if (pause) {
+    // So that a stamp gains its date when the day turns.
+    showStamps();
+    return;
   }
-  if (paused) return;
   for (const [kind, job] of Object.entries(jobs)) {
     if (job.busy || now < job.due) continue;
     // The whole answer has the live parts in it: the two are never asked for together.
@@ -483,7 +522,6 @@ function tick() {
       )
       .finally(() => {
         job.busy = false;
-        writtenAt = Date.now();
       });
   }
 }
@@ -498,7 +536,17 @@ for (const button of document.querySelectorAll('button[data-range]')) {
 }
 
 for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(type, sign, { capture: true, passive: true });
-window.addEventListener('scroll', () => Date.now() - writtenAt > 500 && sign(), { capture: true, passive: true });
+// A browser scrolls by itself to keep the reader's place when the page grows or shrinks, as it does when a pause is
+// announced: such a scroll, however late it comes, is no sign of anybody. A wheel, a finger and a key are told above.
+let height = document.documentElement.scrollHeight;
+window.addEventListener(
+  'scroll',
+  () => {
+    if (document.documentElement.scrollHeight === height) sign();
+    height = document.documentElement.scrollHeight;
+  },
+  { capture: true, passive: true },
+);
 // Without capture these two are the window's own, and not those of the things on the page.
 window.addEventListener('focus', () => {
   blurredAt = 0;

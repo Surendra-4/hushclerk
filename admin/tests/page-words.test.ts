@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isAnswer } from '../public/answer.js';
 import { latestRuns, resultOf } from '../public/checks.js';
-import { change, country, device, percent, plural, short, ticks, zoneName } from '../public/format.js';
+import { change, clock, country, device, percent, plural, short, stampTime, ticks, zoneName } from '../public/format.js';
 import { reasonOf, SCOPE_REFUSED, SCOPE_STEP, UNKNOWN_TOKEN } from '../public/token.js';
 
 describe('the words the page puts together', () => {
@@ -15,6 +15,12 @@ describe('the words the page puts together', () => {
     [12, 9, '3 more than yesterday by this time'],
   ])('%i against %i', (now, before, words) => {
     expect(change(now, before, 'yesterday by this time')).toBe(words);
+  });
+
+  it('gives a time of day its date once that day is not today', () => {
+    const at = '2026-12-28T12:00:00.000Z';
+    expect(stampTime(at, clock, Date.parse(at) + 60_000)).toBe(clock(at));
+    expect(stampTime(at, clock, Date.parse(at) + 86_400_000)).toBe(`28 Dec, ${clock(at)}`);
   });
 
   it('counts in the singular and the plural', () => {

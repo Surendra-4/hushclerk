@@ -67,6 +67,10 @@ export const weekday = (iso, zone) => `${when(iso, zone, { weekday: 'short' })} 
 /** @param {string} iso @param {string} [zone] "29 Dec, 04:05" */
 export const dayAndClock = (iso, zone) => `${day(iso, zone)}, ${clock(iso, zone)}`;
 
+/** A time of the reader's day, with its date once that day is not today: "04:05", and later "29 Dec, 04:05". */
+/** @param {string} iso @param {(iso: string) => string} time @param {number} [now] */
+export const stampTime = (iso, time, now = Date.now()) => (day(iso) === day(new Date(now).toISOString()) ? time(iso) : `${day(iso)}, ${time(iso)}`);
+
 /** @param {string} iso @param {string} zone "29 December 2026 at 04:05" */
 export const fullMoment = (iso, zone) => `${when(iso, zone, { day: 'numeric', month: 'long', year: 'numeric' })} at ${clock(iso, zone)}`;
 

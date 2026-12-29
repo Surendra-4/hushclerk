@@ -393,6 +393,9 @@ test('stops asking after ten minutes without a sign, says so, and goes on at any
   await expect(paused).toBeEmpty();
   await page.clock.runFor(2 * 60_000);
   await expect(paused).toContainText('Paused: nothing has moved here for 10 minutes');
+  await expect(page.locator('#mode')).toHaveText('Paused');
+  // After a failed ask, where the clock ran past one that was still on its way, the failure is said before it.
+  await expect(page.locator('[data-stamp="headline"]')).toContainText('Paused. The last half hour as of ');
   await page.waitForTimeout(400);
   const before = watch.asked.length;
   const github = watch.github.length;
@@ -402,6 +405,7 @@ test('stops asking after ten minutes without a sign, says so, and goes on at any
   // Pressed as a screen reader presses it: a pointer on its way to the button has resumed before it arrives.
   await paused.getByRole('button', { name: 'Resume' }).dispatchEvent('click');
   await expect(paused).toBeEmpty();
+  await expect(page.locator('#mode')).toHaveText('Live');
   await expect.poll(() => count(watch).whole).toBeGreaterThan(1);
 
   const signs = {
@@ -417,6 +421,88 @@ test('stops asking after ten minutes without a sign, says so, and goes on at any
     // A scroll that glides goes on for a moment, and each step of it is a sign.
     await page.waitForTimeout(1000);
   }
+});
+
+test('a scroll that comes of the page growing is no sign of anybody, however late, and any other is', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const paused = page.locator('#paused');
+  const scroll = () => page.evaluate(() => window.dispatchEvent(new Event('scroll')));
+  await scroll();
+  await page.clock.runFor(11 * 60_000);
+  await expect(paused).toContainText('Paused');
+  await page.clock.runFor(60_000);
+  // The page grows, as when a line of it wraps, and the scroll that keeps the reader's place comes long after.
+  await page.evaluate(() => document.getElementById('figures')!.prepend(Object.assign(document.createElement('p'), { textContent: 'One line more.' })));
+  await scroll();
+  await expect(paused).toContainText('Paused');
+  await scroll();
+  await expect(paused).toBeEmpty();
+});
+
+test('a window without the focus says that it is paused and calls nothing live, and goes on at once when it has the focus', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const send = (type: string) => page.evaluate((name) => window.dispatchEvent(new Event(name)), type);
+  const answered = () => expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+  const paused = page.locator('#paused');
+  const badge = page.locator('#mode');
+  const headline = page.locator('[data-stamp="headline"]');
+  const title = tile(page, 'live').locator('h3');
+  // A date stands before a time once its day has passed: here only if the test runs over midnight.
+  const date = '(\\d{1,2} \\w{3}, )?';
+
+  await send('blur');
+  await page.clock.runFor(50_000);
+  await expect(paused).toBeEmpty();
+  await expect(badge).toHaveText('Live');
+  await page.clock.runFor(20_000);
+  await expect(paused).toContainText('Paused: this window has not had the focus for a minute');
+  await expect(paused.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await expect(badge).toHaveText('Paused');
+  await expect(badge).not.toHaveClass(/live/);
+  // In the header still, where the badge of a live page is.
+  await expect(page.locator('header.top #mode')).toBeInViewport();
+  expect((await badge.boundingBox())!.y).toBeLessThan((await page.locator('header.top').boundingBox())!.height);
+  await expect(title).toHaveText('Half hour before');
+  await expect(headline).toHaveText(new RegExp(`^Paused\\. The last half hour as of ${date}\\d\\d:\\d\\d:\\d\\d, the rest as of ${date}\\d\\d:\\d\\d$`));
+  await taking(page, (path) => page.screenshot({ path: path('paused-focus-1440') }));
+
+  await answered();
+  const before = count(watch);
+  await page.clock.runFor(20 * 60_000);
+  expect(count(watch)).toEqual(before);
+  // With the clock held, whatever is asked now is asked because of the focus alone.
+  await send('focus');
+  await expect(paused).toBeEmpty();
+  await expect(badge).toHaveText('Live');
+  await expect(title).toHaveText('Live now');
+  await expect.poll(() => count(watch).whole).toBeGreaterThan(before.whole);
+  await answered();
+  await expect(headline).toHaveText(/^Live now as of /);
+
+  // Left until another day, the stamps say which day their figures are of.
+  await send('blur');
+  await page.clock.runFor(70_000);
+  await expect(badge).toHaveText('Paused');
+  await answered();
+  await page.clock.fastForward(24 * 60 * 60_000);
+  await page.clock.runFor(2_000);
+  await expect(headline).toHaveText(/^Paused\. The last half hour as of \d{1,2} \w{3}, \d\d:\d\d:\d\d, the rest as of \d{1,2} \w{3}, \d\d:\d\d$/);
+  await expect(page.locator('[data-stamp="pages"]')).toHaveText(/^As of \d{1,2} \w{3}, \d\d:\d\d$/);
+});
+
+test('a snapshot that is paused is still called a snapshot', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'snapshot');
+  await holdClock(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.clock.runFor(70_000);
+  await expect(page.locator('#paused')).toContainText('Paused: this window has not had the focus');
+  await expect(page.locator('#mode')).toHaveText('Snapshot');
+  await expect(page.locator('[data-stamp="headline"]')).toContainText('Figures of');
 });
 
 test('asks nothing while the tab is hidden, or once the window has been without focus for a minute', async ({ page, watch }) => {
