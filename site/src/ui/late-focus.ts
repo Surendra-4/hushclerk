@@ -1,5 +1,6 @@
-/** How often the visitor has clicked or tapped on the page, and what the last one was on. */
+/** How often the visitor has clicked or tapped on the page. */
 let clicks = 0;
+/** What the last of those was on, for as long as that is where the visitor is: until a key, or a move of the focus. */
 let clicked: EventTarget | null = null;
 
 if (typeof window !== 'undefined') {
@@ -13,6 +14,10 @@ if (typeof window !== 'undefined') {
     },
     { capture: true, passive: true },
   );
+  const forget = (): void => {
+    clicked = null;
+  };
+  for (const type of ['keydown', 'focusin']) window.addEventListener(type, forget, { capture: true, passive: true });
 }
 
 /** Whether something is still in the page and drawn: not removed, and not hidden with the part it stood in. */
@@ -51,7 +56,8 @@ export type MayFocus = (...ours: (Element | null | undefined)[]) => boolean;
  * For a move of the focus that comes once something has been read or made, which may be long after it was asked
  * for. Where the focus is nowhere by then, what has come takes it, whatever keys were pressed meanwhile. Whoever
  * has put it on something that is still there keeps it, and so does whoever has since clicked on something that
- * is still there, a heading say, which takes no focus and is where they are all the same.
+ * is still there, a heading say, which takes no focus and is where they are all the same: until they press a key
+ * or the focus is put somewhere.
  *
  * Call this as the thing is asked for, and what it returns when the thing has come.
  */

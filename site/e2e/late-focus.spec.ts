@@ -180,6 +180,41 @@ test('a pointer user who clicked the heading while a mailbox was on its way is l
   expect(await focusAt(page, page.locator('body'))).toBe('on it');
 });
 
+/** Asks for the sample with the pointer, holds it back, and clicks the heading while it is on its way. */
+async function clickHeadingWhileWaiting(page: Page, path: string): Promise<() => Promise<void>> {
+  const release = await holdSamples(page);
+  await openTool(page, path);
+  await trySample(page).click();
+  await expect(page.locator(READING)).toBeVisible();
+  await page.getByRole('heading', { level: 1 }).click();
+  return release;
+}
+
+// A click is where somebody is only until they take to the keys.
+for (const { tool, path, comes, ready } of TOOLS) {
+  test(`${tool}: the heading clicked, then Tab, while the sample is on its way, and what appears takes the focus`, async ({ page }) => {
+    const release = await clickHeadingWhileWaiting(page, path);
+    await pressTab(page);
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await release();
+    await ready(page);
+    expect(await focusAt(page, comes(page))).toBe('on it');
+  });
+}
+
+for (const [since, act] of [
+  ['Ctrl pressed', (page: Page) => page.keyboard.press('Control')],
+  ['the focus put on "Cancel" with no key', (page: Page) => page.getByRole('button', { name: 'Cancel' }).focus()],
+] as const) {
+  test(`the heading clicked, then ${since}, while a mailbox is on its way, and its list takes the focus`, async ({ page }) => {
+    const release = await clickHeadingWhileWaiting(page, '/olm-converter/');
+    await act(page);
+    await release();
+    await expect(page.locator(GRID)).toBeVisible();
+    expect(await focusAt(page, page.locator(GRID))).toBe('on it');
+  });
+}
+
 test('a click on words that go with the opening panel does not hold the focus back', async ({ page }) => {
   const release = await holdSamples(page);
   await openTool(page, '/olm-converter/');
