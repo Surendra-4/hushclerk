@@ -305,9 +305,15 @@ describe('when Vercel does not answer', () => {
     [403, '{"error":{"code":"Forbidden: no","invalidToken":"true"}}', null, false],
     [403, `{"error":{"code":"${'a'.repeat(41)}","invalidToken":1}}`, null, false],
     [403, '{"error":{"code":403}}', null, false],
+    [401, '{"error":{"code":"invalid_token"}}', 'invalid_token', false],
+    [401, '{"error":{"code":"missing_token"}}', 'missing_token', false],
+    [401, '{"error":{"code":"unauthorized"}}', 'unauthorized', false],
+    // A plain word that is none of the known ones, and one that is a piece of the token: neither is passed on.
+    [403, '{"error":{"code":"some_new_word"}}', null, false],
+    [403, '{"error":{"code":"made"}}', null, false],
     [403, 'not JSON', null, false],
     [403, 'null', null, false],
-  ])('tells of a refused token the status, a plain code and whether Vercel knows it: %i %s', async (status, body, code, invalidToken) => {
+  ])('tells of a refused token the status, a known code and whether Vercel knows it: %i %s', async (status, body, code, invalidToken) => {
     quietly();
     const response = await get(failing(upstream(status, body)));
     expect((await response.json()).error.upstream).toEqual({ status, code, invalidToken });

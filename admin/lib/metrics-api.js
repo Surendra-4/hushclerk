@@ -33,19 +33,20 @@ export class MetricsError extends Error {
  */
 const read = (response, signal) => (response.body ? new Response(response.body.pipeThrough(new TransformStream(), { signal })).json() : response.json());
 
+/** The words for a refused token that Vercel documents or has been seen to send. */
+const REFUSALS = new Set(['forbidden', 'not_authorized', 'invalid_token', 'missing_token', 'unauthorized']);
+
 /**
  * What may be told of a refused token, and all that is taken from Vercel's answer: the status, its code for the
- * error when that is a plain word, and whether it knows the token at all. The rest could say anything back,
- * the token too.
+ * error when that is one of the words above, and whether it knows the token at all. The rest could say anything
+ * back, the token or a piece of it too.
  * @param {any} body
  * @param {number} status
- * @param {string} token
  * @returns {Refusal}
  */
-function refusalOf(body, status, token) {
+function refusalOf(body, status) {
   const said = body?.error;
-  const code = typeof said?.code === 'string' && /^[a-z_]{1,40}$/.test(said.code) && !said.code.includes(token) ? said.code : null;
-  return { status, code, invalidToken: said?.invalidToken === true };
+  return { status, code: REFUSALS.has(said?.code) ? said.code : null, invalidToken: said?.invalidToken === true };
 }
 
 /** Seconds to wait, from whichever of the two headers says it, and a minute where neither does. */
@@ -80,7 +81,7 @@ export function metricsApi({ token, fetch = globalThis.fetch, patience = PATIENC
     const { status } = response;
     if (status === 401 || status === 403) {
       const said = await read(response, signal).catch(() => undefined);
-      throw new MetricsError('token_refused', { status, upstream: refusalOf(said, status, token) });
+      throw new MetricsError('token_refused', { status, upstream: refusalOf(said, status) });
     }
     if (status === 429) {
       // Only one word of the answer is read, to tell the daily allowance from the limit of the moment.
