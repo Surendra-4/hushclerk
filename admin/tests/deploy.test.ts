@@ -79,6 +79,11 @@ describe('the page', () => {
   const html = read('public/index.html');
   const scripts = files(new URL('public/', admin)).filter((file) => file.endsWith('.js'));
 
+  it('points whoever is at another of its names to the address that the site leads to, written into the page', () => {
+    const [, address] = /id="problem-elsewhere"[\s\S]*?<a href="([^"]+)"/.exec(read('public/index.html'))!;
+    expect(address).toBe(ADMIN);
+  });
+
   it('has no script or style written into it, and counts nobody', () => {
     expect(html.match(/<script[^>]*>/g)).toEqual(['<script type="module" src="/app.js">']);
     expect(html).not.toMatch(/<style|\sstyle=|\son[a-z]+=|javascript:/i);

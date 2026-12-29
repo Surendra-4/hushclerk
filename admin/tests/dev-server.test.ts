@@ -30,19 +30,34 @@ describe('the server for a developer’s machine', () => {
     expect(await page.text()).toContain('<title>Hushclerk admin</title>');
   });
 
+  /** The status and body of a request written as it is, such as one that names another host. */
+  const sent = (port: string, options: RequestOptions) =>
+    new Promise<[number, string]>((resolve, reject) => {
+      request({ host: '127.0.0.1', port, ...options }, (response) => {
+        let body = '';
+        response.on('data', (part) => (body += part));
+        response.on('end', () => resolve([response.statusCode!, body]));
+      })
+        .on('error', reject)
+        .end();
+    });
+
   it('refuses a request it cannot make anything of, and goes on serving', async () => {
     const first = await asked(true, '/api/stats');
     const { port } = new URL(first.url);
-    const send = (options: RequestOptions) =>
-      new Promise<number>((resolve, reject) => {
-        request({ host: '127.0.0.1', port, ...options }, (response) => (response.resume(), resolve(response.statusCode!)))
-          .on('error', reject)
-          .end();
-      });
-    expect(await send({ method: 'TRACE', path: '/api/stats' })).toBe(400);
-    expect(await send({ path: '/api/stats', headers: { host: 'a b' } })).toBe(404);
-    expect(await send({ path: '//evil.example/api/stats' })).toBe(404);
-    expect(await send({ path: '/api/stats' })).toBe(200);
+    expect((await sent(port, { method: 'TRACE', path: '/api/stats' }))[0]).toBe(400);
+    expect((await sent(port, { path: '/api/stats', headers: { host: 'a b' } }))[0]).toBe(404);
+    expect((await sent(port, { path: '//evil.example/api/stats' }))[0]).toBe(404);
+    expect((await sent(port, { path: '/api/stats' }))[0]).toBe(200);
+  });
+
+  it('serves the page under the short name that the project keeps, and no figures', async () => {
+    const first = await asked(true, '/api/stats');
+    const { port } = new URL(first.url);
+    const headers = { host: 'hushclerk-admin.vercel.app' };
+    const [status, page] = await sent(port, { path: '/', headers });
+    expect([status, page.includes('id="problem-elsewhere"')]).toEqual([200, true]);
+    for (const path of ['/api/stats', '/api/health']) expect(await sent(port, { path, headers }), path).toEqual([404, '']);
   });
 
   it('serves nothing from outside public/', async () => {

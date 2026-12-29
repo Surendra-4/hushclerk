@@ -1,7 +1,7 @@
 /**
  * Looks over the live site from the outside: every page, the files for robots and assistants, the
  * samples, the headers, the answer to an address that does not exist, and that the admin page is reached
- * from /admin, closed to whoever has not signed in, and without a public domain. It changes nothing.
+ * from /admin, closed to whoever has not signed in, and still the holder of its short name. It changes nothing.
  *
  *   node ops/check-live.ts
  *

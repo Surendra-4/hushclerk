@@ -36,7 +36,7 @@ let live;
 /** @type {'days' | 'hours' | 'minutes'} */
 let range = 'days';
 /** What went wrong with the last ask of each kind, and when. */
-/** @type {Partial<Record<'whole' | 'live', { at: string, message: string }>>} */
+/** @type {Partial<Record<'whole' | 'live', { at: string, message: string, elsewhere: boolean }>>} */
 const failed = {};
 
 /** When somebody last did something here, and since when the window has been without focus (0: it has it). */
@@ -307,10 +307,15 @@ function showMachines() {
 /* What the page asks. */
 
 class Refused extends Error {
-  /** @param {string} message @param {number} [retryAfter] seconds */
-  constructor(message, retryAfter) {
+  /**
+   * @param {string} message
+   * @param {number} [retryAfter] seconds
+   * @param {boolean} [elsewhere] whether this address is one that no figures are served at
+   */
+  constructor(message, retryAfter, elsewhere = false) {
     super(message);
     this.retryAfter = retryAfter;
+    this.elsewhere = elsewhere;
   }
 }
 
@@ -329,7 +334,9 @@ async function ask(url) {
   const body = await response.json().catch(() => null);
   if (response.ok && body !== null) return body;
   if (body?.error?.message) throw new Refused(reasonOf(body.error), Number(body.error.retryAfterSeconds) || undefined);
-  throw new Refused(response.status === 404 ? 'No figures are served at this address.' : `The server answered ${response.status}.`);
+  // The functions answer so under every name but the project's own long ones, the short one too.
+  const elsewhere = response.status === 404;
+  throw new Refused(elsewhere ? 'No figures are served at this address.' : `The server answered ${response.status}.`, undefined, elsewhere);
 }
 
 const query = (/** @type {'all' | 'live'} */ part) => `/api/stats?${new URLSearchParams({ tz: zone, ...(part === 'live' && { part }) })}`;
@@ -343,7 +350,11 @@ async function figuresOf(part) {
 }
 
 /** @param {unknown} error */
-const failureOf = (error) => ({ at: new Date().toISOString(), message: error instanceof Refused ? error.message : 'The page could not show the answer.' });
+const failureOf = (error) => ({
+  at: new Date().toISOString(),
+  message: error instanceof Refused ? error.message : 'The page could not show the answer.',
+  elsewhere: error instanceof Refused && error.elsewhere,
+});
 
 /**
  * With nothing to show at all, the page says why once, at the top, and leaves out the parts that hold figures:
@@ -354,7 +365,10 @@ function showProblem() {
   byId('problem').hidden = !nothing;
   for (const section of document.querySelectorAll('[data-figures]')) /** @type {HTMLElement} */ (section).hidden = nothing;
   if (!nothing) return;
-  say(byId('problem-text'), /** @type {{ message: string }} */ (failed.whole).message);
+  const { message, elsewhere } = /** @type {NonNullable<typeof failed.whole>} */ (failed.whole);
+  say(byId('problem-text'), message);
+  // The address to use instead stands in index.html: nothing of this request goes into it.
+  byId('problem-elsewhere').hidden = !elsewhere;
   say(byId('mode'), 'No figures');
 }
 

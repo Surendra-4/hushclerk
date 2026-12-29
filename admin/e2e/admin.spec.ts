@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from '@playwright/test';
+import { request } from 'node:http';
 import { HOSTILE, LONG_PATH } from '../tests/fixtures/fake-metrics.js';
 
 const REPO = 'Surendra-4/hushclerk';
@@ -503,6 +504,51 @@ test('a snapshot that is paused is still called a snapshot', async ({ page, watc
   await expect(page.locator('#paused')).toContainText('Paused: this window has not had the focus');
   await expect(page.locator('#mode')).toHaveText('Snapshot');
   await expect(page.locator('[data-stamp="headline"]')).toContainText('Figures of');
+});
+
+/** What the server on this machine answers to a request for `path` that names `host`, as Vercel would hand it on. */
+const under = (origin: string, host: string, path: string) =>
+  new Promise<{ status: number; headers: Record<string, string>; body: Buffer }>((resolve, reject) => {
+    request({ host: '127.0.0.1', port: new URL(origin).port, path, headers: { host } }, (response) => {
+      const parts: Buffer[] = [];
+      response.on('data', (part: Buffer) => parts.push(part));
+      response.on('end', () => {
+        const own = Object.entries(response.headers).filter(([name]) => !['connection', 'content-length', 'keep-alive', 'transfer-encoding'].includes(name));
+        resolve({ status: response.statusCode!, headers: Object.fromEntries(own) as Record<string, string>, body: Buffer.concat(parts) });
+      });
+    })
+      .on('error', reject)
+      .end();
+  });
+
+// Without the watch of the other tests: here the page is at another address than the server, which stands in for it.
+base('under the short name the page shows no figures and points to the long address', async ({ page, baseURL }) => {
+  const SHORT = 'https://hushclerk-admin.vercel.app';
+  const LONG = 'https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/';
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text());
+  });
+  await page.route(`${SHORT}/**`, async (route) => {
+    const url = new URL(route.request().url());
+    await route.fulfill(await under(baseURL!, url.host, url.pathname + url.search));
+  });
+  await page.route('https://api.github.com/**', (route) =>
+    route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: route.request().url().includes('/actions/runs') ? GITHUB.runs : GITHUB.issues }),
+  );
+  await page.setViewportSize(WIDTHS.phone);
+  await page.goto(`${SHORT}/`);
+  const problem = page.getByRole('alert');
+  await expect(problem).toContainText('No figures are served at this address.');
+  await expect(problem.getByRole('link')).toHaveAttribute('href', LONG);
+  await expect(problem.getByRole('link')).toHaveText(LONG);
+  await expect(page.locator('#mode')).toHaveText('No figures');
+  for (const section of await page.locator('[data-figures]').all()) await expect(section).toBeHidden();
+  await fits(page);
+  expect(problems).toEqual([]);
+  // After the look at the errors: to take a picture, WebKit is given a style that the page's policy refuses.
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/short-name-390-${base.info().project.name}.png` });
 });
 
 test('asks nothing while the tab is hidden, or once the window has been without focus for a minute', async ({ page, watch }) => {

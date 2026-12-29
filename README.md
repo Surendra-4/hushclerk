@@ -455,9 +455,13 @@ address is left out before a page view is counted. On the Hobby plan Vercel hand
 
 - Every address of the project asks for Vercel's sign-in (Vercel Authentication), which lets in the members of
   the owner's team and nobody else. He is its only member.
-- The protection covers all deployments (`ssoProtection.deploymentType` is `"all"`), so that a domain attached
-  by mistake would still ask for the sign-in.
-- The project has no public domain: keep the list under Settings, Domains empty.
+- The protection covers all deployments (`ssoProtection.deploymentType` is `"all"`), so that a domain of the
+  project asks for the sign-in too.
+- The project has exactly one domain, `hushclerk-admin.vercel.app`, kept only so that nobody else can take the
+  name. It stands behind the sign-in because the protection is set to All Deployments. The functions answer 404
+  under it on purpose, since the guard knows only the generated addresses, so the page there says "No figures
+  are served at this address." and points to the long one, which is the address to use. **Never set the
+  protection back to Standard while the domain is attached.**
 - No Protection Bypass secret, Trusted Source, Deployment Protection Exception or OPTIONS allowlist is to be
   made for this project: each lets somebody or something in without signing in.
 - **Never approve a request for access to this project.** Any signed-in Vercel user who follows `/admin` can
@@ -465,13 +469,14 @@ address is left out before a page view is counted. On the Hobby plan Vercel hand
   project's Settings, under Deployment Protection.
 - "Build Logs and Source Protection" stays on, because the snapshot is part of the uploaded source.
 - Both functions answer 404 under any host but the project's own generated addresses (`admin/lib/guard.js`),
-  so that a domain added by mistake shows no figures. The page's files hold none.
-- `ops/check-live.ts` asks every six hours, without signing in. It raises an alert if the admin page answers
-  with anything but the way to Vercel's sign-in, or if `/admin` leads elsewhere.
+  so that no domain shows figures. The page's files hold none.
+- `ops/check-live.ts` asks every six hours, without signing in. It raises an alert if the admin page, at its long
+  address or at the short one, answers with anything but the way to Vercel's sign-in, or if `/admin` leads
+  elsewhere. A 404 at the short address means that the name is no longer the project's.
 
-**What would open it to others by mistake:** switching its Deployment Protection off, or back to a setting
-that leaves domains open while one is attached; approving a request for access; making a shareable link or any
-of the exceptions above; or adding a member to the team.
+**What would open it to others by mistake:** switching its Deployment Protection off, or back to Standard,
+which leaves the domain open; approving a request for access; making a shareable link or any of the exceptions
+above; or adding a member to the team.
 
 ### Publishing it
 
@@ -483,10 +488,10 @@ node admin/scripts/snapshot.mjs && cd admin && vercel deploy --prod
 ```
 
 Keep the two commands of the second line chained: a snapshot that fails then publishes nothing, and not the
-figures of an earlier day. "Production" of this project has no public address. **After every deployment**, the
-list under the project's Settings, Domains must be empty, and <https://hushclerk-admin.vercel.app/> must answer
-404: Vercel can give a project that address by itself. Publishing needs no token beyond the signed-in tool, and
-snapshot mode needs no token at all.
+figures of an earlier day. **After every deployment**, the list under the project's Settings, Domains must hold
+`hushclerk-admin.vercel.app` and nothing else, and <https://hushclerk-admin.vercel.app/> opened in a private
+window must ask for the sign-in. Publishing needs no token beyond the signed-in tool, and snapshot mode needs
+no token at all.
 
 The snapshot is git-ignored, since the repository is public, and is uploaded with the deployment;
 `admin/.vercelignore` says exactly what goes up. The project's settings: Framework Preset "Other", Root

@@ -1,9 +1,9 @@
 /**
  * What every function of the admin page does before and around its work.
  *
- * The page is kept private by Vercel's own sign-in, which covers the generated addresses of the project and
- * not a domain that somebody adds to it. So the functions answer under those addresses alone: a domain added by
- * mistake gets a 404 with nothing in it, and no figures.
+ * The page is kept private by Vercel's own sign-in, set to cover every address of the project. Should that
+ * setting ever leave a domain out, the functions still answer under the generated addresses alone: any other
+ * name, the short one the project keeps included, gets a 404 with nothing in it, and no figures.
  */
 
 /** The stable address of the project, and the ones Vercel makes for each deployment and branch. */

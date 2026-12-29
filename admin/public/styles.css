@@ -246,6 +246,11 @@ main:focus {
   border-color: var(--danger);
 }
 
+/* An address longer than a phone is wide. */
+.address {
+  overflow-wrap: anywhere;
+}
+
 code {
   padding: 0 0.25em;
   border-radius: var(--r-sm);

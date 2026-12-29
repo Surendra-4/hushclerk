@@ -28,7 +28,7 @@ export interface Expected {
   samples: readonly { name: string; size: number }[];
   /** The address of the admin page, where the site's /admin leads. */
   admin: string;
-  /** The public address that the admin project must not have. */
+  /** The short name of the admin project, which it keeps so that nobody else can take it. */
   adminDomain: string;
 }
 
@@ -182,6 +182,7 @@ export async function checkSite(get: (path: string) => Promise<Answer>, { origin
     if (!REDIRECTS.has(answer.status)) problems.push(`${path} answers ${answer.status} and does not lead to the admin page`);
     else if (answer.headers.location !== admin) problems.push(`${path} leads to ${answer.headers.location ?? 'nowhere'}, not to the admin page`);
   };
+  const toSignIn = (to: string): boolean => to === SIGN_IN || to.startsWith(`${SIGN_IN}?`);
   /**
    * That an address of the admin page is closed to whoever has not signed in. This asks without signing in, so
    * anything but a way to Vercel's sign-in means that it may be open to the world.
@@ -192,15 +193,30 @@ export async function checkSite(get: (path: string) => Promise<Answer>, { origin
     const to = answer.headers.location ?? '';
     if (!REDIRECTS.has(answer.status)) {
       problems.push(`${address} answers ${answer.status} to somebody who has not signed in: it may be open to anyone`);
-    } else if (to !== SIGN_IN && !to.startsWith(`${SIGN_IN}?`)) {
+    } else if (!toSignIn(to)) {
       problems.push(`${address} sends somebody who has not signed in to ${to || 'nowhere'}, not to Vercel's sign-in`);
     }
   };
-  /** That the admin project has not been given a public address: nothing at all is to be found there. */
-  const hasNoDomain = async (): Promise<void> => {
+  /**
+   * That the short name is still the admin project's and closed: the same answer as at the long address. A name
+   * that the project has let go of is free for somebody else to take, and one that answers may show the page, or
+   * a stranger's.
+   */
+  const shortNameIsClosed = async (): Promise<void> => {
     const answer = await hop(adminDomain);
-    if (answer !== null && answer.status !== 404) {
-      problems.push(`${adminDomain} answers ${answer.status}, not 404: the admin project may have a public domain`);
+    if (answer === null) return;
+    const to = answer.headers.location ?? '';
+    const redirected = REDIRECTS.has(answer.status);
+    if (redirected && toSignIn(to)) return;
+    if (answer.status >= 200 && answer.status < 300) {
+      problems.push(
+        `${adminDomain}: the admin page's short name answers without a sign-in: open the project's Settings, Deployment Protection, and set Vercel Authentication to All Deployments, or take the domain off`,
+      );
+    } else if (answer.status === 404) {
+      problems.push(`${adminDomain}: the short name is no longer the project's: somebody else can take it; add it back under Settings, Domains`);
+    } else {
+      const said = redirected ? `sends somebody who has not signed in to ${to || 'nowhere'}` : `answers ${answer.status}`;
+      problems.push(`${adminDomain} ${said}, not the way to Vercel's sign-in: look at the project's Settings, Domains`);
     }
   };
   /** The path of an address on the site itself. Undefined, and noted, for one that leads elsewhere. */
@@ -264,7 +280,7 @@ export async function checkSite(get: (path: string) => Promise<Answer>, { origin
   );
   await ask('/country.txt', /^text\/plain/);
   // The page, and one of its functions: a protection that lets one through is as bad as none.
-  await Promise.all([leadsToAdmin('/admin'), leadsToAdmin('/admin/'), isClosed(admin), isClosed(`${admin}api/stats`), hasNoDomain()]);
+  await Promise.all([leadsToAdmin('/admin'), leadsToAdmin('/admin/'), isClosed(admin), isClosed(`${admin}api/stats`), shortNameIsClosed()]);
 
   const missing = await ask(NO_SUCH_PAGE, /^text\/html/, 404);
   if (missing && !/noindex/.test(readPage(missing.text).robots)) problems.push('the page for an unknown address may turn up in search results');

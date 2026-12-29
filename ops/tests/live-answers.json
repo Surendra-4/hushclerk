@@ -359,9 +359,9 @@
   "text": ""
  },
  "https://hushclerk-admin.vercel.app/": {
-  "status": 404,
+  "status": 302,
   "headers": {
-   "content-type": "text/plain; charset=utf-8"
+   "location": "https://vercel.com/sso-api?url=https%3A%2F%2Fhushclerk-admin.vercel.app%2F&nonce=0"
   },
   "size": 0,
   "text": ""

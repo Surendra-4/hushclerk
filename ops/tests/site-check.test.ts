@@ -6,8 +6,8 @@ import type { Answer, HeaderRule } from '../src/site-check.ts';
 
 /**
  * What the live site answered on 26 December 2026: four of its pages, cut down to what the check reads. The
- * answers of /admin, of the admin page and its function, and of the domain it must not have, were written by
- * hand before that page was first published.
+ * answers of /admin, of the admin page and its function, and of its short name, were written by hand before
+ * that page was first published.
  */
 const saved = readFileSync(new URL('live-answers.json', import.meta.url), 'utf8');
 type Saved = Omit<Answer, 'setsCookie'> & { setsCookie?: boolean };
@@ -121,14 +121,24 @@ describe('the check of the live site', () => {
       `${ADMIN}api/stats answers 200 to somebody who has not signed in: it may be open to anyone`,
     ],
     [
-      'a public domain of the admin project',
+      'a short name that answers without a sign-in',
       (a) => (a[ADMIN_DOMAIN] = { status: 200, headers: { 'content-type': 'text/html' }, size: 2, text: 'ok' }),
-      `${ADMIN_DOMAIN} answers 200, not 404: the admin project may have a public domain`,
+      `${ADMIN_DOMAIN}: the admin page's short name answers without a sign-in: open the project's Settings, Deployment Protection, and set Vercel Authentication to All Deployments, or take the domain off`,
     ],
     [
-      'a public domain that sends to the sign-in',
-      (a) => (a[ADMIN_DOMAIN] = { status: 302, headers: { location: 'https://vercel.com/sso-api?url=x' }, size: 0, text: '' }),
-      `${ADMIN_DOMAIN} answers 302, not 404: the admin project may have a public domain`,
+      'a short name that the project has let go of',
+      (a) => delete a[ADMIN_DOMAIN],
+      `${ADMIN_DOMAIN}: the short name is no longer the project's: somebody else can take it; add it back under Settings, Domains`,
+    ],
+    [
+      'a short name that sends to somebody else',
+      (a) => (a[ADMIN_DOMAIN].headers.location = 'https://vercel.com.example.com/sso-api?url=x'),
+      `${ADMIN_DOMAIN} sends somebody who has not signed in to https://vercel.com.example.com/sso-api?url=x, not the way to Vercel's sign-in: look at the project's Settings, Domains`,
+    ],
+    [
+      'a short name that answers something else',
+      (a) => (a[ADMIN_DOMAIN] = { status: 403, headers: {}, size: 0, text: '' }),
+      `${ADMIN_DOMAIN} answers 403, not the way to Vercel's sign-in: look at the project's Settings, Domains`,
     ],
     [
       '/admin that leads to another address',
