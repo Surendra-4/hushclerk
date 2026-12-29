@@ -1,5 +1,5 @@
 import type { MailSummary } from '@odt/mail/model';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Button, DataGrid, EmptyState, focusNext, Icon, TextInput } from '../../ui';
 import type { GridColumn } from '../../ui';
 import type { MailStore } from './store';
@@ -30,12 +30,22 @@ function ListTools({ store, folderCount }: ListToolsProps) {
   const ticked = store.ticksChanged.value >= 0 ? store.tickedCount() : 0;
   const rowCount = store.rowCount();
 
-  // The store empties the filter when another folder is chosen; the field follows.
-  useEffect(() => setTyped(applied), [applied]);
+  // The store empties the filter when another folder is chosen or a search is given up, and the field follows.
+  // It follows only that: not the store's words as the list is first drawn, nor its own words coming back, since
+  // more may have been typed by then. Before the paint, so that nothing is typed into words that are about to go.
+  const handed = useRef(applied);
+  useLayoutEffect(() => {
+    if (applied === handed.current) return;
+    handed.current = applied;
+    setTyped(applied);
+  }, [applied]);
 
   useEffect(() => {
     if (typed === applied) return;
-    const timer = setTimeout(() => store.find(typed), FILTER_DELAY);
+    const timer = setTimeout(() => {
+      handed.current = typed;
+      void store.find(typed);
+    }, FILTER_DELAY);
     return () => clearTimeout(timer);
   }, [typed, applied, store]);
 

@@ -35,6 +35,7 @@ import {
 } from './fixtures/mail/sample-mail';
 import type { SampleMessage } from './fixtures/mail/sample-mail';
 import { mintTestLicence } from './helpers/licence';
+import { patience } from './helpers/patience';
 import { expect, test } from './helpers/test';
 
 /** The visitor's clock, far from UTC on purpose: dates on screen and in file names must be told by it. */
@@ -1361,4 +1362,69 @@ test.describe('on a phone', () => {
     const [said, foot] = [await notice.boundingBox(), await side.locator('.side-actions').boundingBox()];
     expect((said?.y ?? Infinity) + (said?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
   });
+});
+
+/*
+ * The filter over the list keeps words of its own until a moment after the last key, and the store can empty it.
+ * What is typed stays in the field all the same: as the list appears, and as the search it started begins.
+ */
+
+const FILTER = 'input[aria-label="Filter messages by sender or subject"]';
+const listStatusLine = (page: Page): Locator => page.locator('.mail-list-status');
+/** A search of the sample is done at once, or it was never started. */
+const SEARCHED = { timeout: 10_000 * patience };
+
+/**
+ * Types into the filter from inside the page as soon as the list is there: as it is drawn when `after` is null, and
+ * that many milliseconds later otherwise. A test is not that quick from outside.
+ */
+async function typeAsListAppears(page: Page, words: string, after: number | null): Promise<void> {
+  await page.evaluate(
+    ({ selector, words, after }) => {
+      new MutationObserver((_, watching) => {
+        const field = document.querySelector<HTMLInputElement>(selector);
+        if (field === null) return;
+        watching.disconnect();
+        const type = (): void => {
+          field.value = words;
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        if (after === null) type();
+        else setTimeout(type, after);
+      }).observe(document, { subtree: true, childList: true });
+    },
+    { selector: FILTER, words, after },
+  );
+}
+
+for (const after of [null, 0, 5, 15, 30]) {
+  const when = after === null ? 'as the list is drawn' : `${after} ms after the list is drawn`;
+  test(`words typed into the filter ${when} stay, and are searched for`, async ({ page }) => {
+    await openTool(page, '/olm-converter/');
+    await typeAsListAppears(page, 'Price', after);
+    await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
+    await expect(listStatusLine(page)).toHaveText('1 of 7 messages matches', SEARCHED);
+    await expect(page.getByRole('searchbox')).toHaveValue('Price');
+  });
+}
+
+test('words typed into the filter as its search begins stay, and are searched for', async ({ page }) => {
+  await openTool(page, '/olm-converter/');
+  await page.getByRole('button', { name: /^Try (a )?sample/ }).click();
+  await expect(listStatusLine(page)).toHaveText('7 messages');
+  await page.evaluate((selector) => {
+    const field = document.querySelector<HTMLInputElement>(selector)!;
+    const type = (words: string): void => {
+      field.value = words;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    // The first change beside the field from here on is the search for the first words beginning.
+    new MutationObserver((_, watching) => {
+      watching.disconnect();
+      type('Price of tea');
+    }).observe(field.closest('.mail-list-tools')!, { subtree: true, childList: true, characterData: true });
+    type('Pri');
+  }, FILTER);
+  await expect(listStatusLine(page)).toHaveText('0 of 7 messages match', SEARCHED);
+  await expect(page.getByRole('searchbox')).toHaveValue('Price of tea');
 });
