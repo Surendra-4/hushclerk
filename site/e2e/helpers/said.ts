@@ -5,6 +5,9 @@ import type { Page } from '@playwright/test';
  * page before the change, and each alert as it appears. A status that arrives with its words in it is
  * noted as missed, since not every screen reader reads it, and so is anything said in a part of the page
  * that is marked as busy.
+ *
+ * The words are noted as they are drawn and judged a moment later, when what belongs with them has been drawn
+ * too. A panel may have gone again by then: WebKit can hold a timer back for half a second.
  */
 export interface Said {
   words: string;
@@ -22,37 +25,46 @@ export async function listen(page: Page): Promise<() => Promise<Said[]>> {
     const wordsOf = (region: Element): string => (region as HTMLElement).innerText.replaceAll(/\s+/g, ' ').trim();
     const isAlert = (region: Element): boolean => region.getAttribute('role') === 'alert' || region.getAttribute('aria-live') === 'assertive';
 
-    const look = (): void => {
+    /** The words that have come since they were last judged, and whether their region was there before them. */
+    const noted = new Map<Element, { words: string; there: boolean }>();
+
+    const note = (): void => {
       for (const region of document.querySelectorAll(LIVE)) {
         const words = wordsOf(region);
         const before = known.get(region);
         known.set(region, words);
         if (words === '' || words === before) continue;
-        if (region.getAttribute('aria-live') === 'off') continue;
         // The page as the server drew it, and what hydration makes of it, is read with the page.
         if (document.readyState !== 'complete') continue;
+        noted.set(region, { words, there: noted.get(region)?.there ?? before !== undefined });
+      }
+      for (const region of known.keys()) if (!region.isConnected) known.delete(region);
+    };
+    const judge = (): void => {
+      for (const [region, { words, there }] of noted) {
+        if (region.getAttribute('aria-live') === 'off') continue;
         // What is inside another region is said by that one, or by itself where it is an alert.
         const outer = region.parentElement?.closest(LIVE) ?? null;
         if (outer !== null && !isAlert(region)) continue;
         if (region.closest('[aria-busy="true"]') !== null) said.push({ words, how: 'missed' });
         else if (isAlert(region)) said.push({ words, how: 'alert' });
-        else if (before === undefined && document.querySelector(`[aria-describedby~="${CSS.escape(region.id)}"]`) !== null) {
+        else if (!there && document.querySelector(`[aria-describedby~="${CSS.escape(region.id)}"]`) !== null) {
           // The line under a button that describes it, drawn together with it: heard as the focus comes to the button.
           continue;
-        } else if (before !== undefined) said.push({ words, how: 'said' });
+        } else if (there) said.push({ words, how: 'said' });
         // A heading or a line that says how things stand, and is live for when that changes, is no message as it comes.
         else if (region.getAttribute('role') === 'status') said.push({ words, how: 'missed' });
       }
-      for (const region of known.keys()) if (!region.isConnected) known.delete(region);
+      noted.clear();
     };
-    // At the end of the task that made the change, when what belongs together has been drawn together.
     let due = false;
     new MutationObserver(() => {
+      note();
       if (due) return;
       due = true;
       setTimeout(() => {
         due = false;
-        look();
+        judge();
       });
     }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-live', 'hidden'] });
   });

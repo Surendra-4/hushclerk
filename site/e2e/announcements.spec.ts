@@ -36,6 +36,47 @@ for (const [shape, html] of [
   });
 }
 
+// What the listener that the tests below hear with is to call missed, and what it is not to lose.
+const BUSY = '<div aria-busy="true"><p role="status"></p></div>';
+for (const [what, before, comes, how] of [
+  ['a status region that arrives with its words in it', '', '<p role="status">Planted</p>', 'missed'],
+  ['words that come in a part marked as busy', BUSY, 'Planted', 'missed'],
+  ['words that come to a region that was there', '<p role="status"></p>', 'Planted', 'said'],
+] as const) {
+  test(`the listener notes ${what} as ${how}`, async ({ page }) => {
+    const news = await listen(page);
+    await page.goto('/about/');
+    await page.evaluate((html) => document.body.insertAdjacentHTML('beforeend', `<section id="planted">${html}</section>`), before);
+    await news();
+    await page.evaluate((comes) => {
+      const planted = document.querySelector('#planted')!;
+      const region = planted.querySelector('[role="status"]');
+      if (region === null) planted.innerHTML = comes;
+      else region.textContent = comes;
+    }, comes);
+    expect(await news()).toEqual([{ words: 'Planted', how }]);
+  });
+}
+
+test('the listener hears words that have gone again before its timer fires', async ({ page }) => {
+  const news = await listen(page);
+  await page.goto('/about/');
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<p id="planted" role="status"></p>'));
+  await news();
+  await page.evaluate(async () => {
+    // A timer that is held back, as WebKit holds one, and the panel gone before it fires.
+    const soon = window.setTimeout.bind(window);
+    window.setTimeout = ((run: () => void, after?: number) => soon(run, after || 400)) as typeof window.setTimeout;
+    const region = document.querySelector('#planted')!;
+    region.textContent = 'Planted';
+    await new Promise((resolve) => soon(resolve, 50));
+    region.remove();
+    await new Promise((resolve) => soon(resolve, 600));
+    window.setTimeout = soon;
+  });
+  expect(await news()).toEqual([{ words: 'Planted', how: 'said' }]);
+});
+
 test('Batch Replace says that it reads, what it found and what it made, once each', async ({ page }) => {
   const news = await listen(page);
   await openTool(page, '/batch-replace/');
