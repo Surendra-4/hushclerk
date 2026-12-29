@@ -11,6 +11,7 @@ import type { OfferedFile } from '../../ui/intake';
 import { unreadable } from '../../ui/problem';
 import type { Problem } from '../../ui/problem';
 import { startWorker } from '../../ui/start-worker';
+import { lateFocus, type MayFocus } from '../../ui/late-focus';
 import { setToolStage } from '../../ui/tool-stage';
 import { exportFileName } from './file-names';
 import { compareProblem, exportProblem, lostProblem, openProblem } from './problems';
@@ -109,6 +110,8 @@ export interface ViewHandle {
 
 export const stage = signal<Stage>({ kind: 'empty' });
 export const opened = signal<OpenSchedule | null>(null);
+/** Whether the schedule may still be given the focus once the file that was asked for last is on show. */
+export let mayFocusSchedule: MayFocus = () => false;
 /** The project on show. */
 export const project = signal<ProjectSummary | null>(null);
 /** The name of a file that is being read to take the open one's place. */
@@ -354,6 +357,7 @@ function fullestProject(projects: readonly ProjectSummary[]): ProjectSummary {
 
 async function openFile(file: File, options: OpenOptions): Promise<void> {
   const turn = ++openTurn;
+  mayFocusSchedule = lateFocus();
   const wasOpen = stage.value.kind === 'open';
   if (wasOpen) {
     batch(() => {

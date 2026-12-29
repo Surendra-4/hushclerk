@@ -22,9 +22,10 @@ export function Workspace({ store, stage, unlockPrompt }: WorkspaceProps) {
   const selected = store.selected.value;
   const workspace = useRef<HTMLDivElement>(null);
 
-  // The tables are where the visitor goes on, so the keyboard starts there. On a narrow screen
-  // the list is not drawn and the drop-down stands in for it.
+  // The tables are where the visitor goes on, so the keyboard starts there, unless they have gone
+  // on by now. On a narrow screen the list is not drawn and the drop-down stands in for it.
   useEffect(() => {
+    if (!stage.mayFocus()) return;
     const list = workspace.current?.querySelector<HTMLElement>('[role="listbox"]') ?? null;
     if (list !== null && list.offsetParent !== null) list.focus({ preventScroll: true });
     else focusWithRing(workspace.current?.querySelector('select'));

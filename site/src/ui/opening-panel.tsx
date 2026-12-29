@@ -31,10 +31,10 @@ export interface OpeningPanelProps {
 export function OpeningPanel({ icon, name, size, step, progress, onCancel, takeFocus = false }: OpeningPanelProps) {
   const cancel = useRef<HTMLButtonElement>(null);
   const say = useSayAtStart();
+  // The panel is drawn a moment before this: whoever has put the focus somewhere by then keeps it.
   useEffect(() => {
-    if (takeFocus || (pressedByKey() && document.activeElement === document.body)) {
-      cancel.current?.focus({ preventScroll: true });
-    }
+    const nowhere = document.activeElement === null || document.activeElement === document.body;
+    if (nowhere && (takeFocus || pressedByKey())) cancel.current?.focus({ preventScroll: true });
   }, []);
 
   // Read out once, not on every step.

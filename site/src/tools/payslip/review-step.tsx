@@ -32,6 +32,7 @@ import {
   review,
   rows,
   selectedKey,
+  mayFocusFound,
   selectRow,
   setOnlyFlagged,
   table,
@@ -195,8 +196,12 @@ export function ReviewStep() {
     // With the settings beside it the page goes no further than the whole step needs: any further, and
     // the end of the workspace would push the top of the settings out of the window.
     step?.scrollIntoView({ block: matchMedia(SIDE_BY_SIDE).matches ? 'nearest' : 'start' });
-    // Where a page waits for a decision, the choice for the first of them is the next thing to do.
-    focusWithRing(step?.querySelector('.payslip-page select'));
+    // Where a page waits for a decision, the choice for the first of them is the next thing to do. Not for a visitor
+    // who has gone elsewhere while the pages were read: what has the focus by the button is where the tool put it.
+    const whole = step?.closest('.workspace');
+    if (mayFocusFound(whole?.querySelector('.side-actions'), whole?.querySelector('.workspace-bar'))) {
+      focusWithRing(step?.querySelector('.payslip-page select'));
+    }
   }, [found]);
 
   const waiting =

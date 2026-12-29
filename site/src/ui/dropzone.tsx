@@ -7,6 +7,7 @@ import { counted } from './format-count';
 import { Icon } from './icon';
 import { markAccepted } from './intake';
 import type { OfferedFile } from './intake';
+import { askedNow } from './late-focus';
 import { OpeningPanel } from './opening-panel';
 import { useSampleFetch } from './sample';
 import type { Sample } from './sample';
@@ -81,10 +82,14 @@ export function Dropzone({
   const { over, reading, handlers } = useFileDrop(hand);
   const occupied = busy || reading;
 
+  /** Hands the sample on as asked for at the press on its button, however long fetching it took. */
+  const asAsked = useRef<ReturnType<typeof askedNow>>((handOver) => handOver());
   const { state, ask, giveUp } = useSampleFetch(
     (files) => {
-      sample?.onArrive?.(files);
-      hand({ files: files.map((file) => ({ file, path: file.name })), unreadable: [] });
+      asAsked.current(() => {
+        sample?.onArrive?.(files);
+        hand({ files: files.map((file) => ({ file, path: file.name })), unreadable: [] });
+      });
     },
     () => tellStart('failed'),
   );
@@ -169,6 +174,7 @@ export function Dropzone({
           disabled={occupied}
           onClick={(event) => {
             pressedInFocus.current = document.activeElement === event.currentTarget;
+            asAsked.current = askedNow();
             tellStart('asked');
             ask(sample.files);
           }}

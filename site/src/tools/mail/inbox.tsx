@@ -23,7 +23,7 @@ export interface InboxProps {
  * open, and the export beside them. A mailbox of one list has no folders to show.
  */
 export function Inbox({ store, stage, unlockPrompt }: InboxProps) {
-  const { source, mail, leftOut } = stage;
+  const { source, mail, leftOut, mayFocus } = stage;
   const kind = KINDS[store.kind];
   const flat = mail.folders.length === 1;
   const folderId = store.folderId.value;
@@ -31,16 +31,17 @@ export function Inbox({ store, stage, unlockPrompt }: InboxProps) {
   const reading = store.reading.value;
   const workspace = useRef<HTMLDivElement>(null);
 
-  // The list is where the visitor goes on, so the keyboard starts there.
+  // The list is where the visitor goes on, so the keyboard starts there, unless they have gone on by now.
   useEffect(() => {
-    workspace.current?.querySelector<HTMLElement>('[role="grid"]')?.focus({ preventScroll: true });
+    if (mayFocus()) workspace.current?.querySelector<HTMLElement>('[role="grid"]')?.focus({ preventScroll: true });
   }, [mail]);
 
   // On a narrow screen the message takes the place of the list, and the focus goes with it.
   useEffect(() => {
     if (reading.kind !== 'shown') return;
     const list = workspace.current?.querySelector<HTMLElement>('.mail-list');
-    if (list?.offsetParent === null) {
+    // Unless the visitor has meanwhile left the list it was opened from.
+    if (list?.offsetParent === null && reading.mayFocus(list)) {
       workspace.current?.querySelector<HTMLElement>('.mail-subject')?.focus({ preventScroll: true });
     }
   }, [reading]);

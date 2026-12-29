@@ -9,6 +9,7 @@ import { Notice } from '../../ui/notice';
 import { OutcomeArea } from '../../ui/outcome';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { ProblemNotice } from '../../ui/problem-notice';
+import { lateFocus } from '../../ui/late-focus';
 import { setToolStage } from '../../ui/tool-stage';
 import { ToolStart } from '../../ui/tool-start';
 import { WorkspaceBar } from '../../ui/workspace-bar';
@@ -114,8 +115,9 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
       addFiles(offered, unread);
       return;
     }
+    const mayFocus = lateFocus();
     void setToolStage('working', () => addFiles(offered, unread)).then(() => {
-      workspace.current?.querySelector<HTMLElement>('.workspace-bar h2')?.focus({ preventScroll: true });
+      if (mayFocus()) workspace.current?.querySelector<HTMLElement>('.workspace-bar h2')?.focus({ preventScroll: true });
     });
   };
 

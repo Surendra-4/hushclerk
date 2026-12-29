@@ -6,6 +6,7 @@ import { useLicence } from '../../ui/licence-store';
 import { PageDropTarget } from '../../ui/page-drop-target';
 import { unreadable } from '../../ui/problem';
 import { ProblemNotice } from '../../ui/problem-notice';
+import { lateFocus } from '../../ui/late-focus';
 import { setToolStage } from '../../ui/tool-stage';
 import { ToolStart } from '../../ui/tool-start';
 import { ActionPanel } from './action-panel';
@@ -51,7 +52,9 @@ export function BatchReplace({ prompt, unlockPrompt }: BatchReplaceProps) {
       addFiles(offered, unread);
       return;
     }
+    const mayFocus = lateFocus();
     void setToolStage('working', () => addFiles(offered, unread)).then(() => {
+      if (!mayFocus()) return;
       // The list of changes is where the visitor goes on. In a wide window the cursor is put in its first field.
       // On a phone that would open the keyboard over what has just come: there the list's heading has the focus.
       const start = matchMedia(SIDE_BY_SIDE).matches ? '[data-find-of]' : '#replace-changes';

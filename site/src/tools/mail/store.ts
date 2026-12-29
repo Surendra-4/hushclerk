@@ -3,6 +3,7 @@ import type { Remote } from '@odt/app-kit';
 import type { AttachmentInfo, MailFolder, MailMessage, MailSummary } from '@odt/mail/model';
 import { batch, signal } from '@preact/signals';
 import { counted, NOT_STARTED, setToolStage, startWorker } from '../../ui';
+import { lateFocus, type MayFocus } from '../../ui/late-focus';
 import type { OfferedFile, Problem } from '../../ui';
 import { downloadName } from './download-name';
 import type { MailKind, OpenStep, SkippedFile, SourceFile } from './engine/open-files';
@@ -28,13 +29,13 @@ export type Stage =
   | { kind: 'empty'; problem?: Problem; leftOut: readonly SkippedFile[] }
   | { kind: 'opening'; source: SourceInfo; step: OpenStep | null }
   /** The inbox. `leftOut` are files that came with the ones that opened and could not be read. */
-  | { kind: 'open'; source: SourceInfo; mail: OpenedMail; leftOut: readonly SkippedFile[] };
+  | { kind: 'open'; source: SourceInfo; mail: OpenedMail; leftOut: readonly SkippedFile[]; mayFocus: MayFocus };
 
 /** The message in the reading pane. */
 export type Reading =
   | { kind: 'none' }
   | { kind: 'loading'; summary: MailSummary }
-  | { kind: 'shown'; message: MailMessage }
+  | { kind: 'shown'; message: MailMessage; mayFocus: MayFocus }
   | { kind: 'failed'; summary: MailSummary; problem: Problem };
 
 export type ExportState =
@@ -234,10 +235,11 @@ export function createMailStore(kind: MailKind, startFormat: ExportFormat = kind
 
   const read = async (summary: MailSummary): Promise<void> => {
     const turn = ++readTurn;
+    const mayFocus = lateFocus();
     reading.value = { kind: 'loading', summary };
     try {
       const message = await connect().message(summary.id);
-      if (turn === readTurn) reading.value = { kind: 'shown', message };
+      if (turn === readTurn) reading.value = { kind: 'shown', message, mayFocus };
     } catch (error) {
       noteIfLost(error);
       if (turn === readTurn) reading.value = { kind: 'failed', summary, problem: messageProblem(errorCode(error)) };
@@ -252,6 +254,7 @@ export function createMailStore(kind: MailKind, startFormat: ExportFormat = kind
 
   const open = async (files: SourceFile[], leftOut: SkippedFile[]): Promise<void> => {
     const turn = ++openTurn;
+    const mayFocus = lateFocus();
     const source = sourceOf(files);
     const begin = (): void => {
       resetWorkspace();
@@ -279,7 +282,7 @@ export function createMailStore(kind: MailKind, startFormat: ExportFormat = kind
       const turnedDown = new Set(result.skipped.map((file) => file.path));
       const opened = sourceOf(files.filter((file) => !turnedDown.has(file.path)));
       const show = (): void => {
-        stage.value = { kind: 'open', source: opened, mail, leftOut: skipped };
+        stage.value = { kind: 'open', source: opened, mail, leftOut: skipped, mayFocus };
         scope.value = restingScope();
         const start = startFolder(mail.folders);
         if (start !== null) showFolder(start);

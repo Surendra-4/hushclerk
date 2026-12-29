@@ -1,6 +1,7 @@
 import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { lateFocus, type MayFocus } from './late-focus';
 import { ProblemNotice } from './problem-notice';
 import { SAMPLE_NOT_FETCHED } from './sample';
 
@@ -43,9 +44,12 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
   const before = useRef(waiting && !returning);
   const [sample, setSample] = useState<SampleStep>('files-in');
   const [said, setSaid] = useState('');
+  /** Whether the focus may still go to the sample's button if the sample does not come. */
+  const sampleMayFocus = useRef<MayFocus>(() => true);
 
   const tell = useCallback((step: SampleStep): void => {
     if (step === 'asked') {
+      sampleMayFocus.current = lateFocus();
       // What comes in the panel's place is kept as tall, so that the page under it does not jump.
       const panel = start.current?.querySelector<HTMLElement>('.dropzone');
       if (panel) start.current?.style.setProperty('--panel-height', `${panel.offsetHeight}px`);
@@ -59,7 +63,11 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
   useEffect(() => {
     if (waiting) start.current?.style.removeProperty('--panel-height');
     if (waiting && !before.current) {
-      start.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
+      // Not from somebody who has put the focus elsewhere on the page while a file was being read.
+      const at = document.activeElement;
+      if (at === null || at === document.body || start.current?.contains(at)) {
+        start.current?.querySelector<HTMLElement>('.dropzone button')?.focus();
+      }
       setSaid('');
     }
     before.current = waiting;
@@ -71,7 +79,8 @@ export function ToolStart({ waiting, returning = false, notice, children }: Tool
     if (block === null || (sample !== 'failed' && sample !== 'given-up')) return;
     block.style.removeProperty('--panel-height');
     const failed = sample === 'failed';
-    block.querySelector<HTMLElement>('[data-sample]')?.focus({ preventScroll: failed });
+    // Giving it up was a press on this panel. One that did not come leaves whoever has gone on where they are.
+    if (!failed || sampleMayFocus.current(block)) block.querySelector<HTMLElement>('[data-sample]')?.focus({ preventScroll: failed });
     // The notice and the button are shown together where the window has room for both, and otherwise the notice is.
     if (failed) block.scrollIntoView({ block: block.offsetHeight + ROOM_ABOVE <= innerHeight ? 'nearest' : 'start' });
   }, [sample]);

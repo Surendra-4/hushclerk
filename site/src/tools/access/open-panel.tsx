@@ -29,8 +29,9 @@ function PasswordForm({ store, stage }: PasswordFormProps) {
   const id = useId();
 
   // The field is where the visitor goes on: when the form appears, and again after a wrong password.
+  // Not for one who has gone elsewhere while the file or the password was tried.
   useEffect(() => {
-    if (checking) return;
+    if (checking || !stage.mayFocus(form.current)) return;
     const field = form.current?.querySelector('input');
     field?.focus();
     field?.select();

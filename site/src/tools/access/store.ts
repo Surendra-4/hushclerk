@@ -3,6 +3,7 @@ import { errorCode, saveBlob, wrap } from '@odt/app-kit';
 import type { Remote } from '@odt/app-kit';
 import { batch, signal } from '@preact/signals';
 import { setToolStage, startWorker, unreadable } from '../../ui';
+import { lateFocus, type MayFocus } from '../../ui/late-focus';
 import type { OfferedFile, Problem } from '../../ui';
 import type { AccessWorkerApi } from './access.worker';
 import workerUrl from './access.worker?worker&url';
@@ -28,9 +29,9 @@ export type Stage =
   | { kind: 'empty'; problem?: Problem }
   | { kind: 'opening'; file: SourceFile; phase: OpenProgress['phase']; done: number; total: number }
   /** The database has a password. `checking` while one that was typed is being tried. */
-  | { kind: 'password'; file: File; leftOut: number; wrong: boolean; checking: boolean }
+  | { kind: 'password'; file: File; leftOut: number; wrong: boolean; checking: boolean; mayFocus: MayFocus }
   /** The workspace. `leftOut` counts the other files that came with this one and were not opened. */
-  | { kind: 'open'; file: SourceFile; database: DatabaseInfo; leftOut: number };
+  | { kind: 'open'; file: SourceFile; database: DatabaseInfo; leftOut: number; mayFocus: MayFocus };
 
 export type ExportState =
   | { kind: 'idle' }
@@ -113,6 +114,7 @@ export function createAccessStore() {
 
   const open = async (file: File, leftOut: number, password?: string): Promise<void> => {
     const turn = ++openTurn;
+    const mayFocus = lateFocus();
     const source: SourceFile = { name: file.name, size: file.size };
     const opening = (progress: OpenProgress): Stage => ({ kind: 'opening', file: source, ...progress });
 
@@ -127,7 +129,7 @@ export function createAccessStore() {
       // Another file may have been added while the page changed over: it is the one to open.
       if (turn !== openTurn) return;
     } else {
-      stage.value = { kind: 'password', file, leftOut, wrong: false, checking: true };
+      stage.value = { kind: 'password', file, leftOut, wrong: false, checking: true, mayFocus };
     }
 
     try {
@@ -136,7 +138,7 @@ export function createAccessStore() {
       });
       if (turn !== openTurn) return;
       const show = (): void => {
-        stage.value = { kind: 'open', file: source, database, leftOut };
+        stage.value = { kind: 'open', file: source, database, leftOut, mayFocus };
         // The first table opens by itself; a database with none to read shows what it does name.
         showTable(database.tables[0]?.name ?? database.linkedTables[0]?.name ?? database.unreadableTables[0]);
       };
@@ -146,7 +148,7 @@ export function createAccessStore() {
       if (turn !== openTurn) return;
       const code = errorCode(error);
       if (code === 'password-required' || code === 'wrong-password') {
-        stage.value = { kind: 'password', file, leftOut, wrong: code === 'wrong-password', checking: false };
+        stage.value = { kind: 'password', file, leftOut, wrong: code === 'wrong-password', checking: false, mayFocus };
       } else {
         stage.value = { kind: 'empty', problem: openProblem(error, source) };
       }

@@ -24,6 +24,7 @@ import type { PayslipApi } from './payslip.worker';
 import workerUrl from './payslip.worker?worker&url';
 import { pdfJob } from './pdfs';
 import type { AddedPdf, UsedPdf } from './pdfs';
+import { lateFocus, type MayFocus } from '../../ui/late-focus';
 import { listAndLock, planSplit } from './plan';
 import { LONGEST_PRESS } from './press';
 import type { Locking, SplitPlan } from './plan';
@@ -779,8 +780,12 @@ export function cancel(): void {
 /** Why the work stopped, when it was not the visitor who stopped it. */
 const stopped = (error: unknown): Problem => (errorCode(error) === 'worker-crashed' ? NOT_STARTED : STOPPED);
 
+/** Whether the first page to decide may still be given the focus once what was asked for is found. */
+export let mayFocusFound: MayFocus = () => false;
+
 /** Asks the engine which employee each page belongs to. */
 export async function findPayslips(): Promise<void> {
+  mayFocusFound = lateFocus();
   const { files, pageCount } = job.value;
   const key = rosterKey.value;
   if (engine === undefined || files.length === 0 || employeeList.value === null || key === null) return;

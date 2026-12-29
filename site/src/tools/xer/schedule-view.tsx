@@ -13,6 +13,7 @@ import {
   clearFilter,
   criticalOnly,
   filtering,
+  mayFocusSchedule,
   project,
   rowAt,
   search,
@@ -166,9 +167,9 @@ export function ScheduleView() {
   }, []);
 
   // The drop panel that had the focus is gone by now. The schedule takes it, so that the arrow
-  // keys work at once and a screen reader says where the visitor has landed.
+  // keys work at once and a screen reader says where the visitor has landed, unless they have gone on.
   useEffect(() => {
-    if (document.activeElement === document.body) table.current?.focus({ preventScroll: true });
+    if (mayFocusSchedule()) table.current?.focus({ preventScroll: true });
   }, []);
 
   // A newly selected row is brought into view, whichever way it came to be selected.
