@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "for p in packages/*/ ops/; do tsc --noEmit -p \"$p\" || exit 1; done"
+    "typecheck": "for p in packages/*/ ops/ admin/; do tsc --noEmit -p \"$p\" || exit 1; done"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

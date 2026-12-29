@@ -16,3 +16,6 @@ hand-tests/
 
 /ops/lighthouse/reports/
 .vercel/
+
+# The admin page: figures taken for a deployment, uploaded with it and never committed (see admin/.vercelignore).
+/admin/data/

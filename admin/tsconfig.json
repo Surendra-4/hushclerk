@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // The functions and the page are plain JavaScript, run as they are with no build; their JSDoc types are checked.
+    "allowJs": true,
+    "checkJs": true,
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    // scripts/pages.mjs reads two files of the site, which Node takes as they are.
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
+  "include": ["."],
+  "exclude": ["data", "test-results"]
+}

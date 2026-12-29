@@ -1,0 +1,16 @@
+# Exactly what is uploaded when the admin page is published: the two functions, what they import, the page,
+# the figures that were just taken, and the settings. tests/deploy.test.ts holds this list to the folder.
+*
+!api
+!api/**
+!lib
+!lib/**
+!public
+!public/**
+!data
+!data/snapshot.json
+!package.json
+!vercel.json
+# Never, wherever they lie: the folders taken back above would otherwise bring them along.
+.DS_Store
+.env*
