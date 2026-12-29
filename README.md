@@ -305,9 +305,12 @@ Lighthouse after each deployment and the nightly run.
 
 ### Running the checks by hand
 
-Each check also runs without GitHub, from a checkout on a Linux machine with Node 22.18 or later: when Actions
-is out of order, or when the answer is wanted before a push. The browsers and programs the tests need are
-installed once, as under [Commands](#commands). From the repository root:
+The tests, the types, the build, the live site and its Lighthouse budgets can all be checked without GitHub,
+from a checkout on a Linux machine with Node 22.18 or later: when Actions is out of order, or when the answer
+is wanted before a push. The browsers and programs the tests need are installed once, as under
+[Commands](#commands). Two checks are not in the block below, each being one other program that its workflow
+file runs: the search for secrets (`secrets.yml`), which is gitleaks over the whole history, and the
+dependency audit (`audit.yml`), which is `npm audit`. From the repository root:
 
 ```sh
 node ops/check-live.ts                          # the live site, with nothing installed
@@ -316,12 +319,16 @@ node ops/check-live.ts                          # the live site, with nothing in
 npm ci --prefix ops/lighthouse
 CHROME_PATH=… LIGHTHOUSE_CHROME_FLAGS=--no-sandbox node ops/lighthouse/run.ts
 
-# The unit tests, and then which of them were skipped.
+# Types, a build and the unit tests, and then which of the tests were skipped.
 npm ci
+npm run typecheck
+npm run check -w site
+npm run build -w site
 npx vitest run --reporter=default --reporter=json --outputFile.json=.tmp/unit.json
 node ops/skipped-tests.ts .tmp/unit.json --have=readers,chromium
 
-# The whole browser suite, as .github/workflows/full-checks.yml runs it once a week. It takes hours.
+# The whole browser suite, as .github/workflows/full-checks.yml runs it once a week: about half an hour on
+# GitHub's machine, which runs two tests at once, and longer with E2E_WORKERS=1.
 cd site
 PLAYWRIGHT_JSON_OUTPUT_FILE=../.tmp/browsers.json npx playwright test --retries=1 --reporter=list,json
 node ../ops/skipped-tests.ts ../.tmp/browsers.json
@@ -419,7 +426,8 @@ Both can be done on the project's page on Vercel as well: Instant Rollback, and 
   what is in it, and the site promises that nothing of either leaves the computer. The price is that we
   learn of a fault in a tool from the tests or from whoever writes to us.
 - **Spending limits.** On their free plans, and without a payment method, GitHub and Vercel stop at the end
-  of the allowance and charge nothing. That changes on the day a payment method is added: set a limit first.
+  of an allowance and charge nothing; on a public repository GitHub's standard runners have none to reach.
+  That changes on the day a payment method is added: set a limit first.
 
 ## Before launch
 
