@@ -1,0 +1,726 @@
+/*
+ * The admin page. Its colours, type and spacing are the public site's: every name below that
+ * site/src/styles/tokens.css has too must have the same value, and a test holds them to it. The page is for one
+ * person who comes to read figures, so it is dense, and nothing on it is there to look at.
+ */
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-soft: #f5f7fa;
+  --bg-sunken: #edf0f5;
+  --ink: #121826;
+  --ink-2: #465066;
+  --ink-3: #687186;
+  --line: #e1e5ec;
+  --line-strong: #cdd3dd;
+  --field-line: #8a93a6;
+  --blue: #1f5edc;
+  --success: #12804a;
+  --danger: #c4252f;
+  --font: 'Inter Variable', Inter, 'Inter Stand-in', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-2xl: 1.75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-full: 999px;
+  --shadow-2: 0 2px 4px rgb(16 24 40 / 5%), 0 12px 24px -6px rgb(16 24 40 / 12%);
+  --page-wide: 82rem;
+  --gutter: 1.5rem;
+
+  /* The page's own: the lighter step of the blue, for page views beside visitors (2.3:1 on white). */
+  --views: #8fabeb;
+}
+
+@media (width < 40rem) {
+  :root {
+    --gutter: 1rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+h1 {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: var(--text-md);
+}
+
+h3 {
+  font-size: var(--text-sm);
+}
+
+p {
+  margin: 0;
+}
+
+.skip {
+  position: absolute;
+  top: var(--space-2);
+  left: -999rem;
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+
+.skip:focus {
+  left: var(--gutter);
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The bar at the top. */
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--r-full);
+  background: var(--bg-sunken);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.badge.live::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--r-full);
+  background: var(--success);
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: var(--page-wide);
+  margin: 0 auto;
+  padding: var(--space-5) var(--gutter) var(--space-10);
+}
+
+main:focus {
+  outline: none;
+}
+
+/* Notices and panels. */
+
+.notice,
+.panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--space-5);
+  min-width: 0;
+}
+
+.notice {
+  background: var(--bg-soft);
+}
+
+.notice h2 {
+  margin-bottom: var(--space-2);
+}
+
+.notice ol {
+  margin: var(--space-2) 0;
+  padding-left: 1.25rem;
+}
+
+.notice li {
+  margin-block: var(--space-1);
+}
+
+.notice.bad {
+  border-color: var(--danger);
+}
+
+code {
+  padding: 0 0.25em;
+  border-radius: var(--r-sm);
+  background: var(--bg-sunken);
+  /* The site has one typeface: a name to type is set off by its ground alone. */
+  font-family: var(--font);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+}
+
+.stamp {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.stamp.bad,
+.note.bad,
+p.bad {
+  color: var(--danger);
+}
+
+p.good {
+  color: var(--success);
+}
+
+.note {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+/* The headline figures. */
+
+/* Each tile takes five rows of the grid around it, so that the figures of neighbours stand on one line. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  margin: 0 0 calc(var(--space-2) - var(--space-3));
+  padding: 0;
+  list-style: none;
+}
+
+@media (width < 60rem) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.tile .scope {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+.tile .value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.tile .big {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+}
+
+.tile .unit,
+.tile .views {
+  color: var(--ink-2);
+}
+
+/* Room for two lines, so that a longer sentence after a refresh moves nothing below. */
+.tile .change {
+  min-height: 3em;
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+/* The chart. */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.segments {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+}
+
+.segments button {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 600 var(--text-xs) / 1.2 var(--font);
+  cursor: pointer;
+}
+
+.segments button:hover {
+  background: var(--bg-sunken);
+  color: var(--ink);
+}
+
+.segments button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--blue) 10%, white);
+  color: color-mix(in oklab, var(--blue), black 18%);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+
+.key {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: var(--space-2);
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.key.visitors,
+.key.home {
+  background: var(--blue);
+}
+
+.key.views {
+  background: var(--views);
+}
+
+.key.away {
+  background: var(--field-line);
+}
+
+.chart {
+  position: relative;
+  height: 224px;
+  min-width: 0;
+  border-radius: var(--r-sm);
+  touch-action: pan-y;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart .grid {
+  stroke: var(--line);
+}
+
+.chart .axis {
+  stroke: var(--line-strong);
+}
+
+.chart .tick {
+  fill: var(--ink-3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .chosen {
+  fill: var(--bg-sunken);
+}
+
+.chart path.visitors {
+  fill: var(--blue);
+}
+
+.chart path.views {
+  fill: var(--views);
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  box-shadow: var(--shadow-2);
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tip strong {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.tip-name {
+  color: var(--ink-3);
+}
+
+.chart .nothing {
+  position: absolute;
+  inset: 0 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+
+summary {
+  width: fit-content;
+  padding: var(--space-2) 0;
+  color: var(--blue);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scroll {
+  max-height: 20rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 0 var(--space-3);
+}
+
+/* Tables. */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption {
+  padding: var(--space-2) 0;
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.375rem var(--space-3) 0.375rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+thead th {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+tbody th {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.figure {
+  width: 1%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.name,
+.path {
+  display: block;
+}
+
+.path {
+  color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+/* A name that stands alone is as large as one with an address under it. */
+.path:only-of-type:first-child {
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.bar {
+  display: block;
+  height: 4px;
+  margin-top: var(--space-1);
+  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+}
+
+.none {
+  color: var(--ink-3);
+}
+
+/* The lists side by side. */
+
+.columns,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: var(--space-4) var(--space-8);
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+.columns > div > h3 {
+  margin-bottom: var(--space-1);
+}
+
+.columns.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+}
+
+.columns.wide .heading ~ h3 {
+  margin-top: var(--space-4);
+}
+
+.pair {
+  gap: var(--space-5);
+}
+
+.pair h2 {
+  margin-bottom: var(--space-2);
+}
+
+/* India against everywhere else. */
+
+.split {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--r-full);
+  background: var(--bg-sunken);
+}
+
+.split span {
+  flex-basis: 0;
+}
+
+.split .home {
+  background: var(--blue);
+}
+
+.split .away {
+  background: var(--field-line);
+}
+
+.split-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
+  margin: var(--space-3) 0;
+}
+
+.split-figures dt {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.split-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Health and links. */
+
+.panel > h2 + .columns {
+  margin-top: var(--space-3);
+}
+
+/* Name and address on one line where there is room: the list is long. */
+@media (width >= 40rem) {
+  #addresses .name,
+  #addresses .path {
+    display: inline;
+  }
+
+  #addresses .path {
+    margin-left: var(--space-2);
+  }
+}
+
+.sign {
+  margin-right: var(--space-1);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -2px;
+}
+
+.sign.good {
+  stroke: var(--success);
+}
+
+.sign.bad {
+  stroke: var(--danger);
+}
+
+.sign.open {
+  stroke: var(--ink-3);
+}
+
+.alerts,
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts li {
+  padding: var(--space-1) 0;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-2);
+}
+
+.plain {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25rem;
+  color: var(--ink-2);
+}
+
+.plain li {
+  margin-block: var(--space-1);
+}
+
+/* A contrast theme takes every ground away: what a ground alone says takes the system's colours. */
+@media (forced-colors: active) {
+  .bar,
+  .key,
+  .split span {
+    forced-color-adjust: none;
+  }
+
+  .bar,
+  .key.visitors,
+  .key.home,
+  .split .home {
+    background: Highlight;
+  }
+
+  .key.views,
+  .key.away,
+  .split .away {
+    background: GrayText;
+  }
+
+  .chart path.visitors {
+    fill: Highlight;
+  }
+
+  .chart path.views {
+    fill: GrayText;
+  }
+}

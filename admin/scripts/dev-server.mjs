@@ -1,0 +1,119 @@
+/**
+ * The admin page on this machine, with made-up figures, for the browser tests and for looking at it.
+ *
+ *   node admin/scripts/dev-server.mjs --allow-local-host [--port 47400] [--scenario busy]
+ *
+ * It listens on 127.0.0.1 only. The page and the two functions are the real ones; Vercel's metrics API and the
+ * public site behind them are stand-ins, so nothing here asks anybody for anything. A request may pick another
+ * scenario with the header x-scenario. Without --allow-local-host the guard is as it is on Vercel, and every
+ * /api answer is 404: the flag belongs to this script, which is not uploaded, and no setting of the project can
+ * stand in for it.
+ */
+import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { collect } from '../lib/collect.js';
+import { CHECKS, healthHandler } from '../lib/health.js';
+import { statsHandler } from '../lib/stats.js';
+import { busy, fakeMetrics, hostile, quiet, answer as counted } from '../tests/fixtures/fake-metrics.js';
+
+export const SCENARIOS = ['quiet', 'busy', 'empty', 'hostile', 'snapshot', 'no-snapshot', 'failing', 'refused', 'rate-limited', 'site-down', 'signed-out'];
+
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+
+/** The headers Vercel adds to every answer of the project, so that the page runs under its policy here too. */
+const settings = /** @type {{ headers: { source: string, headers: { key: string, value: string }[] }[] }} */ (
+  JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
+);
+const HEADERS = Object.fromEntries(
+  settings.headers.filter(({ source }) => source === '/(.*)').flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
+);
+
+const local = (/** @type {string} */ host) => /^127\.0\.0\.1(:\d+)?$/.test(host);
+
+/** A public site that answers everything as it should, or, "down", gets the home page wrong and one tool not at all. */
+const publicSite = (/** @type {boolean} */ down) => async (/** @type {any} */ url, /** @type {any} */ init) => {
+  const { pathname } = new URL(url);
+  await new Promise((resolve) => setTimeout(resolve, 3 + (pathname.length % 7) * 4));
+  if (down && pathname === '/batch-replace/') {
+    await new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+  }
+  const expected = CHECKS.find(({ path }) => path === pathname)?.expected ?? 404;
+  return new Response('', { status: down && pathname === '/' ? 500 : expected });
+};
+
+/** The stats and health functions as each scenario has them. */
+function handlers(/** @type {string} */ scenario, /** @type {((host: string) => boolean) | undefined} */ allowHost) {
+  const month = busy(Date.now());
+  const views = { busy: () => month, empty: () => [], hostile: () => hostile(Date.now()) }[scenario] ?? (() => quiet(Date.now()));
+  const refusal = (/** @type {number} */ status, headers = {}) => async () => new Response('{"error":{}}', { status, headers });
+  const fetch =
+    { failing: refusal(500), refused: refusal(403), 'rate-limited': refusal(429, { 'Retry-After': '600' }) }[scenario] ?? fakeMetrics(views);
+  const live = !['snapshot', 'no-snapshot'].includes(scenario);
+  const taken = async () => {
+    const now = Date.now() - 2 * 3_600_000;
+    const ask = async (/** @type {object} */ body) => counted(quiet(now), body).body;
+    return { mode: /** @type {const} */ ('snapshot'), ...(await collect({ part: 'all', zone: 'Asia/Kolkata', now, ask })) };
+  };
+  return {
+    stats: statsHandler({
+      env: live ? { VERCEL_STATS_TOKEN: 'not a real one' } : {},
+      fetch,
+      snapshot: /** @type {any} */ (scenario === 'no-snapshot' ? async () => null : taken),
+      keepFor: 0,
+      allowHost,
+    }),
+    health: healthHandler({ fetch: /** @type {any} */ (publicSite(scenario === 'site-down')), keepFor: 0, patience: 500, allowHost }),
+  };
+}
+
+/** @param {{ port: number, scenario?: string, allowLocalHost?: boolean }} of */
+export function start({ port, scenario = 'quiet', allowLocalHost = false }) {
+  const allowHost = allowLocalHost ? local : undefined;
+  /** @type {Map<string, ReturnType<typeof handlers>>} */
+  const made = new Map();
+
+  const server = createServer(async (incoming, outgoing) => {
+    const url = new URL(incoming.url ?? '/', `http://${incoming.headers.host}`);
+    const send = (/** @type {number} */ status, /** @type {Record<string, string>} */ headers, /** @type {string | Buffer} */ body) => {
+      outgoing.writeHead(status, { ...HEADERS, ...headers });
+      outgoing.end(body);
+    };
+    if (url.pathname.startsWith('/api/')) {
+      const asked = String(incoming.headers['x-scenario'] ?? scenario);
+      const name = SCENARIOS.includes(asked) ? asked : scenario;
+      // As Vercel answers somebody who is not signed in, in front of the functions.
+      if (name === 'signed-out') return send(302, { Location: 'https://vercel.com/sso-api?url=somewhere' }, '');
+      let set = made.get(name);
+      if (!set) made.set(name, (set = handlers(name, allowHost)));
+      const handler = url.pathname === '/api/stats' ? set.stats : url.pathname === '/api/health' ? set.health : undefined;
+      if (!handler) return send(404, {}, '');
+      const headers = /** @type {Record<string, string>} */ (incoming.headers);
+      const response = await handler(new Request(url, { method: incoming.method, headers }));
+      return send(response.status, Object.fromEntries(response.headers), Buffer.from(await response.arrayBuffer()));
+    }
+    const file = join(PUBLIC, normalize(url.pathname === '/' ? '/index.html' : url.pathname));
+    const type = TYPES[/** @type {keyof typeof TYPES} */ (extname(file))];
+    if (!file.startsWith(PUBLIC) || !type) return send(404, {}, '');
+    try {
+      return send(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store' }, await readFile(file));
+    } catch {
+      return send(404, {}, '');
+    }
+  });
+  server.listen(port, '127.0.0.1');
+  return server;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const option = (/** @type {string} */ name) => {
+    const at = process.argv.indexOf(name);
+    return at > 0 ? process.argv[at + 1] : undefined;
+  };
+  const port = Number(option('--port') ?? 47400);
+  start({ port, scenario: option('--scenario'), allowLocalHost: process.argv.includes('--allow-local-host') });
+  console.log(`http://127.0.0.1:${port}/`);
+}

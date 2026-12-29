@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "e2e:admin": "playwright test -c admin/playwright.config.ts",
     "typecheck": "for p in packages/*/ ops/ admin/; do tsc --noEmit -p \"$p\" || exit 1; done"
   },
   "devDependencies": {

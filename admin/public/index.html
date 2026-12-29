@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Hushclerk admin</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#figures">Skip to the figures</a>
+    <header class="top">
+      <img src="/favicon.svg" alt="" width="28" height="28" />
+      <h1>Hushclerk admin</h1>
+      <p class="badge" id="mode">Loading</p>
+    </header>
+
+    <main id="figures" tabindex="-1">
+      <noscript><p class="notice">This page needs scripts to show the figures.</p></noscript>
+
+      <section class="notice" id="setup" aria-labelledby="setup-title" hidden>
+        <h2 id="setup-title">These figures are not live</h2>
+        <p><span id="taken"></span> Live figures need an access token that only you can make:</p>
+        <ol>
+          <li>
+            Open <a href="https://vercel.com/account/tokens" rel="noreferrer" target="_blank">https://vercel.com/account/tokens</a>,
+            create a token named “hushclerk-admin” with the scope “Surendra’s projects”.
+          </li>
+          <li>
+            Open the project hushclerk-admin on Vercel, Settings, Environment Variables, add <code>VERCEL_STATS_TOKEN</code> for
+            Production as a Sensitive value.
+          </li>
+          <li>Redeploy the project (Deployments, the latest, Redeploy).</li>
+        </ol>
+        <p>Until then the figures are as they were when the page was last published.</p>
+      </section>
+
+      <section class="notice bad" id="problem" role="alert" hidden>
+        <h2>No figures to show</h2>
+        <p id="problem-text"></p>
+      </section>
+
+      <section data-figures aria-labelledby="headline-title">
+        <h2 class="unseen" id="headline-title">Headline figures</h2>
+        <ul class="tiles">
+          <li class="tile" data-tile="live">
+            <h3>Live now</h3>
+            <p class="scope">Visitors in the last 30 minutes</p>
+          </li>
+          <li class="tile" data-tile="today">
+            <h3>Today</h3>
+            <p class="scope">Since midnight</p>
+          </li>
+          <li class="tile" data-tile="week">
+            <h3>Last 7 days</h3>
+            <p class="scope">Today and the 6 days before</p>
+          </li>
+          <li class="tile" data-tile="month">
+            <h3>Last 30 days</h3>
+            <p class="scope">Today and the 29 days before</p>
+          </li>
+        </ul>
+        <p class="stamp" data-stamp="headline">Loading</p>
+      </section>
+
+      <section class="panel" data-figures aria-labelledby="traffic-title">
+        <div class="heading">
+          <h2 id="traffic-title">Visitors and page views</h2>
+          <p class="stamp" data-stamp="chart">Loading</p>
+        </div>
+        <div class="controls">
+          <div class="segments" role="group" aria-label="Period">
+            <button type="button" data-range="days" aria-pressed="true">30 days</button>
+            <button type="button" data-range="hours" aria-pressed="false">24 hours</button>
+            <button type="button" data-range="minutes" aria-pressed="false">Last hour</button>
+          </div>
+          <ul class="legend">
+            <li><span class="key visitors" aria-hidden="true"></span>Visitors</li>
+            <li><span class="key views" aria-hidden="true"></span>Page views (the whole column)</li>
+          </ul>
+        </div>
+        <div class="chart" id="chart" tabindex="0" role="group"></div>
+        <p class="unseen" id="chart-said" aria-live="polite"></p>
+        <p class="note" id="chart-note">Loading</p>
+        <details>
+          <summary>Show as a table</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="Visitors and page views as a table">
+            <table id="chart-table"></table>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel" data-figures aria-labelledby="pages-title">
+        <div class="heading">
+          <h2 id="pages-title">Pages</h2>
+          <p class="stamp" data-stamp="pages">Loading</p>
+        </div>
+        <p class="note">The last 30 days, most visitors first.</p>
+        <div class="columns">
+          <div>
+            <h3 id="tools-title">Tools</h3>
+            <table id="pages-tools" aria-labelledby="tools-title"></table>
+          </div>
+          <div>
+            <h3 id="guides-title">Guides</h3>
+            <table id="pages-guides" aria-labelledby="guides-title"></table>
+          </div>
+          <div>
+            <h3 id="other-title">Other pages</h3>
+            <table id="pages-other" aria-labelledby="other-title"></table>
+          </div>
+        </div>
+        <p class="note" id="pages-more" hidden>Only the 100 pages with the most visitors are listed.</p>
+      </section>
+
+      <section class="panel" data-figures aria-labelledby="sources-title">
+        <div class="heading">
+          <h2 id="sources-title">Where visitors come from</h2>
+          <p class="stamp" data-stamp="sources">Loading</p>
+        </div>
+        <p class="note">The last 30 days.</p>
+        <div class="columns">
+          <div>
+            <h3 id="referrers-title">Referring sites</h3>
+            <table id="referrers" aria-labelledby="referrers-title"></table>
+            <p class="note">“Direct” also holds moves between the site’s own pages, which send no referrer.</p>
+          </div>
+          <div>
+            <h3 id="campaigns-title">Campaigns</h3>
+            <table id="campaigns" aria-labelledby="campaigns-title" hidden></table>
+            <p class="note" id="campaigns-note">
+              Campaign tags are not recorded: the site leaves out everything after a question mark before it counts a page view.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-figures aria-labelledby="countries-title">
+        <div class="heading">
+          <h2 id="countries-title">Countries</h2>
+          <p class="stamp" data-stamp="countries">Loading</p>
+        </div>
+        <p class="note">The last 30 days. Prices differ between India and everywhere else.</p>
+        <div class="columns">
+          <div>
+            <div class="split" id="split" aria-hidden="true"><span class="home"></span><span class="away"></span></div>
+            <dl class="split-figures">
+              <div>
+                <dt><span class="key home" aria-hidden="true"></span>India</dt>
+                <dd id="india">Loading</dd>
+              </div>
+              <div>
+                <dt><span class="key away" aria-hidden="true"></span>Everywhere else</dt>
+                <dd id="elsewhere">Loading</dd>
+              </div>
+            </dl>
+          </div>
+          <div>
+            <h3 class="unseen" id="country-list-title">By country</h3>
+            <table id="countries" aria-labelledby="country-list-title"></table>
+            <details id="more-countries" hidden>
+              <summary></summary>
+              <table aria-labelledby="country-list-title"></table>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" data-figures aria-labelledby="machines-title">
+        <div class="heading">
+          <h2 id="machines-title">Devices, browsers and systems</h2>
+          <p class="stamp" data-stamp="machines">Loading</p>
+        </div>
+        <p class="note">The last 30 days.</p>
+        <div class="columns">
+          <div>
+            <h3 id="devices-title">Devices</h3>
+            <table id="devices" aria-labelledby="devices-title"></table>
+          </div>
+          <div>
+            <h3 id="browsers-title">Browsers</h3>
+            <table id="browsers" aria-labelledby="browsers-title"></table>
+          </div>
+          <div>
+            <h3 id="systems-title">Operating systems</h3>
+            <table id="systems" aria-labelledby="systems-title"></table>
+          </div>
+        </div>
+      </section>
+
+      <div class="pair">
+        <section class="panel" aria-labelledby="people-title">
+          <h2 id="people-title">People</h2>
+          <p>The site has no sign-up, so there are no names or email addresses to show. Visitors are counted, not identified.</p>
+          <p class="note">A visitor who returns on another day counts again: the code that tells visitors apart lasts one day.</p>
+        </section>
+        <section class="panel" aria-labelledby="sales-title">
+          <h2 id="sales-title">Sales</h2>
+          <p>Plans are not on sale yet.</p>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="health-title">
+        <h2 id="health-title">Site health</h2>
+        <div class="columns wide">
+          <div>
+            <div class="heading">
+              <h3 id="addresses-title">Public pages</h3>
+              <p class="stamp" data-stamp="health">Loading</p>
+            </div>
+            <p class="note">Asked from where Vercel runs this page, so a time here is not what a visitor waits.</p>
+            <p id="health-summary">Loading</p>
+            <table id="addresses" aria-labelledby="addresses-title"></table>
+          </div>
+          <div>
+            <div class="heading">
+              <h3 id="checks-title">Checks on GitHub</h3>
+              <p class="stamp" data-stamp="github">Loading</p>
+            </div>
+            <p class="note" id="github-note">The latest run of each workflow among the last 40.</p>
+            <table id="checks" aria-labelledby="checks-title"></table>
+            <h3 id="alerts-title">Open alerts</h3>
+            <ul class="alerts" id="alerts" aria-labelledby="alerts-title">
+              <li>Loading</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="elsewhere-title">
+        <h2 id="elsewhere-title">Elsewhere</h2>
+        <ul class="links">
+          <li>
+            <a href="https://vercel.com/surendras-projects-33d37bc6/hushclerk/analytics" rel="noreferrer" target="_blank">Vercel’s analytics</a>
+          </li>
+          <li><a href="https://search.google.com/search-console" rel="noreferrer" target="_blank">Google Search Console</a></li>
+          <li><a href="https://github.com/Surendra-4/hushclerk/actions" rel="noreferrer" target="_blank">GitHub Actions</a></li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-labelledby="counting-title">
+        <h2 id="counting-title">What is and is not counted</h2>
+        <ul class="plain">
+          <li>A visitor is a code that Vercel makes out of the request and keeps for one day.</li>
+          <li>
+            Not counted: visitors who switched counting off, browsers that send Do Not Track or Global Privacy Control, and those whose
+            blocker stops the script.
+          </li>
+          <li>
+            Your own visits to the public site are counted, unless you switch on “Do not count this browser” on its
+            <a href="https://hushclerk.vercel.app/privacy/" rel="noreferrer" target="_blank">privacy page</a>.
+          </li>
+          <li>This admin page is not counted: it loads no analytics script.</li>
+          <li>On this plan Vercel hands out the latest 31 days and no more.</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

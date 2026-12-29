@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { latestRuns, resultOf } from '../public/checks.js';
+import { change, country, device, percent, plural, short, ticks, zoneName } from '../public/format.js';
+
+describe('the words the page puts together', () => {
+  it.each([
+    [2, 2, 'As many as yesterday by this time'],
+    [3, 1, '2 more than yesterday by this time'],
+    [0, 1, '1 fewer than yesterday by this time'],
+    [30, 20, '10 more than yesterday by this time (+50%)'],
+    [1500, 3000, '1,500 fewer than yesterday by this time (−50%)'],
+    [12, 9, '3 more than yesterday by this time'],
+  ])('%i against %i', (now, before, words) => {
+    expect(change(now, before, 'yesterday by this time')).toBe(words);
+  });
+
+  it('counts in the singular and the plural', () => {
+    expect([plural(0, 'visitor'), plural(1, 'visitor'), plural(1234, 'page view')]).toEqual(['0 visitors', '1 visitor', '1,234 page views']);
+  });
+
+  it('gives shares of a whole, also very small ones and of nothing', () => {
+    expect([percent(1, 3), percent(0, 0), percent(1, 1000), percent(5, 5)]).toEqual(['33%', '0%', 'under 1%', '100%']);
+  });
+
+  it('names countries, kinds of device and zones, and leaves what it does not know as text', () => {
+    expect([country('IN'), country('US'), country(null), country('<u>'), country('not a code')]).toEqual(['India', 'United States', 'Not known', '<u>', 'not a code']);
+    expect([device('mobile'), device(null)]).toEqual(['Mobile', 'Not known']);
+    expect([zoneName('Asia/Calcutta'), zoneName('Europe/Paris')]).toEqual(['Asia/Kolkata', 'Europe/Paris']);
+  });
+
+  it.each([
+    [0, [0, 1]],
+    [1, [0, 1]],
+    [3, [0, 1, 2, 3]],
+    [9, [0, 5, 10]],
+    [17, [0, 5, 10, 15, 20]],
+    [4200, [0, 2000, 4000, 6000]],
+  ])('draws the scale of a chart up to %i with whole numbers', (highest, lines) => {
+    expect(ticks(highest)).toEqual(lines);
+  });
+
+  it('never has more than six lines on a scale, at whole, rising steps', () => {
+    for (let highest = 0; highest < 5000; highest += 7) {
+      const lines = ticks(highest);
+      expect(lines.length).toBeLessThanOrEqual(6);
+      expect(lines.at(-1)).toBeGreaterThanOrEqual(highest);
+      expect(lines.every((line) => Number.isInteger(line))).toBe(true);
+    }
+  });
+
+  it('writes large labels of a scale short', () => {
+    expect([short(9999), short(20000), short(1_500_000)]).toEqual(['9,999', '20K', '1.5M']);
+  });
+});
+
+describe('the checks as GitHub lists them', () => {
+  const run = (workflow: number, name: string, more: Record<string, unknown> = {}) => ({
+    workflow_id: workflow,
+    name,
+    status: 'completed',
+    conclusion: 'success',
+    head_branch: 'main',
+    head_repository: { full_name: 'Surendra-4/hushclerk' },
+    updated_at: '2026-12-28T10:00:00Z',
+    html_url: `https://github.com/Surendra-4/hushclerk/actions/runs/${workflow}`,
+    ...more,
+  });
+
+  it('are the last run of each workflow on main that did something, of this repository alone', () => {
+    const latest = latestRuns([
+      run(1, 'Live site', { conclusion: 'skipped' }),
+      run(2, 'CI', { head_branch: 'main', head_repository: { full_name: 'somebody/hushclerk' }, conclusion: 'failure' }),
+      run(2, 'CI', { head_branch: 'work', conclusion: 'failure' }),
+      run(2, 'CI', { updated_at: '2026-12-27T10:00:00Z' }),
+      run(1, 'Live site', { conclusion: 'failure', updated_at: '2026-12-28T07:00:00Z' }),
+      run(3, 'Weekly', { conclusion: 'skipped', head_branch: 'work' }),
+      run(4, 'Secrets', { head_branch: 'work', status: 'in_progress', conclusion: null }),
+    ]);
+    expect(latest.map(({ name, result, branch, at }) => [name, result, branch, at])).toEqual([
+      ['Live site', 'Failed', 'main', '2026-12-28T07:00:00Z'],
+      ['CI', 'Passed', 'main', '2026-12-27T10:00:00Z'],
+      ['Secrets', 'Running', 'work', '2026-12-28T10:00:00Z'],
+      ['Weekly', 'Skipped', 'work', '2026-12-28T10:00:00Z'],
+    ]);
+  });
+
+  it.each([
+    ['completed', 'success', 'Passed'],
+    ['completed', 'failure', 'Failed'],
+    ['completed', 'timed_out', 'Timed out'],
+    ['completed', 'cancelled', 'Cancelled'],
+    ['completed', 'action_required', 'Needs a look'],
+    ['queued', null, 'Waiting'],
+    ['in_progress', null, 'Running'],
+  ])('call a run that is %s as %s: %s', (status, conclusion, word) => {
+    expect(resultOf({ status, conclusion })).toBe(word);
+  });
+});

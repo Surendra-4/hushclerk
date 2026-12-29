@@ -1,0 +1,451 @@
+import AxeBuilder from '@axe-core/playwright';
+import { test as base, expect, type Page } from '@playwright/test';
+import { HOSTILE, LONG_PATH } from '../tests/fixtures/fake-metrics.js';
+
+const REPO = 'Surendra-4/hushclerk';
+const WIDTHS = { wide: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+const SHOTS = process.env.ADMIN_SHOTS;
+
+const run = (id: number, name: string, conclusion: string, more: Record<string, unknown> = {}) => ({
+  workflow_id: id,
+  name,
+  status: 'completed',
+  conclusion,
+  head_branch: 'main',
+  head_repository: { full_name: REPO },
+  updated_at: new Date(Date.now() - id * 3_600_000).toISOString(),
+  html_url: `https://github.com/${REPO}/actions/runs/${id}`,
+  ...more,
+});
+const GITHUB = {
+  runs: { workflow_runs: [run(1, 'CI', 'success'), run(2, 'Live site', 'success'), run(3, 'Secrets', 'success'), run(4, 'Lighthouse', 'failure')] },
+  issues: [{ number: 12, title: 'Lighthouse: the check fails', html_url: `https://github.com/${REPO}/issues/12` }],
+};
+
+/** What went on while a page was open. GitHub never gets a request: the test answers in its place. */
+interface Watch {
+  problems: string[];
+  outside: string[];
+  asked: string[];
+  github: string[];
+  dialogs: string[];
+  /** Whether a picture is being taken, which does something to the page that its policy refuses. */
+  picturing: boolean;
+  /** The state the local server's functions are in from now on: see scripts/dev-server.mjs. */
+  scenario: string;
+  /** What GitHub answers from now on. */
+  answer: (route: import('@playwright/test').Route) => Promise<void>;
+}
+
+const watches = new WeakMap<Page, Watch>();
+
+const test = base.extend<{ watch: Watch }>({
+  watch: async ({ page }, use) => {
+    const watch: Watch = {
+      problems: [],
+      outside: [],
+      asked: [],
+      github: [],
+      dialogs: [],
+      picturing: false,
+      scenario: 'quiet',
+      answer: (route) =>
+        route.fulfill({
+          json: route.request().url().includes('/actions/runs') ? GITHUB.runs : GITHUB.issues,
+          headers: { 'Access-Control-Allow-Origin': '*' },
+        }),
+    };
+    page.on('pageerror', (error) => watch.problems.push(error.message));
+    page.on('console', (message) => {
+      // A function that answers with an error is noted by the browser too; the tests of those states expect it.
+      if (message.type() !== 'error' || message.text().startsWith('Failed to load resource')) return;
+      // To a WebKit page, Playwright adds an empty style sheet as it takes a picture, and the policy refuses it.
+      if (watch.picturing && message.text().startsWith('Refused to apply a stylesheet')) return;
+      watch.problems.push(message.text());
+    });
+    page.on('dialog', (dialog) => {
+      watch.dialogs.push(dialog.message());
+      void dialog.dismiss();
+    });
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (url.hostname !== '127.0.0.1' && url.hostname !== 'api.github.com') watch.outside.push(url.href);
+      if (url.pathname.startsWith('/api/')) watch.asked.push(url.pathname + url.search);
+    });
+    // On the requests to the page's own functions alone: on one to GitHub, a browser would ask GitHub first whether
+    // it may send a header like that.
+    await page.route('**/api/**', (route) => route.continue({ headers: { ...route.request().headers(), 'x-scenario': watch.scenario } }));
+    await page.route('https://api.github.com/**', (route) => {
+      watch.github.push(route.request().url());
+      return watch.answer(route);
+    });
+    watches.set(page, watch);
+    await use(watch);
+    expect(watch.problems, 'errors in the page, those of its Content-Security-Policy among them').toEqual([]);
+    expect(watch.outside, 'requests to anywhere but the page’s own address and GitHub').toEqual([]);
+    expect(watch.dialogs).toEqual([]);
+  },
+});
+
+/** Opens the page in one of the states of scripts/dev-server.mjs and waits until it has filled. */
+async function open(page: Page, watch: Watch, scenario: string, width: keyof typeof WIDTHS = 'wide') {
+  await page.setViewportSize(WIDTHS[width]);
+  watch.scenario = scenario;
+  await page.goto('/');
+  await expect(page.locator('#mode')).not.toHaveText('Loading');
+  await expect(page.locator('[data-stamp="health"]')).not.toHaveText('Loading');
+  await expect(page.locator('[data-stamp="github"]')).not.toHaveText('Loading');
+}
+
+const tile = (page: Page, name: string) => page.locator(`[data-tile="${name}"]`);
+
+/** Nothing sticks out of the window to the side. */
+async function fits(page: Page) {
+  const [scrolls, shows] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  expect(scrolls).toBeLessThanOrEqual(shows);
+}
+
+/** Takes a picture, where pictures are wanted, without counting what the taking of it does to the page. */
+async function taking(page: Page, take: (path: (name: string) => string) => Promise<unknown>) {
+  if (!SHOTS) return;
+  const watch = watches.get(page)!;
+  watch.picturing = true;
+  await take((name) => `${SHOTS}/${name}-${test.info().project.name}.png`);
+  // What the browser says of it is in before the page answers again.
+  await page.evaluate(() => 0);
+  watch.picturing = false;
+}
+
+const picture = (page: Page, name: string) => taking(page, (path) => page.screenshot({ path: path(name), fullPage: true }));
+
+/** The chart's panel alone, as it looks with something pointed at or folded out. */
+const pictureOfChart = (page: Page, name: string) =>
+  taking(page, (path) => page.locator('section[aria-labelledby="traffic-title"]').screenshot({ path: path(name) }));
+
+test('live figures: what was counted, in every part of the page', async ({ page, watch }) => {
+  await open(page, watch, 'quiet');
+  await expect(page.locator('#mode')).toHaveText('Live');
+  await expect(page.locator('#setup')).toBeHidden();
+  await expect(page.locator('#problem')).toBeHidden();
+
+  await expect(tile(page, 'live')).toContainText('Live now');
+  await expect(tile(page, 'live').locator('.value')).toHaveText('1 visitor');
+  await expect(tile(page, 'today').locator('.value')).toHaveText('3 visitors');
+  await expect(tile(page, 'today').locator('.change')).toContainText('than yesterday by this time');
+  await expect(tile(page, 'week').locator('.value')).toHaveText('9 visitors');
+  await expect(tile(page, 'week').locator('.views')).toHaveText('14 page views');
+  await expect(tile(page, 'week').locator('.change')).toHaveText('9 more than the 7 days before');
+  await expect(tile(page, 'month').locator('.change')).toHaveText('No earlier figures: the host keeps 31 days');
+
+  await expect(page.locator('#chart path.visitors')).not.toHaveCount(0);
+  await expect(page.locator('#chart-note')).toHaveText('Days are days in Asia/Kolkata.');
+  await expect(page.locator('#chart-table tbody tr')).toHaveCount(30);
+
+  await expect(page.locator('#pages-tools')).toContainText('Batch Replace');
+  await expect(page.locator('#pages-tools')).toContainText('/batch-replace');
+  await expect(page.locator('#pages-guides')).toContainText('No page views of a guide in the last 30 days.');
+  await expect(page.locator('#pages-other')).toContainText('/pricing');
+  await expect(page.locator('#referrers')).toContainText('Direct (no referring site)');
+  await expect(page.locator('#campaigns')).toBeHidden();
+  await expect(page.locator('#campaigns-note')).toContainText('Campaign tags are not recorded');
+  await expect(page.locator('#india')).toHaveText('4 visitors (44%), 5 page views');
+  await expect(page.locator('#elsewhere')).toHaveText('5 visitors (56%), 9 page views');
+  await expect(page.locator('#countries tbody tr th')).toHaveText(['India', 'United Kingdom', 'United Arab Emirates', 'Germany', 'United States']);
+  await expect(page.locator('#devices tbody tr th')).toHaveText(['Desktop', 'Mobile']);
+  await expect(page.locator('#browsers')).toContainText('Chrome Mobile');
+  await expect(page.locator('#systems')).toContainText('GNU/Linux');
+
+  await expect(page.getByText('The site has no sign-up, so there are no names or email addresses to show. Visitors are counted, not identified.')).toBeVisible();
+  await expect(page.getByText('Plans are not on sale yet.')).toBeVisible();
+
+  await expect(page.locator('#health-summary')).toHaveText('All 13 addresses answer as they should.');
+  await expect(page.locator('#addresses tbody tr')).toHaveCount(13);
+  await expect(page.locator('#checks tbody tr th')).toHaveText(['Lighthouse', 'CI', 'Live site', 'Secrets']);
+  await expect(page.locator('#alerts')).toHaveText('#12 Lighthouse: the check fails');
+  expect(watch.github).toHaveLength(2);
+});
+
+test('a snapshot says when it was taken and what makes the figures live', async ({ page, watch }) => {
+  await open(page, watch, 'snapshot');
+  await expect(page.locator('#mode')).toHaveText('Snapshot');
+  const notice = page.locator('#setup');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText(/They were taken on \d{1,2} \w+ \d{4} at \d\d:\d\d \(Asia\/Kolkata\)\. Live figures need an access token that only you can make:/);
+  await expect(notice.locator('li')).toHaveText([
+    'Open https://vercel.com/account/tokens, create a token named “hushclerk-admin” with the scope “Surendra’s projects”.',
+    'Open the project hushclerk-admin on Vercel, Settings, Environment Variables, add VERCEL_STATS_TOKEN for Production as a Sensitive value.',
+    'Redeploy the project (Deployments, the latest, Redeploy).',
+  ]);
+  await expect(notice).toContainText('Until then the figures are as they were when the page was last published.');
+  await expect(tile(page, 'live')).toContainText('Half hour before');
+  await expect(tile(page, 'today')).toContainText('That day');
+  await expect(tile(page, 'week').locator('.value')).toHaveText('9 visitors');
+  await expect(page.locator('[data-stamp="headline"]')).toContainText('Figures of');
+});
+
+test('a site that nobody has been to shows noughts and says so', async ({ page, watch }) => {
+  await open(page, watch, 'empty');
+  for (const name of ['live', 'today', 'week', 'month']) await expect(tile(page, name).locator('.value')).toHaveText('0 visitors');
+  await expect(page.locator('#chart')).toContainText('No page views in this period.');
+  await expect(page.locator('#chart path')).toHaveCount(0);
+  await expect(page.locator('#chart-table tbody tr')).toHaveCount(30);
+  await expect(page.locator('#pages-tools')).toContainText('No page views of a tool in the last 30 days.');
+  await expect(page.locator('#referrers')).toContainText('No page views in the last 30 days.');
+  await expect(page.locator('#india')).toHaveText('0 visitors (0%), 0 page views');
+  await expect(tile(page, 'week').locator('.change')).toHaveText('As many as the 7 days before');
+});
+
+test('a lot of traffic: many countries, long addresses and campaigns stay in their places', async ({ page, watch }) => {
+  await open(page, watch, 'busy', 'phone');
+  await expect(page.locator('#countries tbody tr')).toHaveCount(12);
+  await expect(page.locator('#more-countries summary')).toHaveText('11 more countries');
+  await page.locator('#more-countries summary').click();
+  await expect(page.locator('#more-countries tbody tr')).toHaveCount(11);
+  await expect(page.locator('#pages-other')).toContainText(LONG_PATH);
+  await expect(page.locator('#campaigns')).toContainText('newsletter');
+  await expect(page.locator('#campaigns-note')).toBeHidden();
+  await fits(page);
+  for (const range of ['24 hours', 'Last hour']) {
+    await page.getByRole('button', { name: range }).click();
+    await expect(page.locator('#chart path.visitors')).not.toHaveCount(0);
+    await fits(page);
+    await pictureOfChart(page, `chart-${range.replace(' ', '-')}-390`);
+  }
+});
+
+test('text that strangers’ browsers wrote stays text', async ({ page, watch }) => {
+  await open(page, watch, 'hostile');
+  await expect(page.locator('#pages-other')).toContainText(HOSTILE.path);
+  await expect(page.locator('#referrers')).toContainText(HOSTILE.referrer);
+  await expect(page.locator('#campaigns')).toContainText(HOSTILE.campaign);
+  await expect(page.locator('#browsers')).toContainText(HOSTILE.browser);
+  await expect(page.locator('#systems')).toContainText(HOSTILE.system);
+  await expect(page.locator('#devices')).toContainText(HOSTILE.device.slice(1));
+  await expect(page.locator('#countries')).toContainText(HOSTILE.country);
+  // Nothing of it became an element, and no handler ran (the watch fails the test on a dialog).
+  await expect(page.locator('main :is(img, script, iframe, b, u, object, embed, [onerror], [onload], [onmouseover])')).toHaveCount(0);
+  await expect(page.locator('a[href^="javascript:" i]')).toHaveCount(0);
+  await expect(page.locator('script')).toHaveCount(1);
+});
+
+test.describe('without figures', () => {
+  for (const [scenario, message] of [
+    ['failing', 'Vercel did not accept the question.'],
+    ['refused', 'Vercel refused the access token. Make a new one and put it in VERCEL_STATS_TOKEN.'],
+    ['rate-limited', 'Vercel is not answering more questions for now.'],
+    ['no-snapshot', 'No figures were taken when this page was published, and there is no access token yet.'],
+    ['signed-out', 'You have been signed out of Vercel. Reload the page to sign in again.'],
+  ]) {
+    test(`${scenario}: it says why`, async ({ page, watch }) => {
+      watch.scenario = scenario;
+      await page.goto('/');
+      const problem = page.getByRole('alert');
+      await expect(problem).toContainText('No figures to show');
+      await expect(problem).toContainText(message);
+      await expect(page.locator('#mode')).toHaveText('No figures');
+      // Said once, at the top: no part that would hold figures is left standing empty.
+      await expect(page.locator('[data-figures]')).toHaveCount(6);
+      for (const section of await page.locator('[data-figures]').all()) await expect(section).toBeHidden();
+      await expect(page.getByRole('heading', { name: 'Site health' })).toBeVisible();
+    });
+  }
+});
+
+test('a site that is partly down shows which addresses', async ({ page, watch }) => {
+  await open(page, watch, 'site-down');
+  await expect(page.locator('#health-summary')).toHaveText('2 of 13 addresses do not answer as they should.');
+  await expect(page.locator('#addresses tr', { hasText: 'Home' })).toContainText('500, not 200');
+  await expect(page.locator('#addresses tr', { hasText: 'Batch Replace' })).toContainText('Timed out');
+});
+
+test('asks every half minute for the live parts and every five minutes for the rest, and not while hidden', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  const count = (match: (url: string) => boolean) => watch.asked.filter(match).length;
+  const live = () => count((url) => url.includes('part=live'));
+  const whole = () => count((url) => url.startsWith('/api/stats') && !url.includes('part=live'));
+  const health = () => count((url) => url === '/api/health');
+  expect([whole(), live(), health()]).toEqual([1, 0, 1]);
+  // With the reader's zone, which a browser may name the old way.
+  expect(watch.asked.find((url) => url.startsWith('/api/stats'))).toMatch(/^\/api\/stats\?tz=Asia%2F(Kolkata|Calcutta)$/);
+
+  // The next is due half a minute after an answer, so the clock is moved on only once the answer is in.
+  const answered = () => page.waitForEvent('requestfinished', (request) => request.url().includes('part=live'));
+  await page.clock.runFor(20_000);
+  expect(live()).toBe(0);
+  for (let n = 1; n <= 3; n++) {
+    const answer = answered();
+    await page.clock.runFor(n === 1 ? 11_000 : 32_000);
+    await answer;
+    expect(live()).toBe(n);
+    // Real time, for the page to take the answer in.
+    await page.waitForTimeout(300);
+  }
+  expect([whole(), health(), watch.github.length]).toEqual([1, 1, 2]);
+
+  // All three answers are waited for: a request that the next jump of the clock finds unanswered runs out of time.
+  const inAll = Promise.all(
+    [/\/api\/stats\?tz=[^&]+$/, /part=live/, /\/api\/health$/].map((address) => page.waitForEvent('requestfinished', (request) => address.test(request.url()))),
+  );
+  await page.clock.fastForward(5 * 60_000);
+  await inAll;
+  await page.waitForTimeout(300);
+  expect([whole(), health(), watch.github.length]).toEqual([2, 2, 2]);
+
+  const hidden = (value: boolean) =>
+    page.evaluate((state) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, value ? 'hidden' : 'visible');
+  await hidden(true);
+  const before = watch.asked.length;
+  await page.clock.fastForward(20 * 60_000);
+  await page.clock.runFor(5_000);
+  expect(watch.asked).toHaveLength(before);
+  expect(watch.github).toHaveLength(2);
+
+  // In front again: what is due is asked for at once.
+  await hidden(false);
+  await expect.poll(whole).toBe(3);
+  await expect.poll(health).toBe(3);
+  await expect.poll(() => watch.github.length).toBe(4);
+});
+
+test('a refresh that fails keeps the figures and says so where they stand', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  watch.scenario = 'failing';
+  await page.clock.fastForward(5 * 60_000);
+  await expect(page.locator('[data-stamp="pages"]')).toContainText('Not refreshed at');
+  await expect(page.locator('[data-stamp="pages"]')).toContainText('Vercel did not accept the question. As of');
+  await expect(tile(page, 'week').locator('.value')).toHaveText('9 visitors');
+  await expect(page.locator('#pages-tools')).toContainText('Batch Replace');
+  await expect(page.locator('#problem')).toBeHidden();
+
+  // A failed ask is tried again after half a minute, not after five.
+  watch.scenario = 'quiet';
+  await page.clock.runFor(31_000);
+  await expect(page.locator('[data-stamp="pages"]')).not.toContainText('Not refreshed');
+  await expect(page.locator('[data-stamp="pages"]')).toContainText('As of');
+});
+
+test('a refresh does not move what is being read', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  const heading = page.getByRole('heading', { name: 'Where visitors come from' });
+  await heading.scrollIntoViewIfNeeded();
+  const where = () => heading.evaluate((element) => [Math.round(element.getBoundingClientRect().top), Math.round(window.scrollY)]);
+  const before = await where();
+  await page.clock.runFor(31_000);
+  await page.clock.fastForward(5 * 60_000);
+  await expect(page.locator('[data-stamp="pages"]')).toContainText('As of');
+  await page.clock.runFor(2_000);
+  expect(await where()).toEqual(before);
+});
+
+test('GitHub is asked once in ten minutes, also across reloads, and a refusal is said plainly', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  await page.reload();
+  await expect(page.locator('#checks tbody tr')).toHaveCount(4);
+  expect(watch.github).toHaveLength(2);
+
+  watch.answer = (route) =>
+    route.fulfill({
+      status: 403,
+      json: { message: 'API rate limit exceeded' },
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'X-RateLimit-Remaining, X-RateLimit-Reset',
+        'X-RateLimit-Remaining': '0',
+        'X-RateLimit-Reset': String(Math.floor(Date.now() / 1000) + 3600),
+      },
+    });
+  await page.clock.fastForward(11 * 60_000);
+  await expect.poll(() => watch.github.length).toBe(4);
+  await expect(page.locator('#github-note')).toContainText('GitHub is not answering more requests from this address this hour. It is asked again after');
+  // What it said before stays on the page, and it is left alone until it said.
+  await expect(page.locator('#checks tbody tr')).toHaveCount(4);
+  await page.clock.fastForward(20 * 60_000);
+  await page.reload();
+  await expect(page.locator('#github-note')).toContainText('this hour');
+  expect(watch.github).toHaveLength(4);
+});
+
+test('the keyboard reaches everything, and reads the chart column by column', async ({ page, watch }) => {
+  await open(page, watch, 'quiet');
+  const focused = () =>
+    page.evaluate(() => {
+      const element = document.activeElement!;
+      return element.id || element.getAttribute('data-range') || element.textContent!.replace(/\s+/g, ' ').trim().slice(0, 40);
+    });
+  const reached: string[] = [];
+  // WebKit moves to links only with Alt held, as Safari does unless told otherwise.
+  const tab = test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab';
+  for (let n = 0; n < 40; n++) {
+    await page.keyboard.press(tab);
+    const now = await focused();
+    reached.push(now);
+    if (now === 'Show as a table') await page.keyboard.press('Enter');
+    if (now === 'privacy page') break;
+  }
+  expect(reached).toEqual(expect.arrayContaining(['Skip to the figures', 'days', 'hours', 'minutes', 'chart', 'Show as a table']));
+  expect(reached).toEqual(expect.arrayContaining(['Vercel’s analytics', 'Google Search Console', 'GitHub Actions', 'privacy page', 'Lighthouse', '#12 Lighthouse: the check fails']));
+  // The table opened on the way, and its scrolling box is the next stop.
+  expect(reached[reached.indexOf('Show as a table') + 1]).toContain('Visitors and page views');
+
+  await page.getByRole('button', { name: 'Last hour' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Last hour' })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#chart').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#chart-said')).toHaveText(/^\d\d:\d\d: 0 visitors, 0 page views$/);
+  await expect(page.locator('#chart .tip')).toBeVisible();
+  for (let n = 0; n < 3; n++) await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#chart-said')).toHaveText(/^\d\d:\d\d: 1 visitor, 1 page view$/);
+  await pictureOfChart(page, 'chart-keyboard-1440');
+  await page.keyboard.press('Home');
+  await expect(page.locator('#chart-said')).toContainText('0 visitors');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#chart .tip')).toBeHidden();
+});
+
+test('pointing at a column names it and gives both figures', async ({ page, watch }) => {
+  await open(page, watch, 'quiet');
+  await page.locator('#chart path.visitors').last().hover();
+  await expect(page.locator('#chart .tip')).toContainText('3 visitors');
+  await pictureOfChart(page, 'chart-pointed-1440');
+  await expect(page.locator('#chart .tip')).toContainText('4 page views');
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#chart .tip')).toBeHidden();
+});
+
+test('nothing moves for someone who asked for less motion, or for anyone', async ({ page, watch }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, watch, 'quiet');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  expect(await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => parseFloat(getComputedStyle(e).transitionDuration) > 0).length)).toBe(0);
+});
+
+for (const width of ['wide', 'phone'] as const) {
+  for (const state of ['snapshot', 'quiet', 'empty', 'busy', 'failing', 'site-down']) {
+    test(`${state} at ${WIDTHS[width].width}: fits the window and passes the accessibility rules`, async ({ page, watch }) => {
+      if (state === 'failing') {
+        await page.setViewportSize(WIDTHS[width]);
+        watch.scenario = state;
+        await page.goto('/');
+        await expect(page.getByRole('alert')).toBeVisible();
+        await expect(page.locator('[data-stamp="health"]')).not.toHaveText('Loading');
+      } else {
+        await open(page, watch, state, width);
+      }
+      await fits(page);
+      await picture(page, `${state}-${WIDTHS[width].width}`);
+      // With the table of the chart open, so that it is checked too.
+      if (state !== 'failing') await page.locator('summary', { hasText: 'Show as a table' }).click();
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+      await fits(page);
+    });
+  }
+}

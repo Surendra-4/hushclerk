@@ -1,0 +1,407 @@
+/**
+ * The admin page. It asks its own two functions, and GitHub, and writes what they answer onto the page that
+ * index.html already holds, so that a refresh changes figures and nothing moves.
+ *
+ * "Live now" and the last hour are asked for every 30 seconds, the rest and the health of the site every five
+ * minutes, GitHub every ten. Nothing is asked while the tab is not in front.
+ */
+import { chart } from './chart.js';
+import { github, showHealth } from './checks.js';
+import { byId, el, say } from './dom.js';
+import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, weekday, zoneName } from './format.js';
+import { ranked } from './lists.js';
+
+/** @typedef {import('../lib/shape.js').Stats} Stats */
+/** @typedef {import('../lib/shape.js').LiveStats} LiveStats */
+
+const LIVE_EVERY = 30_000;
+const EVERY = 5 * 60_000;
+/** How many countries stand in the list before the rest are folded away. */
+const COUNTRIES = 12;
+
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+
+/** The last whole answer, and the last answer for the two parts that change by the half minute. */
+/** @type {Stats | undefined} */
+let whole;
+/** @type {LiveStats | Stats | undefined} */
+let live;
+/** @type {'days' | 'hours' | 'minutes'} */
+let range = 'days';
+/** What went wrong with the last ask of each kind, and when. */
+/** @type {Partial<Record<'whole' | 'live', { at: string, message: string }>>} */
+const failed = {};
+
+const traffic = chart(byId('chart'), byId('chart-said'));
+
+/** @param {string} name */
+const stamp = (name) => /** @type {HTMLElement} */ (document.querySelector(`[data-stamp="${name}"]`));
+/** @param {string} name */
+const tile = (name) => /** @type {HTMLElement} */ (document.querySelector(`[data-tile="${name}"]`));
+
+for (const item of document.querySelectorAll('.tile')) {
+  item.append(
+    el('p', { class: 'value' }, el('span', { class: 'big' }, '–'), ' ', el('span', { class: 'unit' }, 'visitors')),
+    el('p', { class: 'views' }),
+    el('p', { class: 'change' }),
+  );
+}
+
+/* What the page says. */
+
+/**
+ * @param {string} name
+ * @param {{ visitors: number, views: number }} counts
+ * @param {string} [difference]
+ */
+function figure(name, { visitors, views }, difference = '') {
+  const item = tile(name);
+  say(/** @type {Element} */ (item.querySelector('.big')), number(visitors));
+  say(/** @type {Element} */ (item.querySelector('.unit')), visitors === 1 ? 'visitor' : 'visitors');
+  say(/** @type {Element} */ (item.querySelector('.views')), plural(views, 'page view'));
+  say(/** @type {Element} */ (item.querySelector('.change')), difference);
+}
+
+/** The tiles of a snapshot are about the moment it was taken, and say so. */
+/** @param {boolean} snapshot */
+function nameTiles(snapshot) {
+  const names = snapshot
+    ? {
+        live: ['Half hour before', 'Visitors in the 30 minutes before the figures were taken'],
+        today: ['That day', 'From midnight until the figures were taken'],
+        week: ['7 days to then', 'That day and the 6 days before'],
+        month: ['30 days to then', 'That day and the 29 days before'],
+      }
+    : {
+        live: ['Live now', 'Visitors in the last 30 minutes'],
+        today: ['Today', 'Since midnight'],
+        week: ['Last 7 days', 'Today and the 6 days before'],
+        month: ['Last 30 days', 'Today and the 29 days before'],
+      };
+  for (const [name, [title, scope]] of Object.entries(names)) {
+    say(/** @type {Element} */ (tile(name).querySelector('h3')), title);
+    say(/** @type {Element} */ (tile(name).querySelector('.scope')), scope);
+  }
+}
+
+/** @param {'live' | 'snapshot'} mode @param {string} generatedAt @param {string} timeZone */
+function showMode(mode, generatedAt, timeZone) {
+  const badge = byId('mode');
+  say(badge, mode === 'live' ? 'Live' : 'Snapshot');
+  badge.className = `badge ${mode}`;
+  byId('setup').hidden = mode !== 'snapshot';
+  if (mode === 'snapshot') say(byId('taken'), `They were taken on ${fullMoment(generatedAt, timeZone)} (${zoneName(timeZone)}).`);
+  nameTiles(mode === 'snapshot');
+}
+
+/** When the figures of a section are from, or that they could not be brought up to date. */
+/** @param {string} name @param {'whole' | 'live'} of @param {string} [asOf] */
+function mark(name, of, asOf) {
+  const failure = failed[of];
+  const element = stamp(name);
+  say(element, failure ? `Not refreshed at ${clock(failure.at)}. ${failure.message}${asOf ? ` ${asOf}` : ''}` : (asOf ?? 'Loading'));
+  element.classList.toggle('bad', Boolean(failure));
+}
+
+function showStamps() {
+  const snapshot = whole?.mode === 'snapshot';
+  const taken = whole && `Figures of ${dayAndClock(whole.generatedAt, whole.timeZone)}.`;
+  const asOf = whole && `As of ${clock(whole.generatedAt)}`;
+  const asOfLive = live && `As of ${clockToTheSecond(live.generatedAt)}`;
+  mark(
+    'headline',
+    failed.whole ? 'whole' : 'live',
+    snapshot ? taken : whole && live ? `Live now as of ${clockToTheSecond(live.generatedAt)}, the rest as of ${clock(whole.generatedAt)}` : undefined,
+  );
+  const lastHour = range === 'minutes';
+  mark('chart', lastHour && !failed.whole ? 'live' : 'whole', snapshot ? taken : lastHour ? asOfLive : asOf);
+  for (const name of ['pages', 'sources', 'countries', 'machines']) mark(name, 'whole', snapshot ? taken : asOf);
+}
+
+function showHeadline() {
+  if (live) figure('live', live.totals.live);
+  if (!whole) return;
+  const { today, week, month } = whole.totals;
+  const snapshot = whole.mode === 'snapshot';
+  figure('today', today, today.before ? change(today.visitors, today.before.visitors, snapshot ? 'the day before by that time' : 'yesterday by this time') : '');
+  figure('week', week, week.before ? change(week.visitors, week.before.visitors, 'the 7 days before') : '');
+  figure('month', month, 'No earlier figures: the host keeps 31 days');
+}
+
+/** How the three views of the chart name what they show. */
+const RANGES = {
+  days: {
+    column: 'Day',
+    name: weekday,
+    tick: day,
+    about: 'Visitors and page views by day, the last 30 days.',
+    note: (/** @type {string} */ z) => `Days are days in ${z}.`,
+  },
+  hours: {
+    column: 'Hour',
+    name: dayAndClock,
+    tick: clock,
+    about: 'Visitors and page views by hour, the last 24 hours.',
+    note: (/** @type {string} */ z) => `One column is an hour; times are in ${z}.`,
+  },
+  minutes: {
+    column: 'Minute',
+    name: clock,
+    tick: clock,
+    about: 'Visitors and page views by minute, the last hour.',
+    note: (/** @type {string} */ z) => `One column is a minute; times are in ${z}.`,
+  },
+};
+
+function showChart() {
+  const source = range === 'minutes' ? live : whole;
+  if (!source) return;
+  const columns = range === 'minutes' ? source.series.minutes : /** @type {Stats} */ (source).series[range];
+  const timeZone = source.timeZone;
+  const { column, name, tick, about, note } = RANGES[range];
+  const named = (/** @type {string} */ at) => name(at, timeZone);
+  traffic.show({ columns, name: named, tick: (/** @type {string} */ at) => tick(at, timeZone), about, empty: 'No page views in this period.' });
+  say(byId('chart-note'), note(zoneName(timeZone)));
+  byId('chart-table').replaceChildren(
+    el('caption', {}, `${about.slice(0, -1)}, newest first`),
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, column), el('th', { scope: 'col', class: 'figure' }, 'Visitors'), el('th', { scope: 'col', class: 'figure' }, 'Page views'))),
+    el(
+      'tbody',
+      {},
+      ...columns.toReversed().map(({ at, visitors, views }) =>
+        el('tr', {}, el('th', { scope: 'row' }, named(at)), el('td', { class: 'figure' }, number(visitors)), el('td', { class: 'figure' }, number(views))),
+      ),
+    ),
+  );
+}
+
+/** @param {string} text */
+const span = (text, className = 'name') => el('span', { class: className }, text);
+
+function showPages() {
+  if (!whole) return;
+  const groups = /** @type {const} */ ({ tools: 'tool', guides: 'guide', other: 'other page' });
+  // One scale for the three lists, so that their bars can be compared.
+  const most = Math.max(1, ...whole.pages.rows.map(({ visitors }) => visitors));
+  for (const [group, one] of Object.entries(groups)) {
+    ranked(byId(`pages-${group}`), {
+      rows: whole.pages.rows.filter((row) => row.group === group),
+      heading: 'Page',
+      name: ({ name, path }) => (name === null ? [span(path)] : [span(name), span(path, 'path')]),
+      empty: `No page views of ${group === 'other' ? 'another page' : `a ${one}`} in the last 30 days.`,
+      most,
+    });
+  }
+  byId('pages-more').hidden = !whole.pages.more;
+}
+
+function showSources() {
+  if (!whole) return;
+  ranked(byId('referrers'), {
+    rows: whole.sources.rows,
+    heading: 'Site',
+    name: ({ value }) => [span(value ?? 'Direct (no referring site)')],
+    empty: 'No page views in the last 30 days.',
+  });
+  const tagged = whole.campaigns.rows.some(({ value }) => value !== null);
+  byId('campaigns').hidden = !tagged;
+  byId('campaigns-note').hidden = tagged;
+  if (tagged) {
+    ranked(byId('campaigns'), {
+      rows: whole.campaigns.rows,
+      heading: 'Campaign (utm_source)',
+      name: ({ value }) => [span(value ?? 'No campaign tag')],
+      empty: '',
+    });
+  }
+}
+
+function showCountries() {
+  if (!whole) return;
+  const { rows } = whole.countries;
+  const home = rows.find(({ value }) => value === 'IN') ?? { visitors: 0, views: 0 };
+  const away = rows
+    .filter(({ value }) => value !== 'IN')
+    .reduce((all, row) => ({ visitors: all.visitors + row.visitors, views: all.views + row.views }), { visitors: 0, views: 0 });
+  const everyone = home.visitors + away.visitors;
+  const told = (/** @type {{ visitors: number, views: number }} */ { visitors, views }) =>
+    `${plural(visitors, 'visitor')} (${percent(visitors, everyone)}), ${plural(views, 'page view')}`;
+  say(byId('india'), told(home));
+  say(byId('elsewhere'), told(away));
+  [home, away].forEach(({ visitors }, i) => {
+    const part = /** @type {HTMLElement} */ (byId('split').children[i]);
+    part.style.flexGrow = String(visitors);
+    // A share too small to see still shows that it is there.
+    part.style.minWidth = visitors > 0 ? '2px' : '0';
+  });
+
+  const most = Math.max(1, ...rows.map(({ visitors }) => visitors));
+  const list = (/** @type {HTMLElement} */ table, /** @type {typeof rows} */ some) =>
+    ranked(table, { rows: some, heading: 'Country', name: ({ value }) => [span(country(value))], empty: 'No page views in the last 30 days.', most });
+  list(byId('countries'), rows.slice(0, COUNTRIES));
+  const rest = rows.slice(COUNTRIES);
+  const more = byId('more-countries');
+  more.hidden = rest.length === 0;
+  say(/** @type {Element} */ (more.querySelector('summary')), `${plural(rest.length, 'more country', 'more countries')}`);
+  list(/** @type {HTMLElement} */ (more.querySelector('table')), rest);
+}
+
+function showMachines() {
+  if (!whole) return;
+  const lists = /** @type {const} */ ([
+    ['devices', 'Device', device],
+    ['browsers', 'Browser', (/** @type {string | null} */ v) => v ?? 'Not known'],
+    ['systems', 'System', (/** @type {string | null} */ v) => v ?? 'Not known'],
+  ]);
+  for (const [id, heading, called] of lists) {
+    ranked(byId(id), { rows: whole[id].rows, heading, name: ({ value }) => [span(called(value))], empty: 'No page views in the last 30 days.' });
+  }
+}
+
+/* What the page asks. */
+
+class Refused extends Error {
+  /** @param {string} message @param {number} [retryAfter] seconds */
+  constructor(message, retryAfter) {
+    super(message);
+    this.retryAfter = retryAfter;
+  }
+}
+
+/** @param {string} url */
+async function ask(url) {
+  let response;
+  try {
+    // A visitor whose sign-in ran out is sent to Vercel's: not followed, but told apart from a lost connection.
+    response = await fetch(url, { cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(45_000) });
+  } catch {
+    throw new Refused('The server could not be reached.');
+  }
+  if (response.type === 'opaqueredirect' || response.status === 401) {
+    throw new Refused('You have been signed out of Vercel. Reload the page to sign in again.');
+  }
+  const body = await response.json().catch(() => null);
+  if (response.ok && body !== null) return body;
+  if (body?.error?.message) throw new Refused(String(body.error.message), Number(body.error.retryAfterSeconds) || undefined);
+  throw new Refused(response.status === 404 ? 'No figures are served at this address.' : `The server answered ${response.status}.`);
+}
+
+const query = (/** @type {'all' | 'live'} */ part) => `/api/stats?${new URLSearchParams({ tz: zone, ...(part === 'live' && { part }) })}`;
+
+/** @param {unknown} error */
+const failureOf = (error) => ({ at: new Date().toISOString(), message: error instanceof Refused ? error.message : 'The page could not show the answer.' });
+
+/**
+ * With nothing to show at all, the page says why once, at the top, and leaves out the parts that hold figures:
+ * what it can still show is the site's health, the checks and the links.
+ */
+function showProblem() {
+  const nothing = !whole && failed.whole !== undefined;
+  byId('problem').hidden = !nothing;
+  for (const section of document.querySelectorAll('[data-figures]')) /** @type {HTMLElement} */ (section).hidden = nothing;
+  if (!nothing) return;
+  say(byId('problem-text'), /** @type {{ message: string }} */ (failed.whole).message);
+  say(byId('mode'), 'No figures');
+}
+
+async function loadWhole() {
+  try {
+    const answer = /** @type {Stats} */ (await ask(query('all')));
+    whole = answer;
+    live = answer;
+    delete failed.whole;
+    delete failed.live;
+    showMode(answer.mode, answer.generatedAt, answer.timeZone);
+    for (const show of [showHeadline, showChart, showPages, showSources, showCountries, showMachines]) show();
+  } catch (error) {
+    failed.whole = failureOf(error);
+    throw error;
+  } finally {
+    showStamps();
+    showProblem();
+  }
+}
+
+async function loadLive() {
+  // Before the first whole answer there is nothing to bring up to date: that answer has these parts too.
+  if (!whole) return;
+  try {
+    const answer = /** @type {LiveStats} */ (await ask(query('live')));
+    delete failed.live;
+    live = answer;
+    // A new deployment answers live where the last one did not: everything is asked for again at once.
+    if (answer.mode !== whole.mode) return void (jobs.whole.due = 0);
+    showHeadline();
+    if (range === 'minutes') showChart();
+  } catch (error) {
+    failed.live = failureOf(error);
+    throw error;
+  } finally {
+    showStamps();
+  }
+}
+
+/** @type {boolean} */
+let healthSeen = false;
+
+async function loadHealth() {
+  try {
+    const health = await ask('/api/health');
+    showHealth(health);
+    healthSeen = true;
+    say(stamp('health'), `Checked at ${clock(health.checkedAt)}`);
+    stamp('health').classList.remove('bad');
+  } catch (error) {
+    const { at, message } = failureOf(error);
+    say(stamp('health'), `Not checked at ${clock(at)}. ${message}`);
+    stamp('health').classList.add('bad');
+    if (!healthSeen) say(byId('health-summary'), 'Not known.');
+    throw error;
+  }
+}
+
+/** Each kind of ask, how long after one the next is due, and when that is. */
+const jobs = {
+  whole: { run: loadWhole, every: EVERY, due: 0, busy: false },
+  live: { run: loadLive, every: LIVE_EVERY, due: Date.now() + LIVE_EVERY, busy: false },
+  health: { run: loadHealth, every: EVERY, due: 0, busy: false },
+  github: { run: github, every: EVERY, due: 0, busy: false },
+};
+
+function tick() {
+  if (document.visibilityState !== 'visible') return;
+  for (const [kind, job] of Object.entries(jobs)) {
+    if (job.busy || Date.now() < job.due) continue;
+    job.busy = true;
+    job
+      .run()
+      .then(
+        (next) => {
+          // GitHub's job says itself when it may ask again.
+          job.due = typeof next === 'number' ? next : Date.now() + job.every;
+          if (kind === 'whole') jobs.live.due = Date.now() + LIVE_EVERY;
+        },
+        (error) => {
+          // Where a wait was asked for, it is kept to. Otherwise a failed ask is tried again after half a minute.
+          const wait = error instanceof Refused && error.retryAfter ? error.retryAfter * 1000 : LIVE_EVERY;
+          job.due = Date.now() + wait;
+        },
+      )
+      .finally(() => {
+        job.busy = false;
+      });
+  }
+}
+
+for (const button of document.querySelectorAll('button[data-range]')) {
+  button.addEventListener('click', () => {
+    range = /** @type {typeof range} */ (button.getAttribute('data-range'));
+    for (const other of document.querySelectorAll('button[data-range]')) other.setAttribute('aria-pressed', String(other === button));
+    showChart();
+    showStamps();
+  });
+}
+
+document.addEventListener('visibilitychange', tick);
+setInterval(tick, 1000);
+tick();
