@@ -16,7 +16,10 @@ const NESTED = 'alert inside a status region: ';
 function watchForNestedAlerts(mark: string): string[] {
   const kept = window as unknown as { nestedAlerts?: { found: string[]; look: () => void } };
   if (kept.nestedAlerts === undefined) {
-    const selector = ':is([role="status"], [aria-live]:not([aria-live="off"])) [role="alert"]';
+    // What is read out politely: a status region, an output, a log, and whatever else says that it is live. An
+    // alert in one of these, or one of these in an alert, may be read twice.
+    const polite = ':is([role="status"], output, [role="log"], [aria-live]:not([aria-live="off"]))';
+    const selector = `${polite} [role="alert"], [role="alert"] ${polite}`;
     const told = new WeakSet<Element>();
     const found: string[] = [];
     const look = (): void => {
@@ -56,8 +59,9 @@ interface Fixtures {
  * A request the Content-Security-Policy refuses never starts, so it is not recorded: it shows up
  * as a console error instead.
  *
- * Every page is watched, too, for an alert inside a status region: a screen reader may read it twice,
- * as an alert and again with the region. A failure is an alert and stands by itself.
+ * Every page is watched, too, for an alert inside a part that is read out politely, such as a status region,
+ * and for such a part inside an alert: a screen reader may read it twice. A failure is an alert and stands
+ * by itself.
  */
 export const test = base.extend<Fixtures>({
   requests: [
@@ -93,8 +97,9 @@ export const test = base.extend<Fixtures>({
       context.on('console', (message) => {
         if (message.text().startsWith(NESTED)) found.add(message.text().slice(NESTED.length));
       });
-      // The page itself is watched and none of its frames. A script that is added to every frame is also tried in
-      // the frame of a mail message, which may run none, and Chromium reports that as an error of the page.
+      // The page itself is watched and none of its frames: what stands in a frame is not seen. A script that is added
+      // to every frame is also tried in the frame of a mail message, which may run none, and Chromium reports that
+      // as an error of the page.
       const look = async (page: Page): Promise<void> => {
         // A page that has moved on or closed by now has nothing to say: its next one is watched when it loads.
         for (const where of await page.evaluate(watchForNestedAlerts, NESTED).catch(() => [])) found.add(where);

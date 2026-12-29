@@ -23,11 +23,18 @@ function expectNothingAmiss(said: readonly Said[], standing?: RegExp): void {
   expect(words(said).filter((each) => COUNTING.test(each))).toEqual([]);
 }
 
-// Every test watches its pages for this, so this one is to fail.
-test.fail('a page with an alert inside a status region fails its test', async ({ page }) => {
-  await page.goto('/about/');
-  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div role="status"><p role="alert">Twice</p></div>'));
-});
+// Every test watches its pages for these, so each of these is to fail.
+for (const [shape, html] of [
+  ['an alert inside a status region', '<div role="status"><p role="alert">Twice</p></div>'],
+  ['an alert inside an output', '<output><p role="alert">Twice</p></output>'],
+  ['an alert inside a log', '<div role="log"><p role="alert">Twice</p></div>'],
+  ['a status region inside an alert', '<div role="alert"><p role="status">Twice</p></div>'],
+]) {
+  test.fail(`a page with ${shape} fails its test`, async ({ page }) => {
+    await page.goto('/about/');
+    await page.evaluate((added) => document.body.insertAdjacentHTML('beforeend', added), html);
+  });
+}
 
 test('Batch Replace says that it reads, what it found and what it made, once each', async ({ page }) => {
   const news = await listen(page);
