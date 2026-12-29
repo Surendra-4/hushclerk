@@ -429,6 +429,78 @@ Both can be done on the project's page on Vercel as well: Instant Rollback, and 
   of an allowance and charge nothing; on a public repository GitHub's standard runners have none to reach.
   That changes on the day a payment method is added: set a limit first.
 
+## The admin page
+
+The owner's figures are at `/admin` on the site, which leads to
+<https://hushclerk-admin-surendras-projects-33d37bc6.vercel.app/>. That page lives in `admin/` and is a Vercel
+project of its own, `hushclerk-admin`: a static page and two functions, with no build and no dependencies.
+
+### What it shows, and what it cannot
+
+- Visitors and page views: the last 30 minutes, today, 7 days and 30 days, each against the stretch before it
+  where there is one, and a chart by day, hour or minute. "Today" and the days are the reader's own.
+- Which pages (tools, guides, others), which referring sites, which countries (India against everywhere else,
+  since prices differ by that), and which devices, browsers and systems.
+- The site's health: whether each public page answers, the last run of each GitHub workflow and the open
+  alerts.
+
+It cannot show names or email addresses. The site has no sign-up, so it has none: visitors are counted, not
+identified. A visitor is a code that Vercel keeps for a day, so one who comes back on another day counts
+again. The page shows only what the page views already hold, as `/privacy/` describes them, and nothing on
+the public site sends or keeps anything new for it. Campaign tags stay empty, because what follows `?` in an
+address is left out before a page view is counted. On the Hobby plan Vercel hands out the latest 31 days, so
+30 days have nothing earlier to be compared with.
+
+### How it is kept private
+
+- Every address of the project asks for Vercel's sign-in (Vercel Authentication), which lets in the members of
+  the owner's team and nobody else. He is its only member.
+- The project has no public domain.
+- Both functions answer 404 under any host but the project's own generated addresses (`admin/lib/guard.js`),
+  so that a domain added by mistake shows no figures. The page's files hold none.
+- `ops/check-live.ts` asks every six hours, without signing in. It raises an alert if the admin page answers
+  with anything but the way to Vercel's sign-in, or if `/admin` leads elsewhere.
+
+**What would open it to the world by mistake:** adding a domain to the project, switching its Deployment
+Protection off, handing out a shareable link to it, or adding a member to the team.
+
+### Publishing it
+
+From the repository root, with the Vercel command-line tool signed in:
+
+```sh
+node admin/scripts/snapshot.mjs                     # the figures of this moment, into admin/data/
+cd admin && vercel link --project hushclerk-admin   # once
+vercel deploy --prod                                # "production" of this project has no public address
+```
+
+The snapshot is git-ignored, since the repository is public, and is uploaded with the deployment;
+`admin/.vercelignore` says exactly what goes up. The project's settings: Framework Preset "Other", Root
+Directory empty, Node.js 22.x, and no Git repository, since a build from Git would have no figures to show.
+After `site/src/config/tools.ts` or `guides.ts` changes, run `node admin/scripts/pages.mjs` and publish again;
+a test fails until the first is done.
+
+### Switching on live figures
+
+Without the variable `VERCEL_STATS_TOKEN` the page shows the figures as they were when it was last published,
+and says so. With it, the functions ask Vercel as the page is read: "live now" and the last hour every half
+minute, the rest every five minutes. Only the owner can make the token:
+
+1. Open <https://vercel.com/account/tokens> and create a token named `hushclerk-admin` with the scope
+   "Surendra's projects".
+2. On Vercel, in the project `hushclerk-admin`, under Settings, Environment Variables, add
+   `VERCEL_STATS_TOKEN` for Production as a Sensitive value.
+3. Redeploy the project: Deployments, the latest, Redeploy.
+
+A Vercel token is not limited to reading: it can do what its maker can do in that team. Keep it in that
+variable and nowhere else, and give it an end date. When it runs out, the page says that Vercel refused it.
+
+### Working on it
+
+`node admin/scripts/dev-server.mjs --allow-local-host` serves the page on this machine with made-up figures
+(`--scenario busy`, `snapshot`, `failing` and others). `npm test` covers the functions, and
+`npm run e2e:admin` the page in three browser engines.
+
 ## Before launch
 
 These need the owner, or software this repository's tests do not have.
