@@ -70,7 +70,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ inputs.browsers }}
       # What the cache brought back is not downloaded again. The system's libraries are installed each time.
-      - run: npx playwright install --with-deps $BROWSERS
+      - id: install
+        run: npx playwright install --with-deps $BROWSERS
         working-directory: site
       # A second try tells a test that is broken from one that met a slow moment. It counts as passed, and is listed as flaky.
       - name: Browser tests
@@ -81,7 +82,9 @@ jobs:
       - name: Say which tests were skipped, and why
         run: node ops/skipped-tests.ts "$RUNNER_TEMP/browsers.json"
       # The owner's admin page is a page of its own, with tests of its own, against a stand-in for Vercel's answers.
+      # Also after a failure of the site's tests, so that one run shows both. Not without the browsers.
       - name: Browser tests of the admin page
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run e2e:admin -- --retries=1 --reporter=list,github $(printf -- '--project=%s ' $BROWSERS)
         env:
           E2E_WORKERS: 2
