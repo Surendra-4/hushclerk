@@ -44,10 +44,15 @@ export function answer(all, body) {
     const size = (body.bucketSeconds ?? 0) * 1000;
     const startOf = (/** @type {number} */ ms) => (zone ? startOfDay(dateIn(ms, zone), zone) : Math.floor(ms / size) * size);
     const byStart = Map.groupBy(inside, (view) => startOf(view.at));
+    /** @type {{ timestamp: string, dimensions: object, values: { views: number | null, visitors: number | null } }[]} */
     const series = [];
     for (let at = startOf(start); at < end; at = zone ? startOf(at + 36 * 3_600_000) : at + size) {
       series.push({ timestamp: new Date(at).toISOString(), dimensions: {}, values: counted(byStart.get(at) ?? []) });
     }
+    // Of the stretch that is still running and holds nothing yet, the real one gives null for both figures, where
+    // an earlier empty one has 0 page views.
+    const newest = series.at(-1);
+    if (newest && !byStart.has(startOf(end - 1))) newest.values = { views: null, visitors: null };
     return { status: 200, body: { series, summary } };
   }
 

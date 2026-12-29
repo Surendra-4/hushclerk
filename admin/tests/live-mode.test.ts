@@ -11,7 +11,7 @@ import { limiter } from '../lib/limit.js';
 import { metricsApi } from '../lib/metrics-api.js';
 import { statsHandler } from '../lib/stats.js';
 import { takeSnapshot } from '../scripts/snapshot.mjs';
-import { fakeMetrics, quiet } from './fixtures/fake-metrics.js';
+import { answer, fakeMetrics, quiet } from './fixtures/fake-metrics.js';
 
 const NOW = Date.parse('2026-12-28T22:30:00.000Z');
 const ADMIN = 'hushclerk-admin-surendras-projects-33d37bc6.vercel.app';
@@ -56,8 +56,51 @@ describe('an answer of the wrong shape', () => {
     expect(isAnswerTo({ bucketSeconds: 60 }, { summary: [row] })).toBe(false);
     expect(isAnswerTo({ calendarBucket: {} }, { summary: [row], series: [{ values: row.values }] })).toBe(false);
     expect(isAnswerTo({ groupBy: ['country'] }, { summary: [{ values: row.values }] })).toBe(false);
-    expect(isAnswerTo({}, { summary: [{ values: { views: '1' } }] })).toBe(false);
+    expect(isAnswerTo({}, { summary: [{ values: { views: '1', visitors: 1 } }] })).toBe(false);
+    expect(isAnswerTo({}, { summary: [{ values: { views: 1 } }] })).toBe(false);
     expect(isAnswerTo({}, { summary: [null] })).toBe(false);
+  });
+});
+
+describe('a stretch that is still running and holds nothing yet', () => {
+  const column = (hour: number, views: number | null, visitors: number | null) => ({
+    timestamp: `2026-12-28T${hour}:00:00.000Z`,
+    dimensions: {},
+    values: { views, visitors },
+  });
+
+  it('has null for both figures, and is an answer all the same', () => {
+    const series = [column(16, 0, null), column(17, 5, 4), column(18, null, null)];
+    expect(isAnswerTo({ bucketSeconds: 3600 }, { summary: [{ dimensions: {}, values: { views: 5, visitors: 4 } }], series })).toBe(true);
+  });
+
+  // Five past an hour and thirty-five past midnight in India, with the one page view before that midnight: the
+  // running day, hour and minute all hold nothing.
+  const now = Date.parse('2026-12-28T19:05:30.000Z');
+  const views = [{ ...quiet(now)[0], at: now - 45 * 60_000 }];
+
+  it('shows as nothing in each of the three charts, live', async () => {
+    const newest: unknown[] = [];
+    const metrics = fakeMetrics(() => views);
+    const fetch: typeof globalThis.fetch = async (url, init) => {
+      const response = await metrics(url, init);
+      const { series } = await response.clone().json();
+      if (series) newest.push(series.at(-1).values);
+      return response;
+    };
+    const response = await get(live(fetch, { now: () => now }));
+    expect(newest).toEqual(Array(3).fill({ views: null, visitors: null }));
+    expect(response.status).toBe(200);
+    const stats = await response.json();
+    expect(stats.mode).toBe('live');
+    for (const chart of ['days', 'hours', 'minutes']) expect(stats.series[chart].at(-1), chart).toMatchObject({ visitors: 0, views: 0 });
+    expect(stats.totals.today).toMatchObject({ visitors: 0, views: 0 });
+    expect(stats.totals.month).toMatchObject({ visitors: 1, views: 1 });
+  });
+
+  it('is no hindrance to a snapshot', async () => {
+    const snapshot = await takeSnapshot({ ask: async (body) => answer(views, body).body, zone: 'Asia/Kolkata', now });
+    expect(snapshot.totals.month).toMatchObject({ visitors: 1, views: 1 });
   });
 });
 

@@ -10,6 +10,13 @@ export const AT_ONCE = 5;
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
+ * A figure as the API gives it: a number, or null where there is nothing to count. Both figures are null in the
+ * newest column of a series while that stretch has nothing yet.
+ * @param {unknown} value
+ */
+const isFigure = (value) => value === null || typeof value === 'number';
+
+/**
  * Whether `answer` has the shape that the API gives an answer to `body`. A list of rows, each with its figures,
  * and for a question with buckets a list of columns too. Anything else counts as no answer: shaped as one, it
  * would show a site that nobody has been to.
@@ -18,7 +25,7 @@ const isObject = (value) => typeof value === 'object' && value !== null && !Arra
  */
 export function isAnswerTo(body, answer) {
   const rows = (/** @type {any} */ list, /** @type {(row: any) => boolean} */ more) =>
-    Array.isArray(list) && list.every((row) => isObject(row?.values) && typeof row.values.views === 'number' && more(row));
+    Array.isArray(list) && list.every((row) => isObject(row?.values) && isFigure(row.values.views) && isFigure(row.values.visitors) && more(row));
   const grouped = (/** @type {any} */ row) => !body.groupBy || isObject(row.dimensions);
   const columns = !(body.bucketSeconds || body.calendarBucket) || rows(answer?.series, (column) => !Number.isNaN(Date.parse(column.timestamp)));
   return rows(answer?.summary, grouped) && columns;
