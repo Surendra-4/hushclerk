@@ -26,17 +26,26 @@ export class MetricsError extends Error {
 }
 
 /**
+ * The answer's JSON, read under the question's time limit: an abort also lets go of the connection.
+ * @param {Response} response
+ * @param {AbortSignal} signal
+ * @returns {Promise<any>}
+ */
+const read = (response, signal) => (response.body ? new Response(response.body.pipeThrough(new TransformStream(), { signal })).json() : response.json());
+
+/**
  * What may be told of a refused token, and all that is taken from Vercel's answer: the status, its code for the
  * error when that is a plain word, and whether it knows the token at all. The rest could say anything back,
  * the token too.
- * @param {Response} response
+ * @param {any} body
+ * @param {number} status
  * @param {string} token
- * @returns {Promise<Refusal>}
+ * @returns {Refusal}
  */
-async function refusalOf(response, token) {
-  const said = await response.json().then((body) => body?.error, () => undefined);
+function refusalOf(body, status, token) {
+  const said = body?.error;
   const code = typeof said?.code === 'string' && /^[a-z_]{1,40}$/.test(said.code) && !said.code.includes(token) ? said.code : null;
-  return { status: response.status, code, invalidToken: said?.invalidToken === true };
+  return { status, code, invalidToken: said?.invalidToken === true };
 }
 
 /** Seconds to wait, from whichever of the two headers says it, and a minute where neither does. */
@@ -53,7 +62,8 @@ function waitOf(headers, now) {
  * @returns {(body: object) => Promise<unknown>}
  */
 export function metricsApi({ token, fetch = globalThis.fetch, patience = PATIENCE, now = Date.now }) {
-  return async (body) => {
+  /** @param {object} body @param {AbortSignal} signal */
+  const question = async (body, signal) => {
     let response;
     try {
       response = await fetch(METRICS_URL, {
@@ -62,23 +72,41 @@ export function metricsApi({ token, fetch = globalThis.fetch, patience = PATIENC
         body: JSON.stringify(body),
         // The API has no reason to send the question elsewhere, and the token must not travel on.
         redirect: 'error',
-        signal: AbortSignal.timeout(patience),
+        signal,
       });
-    } catch (error) {
-      throw new MetricsError(error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'unreachable');
+    } catch {
+      throw new MetricsError('unreachable');
     }
     const { status } = response;
-    if (status === 401 || status === 403) throw new MetricsError('token_refused', { status, upstream: await refusalOf(response, token) });
+    if (status === 401 || status === 403) {
+      const said = await read(response, signal).catch(() => undefined);
+      throw new MetricsError('token_refused', { status, upstream: refusalOf(said, status, token) });
+    }
     if (status === 429) {
       // Only one word of the answer is read, to tell the daily allowance from the limit of the moment.
-      const reason = await response.json().then((said) => said?.error?.reason, () => undefined);
+      const reason = await read(response, signal).then((said) => said?.error?.reason, () => undefined);
       throw new MetricsError(reason === 'query_bytes_limit' ? 'used_up' : 'rate_limited', { status, retryAfter: waitOf(response.headers, now()) });
     }
     if (!response.ok) throw new MetricsError('refused', { status });
     try {
-      return await response.json();
+      return await read(response, signal);
     } catch {
       throw new MetricsError('bad_answer', { status });
+    }
+  };
+
+  return async (body) => {
+    // One limit for the whole question, the reading of the answer too, kept by this code's own timer: Node's fetch
+    // stops listening to its signal once the headers are in, and would wait for a body that stalls for ever.
+    const late = new AbortController();
+    const expired = new Promise((_resolve, reject) => {
+      late.signal.addEventListener('abort', () => reject(new MetricsError('timeout')), { once: true });
+    });
+    const timer = setTimeout(() => late.abort(), patience);
+    try {
+      return await Promise.race([question(body, late.signal), expired]);
+    } finally {
+      clearTimeout(timer);
     }
   };
 }

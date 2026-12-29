@@ -5,7 +5,8 @@
  *
  * It listens on 127.0.0.1 only. The page and the two functions are the real ones; Vercel's metrics API and the
  * public site behind them are stand-ins, so nothing here asks anybody for anything. A request may pick another
- * scenario with the header x-scenario. Without --allow-local-host the guard is as it is on Vercel, and every
+ * scenario with the header x-scenario, and with x-run it gets functions of its own, which remember nothing that
+ * another run asked of them. Without --allow-local-host the guard is as it is on Vercel, and every
  * /api answer is 404: the flag belongs to this script, which is not uploaded, and no setting of the project can
  * stand in for it.
  */
@@ -54,7 +55,7 @@ const publicSite = (/** @type {boolean} */ down) => async (/** @type {any} */ ur
 
 /** The stats and health functions as each scenario has them. */
 function handlers(/** @type {string} */ scenario, /** @type {((host: string) => boolean) | undefined} */ allowHost) {
-  const month = busy(Date.now());
+  const month = scenario === 'busy' ? busy(Date.now()) : [];
   const views = { busy: () => month, empty: () => [], hostile: () => hostile(Date.now()) }[scenario] ?? (() => quiet(Date.now()));
   const refusal = (/** @type {number} */ status, headers = {}, error = {}) => async () => new Response(JSON.stringify({ error }), { status, headers });
   // What Vercel sends for a token it does not know, and for one that was made for a single project.
@@ -108,8 +109,9 @@ export function start({ port, scenario = 'quiet', allowLocalHost = false }) {
       const name = SCENARIOS.includes(asked) ? asked : scenario;
       // As Vercel answers somebody who is not signed in, in front of the functions.
       if (name === 'signed-out') return send(302, { Location: 'https://vercel.com/sso-api?url=somewhere' }, '');
-      let set = made.get(name);
-      if (!set) made.set(name, (set = handlers(name, allowHost)));
+      const key = `${name} ${incoming.headers['x-run'] ?? ''}`;
+      let set = made.get(key);
+      if (!set) made.set(key, (set = handlers(name, allowHost)));
       const handler = url.pathname === '/api/stats' ? set.stats : url.pathname === '/api/health' ? set.health : undefined;
       if (!handler) return send(404, {}, '');
       const headers = /** @type {Record<string, string>} */ (incoming.headers);

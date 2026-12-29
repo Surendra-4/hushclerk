@@ -63,6 +63,17 @@ const test = base.extend<{ watch: Watch }>({
           headers: { 'Access-Control-Allow-Origin': '*' },
         }),
     };
+    // How many questions to the page's own functions have no answer yet, for a test that moves the clock.
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      const counts = window as unknown as { onItsWay: number };
+      counts.onItsWay = 0;
+      window.fetch = (input, init) => {
+        if (!String(input).startsWith('/api/')) return real(input, init);
+        counts.onItsWay += 1;
+        return real(input, init).finally(() => (counts.onItsWay -= 1));
+      };
+    });
     page.on('pageerror', (error) => watch.problems.push(error.message));
     page.on('console', (message) => {
       // A function that answers with an error is noted by the browser too; the tests of those states expect it.
@@ -82,7 +93,9 @@ const test = base.extend<{ watch: Watch }>({
     });
     // On the requests to the page's own functions alone: on one to GitHub, a browser would ask GitHub first whether
     // it may send a header like that.
-    await page.route('**/api/**', (route) => route.continue({ headers: { ...route.request().headers(), 'x-scenario': watch.scenario } }));
+    // With functions of the test's own, so that a wait one test was told of does not hold up the next.
+    const run = `${test.info().testId}-${test.info().retry}`;
+    await page.route('**/api/**', (route) => route.continue({ headers: { ...route.request().headers(), 'x-scenario': watch.scenario, 'x-run': run } }));
     await page.route('https://api.github.com/**', (route) => {
       watch.github.push(route.request().url());
       return watch.answer(route);
@@ -268,34 +281,179 @@ test.describe('live figures that do not come leave the snapshot on the page, wit
   }
 });
 
+/** Somebody moves the pointer, so that the page knows that it is being looked at. */
+let moves = 0;
+const sign = (page: Page) => page.mouse.move(5 + (moves++ % 50), 5);
+
+/** Moves the page's clock on a minute at a time with somebody there, and lets each answer come in. */
+async function minutes(page: Page, n: number) {
+  for (let i = 0; i < n; i++) {
+    await sign(page);
+    // A few seconds at a time, and what was asked is answered before the clock goes further: the page gives up on an
+    // answer after 45 seconds by its own clock, which a test can run past while the answer is still on its way.
+    for (let left = 61_000; left > 0; left -= 5_000) {
+      await page.clock.runFor(Math.min(left, 5_000));
+      await expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+    }
+    await page.waitForTimeout(400);
+  }
+}
+
+/**
+ * Stops the page's clock, so that from here on it moves only as far as the test moves it.
+ */
+const holdClock = async (page: Page) => page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
+
+const count = (watch: Watch) => ({
+  whole: watch.asked.filter((url) => /\/api\/stats\?tz=[^&]+$/.test(url)).length,
+  live: watch.asked.filter((url) => url.includes('part=live')).length,
+  health: watch.asked.filter((url) => url === '/api/health').length,
+  github: watch.github.length,
+});
+
 test('turns live by itself when an answer comes', async ({ page, watch }) => {
   await page.clock.install();
   await open(page, watch, 'one-project');
   await expect(page.locator('#not-live')).toBeVisible();
   watch.scenario = 'quiet';
-  await page.clock.runFor(31_000);
+  // A refused token is asked about again after ten minutes, not before.
+  await minutes(page, 9);
+  expect([count(watch).whole, count(watch).live]).toEqual([1, 0]);
+  await minutes(page, 2);
   await expect(page.locator('#mode')).toHaveText('Live');
   await expect(page.locator('#not-live')).toBeHidden();
   await expect(tile(page, 'week')).toContainText('Last 7 days');
 });
 
-test('does not ask for everything every half minute while only the live part answers', async ({ page, watch }) => {
+test('does not ask for everything every minute while only the live part answers', async ({ page, watch }) => {
   await page.clock.install();
   await open(page, watch, 'whole-fails');
   await expect(page.locator('#mode')).toHaveText('Snapshot');
-  const count = (address: RegExp) => watch.asked.filter((url) => address.test(url)).length;
-  for (let n = 1; n <= 4; n++) {
-    const answer = page.waitForEvent('requestfinished', (request) => request.url().includes('part=live'));
-    await page.clock.runFor(31_000);
-    await answer;
-    await page.waitForTimeout(300);
-    await page.clock.runFor(2_000);
-    await page.waitForTimeout(300);
-  }
+  await minutes(page, 5);
   // The first, and one more when the live part first came: after that it waits for its turn.
-  expect(count(/\/api\/stats\?tz=[^&]+$/)).toBe(2);
-  expect(count(/part=live/)).toBeGreaterThanOrEqual(4);
+  expect(count(watch).whole).toBe(2);
+  expect(count(watch).live).toBeGreaterThanOrEqual(3);
   await expect(page.locator('#not-live')).toBeVisible();
+});
+
+test('asks for the live parts every minute and for the rest every ten, and never for both at once', async ({ page, watch }) => {
+  // Each question for figures, with the moment by the page’s own clock.
+  await page.addInitScript(() => {
+    const real = window.fetch;
+    const asked: [string, number][] = [];
+    Object.assign(window, { asked });
+    window.fetch = (input, init) => {
+      if (String(input).startsWith('/api/stats')) asked.push([String(input).includes('part=live') ? 'live' : 'whole', Date.now()]);
+      return real(input, init);
+    };
+  });
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  await expect(page.locator('#how-often')).toHaveText(
+    'While this page is in use, “live now” and the last hour are asked for every minute, the other figures every 10 minutes and the site’s health every 5 minutes. Nothing is asked while the tab is hidden, after a minute without focus, or after 10 minutes without a sign of you.',
+  );
+  const log = () => page.evaluate(() => (window as unknown as { asked: [string, number][] }).asked);
+  const times = async (kind: string) => (await log()).filter(([of]) => of === kind).map(([, at]) => at);
+  const gaps = (at: number[]) => at.slice(1).map((time, i) => time - at[i]);
+
+  await page.clock.runFor(45_000);
+  expect((await log()).map(([kind]) => kind)).toEqual(['whole']);
+  await minutes(page, 12);
+  const [whole, live] = [await times('whole'), await times('live')];
+  expect(whole).toHaveLength(2);
+  expect(live.length).toBeGreaterThanOrEqual(10);
+  for (const gap of gaps(whole)) expect(gap).toBeGreaterThanOrEqual(10 * 60_000);
+  for (const gap of gaps(live)) expect(gap).toBeGreaterThanOrEqual(60_000);
+  // After the whole answer, which has the live parts in it, the next question for them is a minute on.
+  expect(Math.min(...live.filter((at) => at > whole[1])) - whole[1]).toBeGreaterThanOrEqual(60_000);
+  expect(count(watch).health).toBeLessThanOrEqual(3);
+
+  // Back after a quarter of an hour out of sight, both are due at once: only the whole is asked.
+  const hidden = (state: string) =>
+    page.evaluate((now) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await hidden('hidden');
+  await page.clock.fastForward(15 * 60_000);
+  const before = (await log()).length;
+  await hidden('visible');
+  await page.clock.runFor(5_000);
+  await page.waitForTimeout(400);
+  expect((await log()).slice(before).map(([kind]) => kind)).toEqual(['whole']);
+});
+
+test('stops asking after ten minutes without a sign, says so, and goes on at any sign', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const paused = page.locator('#paused');
+  await page.clock.runFor(9 * 60_000);
+  await expect(paused).toBeEmpty();
+  await page.clock.runFor(2 * 60_000);
+  await expect(paused).toContainText('Paused: nothing has moved here for 10 minutes');
+  await page.waitForTimeout(400);
+  const before = watch.asked.length;
+  const github = watch.github.length;
+  await page.clock.runFor(30 * 60_000);
+  expect([watch.asked.length, watch.github.length]).toEqual([before, github]);
+
+  // Pressed as a screen reader presses it: a pointer on its way to the button has resumed before it arrives.
+  await paused.getByRole('button', { name: 'Resume' }).dispatchEvent('click');
+  await expect(paused).toBeEmpty();
+  await expect.poll(() => count(watch).whole).toBeGreaterThan(1);
+
+  const signs = {
+    'a key': () => page.keyboard.press('Shift'),
+    'the wheel': () => page.mouse.wheel(0, 200),
+    'the window’s focus': () => page.evaluate(() => window.dispatchEvent(new Event('focus'))),
+  };
+  for (const [what, act] of Object.entries(signs)) {
+    await page.clock.runFor(11 * 60_000);
+    await expect(paused, `paused again before ${what}`).toContainText('Paused');
+    await act();
+    await expect(paused, `gone on at ${what}`).toBeEmpty();
+    // A scroll that glides goes on for a moment, and each step of it is a sign.
+    await page.waitForTimeout(1000);
+  }
+});
+
+test('asks nothing while the tab is hidden, or once the window has been without focus for a minute', async ({ page, watch }) => {
+  await page.clock.install();
+  await open(page, watch, 'quiet');
+  const send = (type: string) => page.evaluate((name) => window.dispatchEvent(new Event(name)), type);
+  // Out of focus for less than a minute: as before.
+  await send('blur');
+  await page.clock.runFor(30_000);
+  await send('focus');
+  await minutes(page, 1);
+  expect(count(watch).live).toBe(1);
+
+  await send('blur');
+  await page.clock.runFor(61_000);
+  await page.waitForTimeout(400);
+  const without = watch.asked.length;
+  await minutes(page, 8);
+  expect(watch.asked).toHaveLength(without);
+  await send('focus');
+  await expect.poll(() => watch.asked.length).toBeGreaterThan(without);
+
+  const hidden = (value: boolean) =>
+    page.evaluate(
+      (state) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+        document.dispatchEvent(new Event('visibilitychange'));
+      },
+      value ? 'hidden' : 'visible',
+    );
+  await page.waitForTimeout(400);
+  await hidden(true);
+  const unseen = watch.asked.length;
+  await minutes(page, 8);
+  expect(watch.asked).toHaveLength(unseen);
+  await hidden(false);
+  await expect.poll(() => watch.asked.length).toBeGreaterThan(unseen);
 });
 
 test.describe('without figures', () => {
@@ -338,73 +496,21 @@ test('a site that is partly down shows which addresses', async ({ page, watch })
   await expect(page.locator('#addresses tr', { hasText: 'Batch Replace' })).toContainText('Timed out');
 });
 
-test('asks every half minute for the live parts and every five minutes for the rest, and not while hidden', async ({ page, watch }) => {
-  await page.clock.install();
-  await open(page, watch, 'quiet');
-  const count = (match: (url: string) => boolean) => watch.asked.filter(match).length;
-  const live = () => count((url) => url.includes('part=live'));
-  const whole = () => count((url) => url.startsWith('/api/stats') && !url.includes('part=live'));
-  const health = () => count((url) => url === '/api/health');
-  expect([whole(), live(), health()]).toEqual([1, 0, 1]);
-  // With the reader's zone, which a browser may name the old way.
-  expect(watch.asked.find((url) => url.startsWith('/api/stats'))).toMatch(/^\/api\/stats\?tz=Asia%2F(Kolkata|Calcutta)$/);
-
-  // The next is due half a minute after an answer, so the clock is moved on only once the answer is in.
-  const answered = () => page.waitForEvent('requestfinished', (request) => request.url().includes('part=live'));
-  await page.clock.runFor(20_000);
-  expect(live()).toBe(0);
-  for (let n = 1; n <= 3; n++) {
-    const answer = answered();
-    await page.clock.runFor(n === 1 ? 11_000 : 32_000);
-    await answer;
-    expect(live()).toBe(n);
-    // Real time, for the page to take the answer in.
-    await page.waitForTimeout(300);
-  }
-  expect([whole(), health(), watch.github.length]).toEqual([1, 1, 2]);
-
-  // All three answers are waited for: a request that the next jump of the clock finds unanswered runs out of time.
-  const inAll = Promise.all(
-    [/\/api\/stats\?tz=[^&]+$/, /part=live/, /\/api\/health$/].map((address) => page.waitForEvent('requestfinished', (request) => address.test(request.url()))),
-  );
-  await page.clock.fastForward(5 * 60_000);
-  await inAll;
-  await page.waitForTimeout(300);
-  expect([whole(), health(), watch.github.length]).toEqual([2, 2, 2]);
-
-  const hidden = (value: boolean) =>
-    page.evaluate((state) => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, value ? 'hidden' : 'visible');
-  await hidden(true);
-  const before = watch.asked.length;
-  await page.clock.fastForward(20 * 60_000);
-  await page.clock.runFor(5_000);
-  expect(watch.asked).toHaveLength(before);
-  expect(watch.github).toHaveLength(2);
-
-  // In front again: what is due is asked for at once.
-  await hidden(false);
-  await expect.poll(whole).toBe(3);
-  await expect.poll(health).toBe(3);
-  await expect.poll(() => watch.github.length).toBe(4);
-});
-
 test('a refresh that fails keeps the figures and says so where they stand', async ({ page, watch }) => {
   await page.clock.install();
   await open(page, watch, 'quiet');
   watch.scenario = 'failing';
-  await page.clock.fastForward(5 * 60_000);
+  await page.clock.fastForward(10 * 60_000);
+  await sign(page);
   await expect(page.locator('[data-stamp="pages"]')).toContainText('Not refreshed at');
   await expect(page.locator('[data-stamp="pages"]')).toContainText('Vercel did not accept the question. As of');
   await expect(tile(page, 'week').locator('.value')).toHaveText('9 visitors');
   await expect(page.locator('#pages-tools')).toContainText('Batch Replace');
   await expect(page.locator('#problem')).toBeHidden();
 
-  // A failed ask is tried again after half a minute, not after five.
+  // With figures on the page, a failed ask waits its usual turn.
   watch.scenario = 'quiet';
-  await page.clock.runFor(31_000);
+  await minutes(page, 10);
   await expect(page.locator('[data-stamp="pages"]')).not.toContainText('Not refreshed');
   await expect(page.locator('[data-stamp="pages"]')).toContainText('As of');
 });
@@ -416,8 +522,10 @@ test('a refresh does not move what is being read', async ({ page, watch }) => {
   await heading.scrollIntoViewIfNeeded();
   const where = () => heading.evaluate((element) => [Math.round(element.getBoundingClientRect().top), Math.round(window.scrollY)]);
   const before = await where();
-  await page.clock.runFor(31_000);
-  await page.clock.fastForward(5 * 60_000);
+  await page.clock.runFor(61_000);
+  await page.clock.fastForward(10 * 60_000);
+  // A key is a sign that does not scroll or point.
+  await page.keyboard.press('Shift');
   await expect(page.locator('[data-stamp="pages"]')).toContainText('As of');
   await page.clock.runFor(2_000);
   expect(await where()).toEqual(before);
@@ -442,6 +550,7 @@ test('GitHub is asked once in ten minutes, also across reloads, and a refusal is
       },
     });
   await page.clock.fastForward(11 * 60_000);
+  await sign(page);
   await expect.poll(() => watch.github.length).toBe(4);
   await expect(page.locator('#github-note')).toContainText('GitHub is not answering more requests from this address this hour. It is asked again after');
   // What it said before stays on the page, and it is left alone until it said.

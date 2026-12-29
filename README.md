@@ -488,8 +488,11 @@ a test fails until the first is done.
 ### Switching on live figures
 
 Without the variable `VERCEL_STATS_TOKEN` the page shows the figures as they were when it was last published,
-and says so. With it, the functions ask Vercel as the page is read: "live now" and the last hour every half
-minute, the rest every five minutes. If Vercel then refuses the token or does not answer, the page shows the
+and says so. With it, the functions ask Vercel as the page is read: "live now" and the last hour every minute,
+the other figures every ten, and only while somebody is there, since each question costs a share of the team's
+daily allowance. The page stops while its tab is hidden, after a minute without focus and after ten minutes
+without a sign of the owner, and a refused token is asked about once in ten minutes. The numbers are in
+`admin/public/timing.js`. If Vercel then refuses the token or does not answer, the page shows the
 figures of the last publication and says why, and it turns live by itself when an answer comes. Only the owner
 can make the token:
 

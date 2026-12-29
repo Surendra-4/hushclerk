@@ -5,8 +5,18 @@ import { addDays, dateIn, startOfDay, validZone } from '../lib/time.js';
 const at = (iso: string) => Date.parse(iso);
 
 describe('the zone that was asked for', () => {
-  it.each(['Asia/Kolkata', 'Asia/Calcutta', 'UTC', 'Etc/GMT+5', 'America/Argentina/Buenos_Aires', 'America/Port-au-Prince'])('takes %s', (zone) => {
-    expect(validZone(zone)).toBe(zone);
+  it.each(['Asia/Kolkata', 'Asia/Calcutta', 'asia/kolkata', 'ASIA/CALCUTTA'])('is India’s under its present name for %s', (zone) => {
+    expect(validZone(zone)).toBe('Asia/Kolkata');
+  });
+
+  it.each([
+    ['utc', 'UTC'],
+    ['Zulu', 'UTC'],
+    ['PRC', 'Asia/Shanghai'],
+    ['europe/paris', 'Europe/Paris'],
+    ['Etc/GMT+5', 'Etc/GMT+5'],
+  ])('is one name however it was written: %s is %s', (asked, name) => {
+    expect(validZone(asked)).toBe(name);
   });
 
   it.each([null, undefined, 5, '', 'Mars/Olympus', '+05:30', '../../etc/passwd', 'Asia/Kolkata<script>', `A${'a'.repeat(100)}`])(

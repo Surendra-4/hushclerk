@@ -2,8 +2,9 @@
  * The admin page. It asks its own two functions, and GitHub, and writes what they answer onto the page that
  * index.html already holds, so that a refresh changes figures and nothing moves.
  *
- * "Live now" and the last hour are asked for every 30 seconds, the rest and the health of the site every five
- * minutes, GitHub every ten. Nothing is asked while the tab is not in front.
+ * "Live now" and the last hour are asked for every minute, the rest of the figures every ten, the health of the
+ * site every five (timing.js). Nothing is asked while the tab is hidden, once the window has been without focus
+ * for a minute, or after ten minutes without a sign of the owner.
  *
  * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
@@ -14,13 +15,12 @@ import { github, showHealth } from './checks.js';
 import { byId, el, say } from './dom.js';
 import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, weekday, zoneName } from './format.js';
 import { ranked } from './lists.js';
+import { BLURRED_AFTER, HEALTH_EVERY, IDLE_AFTER, LIVE_EVERY, MINUTE, WHOLE_EVERY } from './timing.js';
 import { reasonOf, SCOPE_STEP } from './token.js';
 
 /** @typedef {import('../lib/shape.js').Stats} Stats */
 /** @typedef {import('../lib/shape.js').LiveStats} LiveStats */
 
-const LIVE_EVERY = 30_000;
-const EVERY = 5 * 60_000;
 /** How many countries stand in the list before the rest are folded away. */
 const COUNTRIES = 12;
 
@@ -39,6 +39,12 @@ const failed = {};
 
 const traffic = chart(byId('chart'), byId('chart-said'));
 say(byId('scope-step'), SCOPE_STEP);
+/** @param {number} ms */
+const every = (ms) => (ms === MINUTE ? 'every minute' : `every ${ms / MINUTE} minutes`);
+say(
+  byId('how-often'),
+  `While this page is in use, “live now” and the last hour are asked for ${every(LIVE_EVERY)}, the other figures ${every(WHOLE_EVERY)} and the site’s health ${every(HEALTH_EVERY)}. Nothing is asked while the tab is hidden, after ${BLURRED_AFTER === MINUTE ? 'a minute' : `${BLURRED_AFTER / MINUTE} minutes`} without focus, or after ${IDLE_AFTER / MINUTE} minutes without a sign of you.`,
+);
 
 /** @param {string} name */
 const stamp = (name) => /** @type {HTMLElement} */ (document.querySelector(`[data-stamp="${name}"]`));
@@ -342,7 +348,7 @@ async function loadWhole() {
     if (answer.mode === 'live') hurried = false;
     showMode(answer);
     for (const show of [showHeadline, showChart, showPages, showSources, showCountries, showMachines]) show();
-    return nextAfter(answer, EVERY);
+    return nextAfter(answer, WHOLE_EVERY);
   } catch (error) {
     failed.whole = failureOf(error);
     throw error;
@@ -400,16 +406,51 @@ async function loadHealth() {
 
 /** Each kind of ask, how long after one the next is due, and when that is. */
 const jobs = {
-  whole: { run: loadWhole, every: EVERY, due: 0, busy: false },
+  whole: { run: loadWhole, every: WHOLE_EVERY, due: 0, busy: false },
   live: { run: loadLive, every: LIVE_EVERY, due: Date.now() + LIVE_EVERY, busy: false },
-  health: { run: loadHealth, every: EVERY, due: 0, busy: false },
-  github: { run: github, every: EVERY, due: 0, busy: false },
+  health: { run: loadHealth, every: HEALTH_EVERY, due: 0, busy: false },
+  github: { run: github, every: HEALTH_EVERY, due: 0, busy: false },
 };
 
+/** When somebody last did something here, and since when the window has been without focus (0: it has it). */
+let lastSign = Date.now();
+let blurredAt = document.hasFocus() ? 0 : Date.now();
+let paused = false;
+/** When the page last wrote what it was told: a scroll that this causes is no sign of anybody. */
+let writtenAt = 0;
+
+function showPause() {
+  const box = byId('paused');
+  if (!paused) return box.replaceChildren();
+  const button = el('button', { type: 'button' }, 'Resume');
+  button.addEventListener('click', sign);
+  box.replaceChildren(el('p', {}, `Paused: nothing has moved here for ${IDLE_AFTER / MINUTE} minutes`), button);
+}
+
+/** Somebody is there. */
+function sign() {
+  lastSign = Date.now();
+  if (!paused) return;
+  paused = false;
+  // A button that goes away hands the focus on to what stands in its place.
+  if (byId('paused').contains(document.activeElement)) byId('figures').focus({ preventScroll: true });
+  showPause();
+  tick();
+}
+
 function tick() {
+  const now = Date.now();
   if (document.visibilityState !== 'visible') return;
+  if (blurredAt && now - blurredAt > BLURRED_AFTER) return;
+  if (!paused && now - lastSign > IDLE_AFTER) {
+    paused = true;
+    showPause();
+  }
+  if (paused) return;
   for (const [kind, job] of Object.entries(jobs)) {
-    if (job.busy || Date.now() < job.due) continue;
+    if (job.busy || now < job.due) continue;
+    // The whole answer has the live parts in it: the two are never asked for together.
+    if (kind === 'live' && (jobs.whole.busy || now >= jobs.whole.due)) continue;
     job.busy = true;
     job
       .run()
@@ -417,16 +458,19 @@ function tick() {
         (next) => {
           // GitHub's job says itself when it may ask again.
           job.due = typeof next === 'number' ? next : Date.now() + job.every;
-          if (kind === 'whole') jobs.live.due = Date.now() + LIVE_EVERY;
+          // The live parts were in that answer: their next turn is a minute on, or as late as the answer asked.
+          if (kind === 'whole') jobs.live.due = typeof next === 'number' ? next : Date.now() + LIVE_EVERY;
         },
         (error) => {
-          // Where a wait was asked for, it is kept to. Otherwise a failed ask is tried again after half a minute.
-          const wait = error instanceof Refused && error.retryAfter ? error.retryAfter * 1000 : LIVE_EVERY;
+          // Where a wait was asked for, it is kept to. Otherwise a failed ask waits its usual turn, or, with no
+          // figures on the page yet, a minute.
+          const wait = error instanceof Refused && error.retryAfter ? error.retryAfter * 1000 : whole ? job.every : MINUTE;
           job.due = Date.now() + wait;
         },
       )
       .finally(() => {
         job.busy = false;
+        writtenAt = Date.now();
       });
   }
 }
@@ -440,6 +484,21 @@ for (const button of document.querySelectorAll('button[data-range]')) {
   });
 }
 
-document.addEventListener('visibilitychange', tick);
+for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(type, sign, { capture: true, passive: true });
+window.addEventListener('scroll', () => Date.now() - writtenAt > 500 && sign(), { capture: true, passive: true });
+// Without capture these two are the window's own, and not those of the things on the page.
+window.addEventListener('focus', () => {
+  blurredAt = 0;
+  sign();
+  tick();
+});
+window.addEventListener('blur', () => {
+  blurredAt = Date.now();
+});
+document.addEventListener('visibilitychange', () => {
+  // Coming back to the tab is a sign too.
+  if (document.visibilityState === 'visible') sign();
+  tick();
+});
 setInterval(tick, 1000);
 tick();

@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { collect } from '../lib/collect.js';
 import { DEFAULT_ZONE, METRICS_PATH } from '../lib/config.js';
+import { MetricsError } from '../lib/metrics-api.js';
 import { isWhole } from '../lib/shape.js';
 import { validZone } from '../lib/time.js';
 
@@ -72,7 +73,8 @@ async function main() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   await main().catch((error) => {
-    console.error(error instanceof Error ? error.message : String(error));
+    const unreadable = error instanceof MetricsError && error.code === 'bad_answer';
+    console.error(unreadable ? 'The API’s answer could not be read: nothing was written.' : error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   });
 }

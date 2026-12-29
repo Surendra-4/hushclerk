@@ -210,7 +210,7 @@ describe('when Vercel does not answer', () => {
     totals: { live: totals.live },
     series: { minutes: series.minutes },
   });
-  const refusedAs = (status: number) => ({ upstream: { status, code: null, invalidToken: false } });
+  const refusedAs = (status: number) => ({ retryAfterSeconds: 600, upstream: { status, code: null, invalidToken: false } });
 
   const WAYS: [what: string, fetch: typeof globalThis.fetch, status: number, code: keyof typeof MESSAGES, more: object][] = [
     ['the token is refused', upstream(403), 502, 'token_refused', refusedAs(403)],

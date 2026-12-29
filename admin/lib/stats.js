@@ -7,10 +7,16 @@
  *
  * With the token and no live answer, whatever the reason, it hands out the snapshot too, with `notLive` saying
  * why. Only where there is no whole snapshot either is the answer an error.
+ *
+ * Questions cost a share of the team's daily allowance, so one instance of the function has one queue for all of
+ * them, gives an answer again for a while, and after a refusal leaves Vercel alone for as long as it asked, or,
+ * for a refused token, for ten minutes.
  */
 import { readFile } from 'node:fs/promises';
-import { collect } from './collect.js';
+import { REFUSED_WAIT } from '../public/timing.js';
+import { AT_ONCE, collect } from './collect.js';
 import { addressOf, guarded, json } from './guard.js';
+import { limiter } from './limit.js';
 import { metricsApi, MetricsError } from './metrics-api.js';
 import { isWhole } from './shape.js';
 import { validZone } from './time.js';
@@ -18,8 +24,8 @@ import { validZone } from './time.js';
 const SNAPSHOT = new URL('../data/snapshot.json', import.meta.url);
 /** An answer is given again for this long, so that a page that keeps asking costs few questions. */
 const KEEP_FOR = 25_000;
-/** How many answers are kept: one for each part and zone that is being asked for. */
-const KEPT = 20;
+/** For how many time zones answers are kept: the owner reads in one, now and then in another. */
+const ZONES_KEPT = 4;
 
 /** What the page says of an answer that did not come, by the code of the error. */
 export const MESSAGES = {
@@ -81,10 +87,39 @@ const STATUS = { token_refused: 502, rate_limited: 429, used_up: 429, timeout: 5
  * }} [of]
  */
 export function statsHandler({ env = process.env, fetch = globalThis.fetch, now = Date.now, snapshot = readSnapshot, keepFor = KEEP_FOR, patience, allowHost } = {}) {
-  /** @type {Map<string, { until: number, answer: Promise<object> }>} */
+  /**
+   * The answers that are being kept, by zone and then by part; the zone that was asked for longest ago is first.
+   * @type {Map<string, Map<'all' | 'live', { until: number, answer: Promise<object> }>>}
+   */
   const kept = new Map();
-  /** Until when Vercel asked to be left alone, and how it put it. */
-  let held = { until: 0, code: /** @type {'rate_limited' | 'used_up'} */ ('rate_limited') };
+  /** Until when Vercel is left alone, and why: it asked to be, or it refused the token. */
+  let held = {
+    until: 0,
+    code: /** @type {'rate_limited' | 'used_up' | 'token_refused'} */ ('rate_limited'),
+    upstream: /** @type {import('./metrics-api.js').Refusal | undefined} */ (undefined),
+  };
+  const secondsLeft = () => Math.ceil((held.until - now()) / 1000);
+  /** One queue for every question of this instance, whoever asks and for whichever zone. */
+  const queued = limiter(AT_ONCE);
+
+  /** One question, in its turn, and not at all where an answer in the meantime said to leave Vercel alone. */
+  const asking = (/** @type {string} */ token) => {
+    const ask = metricsApi({ token, fetch, patience, now });
+    return (/** @type {object} */ body) =>
+      queued(async () => {
+        if (now() < held.until) throw new MetricsError(held.code, { retryAfter: secondsLeft(), upstream: held.upstream });
+        try {
+          return await ask(body);
+        } catch (error) {
+          if (error instanceof MetricsError) {
+            const { code, retryAfter, upstream } = error;
+            if (code === 'token_refused') held = { until: now() + REFUSED_WAIT, code, upstream };
+            if (code === 'rate_limited' || code === 'used_up') held = { until: now() + (retryAfter ?? 60) * 1000, code, upstream };
+          }
+          throw error;
+        }
+      });
+  };
 
   /** The figures that were taken before the deployment, whole or the part asked for. */
   const takenFor = async (/** @type {'all' | 'live'} */ part) => {
@@ -117,27 +152,28 @@ export function statsHandler({ env = process.env, fetch = globalThis.fetch, now 
     }
 
     const at = now();
-    if (at < held.until) return insteadOfLive(part, held.code, { retryAfter: Math.ceil((held.until - at) / 1000) });
-    const key = `${part} ${zone}`;
-    let entry = kept.get(key);
+    if (at < held.until) return insteadOfLive(part, held.code, { retryAfter: secondsLeft(), upstream: held.upstream });
+
+    const parts = kept.get(zone) ?? new Map();
+    kept.delete(zone);
+    kept.set(zone, parts);
+    if (kept.size > ZONES_KEPT) kept.delete(/** @type {string} */ (kept.keys().next().value));
+    let entry = parts.get(part);
     if (!entry || at >= entry.until) {
-      const ask = metricsApi({ token, fetch, patience, now });
-      const answer = collect({ part, zone, now: at, ask }).then((stats) => ({ mode: 'live', ...stats }));
+      const answer = collect({ part, zone, now: at, ask: asking(token) }).then((stats) => ({ mode: 'live', ...stats }));
       entry = { until: at + keepFor, answer };
-      kept.delete(key);
-      kept.set(key, entry);
-      if (kept.size > KEPT) kept.delete(/** @type {string} */ (kept.keys().next().value));
+      parts.set(part, entry);
     }
     try {
       return json(await entry.answer);
     } catch (error) {
       // A failure is not kept: the next to ask tries again.
-      if (kept.get(key) === entry) kept.delete(key);
+      if (parts.get(part) === entry) parts.delete(part);
       // A fault of this code over what Vercel sent counts as an answer that could not be read. Nothing of it is logged.
       const failed = error instanceof MetricsError ? error : new MetricsError('bad_answer');
       console.error(`admin stats: ${failed.code}${failed.status ? ` ${failed.status}` : ''}`);
-      if (failed.code === 'rate_limited' || failed.code === 'used_up') held = { until: now() + (failed.retryAfter ?? 60) * 1000, code: failed.code };
-      return insteadOfLive(part, failed.code, { retryAfter: failed.retryAfter, upstream: failed.upstream });
+      const retryAfter = now() < held.until ? secondsLeft() : failed.retryAfter;
+      return insteadOfLive(part, failed.code, { retryAfter, upstream: failed.upstream });
     }
   }, allowHost);
 }

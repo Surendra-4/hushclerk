@@ -17,8 +17,12 @@ function formatOf(zone) {
   return format;
 }
 
+/** Engines differ in which of two names they give India's zone: the present one is used. */
+const PRESENT = /** @type {Record<string, string>} */ ({ 'Asia/Calcutta': 'Asia/Kolkata' });
+
 /**
- * The zone that was asked for, if there is such a one, and otherwise the owner's.
+ * The zone that was asked for, under the one name this code uses for it, if there is such a zone, and otherwise
+ * the owner's. One name for however it was written, so that each zone is asked about and kept once.
  * @param {unknown} asked
  * @returns {string}
  */
@@ -26,8 +30,8 @@ export function validZone(asked) {
   // The shape of a name in the time zone database, which also keeps out offsets such as "+05:30".
   if (typeof asked !== 'string' || asked.length > 64 || !/^[A-Za-z][\w+-]*(?:\/[\w+-]+)*$/.test(asked)) return DEFAULT_ZONE;
   try {
-    formatOf(asked);
-    return asked;
+    const name = new Intl.DateTimeFormat('en-US', { timeZone: asked }).resolvedOptions().timeZone;
+    return PRESENT[name] ?? name;
   } catch {
     return DEFAULT_ZONE;
   }
