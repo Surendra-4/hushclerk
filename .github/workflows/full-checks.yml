@@ -80,6 +80,11 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browsers.json
       - name: Say which tests were skipped, and why
         run: node ops/skipped-tests.ts "$RUNNER_TEMP/browsers.json"
+      # The owner's admin page is a page of its own, with tests of its own, against a stand-in for Vercel's answers.
+      - name: Browser tests of the admin page
+        run: npm run e2e:admin -- --retries=1 --reporter=list,github $(printf -- '--project=%s ' $BROWSERS)
+        env:
+          E2E_WORKERS: 2
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -87,4 +92,5 @@ jobs:
           path: |
             ${{ runner.temp }}/browsers.json
             site/test-results/
+            admin/test-results/
           retention-days: 7

@@ -521,7 +521,8 @@ page says that Vercel does not know it, and shows the figures of the last public
 
 `node admin/scripts/dev-server.mjs --allow-local-host` serves the page on this machine with made-up figures
 (`--scenario busy`, `snapshot`, `failing` and others). `npm test` covers the functions, and
-`npm run e2e:admin` the page in three browser engines.
+`npm run e2e:admin` the page in three browser engines; `full-checks.yml` runs them too, each night in Chromium
+and each week in all three.
 
 ## Before launch
 
