@@ -43,35 +43,49 @@ let letGo: (() => void) | undefined;
  * Keeps a part of the settings in view as their room changes, which it does as the page is scrolled and
  * as the window changes its size. The settings scroll in themselves beside the work: with less room, what
  * stood at their end would slide under the action below them. It ends once the visitor has scrolled them,
- * or another part is brought into view. Only the settings are scrolled, never the page. Returns the way
- * to end it, or nothing where the part stands in nothing that scrolls like that.
+ * once the part is gone, or when another part is brought into view. Only the settings are scrolled, never the
+ * page. Returns the way to end it, or nothing where the part stands in nothing that scrolls like that.
+ *
+ * A browser moves the settings by itself only as what they measure changes: given more or less room, or more
+ * or less to hold, it cuts their place short, or puts back one they had before it did. So a move that comes
+ * with such a change is the browser's, and a move with none is the visitor's, by however little and by
+ * whatever means: a wheel, a finger, the scrollbar, the keys.
  */
 function keepInView(part: HTMLElement): (() => void) | undefined {
   const settings = part.closest<HTMLElement>('.side-scroll, .side-actions');
   if (settings === null) return undefined;
+  const measures = (): string => `${settings.clientHeight} ${settings.scrollHeight}`;
   let room = settings.clientHeight;
-  /** Where the settings were left, by bringing the part into view or by keeping it there. */
+  /** What they measured, and where they stood, when they were last looked at. */
+  let measured = measures();
   let left = settings.scrollTop;
+  const look = (): void => {
+    measured = measures();
+    left = settings.scrollTop;
+  };
 
   const resized = new ResizeObserver(() => {
-    if (!part.isConnected || settings.clientHeight === room) return;
-    room = settings.clientHeight;
-    showIn(settings, part);
-    left = settings.scrollTop;
+    // The part has gone, with a new job or a changed setting, which its size says as it goes.
+    if (!part.isConnected) return end();
+    if (settings.clientHeight !== room) {
+      room = settings.clientHeight;
+      showIn(settings, part);
+    }
+    look();
   });
   const scrolled = (): void => {
-    const now = settings.scrollTop;
-    // With more room, or less in them, the browser itself moves settings that were scrolled to their end.
-    const movedBack = now < left && now >= settings.scrollHeight - settings.clientHeight - 1;
-    // Anything else that moved them was the visitor.
-    if (!movedBack && Math.abs(now - left) > 1) end();
-    else left = now;
+    if (measures() !== measured) look();
+    // Less than half a pixel is rounding. It is not forgotten: several such steps add up.
+    else if (Math.abs(settings.scrollTop - left) >= 0.5) end();
   };
   const end = (): void => {
     resized.disconnect();
     settings.removeEventListener('scroll', scrolled);
   };
   resized.observe(settings);
+  resized.observe(part);
+  // What they hold is watched too, so that what they measure is known by the time they are scrolled.
+  for (const held of settings.children) resized.observe(held);
   settings.addEventListener('scroll', scrolled, { passive: true });
   return end;
 }
