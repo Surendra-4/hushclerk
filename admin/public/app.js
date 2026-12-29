@@ -5,7 +5,8 @@
  * "Live now" and the last hour are asked for every minute, the rest of the figures every ten, the health of the
  * site every five (timing.js). Nothing is asked while the tab is hidden, once the window has been without focus
  * for a minute, or after ten minutes without a sign of the owner; while it can be seen and is paused, the page
- * says so and calls nothing live.
+ * says so and calls nothing live. The one exception is the first question for the figures, which goes out as soon
+ * as the tab can be seen. After a pause the figures are called live again only when an answer has come.
  *
  * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
@@ -46,6 +47,15 @@ let blurredAt = document.hasFocus() ? 0 : Date.now();
 let idle = false;
 /** Why nothing is being asked, as the page shows it: '' while something is. */
 let pause = /** @type {'' | 'idle' | 'focus'} */ ('');
+/** Whether the first question for the figures has gone out. */
+let opened = false;
+/** When figures last came, by this browser's clock. */
+let answeredAt = 0;
+/**
+ * After a stretch without asking, and until an answer comes, the figures on the page are the old ones: '' when they
+ * are not, 'asking' while an answer is waited for, 'failed' when the last ask brought none.
+ */
+let behind = /** @type {'' | 'asking' | 'failed'} */ ('');
 
 const traffic = chart(byId('chart'), byId('chart-said'));
 say(byId('scope-step'), SCOPE_STEP);
@@ -53,7 +63,7 @@ say(byId('scope-step'), SCOPE_STEP);
 const every = (ms) => (ms === MINUTE ? 'every minute' : `every ${ms / MINUTE} minutes`);
 say(
   byId('how-often'),
-  `While this page is in use, “live now” and the last hour are asked for ${every(LIVE_EVERY)}, the other figures ${every(WHOLE_EVERY)} and the site’s health ${every(HEALTH_EVERY)}. Nothing is asked while the tab is hidden, after ${BLURRED_AFTER === MINUTE ? 'a minute' : `${BLURRED_AFTER / MINUTE} minutes`} without focus, or after ${IDLE_AFTER / MINUTE} minutes without a sign of you.`,
+  `While this page is in use, “live now” and the last hour are asked for ${every(LIVE_EVERY)}, the other figures ${every(WHOLE_EVERY)} and the site’s health ${every(HEALTH_EVERY)}. Nothing is asked while the tab is hidden. Once the first figures are there, nothing is asked either after ${BLURRED_AFTER === MINUTE ? 'a minute' : `${BLURRED_AFTER / MINUTE} minutes`} without focus or after ${IDLE_AFTER / MINUTE} minutes without a sign of you.`,
 );
 
 /** @param {string} name */
@@ -85,13 +95,13 @@ function figure(name, { visitors, views }, difference = '') {
 }
 
 /**
- * The tiles of a snapshot are about the moment it was taken, and say so. While nothing is being asked, the one for
- * this moment is about a moment gone by too.
+ * The tiles of a snapshot are about the moment it was taken, and say so. While nothing is being asked, or nothing
+ * has come since, the one for this moment is not called "now".
  */
 function nameTiles() {
-  if (!whole) return;
-  const snapshot = whole.mode === 'snapshot';
-  const names = snapshot
+  const names = !whole
+    ? { live: pause ? ['Last half hour', 'No figures yet'] : ['Live now', 'Visitors in the last 30 minutes'] }
+    : whole.mode === 'snapshot'
     ? {
         live: ['Half hour before', 'Visitors in the 30 minutes before the figures were taken'],
         today: ['That day', 'From midnight until the figures were taken'],
@@ -99,7 +109,8 @@ function nameTiles() {
         month: ['30 days to then', 'That day and the 29 days before'],
       }
     : {
-        live: pause ? ['Half hour before', 'Visitors in the 30 minutes before the last answer'] : ['Live now', 'Visitors in the last 30 minutes'],
+        // As long as the live wording, so that the tiles keep their height and nothing below them moves.
+        live: pause || behind ? ['Half hour before', 'Visitors before the last answer'] : ['Live now', 'Visitors in the last 30 minutes'],
         today: ['Today', 'Since midnight'],
         week: ['Last 7 days', 'Today and the 6 days before'],
         month: ['Last 30 days', 'Today and the 29 days before'],
@@ -110,21 +121,26 @@ function nameTiles() {
   }
 }
 
-/** What the badge says of the figures on the page: never "Live" while nothing is being asked. */
+/**
+ * What the badge says of the figures on the page: "Live" only while they are being asked for, and have come since
+ * the last stretch in which they were not.
+ */
 function showBadge() {
-  if (!whole) return;
-  const state = whole.mode === 'snapshot' ? 'snapshot' : pause ? 'paused' : 'live';
   const badge = byId('mode');
-  say(badge, { snapshot: 'Snapshot', paused: 'Paused', live: 'Live' }[state]);
-  // Paused has no look of its own: the plain badge, without the green dot. (".paused" is the bar at the bottom.)
-  badge.className = state === 'paused' ? 'badge' : `badge ${state}`;
+  if (!whole) {
+    say(badge, pause ? 'Paused' : failed.whole ? 'No figures' : 'Loading');
+    return;
+  }
+  const state = whole.mode === 'snapshot' ? 'snapshot' : pause ? 'paused' : behind || 'live';
+  say(badge, { snapshot: 'Snapshot', paused: 'Paused', asking: 'Loading', failed: 'Not refreshed', live: 'Live' }[state]);
+  // Only the two kinds of figures have a look of their own. (".paused" is the bar at the bottom.)
+  badge.className = state === 'snapshot' || state === 'live' ? `badge ${state}` : 'badge';
 }
 
 /** Which of the two notices a snapshot carries: that there is no token yet, or why the token brought nothing. */
 /** @param {Stats} stats */
 function showMode({ mode, generatedAt, timeZone, notLive }) {
   const snapshot = mode === 'snapshot';
-  showBadge();
   byId('setup').hidden = !snapshot || notLive !== undefined;
   byId('not-live').hidden = !snapshot || notLive === undefined;
   if (snapshot) {
@@ -132,15 +148,17 @@ function showMode({ mode, generatedAt, timeZone, notLive }) {
     say(byId('taken'), `They were taken on ${taken}.`);
     if (notLive) say(byId('not-live-text'), `${reasonOf(notLive)} These are the figures of ${taken}.`);
   }
-  nameTiles();
 }
+
+/** What stands where nothing has come yet: nothing is loading while nothing is being asked. */
+const waiting = () => (pause ? 'Paused' : 'Loading');
 
 /** When the figures of a section are from, or that they could not be brought up to date. */
 /** @param {string} name @param {'whole' | 'live'} of @param {string} [asOf] */
 function mark(name, of, asOf) {
   const failure = failed[of];
   const element = stamp(name);
-  const text = failure ? `Not refreshed at ${stampTime(failure.at, clock)}. ${failure.message}${asOf ? ` ${asOf}` : ''}` : (asOf ?? 'Loading');
+  const text = failure ? `Not refreshed at ${stampTime(failure.at, clock)}. ${failure.message}${asOf ? ` ${asOf}` : ''}` : (asOf ?? waiting());
   say(element, text);
   element.classList.toggle('bad', Boolean(failure));
 }
@@ -152,12 +170,22 @@ function showStamps() {
   const asOfLive = live && `As of ${stampTime(live.generatedAt, clockToTheSecond)}`;
   const headline =
     whole && live
-      ? `${pause ? 'Paused. The last half hour' : 'Live now'} as of ${stampTime(live.generatedAt, clockToTheSecond)}, the rest as of ${stampTime(whole.generatedAt, clock)}`
+      ? `${pause ? 'Paused. The last half hour' : behind ? 'The last half hour' : 'Live now'} as of ${stampTime(live.generatedAt, clockToTheSecond)}, the rest as of ${stampTime(whole.generatedAt, clock)}`
       : undefined;
   mark('headline', failed.whole ? 'whole' : 'live', snapshot ? taken : headline);
   const lastHour = range === 'minutes';
   mark('chart', lastHour && !failed.whole ? 'live' : 'whole', snapshot ? taken : lastHour ? asOfLive : asOf);
   for (const name of ['pages', 'sources', 'countries', 'machines']) mark(name, 'whole', snapshot ? taken : asOf);
+  // The health check writes its own stamp, once it has been asked.
+  const health = stamp('health');
+  if (health.textContent === 'Loading' || health.textContent === 'Paused') say(health, waiting());
+}
+
+/** Everything that says how current the figures are. */
+function showState() {
+  showBadge();
+  nameTiles();
+  showStamps();
 }
 
 function showHeadline() {
@@ -369,7 +397,6 @@ function showProblem() {
   say(byId('problem-text'), message);
   // The address to use instead stands in index.html: nothing of this request goes into it.
   byId('problem-elsewhere').hidden = !elsewhere;
-  say(byId('mode'), 'No figures');
 }
 
 /** A snapshot that comes because live figures did not, to a page that already has live ones, is a failed ask. */
@@ -395,14 +422,17 @@ async function loadWhole() {
     delete failed.whole;
     delete failed.live;
     if (answer.mode === 'live') hurried = false;
+    answeredAt = Date.now();
+    behind = '';
     showMode(answer);
     for (const show of [showHeadline, showChart, showPages, showSources, showCountries, showMachines]) show();
     return nextAfter(answer, WHOLE_EVERY);
   } catch (error) {
     failed.whole = failureOf(error);
+    if (behind) behind = 'failed';
     throw error;
   } finally {
-    showStamps();
+    showState();
     showProblem();
   }
 }
@@ -423,14 +453,17 @@ async function loadLive() {
       return;
     }
     live = answer;
+    answeredAt = Date.now();
+    behind = '';
     showHeadline();
     if (range === 'minutes') showChart();
     return nextAfter(answer, LIVE_EVERY);
   } catch (error) {
     failed.live = failureOf(error);
+    if (behind) behind = 'failed';
     throw error;
   } finally {
-    showStamps();
+    showState();
   }
 }
 
@@ -482,10 +515,17 @@ function showPause(why) {
   } else {
     box.replaceChildren();
     if (held) byId('figures').focus({ preventScroll: true });
+    comeBack();
   }
-  showBadge();
-  nameTiles();
-  showStamps();
+  showState();
+}
+
+/**
+ * After a stretch without asking, figures as old as the time between two questions or older are shown as the old
+ * ones until an answer comes. Younger ones are as live as this page ever has them.
+ */
+function comeBack() {
+  if (whole && Date.now() - answeredAt >= LIVE_EVERY) behind = failed.whole || failed.live ? 'failed' : 'asking';
 }
 
 /** Somebody is there. */
@@ -503,40 +543,52 @@ function resume() {
   tick();
 }
 
+/** Sends one kind of ask on its way, and notes when the next of its kind is due. */
+/** @param {keyof typeof jobs} kind */
+function send(kind) {
+  const job = jobs[kind];
+  if (kind === 'whole') opened = true;
+  job.busy = true;
+  job
+    .run()
+    .then(
+      (next) => {
+        // GitHub's job says itself when it may ask again.
+        job.due = typeof next === 'number' ? next : Date.now() + job.every;
+        // The live parts were in that answer: their next turn is a minute on, or as late as the answer asked.
+        if (kind === 'whole') jobs.live.due = typeof next === 'number' ? next : Date.now() + LIVE_EVERY;
+      },
+      (error) => {
+        // Where a wait was asked for, it is kept to. Otherwise a failed ask waits its usual turn, or, with no
+        // figures on the page yet, a minute.
+        const wait = error instanceof Refused && error.retryAfter ? error.retryAfter * 1000 : whole ? job.every : MINUTE;
+        job.due = Date.now() + wait;
+      },
+    )
+    .finally(() => {
+      job.busy = false;
+    });
+}
+
 function tick() {
   const now = Date.now();
   if (document.visibilityState !== 'visible') return;
   if (now - lastSign > IDLE_AFTER) idle = true;
   showPause(blurredAt && now - blurredAt > BLURRED_AFTER ? 'focus' : idle ? 'idle' : '');
+  // The first question for the figures goes out as soon as the tab can be seen, with the focus or without, so that
+  // a page opened beside other work shows them. Once a page load: from then on the page pauses as ever.
+  if (!opened) send('whole');
   if (pause) {
     // So that a stamp gains its date when the day turns.
     showStamps();
     return;
   }
-  for (const [kind, job] of Object.entries(jobs)) {
+  for (const [name, job] of Object.entries(jobs)) {
+    const kind = /** @type {keyof typeof jobs} */ (name);
     if (job.busy || now < job.due) continue;
     // The whole answer has the live parts in it: the two are never asked for together.
     if (kind === 'live' && (jobs.whole.busy || now >= jobs.whole.due)) continue;
-    job.busy = true;
-    job
-      .run()
-      .then(
-        (next) => {
-          // GitHub's job says itself when it may ask again.
-          job.due = typeof next === 'number' ? next : Date.now() + job.every;
-          // The live parts were in that answer: their next turn is a minute on, or as late as the answer asked.
-          if (kind === 'whole') jobs.live.due = typeof next === 'number' ? next : Date.now() + LIVE_EVERY;
-        },
-        (error) => {
-          // Where a wait was asked for, it is kept to. Otherwise a failed ask waits its usual turn, or, with no
-          // figures on the page yet, a minute.
-          const wait = error instanceof Refused && error.retryAfter ? error.retryAfter * 1000 : whole ? job.every : MINUTE;
-          job.due = Date.now() + wait;
-        },
-      )
-      .finally(() => {
-        job.busy = false;
-      });
+    send(kind);
   }
 }
 
@@ -583,8 +635,12 @@ window.addEventListener('blur', () => {
   blurredAt = Date.now();
 });
 document.addEventListener('visibilitychange', () => {
-  // Coming back to the tab is a sign too.
-  if (document.visibilityState === 'visible') sign();
+  // Coming back to the tab is a sign too, and ends a stretch without asking.
+  if (document.visibilityState === 'visible') {
+    sign();
+    comeBack();
+    showState();
+  }
   tick();
 });
 setInterval(tick, 1000);

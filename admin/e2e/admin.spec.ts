@@ -309,6 +309,30 @@ async function minutes(page: Page, n: number) {
  */
 const holdClock = async (page: Page) => page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
 
+/** Tells the page that its tab is out of sight, or in sight again. */
+const seen = (page: Page, state: 'hidden' | 'visible') =>
+  page.evaluate((now) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
+
+/** Holds back every answer for the figures from here on, until the function that comes back is called. */
+async function holdFigures(page: Page) {
+  let release!: () => void;
+  let gate = new Promise<void>((resolve) => (release = resolve));
+  let failing = false;
+  await page.route('**/api/stats*', async (route) => {
+    await gate;
+    if (failing) return route.fulfill({ status: 500, body: '' });
+    await route.fallback();
+  });
+  return {
+    release: () => release(),
+    hold: () => void (gate = new Promise<void>((resolve) => (release = resolve))),
+    fail: (on: boolean) => void (failing = on),
+  };
+}
+
 const count = (watch: Watch) => ({
   whole: watch.asked.filter((url) => /\/api\/stats\?tz=[^&]+$/.test(url)).length,
   live: watch.asked.filter((url) => url.includes('part=live')).length,
@@ -353,7 +377,7 @@ test('asks for the live parts every minute and for the rest every ten, and never
   await open(page, watch, 'quiet');
   await holdClock(page);
   await expect(page.locator('#how-often')).toHaveText(
-    'While this page is in use, “live now” and the last hour are asked for every minute, the other figures every 10 minutes and the site’s health every 5 minutes. Nothing is asked while the tab is hidden, after a minute without focus, or after 10 minutes without a sign of you.',
+    'While this page is in use, “live now” and the last hour are asked for every minute, the other figures every 10 minutes and the site’s health every 5 minutes. Nothing is asked while the tab is hidden. Once the first figures are there, nothing is asked either after a minute without focus or after 10 minutes without a sign of you.',
   );
   const log = () => page.evaluate(() => (window as unknown as { asked: [string, number][] }).asked);
   const times = async (kind: string) => (await log()).filter(([of]) => of === kind).map(([, at]) => at);
@@ -515,6 +539,123 @@ test('a snapshot that is paused is still called a snapshot', async ({ page, watc
   await expect(page.locator('#paused')).toContainText('Paused: this window has not had the focus');
   await expect(page.locator('#mode')).toHaveText('Snapshot');
   await expect(page.locator('[data-stamp="headline"]')).toContainText('Figures of');
+});
+
+test('a tab first seen without the focus gets its figures once, and never says that it is loading while paused', async ({ page, watch }) => {
+  // Opened out of sight, in a window without the focus.
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.hasFocus = () => false;
+  });
+  const figures = await holdFigures(page);
+  await page.goto('/');
+  await holdClock(page);
+  await page.clock.runFor(2 * 60_000);
+  expect(watch.asked).toEqual([]);
+
+  // Brought into view more than a minute later, still without the focus.
+  await seen(page, 'visible');
+  const paused = page.locator('#paused');
+  const badge = page.locator('#mode');
+  const title = tile(page, 'live').locator('h3');
+  const loading = page.locator('#mode, [data-stamp]').filter({ hasText: 'Loading' });
+  await expect(paused).toContainText('Paused: this window has not had the focus');
+  // One question, for the whole of the figures. Its answer is still on the way.
+  await expect.poll(() => watch.asked.length).toBe(1);
+  expect(count(watch).whole).toBe(1);
+  await expect(badge).toHaveText('Paused');
+  await expect(title).toHaveText('Last half hour');
+  await expect(loading).toHaveCount(0);
+
+  figures.release();
+  await expect(tile(page, 'live').locator('.value')).toHaveText('1 visitor');
+  await expect(badge).toHaveText('Paused');
+  await expect(title).toHaveText('Half hour before');
+  await expect(page.locator('[data-stamp="headline"]')).toContainText('Paused. The last half hour as of ');
+  await expect(page.locator('[data-stamp="health"]')).toHaveText('Paused');
+  await expect(loading).toHaveCount(0);
+  await taking(page, (path) => page.screenshot({ path: path('first-seen-1440') }));
+  // Nothing more, however long.
+  await page.clock.runFor(20 * 60_000);
+  expect(count(watch)).toEqual({ whole: 1, live: 0, health: 0, github: 0 });
+
+  // With the focus, everything goes on.
+  await page.evaluate(() => {
+    document.hasFocus = () => true;
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(paused).toBeEmpty();
+  await expect(badge).toHaveText('Live');
+  await expect(page.locator('[data-stamp="health"]')).toContainText('Checked at');
+});
+
+test('back from a stretch without asking, the figures are shown as the old ones until an answer has come', async ({ page, watch }) => {
+  const figures = await holdFigures(page);
+  figures.release();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const event = (type: string) => page.evaluate((name) => window.dispatchEvent(new Event(name)), type);
+  const answered = () => expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+  const paused = page.locator('#paused');
+  const badge = page.locator('#mode');
+  const title = tile(page, 'live').locator('h3');
+  const headline = page.locator('[data-stamp="headline"]');
+  const height = () => page.locator('.tiles').evaluate((tiles) => tiles.getBoundingClientRect().height);
+  const asLive = await height();
+  /** Out of focus until the page pauses, and then long enough for its figures to be old. */
+  const leave = async () => {
+    await event('blur');
+    await page.clock.runFor(70_000);
+    await answered();
+    await page.clock.runFor(60_000);
+  };
+  const old = async () => {
+    await expect(paused).toBeEmpty();
+    await expect(badge).toHaveText('Loading');
+    await expect(badge).not.toHaveClass(/live/);
+    await expect(title).toHaveText('Half hour before');
+    await expect(headline).toHaveText(/^The last half hour as of /);
+    // Nothing below the tiles has moved.
+    expect(await height()).toBe(asLive);
+  };
+  const live = async () => {
+    await expect(badge).toHaveText('Live');
+    await expect(title).toHaveText('Live now');
+    await expect(headline).toHaveText(/^Live now as of /);
+  };
+
+  // Back to the window.
+  await leave();
+  await expect(badge).toHaveText('Paused');
+  figures.hold();
+  await event('focus');
+  await old();
+  figures.release();
+  await live();
+  await answered();
+
+  // Back to the tab.
+  await seen(page, 'hidden');
+  await page.clock.runFor(2 * 60_000);
+  figures.hold();
+  await seen(page, 'visible');
+  await old();
+  figures.release();
+  await live();
+  await answered();
+
+  // Back to the window, and the answer does not come.
+  await leave();
+  figures.fail(true);
+  await event('focus');
+  await expect(badge).toHaveText('Not refreshed');
+  await expect(title).toHaveText('Half hour before');
+  await expect(headline).toContainText('The server answered 500. The last half hour as of ');
+  await expect(headline).not.toContainText('Live now');
+  await answered();
+  figures.fail(false);
+  await page.clock.runFor(61_000);
+  await live();
 });
 
 /** What the server on this machine answers to a request for `path` that names `host`, as Vercel would hand it on. */
