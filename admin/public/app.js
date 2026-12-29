@@ -549,7 +549,19 @@ for (const button of document.querySelectorAll('button[data-range]')) {
   });
 }
 
-for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(type, sign, { capture: true, passive: true });
+for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(type, sign, { capture: true, passive: true });
+// A pointer that rests is no sign, though a browser says that it moved when the page shifts under it, as WebKit does
+// when a pause is announced: it counts where it is somewhere else than it was.
+let pointer = '';
+window.addEventListener(
+  'pointermove',
+  (event) => {
+    const at = `${event.clientX},${event.clientY}`;
+    if (at !== pointer) sign();
+    pointer = at;
+  },
+  { capture: true, passive: true },
+);
 // A browser scrolls by itself to keep the reader's place when the page grows or shrinks, as it does when a pause is
 // announced: such a scroll, however late it comes, is no sign of anybody. A wheel, a finger and a key are told above.
 let height = document.documentElement.scrollHeight;

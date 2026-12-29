@@ -441,6 +441,20 @@ test('a scroll that comes of the page growing is no sign of anybody, however lat
   await expect(paused).toBeEmpty();
 });
 
+test('a pointer that rests is no sign, though the browser says that it moved, and one that does move is', async ({ page, watch }) => {
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const paused = page.locator('#paused');
+  const moved = (x: number) => page.evaluate((at) => window.dispatchEvent(new PointerEvent('pointermove', { clientX: at, clientY: 40 })), x);
+  await moved(20);
+  await page.clock.runFor(11 * 60_000);
+  await expect(paused).toContainText('Paused');
+  await moved(20);
+  await expect(paused).toContainText('Paused');
+  await moved(21);
+  await expect(paused).toBeEmpty();
+});
+
 test('a window without the focus says that it is paused and calls nothing live, and goes on at once when it has the focus', async ({ page, watch }) => {
   await open(page, watch, 'quiet');
   await holdClock(page);
