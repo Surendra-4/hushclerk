@@ -16,7 +16,7 @@ export const LIVE_EVERY = MINUTE;
 export const LIVE_FOR = LIVE_EVERY + 10_000;
 /** Everything else that is about visitors. */
 export const WHOLE_EVERY = 10 * MINUTE;
-/** With no sign of the owner for this long (pointer, key, scroll, focus), nothing more is asked until there is one. */
+/** With no sign of the owner for this long (pointer, key, wheel, touch, focus), nothing more is asked until there is one. */
 export const IDLE_AFTER = 10 * MINUTE;
 /** A window that has lost focus is asked for no longer than this. */
 export const BLURRED_AFTER = MINUTE;

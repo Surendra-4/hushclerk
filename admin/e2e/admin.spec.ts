@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { HOSTILE, LONG_PATH } from '../tests/fixtures/fake-metrics.js';
 
 const REPO = 'Surendra-4/hushclerk';
-const WIDTHS = { wide: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+const WIDTHS = { wide: { width: 1440, height: 900 }, phone: { width: 390, height: 844 }, narrow: { width: 360, height: 780 } };
 const SHOTS = process.env.ADMIN_SHOTS;
 /** The moment the tests are at, which playwright.config.ts gives the stand-in too: each page's clock starts there. */
 const standInNow = () => Date.now() + Number(process.env.ADMIN_CLOCK_OFFSET ?? 0);
@@ -449,25 +449,99 @@ test('stops asking after ten minutes without a sign, says so, and goes on at any
     await expect(paused, `paused again before ${what}`).toContainText('Paused');
     await act();
     await expect(paused, `gone on at ${what}`).toBeEmpty();
-    // A scroll that glides goes on for a moment, and each step of it is a sign.
+    // After a scroll WebKit says that the pointer moved, where it rests, and the first such word after a load counts
+    // as a sign: it is let come before the clock goes on.
     await page.waitForTimeout(1000);
   }
 });
 
-test('a scroll that comes of the page growing is no sign of anybody, however late, and any other is', async ({ page, watch }) => {
-  await open(page, watch, 'quiet');
+test('a scroll that nobody made is no sign, however often it comes, and asks nothing', async ({ page, watch }) => {
+  await open(page, watch, 'quiet', 'narrow');
   await holdClock(page);
   const paused = page.locator('#paused');
-  const scroll = () => page.evaluate(() => window.dispatchEvent(new Event('scroll')));
-  await scroll();
+  const scrolls = () => page.evaluate(() => (window as unknown as { scrolls: number }).scrolls);
+  const where = () => page.evaluate(() => window.scrollY);
+  const answered = () => expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+  // Room that moves from below the window to above it, as when the page writes longer words in one place and shorter
+  // ones in another: the page stays as long, and the browser scrolls by itself to keep the reader's place.
+  await page.evaluate(() => {
+    const above = Object.assign(document.createElement('div'), { id: 'room-above' });
+    const below = Object.assign(document.createElement('div'), { id: 'room-below' });
+    below.style.height = '800px';
+    document.querySelector('.tiles')!.after(above);
+    document.getElementById('figures')!.append(below);
+    Object.assign(window, { scrolls: 0 });
+    window.addEventListener('scroll', () => (window as unknown as { scrolls: number }).scrolls++, { passive: true });
+  });
+  // Somebody reads in the middle of the page, come there with the wheel, and leaves the pointer where it is.
+  await page.mouse.move(180, 400);
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(where).toBeGreaterThan(1500);
+  await page.waitForTimeout(1000);
   await page.clock.runFor(11 * 60_000);
-  await expect(paused).toContainText('Paused');
-  await page.clock.runFor(60_000);
-  // The page grows, as when a line of it wraps, and the scroll that keeps the reader's place comes long after.
-  await page.evaluate(() => document.getElementById('figures')!.prepend(Object.assign(document.createElement('p'), { textContent: 'One line more.' })));
-  await scroll();
-  await expect(paused).toContainText('Paused');
-  await scroll();
+  await expect(paused).toContainText('Paused: nothing has moved here');
+  await answered();
+  const before = { asked: watch.asked.length, github: watch.github.length, scrolls: await scrolls() };
+
+  // Twenty minutes, with 20 pixels of room moved every half minute. The browser keeps the place of what is read, and
+  // the page scrolls by itself. WebKit does so only now and then while the test holds the page's clock: where it has
+  // not, the page's script scrolls as the browser would have, which is no sign of anybody either.
+  let kept = 0;
+  for (let i = 1; i <= 40; i++) {
+    const from = await where();
+    await page.evaluate((moved) => {
+      document.getElementById('room-above')!.style.height = `${moved}px`;
+      document.getElementById('room-below')!.style.height = `${800 - moved}px`;
+    }, 20 * i);
+    await page.waitForTimeout(300);
+    if (Math.round((await where()) - from) === 20) kept++;
+    else await page.evaluate(() => window.scrollBy(0, 20));
+    await expect.poll(async () => Math.round((await where()) - from)).toBeGreaterThanOrEqual(20);
+    for (let left = 30_000; left > 0; left -= 5_000) {
+      await page.clock.runFor(5_000);
+      await answered();
+    }
+  }
+  const made = (await scrolls()) - before.scrolls;
+  const asked = { 'the stand-in': watch.asked.length - before.asked, GitHub: watch.github.length - before.github };
+  console.log(
+    `${test.info().project.name}: ${made} scrolls that nobody made in 20 minutes, ${kept} of the 40 the browser's own; questions then to the stand-in ${asked['the stand-in']}, to GitHub ${asked.GitHub}`,
+  );
+  expect(made).toBeGreaterThanOrEqual(40);
+  expect({ asked, paused: await paused.textContent() }).toEqual({ asked: { 'the stand-in': 0, GitHub: 0 }, paused: expect.stringContaining('Paused') });
+
+  // Somebody's own scroll with the keys, with nothing focused, goes on at once: the key is the sign.
+  await page.keyboard.press('PageDown');
+  await expect(paused).toBeEmpty();
+});
+
+/**
+ * A page with scroll bars that take room, as on a computer with a mouse, in a browser of its own: Chromium without a
+ * screen hides them unless told not to. Firefox and WebKit without a screen have only the thin kind that lies over
+ * the page and gives nothing to press on, and a test that needs them is skipped there.
+ */
+const withScrollBars = test.extend({
+  page: async ({ playwright, browserName, baseURL, locale, timezoneId, viewport }, use) => {
+    const browser = await playwright[browserName].launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+    await use(await browser.newPage({ baseURL, locale, timezoneId, viewport }));
+    await browser.close();
+  },
+});
+
+withScrollBars('a drag of the scroll bar is a sign, also with the pointer resting on it', async ({ page, watch }) => {
+  await open(page, watch, 'quiet', 'narrow');
+  const bar = await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth);
+  withScrollBars.skip(bar === 0, 'no scroll bar that takes room in this browser here');
+  await holdClock(page);
+  const paused = page.locator('#paused');
+  const x = WIDTHS.narrow.width - bar / 2;
+  await page.mouse.move(x, 20);
+  await page.clock.runFor(11 * 60_000);
+  await expect(paused).toContainText('Paused: nothing has moved here');
+  await page.mouse.down();
+  await page.mouse.move(x, 300, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
   await expect(paused).toBeEmpty();
 });
 
