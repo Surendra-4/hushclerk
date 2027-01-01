@@ -7,10 +7,12 @@ import type { Page } from '@playwright/test';
  * that is marked as busy.
  *
  * A browser tells a screen reader what has changed between tasks, as it draws the page, and never in the
- * middle of a task. So the words are read once the task that brought them has ended: at a message the
- * listener sends itself as they come, or at the next frame if that comes first, and not at a timer, which
- * WebKit can hold back for half a second. Words that are gone again within their task are not heard. A
- * region counts as there before its words where it was in the page when a frame was drawn before they came.
+ * middle of a task. So the words are read after the task that brought them, at whichever comes first of
+ * two: a message the listener sends itself as they come, which comes after that task though other tasks
+ * may come before it (in WebKit even a zero timer set after it), and the next frame, once the page's own
+ * frame callbacks and the layout are done. Words that are gone again by then are not heard, and those that
+ * come and go within one task never are. A region counts as there before its words where it was in the page
+ * when a frame was drawn before they came.
  */
 export interface Said {
   words: string;
@@ -21,17 +23,15 @@ export interface Said {
 export async function listen(page: Page): Promise<() => Promise<Said[]>> {
   await page.addInitScript(() => {
     const said: { words: string; how: 'said' | 'alert' | 'missed' }[] = [];
-    (window as unknown as { said: typeof said }).said = said;
     const LIVE = '[role="status"], [role="alert"], [role="log"], [aria-live]';
     const wordsOf = (region: Element): string => (region as HTMLElement).innerText.replaceAll(/\s+/g, ' ').trim();
     const isAlert = (region: Element): boolean => region.getAttribute('role') === 'alert' || region.getAttribute('aria-live') === 'assertive';
+    // The browser's own, whatever a test does to the page's later.
+    const nextFrame = window.requestAnimationFrame.bind(window);
 
-    /** How many frames have been drawn, and the live regions that were in the page at one, each with the first. */
-    let frames = 0;
-    const drawnIn = new Map<Element, number>();
-    /** The frames that had been drawn at the latest change to the page. */
-    let changedAt = 0;
-    /** The words each live region had at the end of the last task that changed the page. */
+    /** The live regions that were in the page when the last frame was drawn. */
+    let drawn = new Set<Element>();
+    /** The words each live region had when the regions were last read. */
     const known = new Map<Element, string>();
 
     const judge = (region: Element, words: string, there: boolean): void => {
@@ -49,43 +49,52 @@ export async function listen(page: Page): Promise<() => Promise<Said[]>> {
       else if (region.getAttribute('role') === 'status') said.push({ words, how: 'missed' });
     };
 
-    /** Whether a task has changed the page since the live regions were last read. */
+    /** Whether the page has changed since the live regions were last read. */
     let due = false;
-    /** Reads the live regions once a task has changed the page: at its message, or before the next frame is drawn. */
+    /** What waits for them to be read. */
+    const waiting: (() => void)[] = [];
+    /** Reads the live regions, where the page has changed since: every change came after the last frame was drawn. */
     const read = (): void => {
-      if (!due) return;
-      due = false;
-      for (const region of document.querySelectorAll(LIVE)) {
-        const words = wordsOf(region);
-        const before = known.get(region);
-        known.set(region, words);
-        if (words === '' || words === before) continue;
-        // The page as the server drew it, and what hydration makes of it, is read with the page.
-        if (document.readyState !== 'complete') continue;
-        judge(region, words, (drawnIn.get(region) ?? Infinity) <= changedAt);
+      if (due) {
+        due = false;
+        for (const region of document.querySelectorAll(LIVE)) {
+          const words = wordsOf(region);
+          const before = known.get(region);
+          known.set(region, words);
+          if (words === '' || words === before) continue;
+          // The page as the server drew it, and what hydration makes of it, is read with the page.
+          if (document.readyState !== 'complete') continue;
+          judge(region, words, drawn.has(region));
+        }
+        for (const region of known.keys()) if (!region.isConnected) known.delete(region);
       }
-      for (const region of known.keys()) if (!region.isConnected) known.delete(region);
+      for (const done of waiting.splice(0)) done();
     };
+    Reflect.set(window, 'saidSoFar', () => new Promise<typeof said>((resolve) => (due ? waiting.push(() => resolve(said)) : resolve(said))));
 
-    // What is in the page as a frame is drawn is there for a screen reader from then on.
-    const draw = (): void => {
+    // A frame is drawn after the page's frame callbacks and the layout. A region newly watched for its size is told of
+    // in that same frame, after both: what is in the page then is drawn with it, and there for a screen reader after.
+    const sized = new ResizeObserver(() => {
       read();
-      frames++;
-      const regions = new Set(document.querySelectorAll(LIVE));
-      for (const region of drawnIn.keys()) if (!regions.has(region)) drawnIn.delete(region);
-      for (const region of regions) if (!drawnIn.has(region)) drawnIn.set(region, frames);
-      requestAnimationFrame(draw);
+      drawn = new Set(document.querySelectorAll(LIVE));
+    });
+    const frame = (): void => {
+      nextFrame(frame);
+      // The page's root, which is not there yet as this script runs.
+      const root = document.documentElement;
+      if (root === null) return;
+      sized.unobserve(root);
+      sized.observe(root);
     };
-    requestAnimationFrame(draw);
+    nextFrame(frame);
 
-    // A message sent in the course of a task comes once that task has ended.
-    const endOfTask = new MessageChannel();
-    endOfTask.port1.onmessage = read;
+    // A message sent in the course of a task comes after that task has ended.
+    const afterTask = new MessageChannel();
+    afterTask.port1.onmessage = read;
     new MutationObserver(() => {
-      changedAt = frames;
       if (due) return;
       due = true;
-      endOfTask.port2.postMessage(null);
+      afterTask.port2.postMessage(null);
     }).observe(document, {
       subtree: true,
       childList: true,
@@ -97,9 +106,9 @@ export async function listen(page: Page): Promise<() => Promise<Said[]>> {
   let from = 0;
   return async () => {
     const all = await page.evaluate(async () => {
-      // What has just been drawn is listened to a moment later.
+      // What has just been drawn is listened to a moment later, once the listener has read what changed by then.
       await new Promise((resolve) => setTimeout(resolve, 50));
-      return (window as unknown as { said: { words: string; how: 'said' | 'alert' | 'missed' }[] }).said;
+      return (Reflect.get(window, 'saidSoFar') as () => Promise<Said[]>)();
     });
     const news = all.slice(from);
     from = all.length;

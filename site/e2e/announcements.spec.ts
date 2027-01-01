@@ -140,6 +140,38 @@ const SHAPES: readonly Shape[] = [
     },
     null,
   ],
+  [
+    "a status region put in by a task and filled by the page's frame callback in the next frame",
+    '',
+    async (planted: Element) => {
+      const region = document.createElement('p');
+      region.setAttribute('role', 'status');
+      planted.append(region);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          region.textContent = 'Planted';
+          resolve();
+        }),
+      );
+    },
+    'missed',
+  ],
+  [
+    "a status region put in by the page's frame callback and filled in a task after that frame",
+    '',
+    async (planted: Element) => {
+      const region = await new Promise<Element>((resolve) =>
+        requestAnimationFrame(() => {
+          const put = document.createElement('p');
+          put.setAttribute('role', 'status');
+          planted.append(put);
+          setTimeout(() => resolve(put));
+        }),
+      );
+      region.textContent = 'Planted';
+    },
+    'said',
+  ],
 ];
 for (const [what, before, comes, how] of SHAPES) {
   test(how === null ? `the listener does not hear ${what}` : `the listener notes ${what} as ${how}`, async ({ page }) => {
@@ -153,22 +185,18 @@ for (const [what, before, comes, how] of SHAPES) {
   });
 }
 
-test('the listener hears words that have gone again before its timer fires', async ({ page }) => {
+test('the listener hears words that go again with their region in a later task', async ({ page }) => {
   const news = await listen(page);
   await page.goto('/about/');
   await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<p id="planted" role="status"></p>'));
   await drawn(page);
   await news();
   await page.evaluate(async () => {
-    // A timer that is held back, as WebKit holds one, and the panel gone before it fires.
-    const soon = window.setTimeout.bind(window);
-    window.setTimeout = ((run: () => void, after?: number) => soon(run, after || 400)) as typeof window.setTimeout;
+    // As a panel that spoke goes a moment later, which may be before the next frame is drawn.
     const region = document.querySelector('#planted')!;
     region.textContent = 'Planted';
-    await new Promise((resolve) => soon(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, 50));
     region.remove();
-    await new Promise((resolve) => soon(resolve, 600));
-    window.setTimeout = soon;
   });
   expect(await news()).toEqual([{ words: 'Planted', how: 'said' }]);
 });
