@@ -36,25 +36,120 @@ for (const [shape, html] of [
   });
 }
 
-// What the listener that the tests below hear with is to call missed, and what it is not to lose.
+/** Until a frame has been drawn, after which what is in the page is there for a screen reader. */
+const drawn = (page: Page): Promise<void> =>
+  page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve))));
+
+// What the listener that the tests below hear with is to call missed, what it is not to hear, and what it is not to lose.
+// Each shape starts in a part of the page that has been drawn, and what comes in it comes in one task unless it says.
+const REGION = '<p role="status"></p>';
 const BUSY = '<div aria-busy="true"><p role="status"></p></div>';
-for (const [what, before, comes, how] of [
-  ['a status region that arrives with its words in it', '', '<p role="status">Planted</p>', 'missed'],
-  ['words that come in a part marked as busy', BUSY, 'Planted', 'missed'],
-  ['words that come to a region that was there', '<p role="status"></p>', 'Planted', 'said'],
-] as const) {
-  test(`the listener notes ${what} as ${how}`, async ({ page }) => {
+/** What it is, what the part of the page holds first, what then comes in it, and how that is to be noted, if at all. */
+type Shape = readonly [string, string, (planted: Element) => unknown, 'said' | 'missed' | null];
+const SHAPES: readonly Shape[] = [
+  [
+    'a status region that arrives with its words in it',
+    '',
+    (planted: Element) => {
+      planted.innerHTML = '<p role="status">Planted</p>';
+    },
+    'missed',
+  ],
+  [
+    'words that come in a part marked as busy',
+    BUSY,
+    (planted: Element) => {
+      planted.querySelector('[role="status"]')!.textContent = 'Planted';
+    },
+    'missed',
+  ],
+  [
+    'words that come to a region that was there',
+    REGION,
+    (planted: Element) => {
+      planted.querySelector('[role="status"]')!.textContent = 'Planted';
+    },
+    'said',
+  ],
+  [
+    'a status region put in empty and filled a moment later in the same task',
+    '',
+    async (planted: Element) => {
+      const region = document.createElement('p');
+      region.setAttribute('role', 'status');
+      planted.append(region);
+      for (let turn = 0; turn < 3; turn++) await Promise.resolve();
+      region.textContent = 'Planted';
+    },
+    'missed',
+  ],
+  [
+    'words that are made a status region a moment later in the same task',
+    '',
+    async (planted: Element) => {
+      const words = document.createElement('p');
+      words.textContent = 'Planted';
+      planted.append(words);
+      for (let turn = 0; turn < 3; turn++) await Promise.resolve();
+      words.setAttribute('role', 'status');
+    },
+    'missed',
+  ],
+  [
+    'a status region put in empty and filled in the next task, with no frame drawn between,',
+    '',
+    async (planted: Element) => {
+      // A browser may draw a frame between any two tasks. Where it does, the empty region goes again and is put in anew.
+      for (let turn = 0; turn < 20; turn++) {
+        await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+        let frames = 0;
+        requestAnimationFrame(() => frames++);
+        const region = document.createElement('p');
+        region.setAttribute('role', 'status');
+        planted.append(region);
+        await new Promise((resolve) => setTimeout(resolve));
+        if (frames === 0) {
+          region.textContent = 'Planted';
+          return;
+        }
+        region.remove();
+      }
+      throw new Error('A frame was drawn between the two tasks every time.');
+    },
+    'missed',
+  ],
+  [
+    'words that go again with their region in the task they came in',
+    REGION,
+    async (planted: Element) => {
+      const region = planted.querySelector('[role="status"]')!;
+      region.textContent = 'Planted';
+      for (let turn = 0; turn < 3; turn++) await Promise.resolve();
+      region.remove();
+    },
+    null,
+  ],
+  [
+    'words that are taken back in the task they came in',
+    REGION,
+    async (planted: Element) => {
+      const region = planted.querySelector('[role="status"]')!;
+      region.textContent = 'Planted';
+      for (let turn = 0; turn < 3; turn++) await Promise.resolve();
+      region.textContent = '';
+    },
+    null,
+  ],
+];
+for (const [what, before, comes, how] of SHAPES) {
+  test(how === null ? `the listener does not hear ${what}` : `the listener notes ${what} as ${how}`, async ({ page }) => {
     const news = await listen(page);
     await page.goto('/about/');
     await page.evaluate((html) => document.body.insertAdjacentHTML('beforeend', `<section id="planted">${html}</section>`), before);
+    await drawn(page);
     await news();
-    await page.evaluate((comes) => {
-      const planted = document.querySelector('#planted')!;
-      const region = planted.querySelector('[role="status"]');
-      if (region === null) planted.innerHTML = comes;
-      else region.textContent = comes;
-    }, comes);
-    expect(await news()).toEqual([{ words: 'Planted', how }]);
+    await page.locator('#planted').evaluate(comes);
+    expect(await news()).toEqual(how === null ? [] : [{ words: 'Planted', how }]);
   });
 }
 
@@ -62,6 +157,7 @@ test('the listener hears words that have gone again before its timer fires', asy
   const news = await listen(page);
   await page.goto('/about/');
   await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<p id="planted" role="status"></p>'));
+  await drawn(page);
   await news();
   await page.evaluate(async () => {
     // A timer that is held back, as WebKit holds one, and the panel gone before it fires.
