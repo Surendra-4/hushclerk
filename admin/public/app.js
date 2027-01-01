@@ -5,10 +5,10 @@
  * "Live now" and the last hour are asked for every minute, the rest of the figures every ten, the health of the
  * site every five (timing.js). Nothing is asked while the tab is hidden, once the window has been without focus
  * for a minute, or after ten minutes without a sign of the owner; while it can be seen and is paused, the page
- * says so and calls nothing live. The one exception is the first question for the figures, which goes out as soon
- * as the tab can be seen. Figures are called live only while the last question for them was answered, and lately
- * (LIVE_FOR in timing.js): after a pause, a failed question or an answer that is late, they are shown as the old
- * ones until an answer comes.
+ * says so and calls nothing live. The one exception is a single question for the figures, which goes out as soon
+ * as the tab can be seen, once a page load, whatever it brings. Figures are called live only while the last question
+ * for them was answered, and lately (LIVE_FOR in timing.js): after a pause, a failed question or an answer that is
+ * late, they are shown as the old ones until an answer comes.
  *
  * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
@@ -65,7 +65,7 @@ say(byId('scope-step'), SCOPE_STEP);
 const every = (ms) => (ms === MINUTE ? 'every minute' : `every ${ms / MINUTE} minutes`);
 say(
   byId('how-often'),
-  `While this page is in use, “live now” and the last hour are asked for ${every(LIVE_EVERY)}, the other figures ${every(WHOLE_EVERY)} and the site’s health ${every(HEALTH_EVERY)}. Nothing is asked while the tab is hidden. Once the first figures are there, nothing is asked either after ${BLURRED_AFTER === MINUTE ? 'a minute' : `${BLURRED_AFTER / MINUTE} minutes`} without focus or after ${IDLE_AFTER / MINUTE} minutes without a sign of you.`,
+  `While this page is in use, “live now” and the last hour are asked for ${every(LIVE_EVERY)}, the other figures ${every(WHOLE_EVERY)} and the site’s health ${every(HEALTH_EVERY)}. Nothing is asked while the tab is hidden, after ${BLURRED_AFTER === MINUTE ? 'a minute' : `${BLURRED_AFTER / MINUTE} minutes`} without focus or after ${IDLE_AFTER / MINUTE} minutes without a sign of you, but for one question for the figures when the page is first seen.`,
 );
 
 /** @param {string} name */
@@ -595,7 +595,8 @@ function tick() {
   if (now - lastSign > IDLE_AFTER) idle = true;
   showPause(blurredAt && now - blurredAt > BLURRED_AFTER ? 'focus' : idle ? 'idle' : '');
   // The first question for the figures goes out as soon as the tab can be seen, with the focus or without, so that
-  // a page opened beside other work shows them. Once a page load: from then on the page pauses as ever.
+  // a page opened beside other work shows them. Once a page load, whatever it brings: if it fails, the next waits
+  // until the page is in use, as every other question does.
   if (!opened) send('whole');
   // What the page says follows the clock: figures grow old while an answer is late, and a stamp gains its date when
   // the day turns.

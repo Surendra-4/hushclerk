@@ -383,7 +383,7 @@ test('asks for the live parts every minute and for the rest every ten, and never
   await open(page, watch, 'quiet');
   await holdClock(page);
   await expect(page.locator('#how-often')).toHaveText(
-    'While this page is in use, “live now” and the last hour are asked for every minute, the other figures every 10 minutes and the site’s health every 5 minutes. Nothing is asked while the tab is hidden. Once the first figures are there, nothing is asked either after a minute without focus or after 10 minutes without a sign of you.',
+    'While this page is in use, “live now” and the last hour are asked for every minute, the other figures every 10 minutes and the site’s health every 5 minutes. Nothing is asked while the tab is hidden, after a minute without focus or after 10 minutes without a sign of you, but for one question for the figures when the page is first seen.',
   );
   const log = () => page.evaluate(() => (window as unknown as { asked: [string, number][] }).asked);
   const times = async (kind: string) => (await log()).filter(([of]) => of === kind).map(([, at]) => at);
@@ -473,7 +473,7 @@ test('a scroll that nobody made is no sign, however often it comes, and asks not
     Object.assign(window, { scrolls: 0 });
     window.addEventListener('scroll', () => (window as unknown as { scrolls: number }).scrolls++, { passive: true });
   });
-  // Somebody reads in the middle of the page, come there with the wheel, and leaves the pointer where it is.
+  // Somebody has come to the middle of the page with the wheel, reads there, and leaves the pointer where it is.
   await page.mouse.move(180, 400);
   await page.mouse.wheel(0, 2000);
   await expect.poll(where).toBeGreaterThan(1500);
@@ -568,8 +568,8 @@ test('a window without the focus says that it is paused and calls nothing live, 
   const badge = page.locator('#mode');
   const headline = page.locator('[data-stamp="headline"]');
   const title = tile(page, 'live').locator('h3');
-  // A date stands before a time once its day has passed: here only if the test runs over midnight.
-  const date = '(\\d{1,2} \\w{3}, )?';
+  // A date stands before a time once its day has passed. The tests take place at 15:20 India time
+  // (playwright.config.ts), so here that happens only at the end, where the test moves the clock on a day.
 
   await send('blur');
   await page.clock.runFor(50_000);
@@ -584,7 +584,7 @@ test('a window without the focus says that it is paused and calls nothing live, 
   await expect(page.locator('header.top #mode')).toBeInViewport();
   expect((await badge.boundingBox())!.y).toBeLessThan((await page.locator('header.top').boundingBox())!.height);
   await expect(title).toHaveText('Half hour before');
-  await expect(headline).toHaveText(new RegExp(`^Paused\\. The last half hour as of ${date}\\d\\d:\\d\\d:\\d\\d, the rest as of ${date}\\d\\d:\\d\\d$`));
+  await expect(headline).toHaveText(/^Paused\. The last half hour as of \d\d:\d\d:\d\d, the rest as of \d\d:\d\d$/);
   await taking(page, (path) => page.screenshot({ path: path('paused-focus-1440') }));
 
   await answered();

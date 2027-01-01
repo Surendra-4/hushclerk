@@ -510,8 +510,9 @@ move or a press of the pointer, a key, the wheel or a touch; a scroll alone is n
 itself when the page grows or shrinks. It calls the figures live only while the last question for them was
 answered, and lately: no more than a minute and ten seconds ago while the page has been asking all along, a minute
 after a stretch without. Otherwise it shows them as the old ones, with "Not refreshed" and the reason where a
-question failed, and "Loading" while an answer is late. Only the first figures are asked for as soon as the tab
-can be seen, with the focus or without. A refused token is asked about once in ten minutes. The numbers are in
+question failed, and "Loading" while an answer is late. One question for the figures goes out as soon as the tab
+can be seen, with the focus or without, once a page load: if it fails, the next waits until the window has the
+focus. A refused token is asked about once in ten minutes. The numbers are in
 `admin/public/timing.js`. If Vercel then refuses the token or does not answer, the page shows the
 figures of the last publication and says why, and it turns live by itself when an answer comes. Only the owner
 can make the token:
