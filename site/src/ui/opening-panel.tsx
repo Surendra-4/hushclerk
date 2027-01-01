@@ -2,7 +2,7 @@ import { formatBytes } from '@odt/app-kit';
 import { useEffect, useRef } from 'preact/hooks';
 import { Icon } from './icon';
 import type { IconName } from './icons';
-import { focusIsNowhere } from './late-focus';
+import { focusForTool, focusIsNowhere } from './late-focus';
 import { pressedByKey } from './pressed-by-key';
 import { Progress } from './progress';
 import { useSayAtStart } from './tool-start';
@@ -32,9 +32,10 @@ export interface OpeningPanelProps {
 export function OpeningPanel({ icon, name, size, step, progress, onCancel, takeFocus = false }: OpeningPanelProps) {
   const cancel = useRef<HTMLButtonElement>(null);
   const say = useSayAtStart();
-  // The panel is drawn a moment before this: whoever has put the focus somewhere by then keeps it.
+  // The panel is drawn a moment before this: whoever has put the focus somewhere by then keeps it, and whoever
+  // has clicked somewhere by then is still there for what comes later.
   useEffect(() => {
-    if ((takeFocus || pressedByKey()) && focusIsNowhere()) cancel.current?.focus({ preventScroll: true });
+    if ((takeFocus || pressedByKey()) && focusIsNowhere()) focusForTool(cancel.current, { preventScroll: true });
   }, []);
 
   // Read out once, not on every step.

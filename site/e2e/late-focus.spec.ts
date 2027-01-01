@@ -6,8 +6,9 @@ import { choose, chooseButton, fixture, holdSamples, madeUp, openTool, trySample
 /**
  * A tool moves the focus to what it has read or made: the list of a mailbox, the first field of a job, a
  * password. That can come long after it was asked for. Whoever has meanwhile put the focus on something that
- * stays on the page keeps their place. Where the focus is nowhere by then, or on a button or a link that has
- * gone with what stood there before, what has come takes it, whatever keys were pressed.
+ * stays on the page keeps their place, and so does whoever has clicked on something that stays, until they move
+ * the focus. Where the focus is nowhere by then, or on a button or a link that has gone with what stood there
+ * before, what has come takes it otherwise, whatever keys were pressed.
  */
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -190,7 +191,7 @@ async function clickHeadingWhileWaiting(page: Page, path: string): Promise<() =>
   return release;
 }
 
-// A click is where somebody is only until they take to the keys.
+// A click is where somebody is until they move the focus.
 for (const { tool, path, comes, ready } of TOOLS) {
   test(`${tool}: the heading clicked, then Tab, while the sample is on its way, and what appears takes the focus`, async ({ page }) => {
     const release = await clickHeadingWhileWaiting(page, path);
@@ -202,18 +203,52 @@ for (const { tool, path, comes, ready } of TOOLS) {
   });
 }
 
-for (const [since, act] of [
-  ['Ctrl pressed', (page: Page) => page.keyboard.press('Control')],
-  ['the focus put on "Cancel" with no key', (page: Page) => page.getByRole('button', { name: 'Cancel' }).focus()],
-] as const) {
-  test(`the heading clicked, then ${since}, while a mailbox is on its way, and its list takes the focus`, async ({ page }) => {
-    const release = await clickHeadingWhileWaiting(page, '/olm-converter/');
-    await act(page);
-    await release();
-    await expect(page.locator(GRID)).toBeVisible();
-    expect(await focusAt(page, page.locator(GRID))).toBe('on it');
-  });
+test('the heading clicked, then the focus put on "Cancel" with no key, while a mailbox is on its way, and its list takes the focus', async ({ page }) => {
+  const release = await clickHeadingWhileWaiting(page, '/olm-converter/');
+  await page.getByRole('button', { name: 'Cancel' }).focus();
+  await release();
+  await expect(page.locator(GRID)).toBeVisible();
+  expect(await focusAt(page, page.locator(GRID))).toBe('on it');
+});
+
+// A key that moves no focus leaves a reader where they clicked, and the next PageDown still goes to the page.
+for (const { tool, path, comes, ready } of TOOLS) {
+  for (const [key, pressed] of [
+    ['PageDown', 'PageDown pressed'],
+    ['Control', 'Ctrl pressed'],
+  ] as const) {
+    test(`${tool}: the heading clicked, then ${pressed}, while the sample is on its way, and the focus stays where it was`, async ({ page }) => {
+      const release = await clickHeadingWhileWaiting(page, path);
+      await page.keyboard.press(key);
+      await release();
+      await ready(page);
+      expect(await focusAt(page, comes(page))).toBe('nowhere');
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.keyboard.press('PageDown');
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+      expect(await focusAt(page, comes(page))).toBe('nowhere');
+    });
+  }
 }
+
+test('a click made as the opening panel is drawn still holds the focus back once the panel has put it on "Cancel"', async ({ page }) => {
+  const release = await holdSamples(page);
+  await openTool(page, '/olm-converter/');
+  // Before the panel has had a frame to put the focus on its button. From inside the page: from outside a test is not that quick.
+  await page.evaluate((reading) => {
+    const watch = new MutationObserver(() => {
+      if (document.querySelector(reading) === null) return;
+      watch.disconnect();
+      document.querySelector('h1')!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+    watch.observe(document, { subtree: true, childList: true, attributes: true });
+  }, READING);
+  await trySample(page).click();
+  await expect(page.locator(READING)).toBeVisible();
+  await release();
+  await expect(page.locator(GRID)).toBeVisible();
+  expect(await focusAt(page, page.locator(GRID))).toBe('nowhere');
+});
 
 test('a click on words that go with the opening panel does not hold the focus back', async ({ page }) => {
   const release = await holdSamples(page);
