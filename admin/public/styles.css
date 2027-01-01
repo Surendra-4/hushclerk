@@ -322,8 +322,8 @@ p.good {
 
 /*
  * The first tile says "Live now" or "Half hour before", as the figures are or are not live. Its other wording stands
- * unseen in the same place, so that the tile is as high as the longer of the two at every width, and nothing moves
- * when one takes the place of the other.
+ * unseen in the same place, so that the tile is as high as the longer of the two at every width, and the tiles keep
+ * their height when one takes the place of the other.
  */
 .tile h3 {
   grid-area: 1 / 1;

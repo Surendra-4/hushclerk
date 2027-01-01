@@ -7,8 +7,8 @@
  * for a minute, or after ten minutes without a sign of the owner; while it can be seen and is paused, the page
  * says so and calls nothing live. The one exception is a single question for the figures, which goes out as soon
  * as the tab can be seen, once a page load, whatever it brings. Figures are called live only while the last question
- * for them was answered, and lately (LIVE_FOR in timing.js): after a pause, a failed question or an answer that is
- * late, they are shown as the old ones until an answer comes.
+ * for them was answered, and lately (LIVE_FOR in timing.js): after a failed question, an answer that is late, or a
+ * stretch without asking that left them a minute old or more, they are shown as the old ones until an answer comes.
  *
  * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
@@ -142,7 +142,7 @@ function nameTiles() {
     say(/** @type {Element} */ (tile(name).querySelector('.scope')), scope);
   }
   // The first tile keeps room for its other wording too, which stands unseen in the same place (styles.css), so that
-  // at any width it is as high in either, and nothing below it moves as the page pauses or comes back.
+  // at any width the tiles keep their height as the page pauses or comes back.
   const other = whole?.mode === 'snapshot' ? [] : names.live === NOW ? (whole ? BEFORE : NONE_YET) : NOW;
   const { dataset } = tile('live');
   for (const [key, text] of /** @type {const} */ ([['otherTitle', other[0]], ['otherScope', other[1]]])) {
@@ -608,8 +608,8 @@ function tick() {
   if (now - lastSign > IDLE_AFTER) idle = true;
   showPause(blurredAt && now - blurredAt > BLURRED_AFTER ? 'focus' : idle ? 'idle' : '');
   // The first question for the figures goes out as soon as the tab can be seen, with the focus or without, so that
-  // a page opened beside other work shows them. Once a page load, whatever it brings: if it fails, the next waits
-  // until the page is in use, as every other question does.
+  // a page opened beside other work shows them. Once a page load, whatever it brings: if it fails, the next goes a
+  // minute later, once the page is in use, as every other question does.
   if (!opened) send('whole');
   // What the page says follows the clock: figures grow old while an answer is late, and a stamp gains its date when
   // the day turns.
