@@ -320,8 +320,34 @@ p.good {
   border-radius: var(--r-lg);
 }
 
+/*
+ * The first tile says "Live now" or "Half hour before", as the figures are or are not live. Its other wording stands
+ * unseen in the same place, so that the tile is as high as the longer of the two at every width, and nothing moves
+ * when one takes the place of the other.
+ */
+.tile h3 {
+  grid-area: 1 / 1;
+}
+
 .tile .scope {
+  grid-area: 2 / 1;
   color: var(--ink-3);
+  font-size: var(--text-xs);
+}
+
+.tile[data-other-title]::before {
+  content: attr(data-other-title);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.tile[data-other-scope]::after {
+  content: attr(data-other-scope);
+  grid-area: 2 / 1;
+  visibility: hidden;
   font-size: var(--text-xs);
 }
 

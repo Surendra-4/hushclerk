@@ -658,6 +658,50 @@ test('back from a stretch without asking, the figures are shown as the old ones 
   await live();
 });
 
+test('the tiles keep their height at every width as the page pauses, comes back and fails to refresh', async ({ page, watch }) => {
+  const figures = await holdFigures(page);
+  figures.release();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const event = (type: string) => page.evaluate((name) => window.dispatchEvent(new Event(name)), type);
+  const answered = () => expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+  const badge = page.locator('#mode');
+  const title = tile(page, 'live').locator('h3');
+  /** The height of the tiles at each width, in the state the page is in now. */
+  const heights = async () => {
+    const at: Record<number, number> = {};
+    for (const width of [320, 360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      at[width] = await page.locator('.tiles').evaluate((tiles) => tiles.getBoundingClientRect().height);
+    }
+    return at;
+  };
+  const live = await heights();
+
+  await event('blur');
+  await page.clock.runFor(70_000);
+  await expect(badge).toHaveText('Paused');
+  await expect(title).toHaveText('Half hour before');
+  await answered();
+  const paused = await heights();
+
+  // Back, with the answer still to come.
+  await page.clock.runFor(60_000);
+  figures.hold();
+  await event('focus');
+  await expect(badge).toHaveText('Loading');
+  await expect(title).toHaveText('Half hour before');
+  const back = await heights();
+
+  // And it does not come.
+  figures.fail(true);
+  figures.release();
+  await expect(badge).toHaveText('Not refreshed');
+  const failed = await heights();
+
+  expect({ paused, back, failed }).toEqual({ paused: live, back: live, failed: live });
+});
+
 /** What the server on this machine answers to a request for `path` that names `host`, as Vercel would hand it on. */
 const under = (origin: string, host: string, path: string) =>
   new Promise<{ status: number; headers: Record<string, string>; body: Buffer }>((resolve, reject) => {

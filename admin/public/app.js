@@ -94,13 +94,18 @@ function figure(name, { visitors, views }, difference = '') {
   say(/** @type {Element} */ (item.querySelector('.change')), difference);
 }
 
+/** The first tile's wordings: for live figures, for figures that are not, and for none while nothing is asked. */
+const NOW = ['Live now', 'Visitors in the last 30 minutes'];
+const BEFORE = ['Half hour before', 'Visitors before the last answer'];
+const NONE_YET = ['Last half hour', 'No figures yet'];
+
 /**
  * The tiles of a snapshot are about the moment it was taken, and say so. While nothing is being asked, or nothing
  * has come since, the one for this moment is not called "now".
  */
 function nameTiles() {
   const names = !whole
-    ? { live: pause ? ['Last half hour', 'No figures yet'] : ['Live now', 'Visitors in the last 30 minutes'] }
+    ? { live: pause ? NONE_YET : NOW }
     : whole.mode === 'snapshot'
     ? {
         live: ['Half hour before', 'Visitors in the 30 minutes before the figures were taken'],
@@ -109,8 +114,7 @@ function nameTiles() {
         month: ['30 days to then', 'That day and the 29 days before'],
       }
     : {
-        // As long as the live wording, so that the tiles keep their height and nothing below them moves.
-        live: pause || behind ? ['Half hour before', 'Visitors before the last answer'] : ['Live now', 'Visitors in the last 30 minutes'],
+        live: pause || behind ? BEFORE : NOW,
         today: ['Today', 'Since midnight'],
         week: ['Last 7 days', 'Today and the 6 days before'],
         month: ['Last 30 days', 'Today and the 29 days before'],
@@ -118,6 +122,14 @@ function nameTiles() {
   for (const [name, [title, scope]] of Object.entries(names)) {
     say(/** @type {Element} */ (tile(name).querySelector('h3')), title);
     say(/** @type {Element} */ (tile(name).querySelector('.scope')), scope);
+  }
+  // The first tile keeps room for its other wording too, which stands unseen in the same place (styles.css), so that
+  // at any width it is as high in either, and nothing below it moves as the page pauses or comes back.
+  const other = whole?.mode === 'snapshot' ? [] : names.live === NOW ? (whole ? BEFORE : NONE_YET) : NOW;
+  const { dataset } = tile('live');
+  for (const [key, text] of /** @type {const} */ ([['otherTitle', other[0]], ['otherScope', other[1]]])) {
+    if (text === undefined) delete dataset[key];
+    else if (dataset[key] !== text) dataset[key] = text;
   }
 }
 
