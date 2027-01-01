@@ -1,8 +1,8 @@
 /** How often the visitor has clicked or tapped on the page. */
 let clicks = 0;
-/** What the last of those was on, for as long as that is where the visitor is: until they move the focus. */
+/** What the last of those was on, for as long as that is where the visitor is: until the focus moves. */
 let clicked: EventTarget | null = null;
-/** True while the tool puts the focus somewhere itself, which is no move of the visitor's. */
+/** True while the focus is moved with focusForTool: that move, and only that one, does not count. */
 let ours = false;
 
 if (typeof window !== 'undefined') {
@@ -16,8 +16,8 @@ if (typeof window !== 'undefined') {
     },
     { capture: true, passive: true },
   );
-  // Tab moves the focus and takes the visitor away from where they clicked. A key that moves none, PageDown
-  // to read on or Ctrl to copy, leaves them there.
+  // Tab moves the focus and takes the visitor away from where they clicked, and so does any other move of it but
+  // one made with focusForTool. A key that moves none, PageDown to read on or Ctrl to copy, leaves them there.
   window.addEventListener(
     'focusin',
     () => {
@@ -73,8 +73,9 @@ export type MayFocus = (...ours: (Element | null | undefined)[]) => boolean;
  * For a move of the focus that comes once something has been read or made, which may be long after it was asked
  * for. Where the focus is nowhere by then, what has come takes it, whatever keys were pressed meanwhile. Whoever
  * has put it on something that is still there keeps it, and so does whoever has since clicked on something that
- * is still there, a heading say, which takes no focus and is where they are all the same: until the focus is put
- * somewhere, with Tab say, other than by the tool itself. A key that moves no focus leaves them where they clicked.
+ * is still there, a heading say, which takes no focus and is where they are all the same: until the focus moves,
+ * with Tab say. Only a move made with focusForTool, as the opening panel's to its own button, does not count; the
+ * tool's other moves do. A key that moves no focus leaves them where they clicked.
  *
  * Call this as the thing is asked for, and what it returns when the thing has come.
  */

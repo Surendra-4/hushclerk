@@ -6,8 +6,8 @@ import { choose, chooseButton, fixture, holdSamples, madeUp, openTool, trySample
 /**
  * A tool moves the focus to what it has read or made: the list of a mailbox, the first field of a job, a
  * password. That can come long after it was asked for. Whoever has meanwhile put the focus on something that
- * stays on the page keeps their place, and so does whoever has clicked on something that stays, until they move
- * the focus. Where the focus is nowhere by then, or on a button or a link that has gone with what stood there
+ * stays on the page keeps their place, and so does whoever has clicked on something that stays, until the focus
+ * moves. Where the focus is nowhere by then, or on a button or a link that has gone with what stood there
  * before, what has come takes it otherwise, whatever keys were pressed.
  */
 
