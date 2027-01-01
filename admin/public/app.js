@@ -6,7 +6,9 @@
  * site every five (timing.js). Nothing is asked while the tab is hidden, once the window has been without focus
  * for a minute, or after ten minutes without a sign of the owner; while it can be seen and is paused, the page
  * says so and calls nothing live. The one exception is the first question for the figures, which goes out as soon
- * as the tab can be seen. After a pause the figures are called live again only when an answer has come.
+ * as the tab can be seen. Figures are called live only while the last question for them was answered, and lately
+ * (LIVE_FOR in timing.js): after a pause, a failed question or an answer that is late, they are shown as the old
+ * ones until an answer comes.
  *
  * Where there is a token and no live answer, the function sends the last snapshot with the reason. A page that
  * has no live figures yet shows that snapshot and says why; a page that has them keeps them, which are newer,
@@ -18,7 +20,7 @@ import { github, showHealth } from './checks.js';
 import { byId, el, say } from './dom.js';
 import { change, clock, clockToTheSecond, country, day, dayAndClock, device, fullMoment, number, percent, plural, stampTime, weekday, zoneName } from './format.js';
 import { ranked } from './lists.js';
-import { BLURRED_AFTER, HEALTH_EVERY, IDLE_AFTER, LIVE_EVERY, MINUTE, WHOLE_EVERY } from './timing.js';
+import { BLURRED_AFTER, HEALTH_EVERY, IDLE_AFTER, LIVE_EVERY, LIVE_FOR, MINUTE, WHOLE_EVERY } from './timing.js';
 import { reasonOf, SCOPE_STEP } from './token.js';
 
 /** @typedef {import('../lib/shape.js').Stats} Stats */
@@ -36,7 +38,10 @@ let whole;
 let live;
 /** @type {'days' | 'hours' | 'minutes'} */
 let range = 'days';
-/** What went wrong with the last ask of each kind, and when. */
+/**
+ * What went wrong with the last ask for each part, and when. The whole answer has the live parts in it, so that a
+ * failed ask for the whole is one for them too, until they come.
+ */
 /** @type {Partial<Record<'whole' | 'live', { at: string, message: string, elsewhere: boolean }>>} */
 const failed = {};
 
@@ -49,13 +54,10 @@ let idle = false;
 let pause = /** @type {'' | 'idle' | 'focus'} */ ('');
 /** Whether the first question for the figures has gone out. */
 let opened = false;
-/** When figures last came, by this browser's clock. */
+/** When the live parts last came, by this browser's clock. */
 let answeredAt = 0;
-/**
- * After a stretch without asking, and until an answer comes, the figures on the page are the old ones: '' when they
- * are not, 'asking' while an answer is waited for, 'failed' when the last ask brought none.
- */
-let behind = /** @type {'' | 'asking' | 'failed'} */ ('');
+/** When the page last took up asking again after a stretch without: a pause, or the tab out of sight. */
+let resumedAt = 0;
 
 const traffic = chart(byId('chart'), byId('chart-said'));
 say(byId('scope-step'), SCOPE_STEP);
@@ -100,8 +102,22 @@ const BEFORE = ['Half hour before', 'Visitors before the last answer'];
 const NONE_YET = ['Last half hour', 'No figures yet'];
 
 /**
- * The tiles of a snapshot are about the moment it was taken, and say so. While nothing is being asked, or nothing
- * has come since, the one for this moment is not called "now".
+ * How current the live parts on the page are: 'paused' while nothing is asked, 'failed' while the last question for
+ * them brought nothing, 'old' once they are older than this page calls live (an answer is late, or nothing was asked
+ * for a while), and 'live' only otherwise.
+ * @returns {'paused' | 'failed' | 'old' | 'live'}
+ */
+function freshness() {
+  if (pause) return 'paused';
+  if (failed.live) return 'failed';
+  // A page that has asked all along gives the next answer a few seconds to come (LIVE_FOR). Figures from before a
+  // stretch without asking are old once the time between two questions has gone by.
+  return Date.now() - answeredAt < (resumedAt > answeredAt ? LIVE_EVERY : LIVE_FOR) ? 'live' : 'old';
+}
+
+/**
+ * The tiles of a snapshot are about the moment it was taken, and say so. Of live figures, the one for this moment is
+ * called "now" only while they are live.
  */
 function nameTiles() {
   const names = !whole
@@ -114,7 +130,7 @@ function nameTiles() {
         month: ['30 days to then', 'That day and the 29 days before'],
       }
     : {
-        live: pause || behind ? BEFORE : NOW,
+        live: freshness() === 'live' ? NOW : BEFORE,
         today: ['Today', 'Since midnight'],
         week: ['Last 7 days', 'Today and the 6 days before'],
         month: ['Last 30 days', 'Today and the 29 days before'],
@@ -134,8 +150,8 @@ function nameTiles() {
 }
 
 /**
- * What the badge says of the figures on the page: "Live" only while they are being asked for, and have come since
- * the last stretch in which they were not.
+ * What the badge says of the figures on the page: "Live" only while they are being asked for, the last questions for
+ * them were answered, and the live parts came lately.
  */
 function showBadge() {
   const badge = byId('mode');
@@ -143,8 +159,9 @@ function showBadge() {
     say(badge, pause ? 'Paused' : failed.whole ? 'No figures' : 'Loading');
     return;
   }
-  const state = whole.mode === 'snapshot' ? 'snapshot' : pause ? 'paused' : behind || 'live';
-  say(badge, { snapshot: 'Snapshot', paused: 'Paused', asking: 'Loading', failed: 'Not refreshed', live: 'Live' }[state]);
+  const fresh = freshness();
+  const state = whole.mode === 'snapshot' ? 'snapshot' : fresh !== 'paused' && failed.whole ? 'failed' : fresh;
+  say(badge, { snapshot: 'Snapshot', paused: 'Paused', old: 'Loading', failed: 'Not refreshed', live: 'Live' }[state]);
   // Only the two kinds of figures have a look of their own. (".paused" is the bar at the bottom.)
   badge.className = state === 'snapshot' || state === 'live' ? `badge ${state}` : 'badge';
 }
@@ -180,9 +197,10 @@ function showStamps() {
   const taken = whole && `Figures of ${dayAndClock(whole.generatedAt, whole.timeZone)}.`;
   const asOf = whole && `As of ${stampTime(whole.generatedAt, clock)}`;
   const asOfLive = live && `As of ${stampTime(live.generatedAt, clockToTheSecond)}`;
+  const fresh = freshness();
   const headline =
     whole && live
-      ? `${pause ? 'Paused. The last half hour' : behind ? 'The last half hour' : 'Live now'} as of ${stampTime(live.generatedAt, clockToTheSecond)}, the rest as of ${stampTime(whole.generatedAt, clock)}`
+      ? `${fresh === 'paused' ? 'Paused. The last half hour' : fresh === 'live' ? 'Live now' : 'The last half hour'} as of ${stampTime(live.generatedAt, clockToTheSecond)}, the rest as of ${stampTime(whole.generatedAt, clock)}`
       : undefined;
   mark('headline', failed.whole ? 'whole' : 'live', snapshot ? taken : headline);
   const lastHour = range === 'minutes';
@@ -435,13 +453,12 @@ async function loadWhole() {
     delete failed.live;
     if (answer.mode === 'live') hurried = false;
     answeredAt = Date.now();
-    behind = '';
     showMode(answer);
     for (const show of [showHeadline, showChart, showPages, showSources, showCountries, showMachines]) show();
     return nextAfter(answer, WHOLE_EVERY);
   } catch (error) {
-    failed.whole = failureOf(error);
-    if (behind) behind = 'failed';
+    // The live parts were asked for too.
+    failed.whole = failed.live = failureOf(error);
     throw error;
   } finally {
     showState();
@@ -466,13 +483,11 @@ async function loadLive() {
     }
     live = answer;
     answeredAt = Date.now();
-    behind = '';
     showHeadline();
     if (range === 'minutes') showChart();
     return nextAfter(answer, LIVE_EVERY);
   } catch (error) {
     failed.live = failureOf(error);
-    if (behind) behind = 'failed';
     throw error;
   } finally {
     showState();
@@ -527,17 +542,9 @@ function showPause(why) {
   } else {
     box.replaceChildren();
     if (held) byId('figures').focus({ preventScroll: true });
-    comeBack();
+    resumedAt = Date.now();
   }
   showState();
-}
-
-/**
- * After a stretch without asking, figures as old as the time between two questions or older are shown as the old
- * ones until an answer comes. Younger ones are as live as this page ever has them.
- */
-function comeBack() {
-  if (whole && Date.now() - answeredAt >= LIVE_EVERY) behind = failed.whole || failed.live ? 'failed' : 'asking';
 }
 
 /** Somebody is there. */
@@ -590,11 +597,10 @@ function tick() {
   // The first question for the figures goes out as soon as the tab can be seen, with the focus or without, so that
   // a page opened beside other work shows them. Once a page load: from then on the page pauses as ever.
   if (!opened) send('whole');
-  if (pause) {
-    // So that a stamp gains its date when the day turns.
-    showStamps();
-    return;
-  }
+  // What the page says follows the clock: figures grow old while an answer is late, and a stamp gains its date when
+  // the day turns.
+  showState();
+  if (pause) return;
   for (const [name, job] of Object.entries(jobs)) {
     const kind = /** @type {keyof typeof jobs} */ (name);
     if (job.busy || now < job.due) continue;
@@ -650,8 +656,7 @@ document.addEventListener('visibilitychange', () => {
   // Coming back to the tab is a sign too, and ends a stretch without asking.
   if (document.visibilityState === 'visible') {
     sign();
-    comeBack();
-    showState();
+    resumedAt = Date.now();
   }
   tick();
 });

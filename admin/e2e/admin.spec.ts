@@ -316,13 +316,18 @@ const seen = (page: Page, state: 'hidden' | 'visible') =>
     document.dispatchEvent(new Event('visibilitychange'));
   }, state);
 
-/** Holds back every answer for the figures from here on, until the function that comes back is called. */
+/**
+ * Holds back every answer for the figures from here on, until the function that comes back is called. It can also
+ * have them fail, or not reach the server at all, as when the computer is offline.
+ */
 async function holdFigures(page: Page) {
   let release!: () => void;
   let gate = new Promise<void>((resolve) => (release = resolve));
   let failing = false;
+  let cut = false;
   await page.route('**/api/stats*', async (route) => {
     await gate;
+    if (cut) return route.abort('internetdisconnected');
     if (failing) return route.fulfill({ status: 500, body: '' });
     await route.fallback();
   });
@@ -330,6 +335,7 @@ async function holdFigures(page: Page) {
     release: () => release(),
     hold: () => void (gate = new Promise<void>((resolve) => (release = resolve))),
     fail: (on: boolean) => void (failing = on),
+    offline: (on: boolean) => void (cut = on),
   };
 }
 
@@ -700,6 +706,97 @@ test('the tiles keep their height at every width as the page pauses, comes back 
   const failed = await heights();
 
   expect({ paused, back, failed }).toEqual({ paused: live, back: live, failed: live });
+});
+
+test('figures are called live only while the last question for them was answered, and lately', async ({ page, watch }) => {
+  const figures = await holdFigures(page);
+  const badge = page.locator('#mode');
+  const title = tile(page, 'live').locator('h3');
+  const headline = page.locator('[data-stamp="headline"]');
+  const answered = () => expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+  /** Moves the clock on, with somebody there, a few seconds at a time, and lets each answer come in. */
+  const wait = async (ms: number) => {
+    await sign(page);
+    for (let left = ms; left > 0; left -= 5_000) {
+      await page.clock.runFor(Math.min(left, 5_000));
+      await answered();
+    }
+  };
+  const live = async () => {
+    await expect(badge).toHaveText('Live');
+    await expect(badge).toHaveClass(/live/);
+    await expect(title).toHaveText('Live now');
+    await expect(headline).toHaveText(/^Live now as of \d\d:\d\d:\d\d, the rest as of \d\d:\d\d$/);
+  };
+  /** The figures are shown as the old ones, with why they were not refreshed and when they are from. */
+  const notRefreshed = async (why: string) => {
+    await expect(badge).toHaveText('Not refreshed');
+    await expect(badge).not.toHaveClass(/live/);
+    await expect(title).toHaveText('Half hour before');
+    await expect(headline).toHaveText(new RegExp(`^Not refreshed at \\d\\d:\\d\\d\\. ${why} The last half hour as of \\d\\d:\\d\\d:\\d\\d, the rest as of \\d\\d:\\d\\d$`));
+  };
+
+  // The first question fails: there are no figures, and nothing says that there are.
+  figures.fail(true);
+  figures.release();
+  await page.goto('/');
+  await holdClock(page);
+  await expect(badge).toHaveText('No figures');
+  await expect(page.getByRole('alert')).toContainText('The server answered 500.');
+  await expect(tile(page, 'live')).toBeHidden();
+
+  // It is asked again a minute on, and answered.
+  figures.fail(false);
+  await wait(61_000);
+  await live();
+
+  // A refresh fails: the figures stay, as the old ones.
+  figures.fail(true);
+  await wait(61_000);
+  await notRefreshed('The server answered 500\\.');
+  // The next is answered.
+  figures.fail(false);
+  await wait(61_000);
+  await live();
+
+  // Offline.
+  figures.offline(true);
+  await wait(61_000);
+  await notRefreshed('The server could not be reached\\.');
+  figures.offline(false);
+  await wait(61_000);
+  await live();
+
+  // An answer that is late is waited for a few seconds, and then the figures are the old ones until it comes.
+  figures.hold();
+  const asked = count(watch).live;
+  for (let i = 0; i < 62 && count(watch).live === asked; i++) {
+    await page.clock.runFor(1_000);
+    await page.waitForTimeout(100);
+  }
+  expect(count(watch).live).toBe(asked + 1);
+  await page.clock.runFor(3_000);
+  await expect(badge).toHaveText('Live');
+  await page.clock.runFor(8_000);
+  await expect(badge).toHaveText('Loading');
+  await expect(badge).not.toHaveClass(/live/);
+  await expect(title).toHaveText('Half hour before');
+  await expect(headline).toHaveText(/^The last half hour as of \d\d:\d\d:\d\d, the rest as of \d\d:\d\d$/);
+  figures.release();
+  await live();
+
+  // Answers that come as they should leave the badge as it is, from one to the next.
+  await page.evaluate(() => {
+    const badge = document.getElementById('mode')!;
+    const said: string[] = [];
+    Object.assign(window, { said });
+    new MutationObserver(() => said.push(badge.textContent ?? '')).observe(badge, { childList: true, characterData: true, subtree: true });
+  });
+  const before = count(watch).live;
+  await wait(3 * 61_000);
+  expect(count(watch).live - before).toBeGreaterThanOrEqual(2);
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual([]);
+  await live();
 });
 
 /** What the server on this machine answers to a request for `path` that names `host`, as Vercel would hand it on. */

@@ -7,6 +7,13 @@
 export const MINUTE = 60_000;
 /** "Live now" and the last hour. */
 export const LIVE_EVERY = MINUTE;
+/**
+ * How long figures are called live after they came, while the page has been asking all along: the time between two
+ * questions, and ten seconds for the next answer. After a stretch without asking it is the time between two
+ * questions alone. Older figures, and those of a question that failed, are shown as the old ones until an answer
+ * comes.
+ */
+export const LIVE_FOR = LIVE_EVERY + 10_000;
 /** Everything else that is about visitors. */
 export const WHOLE_EVERY = 10 * MINUTE;
 /** With no sign of the owner for this long (pointer, key, scroll, focus), nothing more is asked until there is one. */
