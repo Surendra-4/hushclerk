@@ -56,8 +56,11 @@ let pause = /** @type {'' | 'idle' | 'focus'} */ ('');
 let opened = false;
 /** When the live parts last came, by this browser's clock. */
 let answeredAt = 0;
-/** When the page last took up asking again after a stretch without: a pause, or the tab out of sight. */
-let resumedAt = 0;
+/**
+ * Whether the figures were as old as the time between two questions or older when the page took up asking again
+ * after a stretch without (a pause, or the tab out of sight): they are then the old ones until an answer comes.
+ */
+let behind = false;
 
 const traffic = chart(byId('chart'), byId('chart-said'));
 say(byId('scope-step'), SCOPE_STEP);
@@ -110,9 +113,8 @@ const NONE_YET = ['Last half hour', 'No figures yet'];
 function freshness() {
   if (pause) return 'paused';
   if (failed.live) return 'failed';
-  // A page that has asked all along gives the next answer a few seconds to come (LIVE_FOR). Figures from before a
-  // stretch without asking are old once the time between two questions has gone by.
-  return Date.now() - answeredAt < (resumedAt > answeredAt ? LIVE_EVERY : LIVE_FOR) ? 'live' : 'old';
+  // The next answer is given a few seconds to come (LIVE_FOR), unless the figures were already behind.
+  return !behind && Date.now() - answeredAt < LIVE_FOR ? 'live' : 'old';
 }
 
 /**
@@ -453,6 +455,7 @@ async function loadWhole() {
     delete failed.live;
     if (answer.mode === 'live') hurried = false;
     answeredAt = Date.now();
+    behind = false;
     showMode(answer);
     for (const show of [showHeadline, showChart, showPages, showSources, showCountries, showMachines]) show();
     return nextAfter(answer, WHOLE_EVERY);
@@ -483,6 +486,7 @@ async function loadLive() {
     }
     live = answer;
     answeredAt = Date.now();
+    behind = false;
     showHeadline();
     if (range === 'minutes') showChart();
     return nextAfter(answer, LIVE_EVERY);
@@ -542,9 +546,18 @@ function showPause(why) {
   } else {
     box.replaceChildren();
     if (held) byId('figures').focus({ preventScroll: true });
-    resumedAt = Date.now();
+    comeBack();
   }
   showState();
+}
+
+/**
+ * The page takes up asking again after a stretch without. Whether its figures are behind is decided now: those as
+ * old as the time between two questions or older are shown as the old ones until an answer comes. Younger ones are
+ * as live as if the page had asked all along, so that a few seconds away change nothing.
+ */
+function comeBack() {
+  if (whole && Date.now() - answeredAt >= LIVE_EVERY) behind = true;
 }
 
 /** Somebody is there. */
@@ -649,7 +662,7 @@ document.addEventListener('visibilitychange', () => {
   // Coming back to the tab is a sign too, and ends a stretch without asking.
   if (document.visibilityState === 'visible') {
     sign();
-    resumedAt = Date.now();
+    comeBack();
   }
   tick();
 });

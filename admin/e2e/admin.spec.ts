@@ -738,6 +738,41 @@ test('back from a stretch without asking, the figures are shown as the old ones 
   await live();
 });
 
+test('a few seconds away change nothing: the figures stay live while the next answer comes', async ({ page, watch }) => {
+  const figures = await holdFigures(page);
+  figures.release();
+  await open(page, watch, 'quiet');
+  await holdClock(page);
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  // Every word that the badge and the first tile say from here on.
+  await page.evaluate(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    for (const element of [document.getElementById('mode')!, document.querySelector('[data-tile="live"] h3')!]) {
+      new MutationObserver(() => said.push(element.textContent ?? '')).observe(element, { childList: true, characterData: true, subtree: true });
+    }
+  });
+
+  // Five seconds in another tab.
+  await seen(page, 'hidden');
+  await page.clock.runFor(5_000);
+  await seen(page, 'visible');
+  // The next question for the live parts is answered two seconds after it goes out.
+  figures.hold();
+  const asked = count(watch).live;
+  for (let i = 0; i < 70 && count(watch).live === asked; i++) {
+    await page.clock.runFor(1_000);
+    await page.waitForTimeout(100);
+  }
+  expect(count(watch).live).toBe(asked + 1);
+  await page.clock.runFor(2_000);
+  figures.release();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { onItsWay: number }).onItsWay)).toBe(0);
+  await page.clock.runFor(2_000);
+  expect(await said()).toEqual([]);
+  await expect(page.locator('#mode')).toHaveText('Live');
+});
+
 test('the tiles keep their height at every width as the page pauses, comes back and fails to refresh', async ({ page, watch }) => {
   const figures = await holdFigures(page);
   figures.release();
