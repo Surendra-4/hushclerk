@@ -192,11 +192,21 @@ function Periods() {
 
 /**
  * Has it read out that PDFs are being read, and what was read. The place comes with the workspace while that is under
- * way already, so it is drawn empty first: a screen reader may pass over one that arrives with its words.
+ * way already, so it is drawn empty first: a screen reader may pass over one that arrives with its words. An effect
+ * can come before the first frame where the page is busy, so the words wait until a frame has been drawn.
  */
 function Spoken({ words }: { words: string }) {
   const [said, say] = useState('');
-  useEffect(() => say(words), [words]);
+  useEffect(() => {
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const drawn = requestAnimationFrame(() => {
+      later = setTimeout(() => say(words));
+    });
+    return () => {
+      cancelAnimationFrame(drawn);
+      clearTimeout(later);
+    };
+  }, [words]);
   return <LiveArea class="sr-only">{said}</LiveArea>;
 }
 
