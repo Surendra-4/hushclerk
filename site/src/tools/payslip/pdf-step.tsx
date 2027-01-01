@@ -1,7 +1,7 @@
 import { formatBytes, pickFiles } from '@odt/app-kit';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
 import { Button } from '../../ui/button';
 import { firstControl } from '../../ui/first-control';
 import { focusNext } from '../../ui/focus-next';
@@ -191,23 +191,18 @@ function Periods() {
 }
 
 /**
- * Has it read out that PDFs are being read, and what was read. The place comes with the workspace while that is under
- * way already, so it is drawn empty first: a screen reader may pass over one that arrives with its words. An effect
- * can come before the first frame where the page is busy, so the words wait until a frame has been drawn.
+ * Has it read out that PDFs are being read, and what was read. The step comes with the workspace while reading is
+ * under way already, and a place that came with it would come with its words: a screen reader may pass over that.
+ * So this place stands with the tool from the start, drawn long before, and takes the words as soon as they are true.
  */
-function Spoken({ words }: { words: string }) {
-  const [said, say] = useState('');
-  useEffect(() => {
-    let later: ReturnType<typeof setTimeout> | undefined;
-    const drawn = requestAnimationFrame(() => {
-      later = setTimeout(() => say(words));
-    });
-    return () => {
-      cancelAnimationFrame(drawn);
-      clearTimeout(later);
-    };
-  }, [words]);
-  return <LiveArea class="sr-only">{said}</LiveArea>;
+export function PdfWords() {
+  const added = pdfs.value;
+  const { files, pageCount } = job.value;
+  const title = files.length === 1 ? files[0].file.name : counted(files.length, 'PDF');
+  let words = '';
+  if (added.length > 0 && readingPdfs.value) words = readingLabel(added.length);
+  else if (added.length > 0 && files.length > 0) words = readSentence(title, files.length, pageCount);
+  return <LiveArea class="sr-only">{words}</LiveArea>;
 }
 
 /** Step one: the payroll PDFs, what was found in them, and the ways to add more and to take one out. */
@@ -328,9 +323,6 @@ export function PdfStep() {
           </ProblemNotice>
         )}
       </LiveArea>
-      <Spoken
-        words={waiting ? readingLabel(added.length) : files.length === 0 ? '' : readSentence(title, files.length, pageCount)}
-      />
     </Step>
   );
 }

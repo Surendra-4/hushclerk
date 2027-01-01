@@ -17,7 +17,7 @@ import { ActionPanel, SplitFailure, SplitOutcome } from './action-panel';
 import { FileNamesPanel } from './file-names-panel';
 import { ListStep, UnusedList } from './list-step';
 import { PasswordsPanel } from './passwords-panel';
-import { PdfStep } from './pdf-step';
+import { PdfStep, PdfWords } from './pdf-step';
 import { ReviewStep } from './review-step';
 import {
   activity,
@@ -126,36 +126,41 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
     void setToolStage('empty', startOver);
   };
 
+  // What is said of the PDFs stands before the opening panel and the workspace alike: one place, drawn long
+  // before there are PDFs, that stays as the one gives way to the other.
   if (!working) {
     return (
-      <ToolStart
-        waiting
-        returning={returning.current}
-        notice={
-          <>
-            {intakeNotes.value.map((problem) => (
-              <ProblemNotice key={problem.message} problem={problem} />
-            ))}
-            <ListFirst />
-          </>
-        }
-      >
-        <Dropzone
-          layout="hero"
-          accept={PDF_TYPES}
-          multiple
-          folders
-          prompt={prompt}
-          sample={{
-            ...SAMPLE,
-            onArrive: (files) => {
-              sample.current = files;
-              expectSample(files);
-            },
-          }}
-          onFiles={take}
-        />
-      </ToolStart>
+      <>
+        <PdfWords />
+        <ToolStart
+          waiting
+          returning={returning.current}
+          notice={
+            <>
+              {intakeNotes.value.map((problem) => (
+                <ProblemNotice key={problem.message} problem={problem} />
+              ))}
+              <ListFirst />
+            </>
+          }
+        >
+          <Dropzone
+            layout="hero"
+            accept={PDF_TYPES}
+            multiple
+            folders
+            prompt={prompt}
+            sample={{
+              ...SAMPLE,
+              onArrive: (files) => {
+                sample.current = files;
+                expectSample(files);
+              },
+            }}
+            onFiles={take}
+          />
+        </ToolStart>
+      </>
     );
   }
 
@@ -163,38 +168,41 @@ export function PayslipSplit({ prompt, unlockPrompt }: PayslipSplitProps) {
   const busy = activity.value !== null && activity.value.name !== 'reading';
 
   return (
-    <div ref={workspace} class="workspace">
-      <PageDropTarget accept={BOTH_TYPES} label="Drop payroll PDFs or the employee list" onFiles={take} />
-      <section class="workspace-main" aria-label="The steps of the split">
-        <WorkspaceBar title="Split by employee">
-          <Button variant="ghost" size="sm" icon="refresh" onClick={reset}>
-            Start over
-          </Button>
-        </WorkspaceBar>
-        <LiveArea class={intakeNotes.value.length > 0 ? 'workspace-note' : undefined}>
-          {intakeNotes.value.map((problem) => (
-            <ProblemNotice key={problem.message} tone="warning" problem={problem} />
-          ))}
-        </LiveArea>
-        <fieldset class="payslip-steps" disabled={busy}>
-          <PdfStep />
-          <ListStep />
-          <ReviewStep />
-        </fieldset>
-      </section>
-      <aside class="workspace-side" aria-label="File names, passwords and the download">
-        <div class="side-scroll">
-          <fieldset class="side-settings" disabled={busy}>
-            <FileNamesPanel />
-            <PasswordsPanel unlockPrompt={unlockPrompt} />
+    <>
+      <PdfWords />
+      <div ref={workspace} class="workspace">
+        <PageDropTarget accept={BOTH_TYPES} label="Drop payroll PDFs or the employee list" onFiles={take} />
+        <section class="workspace-main" aria-label="The steps of the split">
+          <WorkspaceBar title="Split by employee">
+            <Button variant="ghost" size="sm" icon="refresh" onClick={reset}>
+              Start over
+            </Button>
+          </WorkspaceBar>
+          <LiveArea class={intakeNotes.value.length > 0 ? 'workspace-note' : undefined}>
+            {intakeNotes.value.map((problem) => (
+              <ProblemNotice key={problem.message} tone="warning" problem={problem} />
+            ))}
+          </LiveArea>
+          <fieldset class="payslip-steps" disabled={busy}>
+            <PdfStep />
+            <ListStep />
+            <ReviewStep />
           </fieldset>
-          <SplitFailure />
-          <OutcomeArea>
-            <SplitOutcome />
-          </OutcomeArea>
-        </div>
-        <ActionPanel />
-      </aside>
-    </div>
+        </section>
+        <aside class="workspace-side" aria-label="File names, passwords and the download">
+          <div class="side-scroll">
+            <fieldset class="side-settings" disabled={busy}>
+              <FileNamesPanel />
+              <PasswordsPanel unlockPrompt={unlockPrompt} />
+            </fieldset>
+            <SplitFailure />
+            <OutcomeArea>
+              <SplitOutcome />
+            </OutcomeArea>
+          </div>
+          <ActionPanel />
+        </aside>
+      </div>
+    </>
   );
 }

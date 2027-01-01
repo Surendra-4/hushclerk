@@ -64,6 +64,33 @@ test('a job of several PDFs says what it reads, what it found and what it made, 
   expect(words(found).filter((each) => each === '2 payslips found for 5 employees. 3 employees have no page.')).toHaveLength(1);
 });
 
+test('that PDFs are being read is said, in a place that was there before they were chosen', async ({ page }) => {
+  const news = await listen(page);
+  // The engine answers a second late, so that the PDFs are still being read by the time the words are listened for.
+  await page.addInitScript(() => {
+    const hear = Worker.prototype.addEventListener;
+    Worker.prototype.addEventListener = function (this: Worker, type: string, listener: EventListenerOrEventListenerObject) {
+      hear.call(this, type, (event) => {
+        setTimeout(() => {
+          if (typeof listener === 'function') listener(event);
+        }, 1000);
+      });
+    };
+  });
+  await openTool(page);
+  // A place that comes with the words, or with the step, may be passed over by a screen reader.
+  await page.evaluate(() => {
+    for (const region of document.querySelectorAll('[role="status"], [aria-live]')) region.setAttribute('data-was-there', '');
+  });
+  await news();
+  await choose(page, chooseFiles(page), [LAKSHMI, PRIYA]);
+  await expect(page.locator('[data-was-there]').filter({ hasText: /^Reading the PDFs$/ })).toHaveCount(1);
+  await allRead(page);
+  const read = await news();
+  expect(read.filter((each) => each.words.startsWith('Reading the PDF'))).toEqual([{ words: 'Reading the PDFs', how: 'said' }]);
+  expect(words(read)).toContain('2 PDFs were read: 2 pages.');
+});
+
 test('PDFs that can none of them be used are an alert, and nothing says that they were read', async ({ page }) => {
   const news = await listen(page);
   await openTool(page);
